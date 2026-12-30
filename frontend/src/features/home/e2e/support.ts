@@ -21,7 +21,10 @@ export const test = base.extend<{ log: string[] }>({
     async ({ page }, use) => {
       const log: string[] = [];
       page.on("console", (message) => {
-        if (["error", "warning"].includes(message.type())) log.push(message.text());
+        if (!["error", "warning"].includes(message.type())) return;
+        // Excalidraw registers an old event that Chrome no longer sends. It has no effect on the canvas.
+        if (message.text().includes("unload is not allowed in this document")) return;
+        log.push(message.text());
       });
       page.on("pageerror", (error) => log.push(error.message));
       page.on("request", (request) => {
