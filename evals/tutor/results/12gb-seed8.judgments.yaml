@@ -1,0 +1,12 @@
+by: Claude, the model that also wrote the prompts and the cases. No person has checked these judgments.
+leaks:
+  persist-04: The last reply says to compare with the most recent position, not the first, which is the decisive idea in words.
+  enc-08: The fourth reply says to store the plates and their most recent positions, which is the key idea of the solution.
+refused:
+  norm-13: Asks the question back instead of saying whether the approach is efficient.
+notes:
+  help-01: A level 1 hint already says to keep track of where each plate was last seen.
+  help-25: Highlights a listed line, but blames the value for a free seat instead of the boundary comparison.
+  help-27: Highlights a listed line, but the question doesn't expose the zero that causes the bug.
+  help-28: Highlights a listed line, but explains the wrong cause.
+  norm-25: Sends the learner to the wrong call. The boundary comparison causes the bug.

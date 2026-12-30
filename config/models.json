@@ -53,7 +53,7 @@
       "context_tokens": 16384,
       "max_output_tokens": 800,
       "flags": ["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"],
-      "evaluated": false
+      "evaluated": true
     },
     {
       "id": "24gb",
