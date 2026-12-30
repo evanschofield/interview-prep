@@ -44,7 +44,7 @@ A dynamic array gives you a stack: its end is the top. A linked list with operat
 | Language | Stack |
 |---|---|
 | Python | `list` with `append`, `pop` and `[-1]` |
-| Java | `ArrayDeque` with `push`, `pop` and `peek`. Its documentation recommends it over the older `Stack` class |
+| Java | `ArrayDeque` with `push`, `pop` and `peek`. The documentation of the older `Stack` class says to prefer a `Deque` |
 | C++ | `std::stack`, an adapter over `std::deque` by default. `pop` returns nothing, so read `top` first |
 | TypeScript | `Array` with `push`, `pop` and `at(-1)` |
 
@@ -294,7 +294,7 @@ C++'s default `std::deque` doesn't copy all elements to grow, so its cost differ
 - **Forgetting the final check.** `((` has no mismatch, but it isn't balanced.
 - **Swapping operands.** Subtraction and division care which value you popped first.
 - **Choosing the wrong comparison.** In a monotonic stack, `<` or `<=` decides how equal values behave. Test a list with duplicates.
-- **Keeping one separate minimum variable.** When you pop the minimum, you no longer know the previous one.
+- **Keeping only one minimum variable.** If you store plain values, popping the minimum leaves you without the previous one.
 - **Division rules.** Postfix problems often truncate toward zero, but Python's `//` rounds down, so `-7 // 2` is -4.
 
 ## When to use it
