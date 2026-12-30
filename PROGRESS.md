@@ -4,8 +4,11 @@
 
 ## Phase 2
 
-- Wave 1: `study-ui`, `dataset-importer`, and one pilot batch each of problems, lessons and questions.
-- `content-reviewer` checks the pilot batches before more content is written.
+- Running: `study-ui`, `dataset-importer`, the pilot batch of core problems, lessons batch 1 (3 foundations, 5 data structures) and design prompts batch 1 (`sd-003` to `sd-009`, `sd-011`).
+- Merged after review: 5 pilot lessons, 3 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
+- Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
+- Originality isn't established yet: search engines blocked the reviewers. Search distinctive phrases in a browser before the release.
+- When all lessons are merged, add the missing links between lessons, problems, prompts and questions.
 - The other model tiers can't be evaluated until the user approves their downloads.
 
 ## Phase 1
@@ -53,4 +56,4 @@ Open items: on a lesson or app page a learner can paste a problem and ask for it
 
 ## Next
 
-Merge the wave 1 branches one at a time, run `just check` after each, and review the pilot batches.
+Review and merge the running batches one at a time, and run `just check` and `just check-solutions` after each. Then assign the next rows of the content plan.
