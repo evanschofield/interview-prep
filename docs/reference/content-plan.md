@@ -146,7 +146,11 @@ The target is 160 problems: 46 easy, 84 medium and 30 hard. The first topic of a
 
 The slug names the category. The prompt itself needs its own scenario and may use a more specific slug.
 
+The first item of `categories` is the working slug's category. Add others only from this list: `url-shortening`, `feeds`, `chat`, `storage`, `streaming`, `matching`, `search`, `notifications`, `payments`, `rate-limiting`, `metrics`, `collaboration`, `booking`, `crawling`, `scheduling`, `ranking`, `tracking`, `configuration`, `counting`, `code-execution`, `reliability`.
+
 ## Rapid fire
+
+Prompts, options and explanations are Markdown. Put code in backticks, or in a fenced block if it has more than one line.
 
 Each topic gets about 18 questions, so that the total is above 500. `hash-tables` keeps `rf-0001` to `rf-0005`.
 

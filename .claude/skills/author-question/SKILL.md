@@ -1,0 +1,44 @@
+---
+name: author-question
+description: Write and validate system design prompts in content/system-design and rapid fire questions in content/rapid-fire. Use when creating or changing either.
+---
+
+# Author design prompts and rapid fire questions
+
+`docs/reference/content-plan.md` assigns IDs, topics and categories. All text is Markdown. Put code in backticks, or in a fenced block if it has more than one line. Write everything originally.
+
+## System design prompts
+
+Use `content/system-design/clinic-reminders.yaml` as the model and `schemas/system-design.schema.json` as the definition. Invent a scenario with constraints that the usual memorized answer doesn't fit.
+
+Check the sample answer against these questions, because this is where mistakes hide:
+
+1. **Data:** does the API receive, and the data model store, every fact that a later stage uses?
+2. **Crashes:** for each pair of consecutive steps, including commands to devices and refunds, which stored row lets recovery continue?
+3. **Order:** if two consumers read one log, does either depend on the other's output? State the order if so.
+4. **Parts:** if an entity has parts, such as sensors or items, does a clarification say how the rule combines them? Size and key the state at that level.
+5. **Secrets:** if a secret protects data, can the same data be reached another way, such as the destination address, logs, caches or history?
+6. **Durability:** where you promise that acknowledged data survives, which replication mode makes that true, and what does it cost?
+7. **Clocks and lag:** what happens to late, repeated and wrongly timed data, and when the system itself falls behind?
+8. **Follow-ups:** can each one be answered from the sample answer?
+
+Never claim exactly-once delivery over a network.
+
+- **Estimates:** build record sizes from a list of fields plus row, index and copy overhead. Name any compression that you assume. Recompute every number with a script.
+- **Stage guidance** is neutral and doesn't point at rubric items.
+- **Rubric:** a person can mark each item from written notes. In `look_for`, separate what is required from what is extra.
+
+## Rapid fire questions
+
+Use `content/rapid-fire/hash-tables.yaml` as the model and `schemas/rapid-fire.schema.json` as the definition.
+
+- One answer is right, and an expert wouldn't dispute it. Name the assumption it depends on: average or worst case, the variant, or the implementation and version.
+- Wrong options are the same kind of thing as the right one, plausible, and wrong for a clear reason. The right option isn't the only one that repeats the key idea of the prompt, and isn't regularly the longest.
+- The explanation teaches why, including the step that people miss.
+- Mix true and false answers. A `true_false` prompt asks for a reason.
+- Check language-specific claims in the documentation or source code.
+
+## Validate
+
+1. Run `just check-content`. It must report 0 errors.
+2. Go through your questions again from the prompts alone. Answer each one, then compare.
