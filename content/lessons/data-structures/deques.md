@@ -23,7 +23,7 @@ self_check:
 
 A **deque** (double-ended queue, said "deck") lets you add and remove at both the front and the back. It works as a stack, as a queue, or as both at once.
 
-Interviewers ask about deques mostly for one technique, the **monotonic deque** that finds the maximum of every sliding window. They also ask how to build a structure with fast operations at both ends.
+Interviewers often ask about deques for one technique, the **monotonic deque** that finds the maximum of every sliding window. They also ask how to build a structure with fast operations at both ends.
 
 ## Intuition
 
@@ -48,7 +48,7 @@ popFront  <-                    -> popBack
 | Python | `collections.deque`: `append`, `appendleft`, `pop`, `popleft` | O(n) |
 | Java | `ArrayDeque`: `addFirst`, `addLast`, `pollFirst`, `pollLast` | Not offered |
 | C++ | `std::deque`: `push_front`, `push_back`, `pop_front`, `pop_back` | O(1) |
-| TypeScript | None built in. `Array.unshift` and `shift` are specified to move elements | See your own class |
+| TypeScript | None built in. `Array.unshift` and `shift` are specified to move elements | O(1) if you write a ring buffer |
 
 `deque(maxlen=k)` in Python drops an item from the far end when you add to a full one, which keeps the last k items. Java's `ArrayDeque` rejects `null` elements.
 
@@ -78,7 +78,7 @@ read 4   3 goes (back)
 read 1   deque [4, 1]     window 4 1 -> 4
 ```
 
-The deque is shown with values, but it stores indexes. Both ends matter: the back keeps the order, and the front expires old items. That is why neither a stack nor a queue is enough.
+The deque is shown with values, but it stores indexes. Both ends matter: the back keeps the order, and the front expires old items. That is why this method needs a deque. A different method, a queue made of two stacks that each track their maximum, also takes O(n).
 
 For a minimum, keep the values increasing instead.
 
