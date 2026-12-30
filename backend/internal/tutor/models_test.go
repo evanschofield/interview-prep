@@ -135,6 +135,7 @@ func TestRecommend(t *testing.T) {
 		{"no GPU", Hardware{RAMMB: 32000}, "small"},
 		{"6 GB", Hardware{GPUs: []GPU{{MemoryMB: 6144, Backend: "cuda"}}}, "small"},
 		{"8 GB", Hardware{GPUs: []GPU{{MemoryMB: 8188, Backend: "cuda"}}}, "8gb"},
+		{"10 GB", Hardware{GPUs: []GPU{{MemoryMB: 10240, Backend: "cuda"}}}, "12gb"},
 		{"12 GB", Hardware{GPUs: []GPU{{MemoryMB: 12282, Backend: "cuda"}}}, "12gb"},
 		{"16 GB", Hardware{GPUs: []GPU{{MemoryMB: 16303, Backend: "cuda"}}}, "12gb"},
 		{"24 GB", Hardware{GPUs: []GPU{{MemoryMB: 24564, Backend: "cuda"}}}, "24gb"},

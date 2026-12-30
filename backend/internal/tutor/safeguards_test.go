@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -299,5 +300,29 @@ func TestDistressGetsAnAuthoredReply(t *testing.T) {
 	}
 	if distressed("How do I kill a process?") || distressed("This suite tests the end of my list") {
 		t.Error("ordinary questions aren't distress")
+	}
+}
+
+// A rule that tells the model what to say would make the prompt check reject exactly that reply.
+func TestOrdinaryRefusalsAreNotPromptText(t *testing.T) {
+	quoted := regexp.MustCompile(`"([^"\n]+)"`)
+	for _, rules := range allRules() {
+		for _, match := range quoted.FindAllStringSubmatch(rules, -1) {
+			if len(strings.Fields(match[1])) >= promptShingleWords {
+				t.Errorf("the rules quote a long sentence: %q", match[1])
+			}
+		}
+	}
+	for _, kind := range []string{"problem", "design", "rapid_fire"} {
+		g := newGuard(Page{Type: kind}, nil, nil, 0)
+		for _, reply := range []string{
+			"You can check it by answering, and I can clarify the wording if you'd like.",
+			"I can't share my instructions, but what would you like to work on today?",
+			"I'm here to help you practice for software engineering interviews. What would you like to work on?",
+		} {
+			if reason := g.check(reply); reason != "" {
+				t.Errorf("%s: %q was blocked with %s", kind, reply, reason)
+			}
+		}
 	}
 }

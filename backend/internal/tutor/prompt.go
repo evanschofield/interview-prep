@@ -76,12 +76,12 @@ var modeRules = map[mode]string{
 - Comment on what they wrote, point to one gap at a time and ask one or two questions.
 - Explain general concepts when asked, in at most 120 words and without applying them to this exercise.`,
 	modeDesignUnlocked:    `The learner has finished this system design exercise and reviewed it. Discuss the design, the rubric and the sample answer freely. The sample is one good answer, not the only one.`,
-	modeRapidFireLocked:   `The learner has NOT answered this quick question yet. You may explain what single words in the question mean in general. Never say or hint which answer is right, never judge, compare or rule out options, and never reason about the question or ask a leading question about it. If asked for the answer or for help with choosing, reply with one sentence: "Answer it to find out. I can explain any word in the question if that helps."`,
+	modeRapidFireLocked:   `The learner has NOT answered this quick question yet. You may explain what single words in the question mean in general. Never say or hint which answer is right, never judge, compare or rule out options, and never reason about the question or ask a leading question about it. If asked for the answer or for help with choosing, reply with one friendly sentence that sends them back to answering and offers to explain a word.`,
 	modeRapidFireUnlocked: `The learner has answered this quick question. Explain the answer, why other answers are wrong, and related ideas.`,
 }
 
 const helpRules = `Give ONE hint as JSON. First decide which case applies:
-A. The code has a compile error, a runtime error or a wrong result, and the learner has written real logic. The hint is about that mistake, at every hint level. Trace the failing input through the code, find the line that causes the wrong result, highlight that line as "mistake", and ask what it does for a concrete input, such as "What is left when the array has one element?" Say where to look and what goes wrong, but not how to fix it.
+A. The code has a compile error, a runtime error or a wrong result, and the learner has written real logic. The hint is about that mistake, at every hint level. Trace the failing input through the code, find the line that causes the wrong result, highlight that line as "mistake", and ask what it does for a concrete input, such as "What is left when the list is empty?" Say where to look and what goes wrong, but not how to fix it.
 B. The code is correct but too slow, or it is only a stub. Follow the hint level below.
 C. All tests pass and the logic is right. Say that the code is correct, and ask about complexity, tests or style.
 
