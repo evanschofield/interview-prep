@@ -1,0 +1,39 @@
+# Progress
+
+**Phase 0 is complete. Waiting for approval at Checkpoint A.** Branch: `phase-0-foundation`.
+
+## Done
+
+- Contracts: `api/openapi.yaml`, `schemas/`, the SQLite migration and the driver protocol
+- `internal/problem` (model, codec, generator, checks) and `tools/content-check`
+- Frontend skeleton with a mock for every API operation. It shows component status only and has no feature pages.
+- Sample content: 3 problems, 1 lesson, 5 rapid fire questions, 1 design prompt
+- 16 subagents, 3 project skills, CI, `justfile`, licenses and 6 ADRs
+
+## Verified
+
+- All 24 sample solution runs gave the expected verdict in Python, Java, C++ and TypeScript, in the pinned images without network access. This used a throwaway harness, not the real sandbox.
+- All four programs in the sample lesson print the output that the lesson states.
+- The migration runs on `modernc.org/sqlite`, and `oapi-codegen` output from the contract compiles.
+- The skeleton works in a browser with mock data and has no console errors.
+
+## Not verified
+
+- CI has not run, because nothing has been pushed.
+- No model has been downloaded or tested. Tiers in `config/models.json` have `evaluated: false`, and their context sizes and VRAM limits are estimates.
+- JavaScript solutions have not been run separately from TypeScript.
+- Worktree settings have not been tried with a real subagent.
+- macOS and native Linux are untested. Only Windows 11 with Docker Desktop is available.
+
+## Next: Phase 1
+
+1. Commit, then start `design-system`, `backend-core`, `sandbox-engineer`, `llm-engineer` and `platform-engineer`.
+2. After the tokens and shell are merged, start `coding-ui` and `tutor-ui`.
+3. Stop at Checkpoint B with screenshots, sandbox attack results and early tutor results.
+
+Notes for Phase 1:
+
+- `platform-engineer`: add a script that installs the tools now in `.tools/` with checksum verification.
+- `backend-core`: `tutor_endpoint` must accept loopback addresses only, or it becomes a way to send user data elsewhere.
+- `sandbox-engineer`: calibrate the default time multipliers. The C++ brute force for `shortest-return` took 6.3 s against a 1 s limit on a fast desktop CPU.
+- Class-design tests have no generator yet, so they can't include a large timed test.

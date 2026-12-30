@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.tools
+.env
+.env.*
+**/node_modules
+**/dist
+data
+models
+docs
+evals
+PROMPT.md
+**/*.gguf
+**/*.db*

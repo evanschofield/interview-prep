@@ -1,0 +1,23 @@
+# Attribution
+
+## KodCode
+
+The community problem bank will contain problems adapted from [KodCode-V1](https://huggingface.co/datasets/KodCode/KodCode-V1), revision `97d81f0695ddd7c5c02bfe16436db9a17a4a21e5`. No KodCode material is in this repository yet.
+
+- **Authors:** Zhangchen Xu, Yang Liu, Yueqin Yin, Mingyuan Zhou and Radha Poovendran
+- **Paper:** *KodCode: A Diverse, Challenging, and Verifiable Synthetic Dataset for Coding*, 2025, [arXiv:2503.02951](https://arxiv.org/abs/2503.02951)
+- **License:** [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
+- **Changes:** Problems are filtered, converted to a language-neutral format, relabeled and tested again.
+
+## Model weights
+
+Model weights are downloaded by the user and aren't distributed with the app. `config/models.json` records the source and license of each one.
+
+| Model | Publisher | Quantized by | License |
+|---|---|---|---|
+| Qwen3.5 4B and 9B, Qwen3.8 27B | Qwen team, Alibaba Cloud | Unsloth | Apache-2.0 |
+| Gemma 4 12B | Google | Google | Apache-2.0 |
+
+## Fonts and libraries
+
+IBM Plex Sans and IBM Plex Mono will be bundled under the SIL Open Font License 1.1. Licenses of code dependencies are recorded in `frontend/package-lock.json` and the Go module files.
