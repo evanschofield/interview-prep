@@ -5,8 +5,8 @@
 | Agent | State |
 |---|---|
 | `design-system` | Merged. 40 browser tests pass. Entry JS is 150 KB gzipped. |
-| `backend-core` | Merged. All operations work against fakes. `backend/cmd/server/wire.go` still has to connect the tutor. |
-| `platform-engineer` | Merged. The hardened app image serves the frontend with 30 MB of memory. Setup ran on Windows and WSL with stand-in services only. |
+| `backend-core` | Merged. The sandbox and tutor are connected. |
+| `platform-engineer` | Merged. The hardened app image serves the frontend with 30 MB of memory. Setup and uninstall ran on Windows with the real services, and on WSL with stand-ins only. |
 | `sandbox-engineer` | Merged and connected. All 24 reference solutions get the expected verdict through the real API. A container could run up to 71 s past its limit. Since the fix, 40 repeats of four attack tests passed, and the output flood took at most 1.14 s. |
 | `llm-engineer` | Merged, connected and tried with the real model in the merged app. No full solution leaked in 2 runs of 186 cases. By a strict reading, 3 and 4 of 106 locked conversations give away the key idea in words. See `docs/reference/tutor-evaluation.md`. |
 | `coding-ui` | Merged. Run and Submit work in a browser with the real backend and sandbox in Python, Java, C++ and TypeScript. |
