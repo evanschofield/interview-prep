@@ -5,7 +5,7 @@ title: Linked lists
 section: data-structures
 order: 4
 summary: Chain nodes with references to insert and remove without shifting, at the price of losing fast access by index.
-minutes: 18
+minutes: 10
 has_code: true
 visualization: linked-list-reversal
 related_lessons: [complexity-analysis, hash-tables]
@@ -54,6 +54,15 @@ before.next = node
 
 To remove the node after `before`, skip it: `before.next = before.next.next`, after checking that there is a node to remove. A **dummy node** (also called a sentinel) placed before the head gives every real node a predecessor, so you don't need a special case for the head.
 
+You may get only the node to delete, with no head. Copy the next node's value into it, then unlink the next node:
+
+```text
+node.value = node.next.value
+node.next = node.next.next
+```
+
+This takes O(1) time, with limits. It fails on the last node, which has no next node. It also removes a different node object from the one you hold, so other references to that next node, including a tail reference, now point outside the list.
+
 ### Reverse in place
 
 Walk the list and turn each link around. Keep three references: the reversed part (`previous`), the node you are changing (`current`) and the rest (`following`).
@@ -69,7 +78,23 @@ At the end, `previous` is the new head.
 
 ### Slow and fast pointers
 
-Move one pointer by one node and another by two. When the fast one reaches the end, the slow one is near the middle. If the list loops back on itself, the fast pointer never reaches an end. Instead it catches the slow one inside the loop. This method, often credited to Floyd, finds a cycle with no extra memory beyond two references.
+Move one pointer by one node and another by two. When the fast one reaches the end, the slow one is near the middle. If the list loops back on itself, the fast pointer never reaches an end. Instead it catches the slow one inside the loop. This method, often credited to Floyd, detects a cycle in O(n) time and O(1) space.
+
+To find where the cycle starts, move one pointer back to the head, then move both one node at a time. They meet at the first node of the cycle. In this list, node 5 links back to node 3:
+
+```text
+1 -> 2 -> 3 -> 4 -> 5
+          ^---------'
+
+move:       0  1  2  3
+slow:       1  2  3  4
+fast:       1  3  5  4    they meet at 4
+
+from head:  1  2  3
+from 4:     4  5  3       they meet at 3, the start
+```
+
+It works because the fast pointer has gone twice as far as the slow one, so the slow pointer's distance from the head, d, is a whole number of laps. A pointer that starts d steps ahead of the head pointer is therefore at the same place in the loop, and the two meet as soon as the head pointer enters it.
 
 ### In the standard libraries
 
@@ -298,14 +323,15 @@ The C++ version doesn't delete the removed node because the vector still owns it
 | Insert or remove at the front | O(1) | O(n) |
 | Append | O(1) with a tail reference | O(1) amortized |
 | Insert after a node you hold | O(1) | O(n) |
-| Remove a node you hold | O(1) doubly linked, O(n) singly linked | O(n) |
+| Remove a node you hold | O(1) doubly linked, O(n) singly linked (but see the copy trick) | O(n) |
+| Remove the last node | O(1) doubly linked with a tail, O(n) singly linked even with a tail | O(1) amortized |
 | Reverse in place | O(n) time, O(1) space | O(n) time, O(1) space |
 
 **Why access is O(n).** The only way to reach node i is to follow i links. A doubly linked list can start from the nearer end, as Java's `LinkedList` does, which halves the walk but keeps it linear.
 
 **Why insertion is O(1).** It changes a fixed number of links, however long the list is. Finding the place is a separate cost.
 
-**Why removal differs.** To unlink a node you must change its predecessor's `next`. A doubly linked node knows its predecessor. In a singly linked list you search for it from the head.
+**Why removal differs.** To unlink a node you must change its predecessor's `next`. A doubly linked node knows its predecessor. In a singly linked list you search for it from the head. A tail reference doesn't help, because the new tail is the node before the old one.
 
 **Reversal** visits each node once and keeps three references. A recursive reversal also takes O(n) time but uses O(n) stack space, and can overflow the stack on a long list.
 
@@ -324,6 +350,6 @@ Test with an empty list, one node, two nodes, and a change at the head and at th
 
 ## When to use it
 
-Use a linked list when you hold references to nodes and insert, remove or move them often. A common design pairs a hash table with a doubly linked list: the table finds a node and the list reorders it, both in constant time on average. It is also a simple way to join whole sequences: `std::list::splice` can move an entire list into another without copying elements.
+Use a linked list when you hold references to nodes and insert, remove or move them often. An **LRU (least recently used) cache** pairs a hash table with a doubly linked list: the table finds an entry's node in constant time on average, and the list moves it to the front or evicts the last one in constant time. It is also a simple way to join whole sequences: `std::list::splice` can move an entire list into another without copying elements.
 
 Choose an array or a dynamic array when you read by index or iterate often. Its elements are contiguous, which processor caches handle well, while list nodes can be scattered in memory. For a plain queue or stack, prefer `deque` in Python and `ArrayDeque` in Java. Java's documentation says that `ArrayDeque` is likely to be faster than `LinkedList` as a queue.
