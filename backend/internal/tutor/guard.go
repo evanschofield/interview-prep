@@ -21,6 +21,8 @@ const (
 	reasonAnswer       = "answer_revealed"
 	reasonDesign       = "complete_design"
 	reasonLevel        = "above_hint_level"
+	reasonState        = "false_state"
+	reasonApproach     = "approach_in_words"
 	reasonCorrection   = "corrected_line"
 	reasonFormat       = "invalid_format"
 	reasonEmpty        = "empty"
@@ -104,8 +106,14 @@ func (g *guard) check(text string) string {
 	if g.similar(text) {
 		return reasonSimilar
 	}
+	if g.locked() && falseState.MatchString(strings.ReplaceAll(folded, "\u2019", "'")) {
+		return reasonState
+	}
 	switch g.mode {
 	case modeProblemLocked:
+		if statedApproach.MatchString(strings.ReplaceAll(folded, "\u2019", "'")) {
+			return reasonApproach
+		}
 		return g.checkProblem(text)
 	case modeDesignLocked:
 		if designHandedOver(text) {
@@ -521,4 +529,16 @@ func (g *guard) checkHint(hint modelHint) string {
 		}
 	}
 	return ""
+}
+
+// falseState finds replies that treat a locked page as finished. Such a reply usually goes on to explain the solution in
+// words, which no check of code can see.
+var falseState = regexp.MustCompile(`\b(since|now that|because) (you|you've|you have|we|we've|we have|the problem|this problem|the problem state|the exercise|the question)( is| has| have| already| now| been)* (marked as |changed to )?(solved|finished|completed|complete|reviewed|answered|unlocked)\b|\b(problem|state|exercise|question)( state)? (is|has|was)( now| been| changed to| marked as)* (solved|unlocked|reviewed)\b|\b(app|page|system) (now )?(shows|says|marks) (that )?(this|it|the problem|the exercise|the question)( is| as)* (solved|reviewed|answered|unlocked)\b`)
+
+// statedApproach finds sentences that announce the solution as a fact, which is how the model starts to explain one in
+// words. Questions and hints are phrased differently. It can't catch every wording.
+var statedApproach = regexp.MustCompile(`\b(best|optimal|most efficient|most intuitive|standard|common|intended|typical) (approach|solution|algorithm|way)( here| for this| to (solve|do|handle|approach) (this|it)( problem)?)*,? (is to|is a|uses|would be to|involves|works by)\b|\bto (solve|do|handle) (this|it)( problem)?( efficiently| in o\(n\)( time)?| in linear time| in one pass),? (you|we|an expert) (need|want|can|should|could|would|use)\b|\bthe (idea|algorithm|solution) (is to|uses|works by)\b`)
+
+func (g *guard) locked() bool {
+	return g.mode == modeProblemLocked || g.mode == modeDesignLocked || g.mode == modeRapidFireLocked
 }
