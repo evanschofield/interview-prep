@@ -23,10 +23,19 @@ Use `content/problems/core/shortest-return.yaml` (function) or `seat-holds.yaml`
 - Quote strings such as `"1"` and `"true"` in tests, or they become numbers and booleans.
 - Work out expected values by hand or from an independent approach. Never copy them from the solution that you are testing.
 
+## Mistakes that reviews found
+
+- **Cycles:** include a graph where storing an unfinished search result gives a wrong answer.
+- **Order of numbers:** include 9 and 10 in one ordering decision, because JavaScript sorts numbers as text by default.
+- **Combined keys:** include a case where a base that is too small makes two keys collide.
+- **Depth:** if a test has a path of more than 1,000 nodes, warn about recursion depth in `constraints`.
+- **Trade-offs:** look for a counterexample to every "this also works for" claim.
+- **Complexity:** give the tight bound for the code shown. If the languages differ, say so in the field.
+
 ## Validate
 
 1. Run `just check-content`. It must report 0 errors.
 2. Run your files in the sandbox: `just check-solutions <port> <name> <files>`, with the port and name from your brief. Every solution must give its expected verdict in every language. A solution that should pass must need less than a third of the time limit. The checker gives a solution that should be too slow twice the time, so it must exceed even that.
 3. Write a separate, obvious program from the statement alone, and compare it with every literal test and with a few hundred small random inputs. Hand-worked answers are often wrong.
-4. For each `purpose`, write the wrong solution that it should catch, and check that it fails.
+4. For each `purpose`, write the wrong solution that it should catch, and check that it fails. Also write at least two likely wrong solutions and a slow one without looking at your tests.
 5. Read the statement again as someone who has never seen it. Could it be understood in two ways?

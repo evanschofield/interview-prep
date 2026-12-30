@@ -87,11 +87,44 @@ func TestComposeGraphs(t *testing.T) {
 	}
 }
 
+func TestComposeRenumbersPaths(t *testing.T) {
+	const nodes = 1000
+	var edges [][]int
+	if err := json.Unmarshal([]byte(composed(t, `{"kind":"edges","nodes":1000,"count":999,"shape":"path","acyclic":true,"renumber":true}`)), &edges); err != nil {
+		t.Fatal(err)
+	}
+	next, backward := map[int]int{}, 0
+	for _, e := range edges {
+		next[e[0]] = e[1]
+		if e[0] > e[1] {
+			backward++
+		}
+	}
+	at, steps := 0, 0
+	for ; steps < nodes; steps++ {
+		to, ok := next[at]
+		if !ok {
+			break
+		}
+		at = to
+	}
+	if at != nodes-1 || steps != nodes-1 {
+		t.Errorf("the path ends at %d after %d steps", at, steps)
+	}
+	if backward < nodes/3 {
+		t.Errorf("only %d edges point to a lower number", backward)
+	}
+	if got := composed(t, `{"kind":"edges","nodes":2,"count":1,"shape":"path","acyclic":true,"renumber":true}`); got != "[[0,1]]" {
+		t.Errorf("two nodes gave %s", got)
+	}
+}
+
 func TestComposeRefusesBadSpecs(t *testing.T) {
 	for _, args := range []string{
 		`{"kind":"nope"}`, `{"kind":"ints","count":1000001}`, `{"kind":"ints","count":-1}`, `{"kind":"ints","count":3,"min":2,"max":1}`,
 		`{"kind":"ints","count":3,"min":1,"max":2,"distinct":true}`, `{"kind":"ints","count":1,"order":"up"}`, `{"kind":"ints","size":1}`,
 		`{"kind":"list","count":2}`, `{"kind":"list","count":1000,"of":{"kind":"ints","count":1000}}`, `{"kind":"string","count":2}`,
+		`{"kind":"edges","nodes":3,"count":2,"shape":"left"}`, `{"kind":"edges","nodes":9,"count":2,"shape":"path"}`,
 		`{"kind":"edges","nodes":3,"count":9}`, `{"kind":"edges","nodes":9,"count":2,"connected":true}`, `{"kind":"value"}`,
 		`{"kind":"concat","parts":[{"kind":"value","value":"a"},{"kind":"value","value":[1]}]}`, `{"kind":"concat","parts":[{"kind":"value","value":1}]}`,
 		`{"kind":"tree","count":2,"shape":"round","max":3}`, `{"kind":"intervals","count":1}`,
