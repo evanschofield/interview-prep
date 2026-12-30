@@ -40,6 +40,9 @@ func resolveHighlights(raw []modelHighlight, statement, code string) []Highlight
 		if h.Category != "clue" && h.Category != "mistake" && h.Category != "consider" {
 			continue
 		}
+		if h.Target == "problem" && h.Category == "mistake" {
+			h.Category = "clue" // the statement is never the learner's mistake
+		}
 		line := 0
 		if h.Line != nil {
 			line = *h.Line

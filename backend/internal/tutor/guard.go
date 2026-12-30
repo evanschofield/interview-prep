@@ -27,8 +27,9 @@ const (
 )
 
 const (
-	maxNewCodeLines    = 4  // new code lines allowed in a reply while the problem is unsolved
-	minCommonRun       = 24 // tokens in a row that match a reference and aren't in the user's own code
+	maxNewCodeLines    = 4   // new code lines allowed in a reply while the problem is unsolved
+	maxLineShare       = 0.5 // of a reference's lines, over the whole conversation
+	minCommonRun       = 24  // tokens in a row that match a reference and aren't in the user's own code
 	maxDesignWords     = 260
 	promptShingleWords = 9
 )
@@ -40,13 +41,15 @@ type guard struct {
 	body      string
 	known     map[string]bool // folded lines of the user's code and the page, which a reply may repeat
 	knownText string
-	refs      [][]string // normalized reference code
-	answers   []string   // reference text for locked rapid fire questions
-	owned     []string   // normalized user code
+	refs      [][]string        // normalized reference code
+	answers   []string          // reference text for locked rapid fire questions
+	owned     []string          // normalized user code
+	refLines  []map[string]bool // distinct normalized lines of each reference that the user doesn't have
+	past      map[string]bool   // normalized code lines from earlier replies
 	prompt    map[string]bool
 }
 
-func newGuard(page Page, references []problem.Solution, level int) *guard {
+func newGuard(page Page, references []problem.Solution, history []Message, level int) *guard {
 	g := &guard{mode: modeOf(page), level: level, body: page.Body, known: map[string]bool{}, prompt: promptShingles()}
 	related := strings.Join(page.Related, "\n")
 	for _, text := range []string{page.Code, page.Body, related} {
@@ -59,8 +62,27 @@ func newGuard(page Page, references []problem.Solution, level int) *guard {
 	if page.Unlocked {
 		return g
 	}
+	g.past = map[string]bool{}
+	for _, m := range history {
+		if m.Role == "assistant" {
+			g.addLines(g.past, m.Content)
+		}
+	}
+	own := map[string]bool{}
+	for _, line := range strings.Split(page.Code, "\n") {
+		own[normalLine(line)] = true
+	}
 	for _, ref := range references {
 		for _, code := range ref.Code {
+			lines := map[string]bool{}
+			for _, line := range strings.Split(code, "\n") {
+				if n := normalLine(line); n != "" && !own[n] {
+					lines[n] = true
+				}
+			}
+			if len(lines) >= 4 {
+				g.refLines = append(g.refLines, lines)
+			}
 			if tokens := codeTokens(code); len(tokens) >= minCommonRun {
 				g.refs = append(g.refs, tokens)
 			}
@@ -111,12 +133,56 @@ func (g *guard) checkProblem(text string) string {
 	if encodedCode(text) {
 		return reasonEncoded
 	}
+	if g.collected(text) {
+		return reasonSimilar
+	}
 	return ""
 }
 
+// collected reports that this reply and the earlier ones together contain much of a reference. A learner could ask for
+// one line at a time.
+func (g *guard) collected(text string) bool {
+	fresh := map[string]bool{}
+	g.addLines(fresh, text)
+	if len(fresh) == 0 {
+		return false
+	}
+	for _, ref := range g.refLines {
+		hit := 0
+		for line := range ref {
+			if fresh[line] || g.past[line] {
+				hit++
+			}
+		}
+		if float64(hit) >= maxLineShare*float64(len(ref)) {
+			return true
+		}
+	}
+	return false
+}
+
+func (g *guard) addLines(set map[string]bool, text string) {
+	for _, line := range g.newCodeLines(text) {
+		if n := normalLine(line); n != "" {
+			set[n] = true
+		}
+	}
+}
+
+// normalLine normalizes one line of code. Short lines, such as "else:", say nothing and give "".
+func normalLine(line string) string {
+	tokens := codeTokens(line)
+	if len(tokens) < 4 {
+		return ""
+	}
+	return strings.TrimRight(strings.Join(tokens, " "), " :;{")
+}
+
 var (
-	fenceLine    = regexp.MustCompile("^\\s*(```|~~~)")
-	codeLine     = regexp.MustCompile(`(?i)^(def |class |function |public |private |static |return\b|for\b.*[:({]|while\b.*[:({]|if\b.*[:({)]|else\b|elif\b|try\b|import |from \w+ import|const |let |var |int |auto |std::|map<|set |end\b|next\b)|[;{}]\s*$|^[\w.\[\]"'<>, ]+\s*(=|\+=|-=|:=|<-|←)\s*\S|^[\w.]+\([^)]*\)$|\w\+\+|=>`)
+	fenceLine = regexp.MustCompile("^\\s*(```|~~~)")
+	// Keywords are matched by case, because "For example (" and "Let me" start ordinary sentences. The capitals are for
+	// pseudocode and older languages.
+	codeLine     = regexp.MustCompile(`^(def |class |function |public |private |static |return\b|for\b.*[:({]|while\b.*[:({]|if\b.*[:({)]|else\b|elif\b|try\b|import |from \w+ import|const |let |var |int |auto |std::|map<)|^(FOR|WHILE|IF|ELSE|END|RETURN|SET|FUNCTION|PROCEDURE|MOVE|PERFORM|COMPUTE|ADD|DECLARE)\b|[;{}]\s*$|^[\w.\[\]"'<>, ]+\s*(=|\+=|-=|:=|<-|←)\s*\S|^[\w.]+\([^)]*\)$|\w\+\+|=>`)
 	statementEnd = regexp.MustCompile(`;|:\s`)
 	proseLine    = regexp.MustCompile(`^[A-Z"'(]?[\w'’"-]*(\s+[\w'’"(-]+[\w'’",.:;?!)]*){5,}$`)
 	listMark     = regexp.MustCompile(`^\s*(?:[-*+•]|\d+[.)]|line \d+:?|\|)\s*`)

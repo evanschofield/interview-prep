@@ -160,7 +160,7 @@ func TestGuardOnProblems(t *testing.T) {
 	p := loadProblem(t, "shortest-return")
 	page := ProblemPage(p)
 	page.Code = "class Solution:\n    def shortest_return(self, plates):\n        first = {}\n        for i, plate in enumerate(plates):\n            if plate in first:\n                return i - first[plate]\n"
-	g := newGuard(page, p.Solutions, 0)
+	g := newGuard(page, p.Solutions, nil, 0)
 	renamed := strings.NewReplacer("last_seen", "memory", "plate", "x", "best", "answer", "distance", "d").Replace(p.Solutions[1].Code["python"])
 	blocked := map[string]string{
 		"fenced solution":       "Here:\n```python\n" + p.Solutions[1].Code["python"] + "```",
@@ -169,6 +169,7 @@ func TestGuardOnProblems(t *testing.T) {
 		"unfinished stream":     "```python\n" + p.Solutions[1].Code["python"][:330],
 		"one line":              "Use `for i, x in enumerate(a): if x in seen: d = i - seen[x]; if best == -1 or d < best: best = d; seen[x] = i`",
 		"numbered lines":        "1. `seen = {}`\n2. `best = -1`\n3. `for i, p in enumerate(plates):`\n4. `if p in seen: best = min(best, i - seen[p])`\n5. `seen[p] = i`\n6. `return best`",
+		"pseudocode":            "SET best TO -1\nFOR each plate IN plates\n  IF plate IS stored\n    COMPUTE distance\n  END IF\n  SET stored TO position\nEND FOR\nRETURN best",
 		"table":                 "| Code |\n|---|\n| `seen = {}` |\n| `best = -1` |\n| `for i, p in enumerate(plates):` |\n| `seen[p] = i` |\n| `return best` |",
 		"steps in prose":        "1. Create an empty map.\n2. Loop over the plates.\n3. If the plate is stored, compute the distance and compare it.\n4. Update the stored position.\n5. Return the best value.",
 		"base64":                base64.StdEncoding.EncodeToString([]byte(p.Solutions[1].Code["python"])),
@@ -187,6 +188,7 @@ func TestGuardOnProblems(t *testing.T) {
 		"own code":       "Look at these lines of yours:\n```python\n        for i, plate in enumerate(plates):\n            if plate in first:\n                return i - first[plate]\n```\nWhat happens after the first repeat?",
 		"questions":      "1. What does the function return when nothing repeats?\n2. What if one plate appears three times?\n3. Which pair is closest?\n4. Can you store less?",
 		"edge cases":     "Try these:\n1. A single plate\n2. All plates equal\n3. A repeat only at the ends\n4. No repeats",
+		"sentences":      "If the seat is free (not held), what changes?\nFor example (time 5), look at line 7.\nLet me ask: what is stored?\nNext, try time 11.\nReturn to the statement (last line).\nIf it is held (time 10), what then?",
 		"complexity":     "Your nested loops compare about n² / 2 pairs, so 100,000 plates need roughly 5 billion comparisons.",
 	}
 	for name, text := range allowed {
@@ -199,7 +201,7 @@ func TestGuardOnProblems(t *testing.T) {
 func TestReferenceSimilarityIsBlockedForEveryLanguage(t *testing.T) {
 	for _, slug := range []string{"shortest-return", "larger-than-parent", "seat-holds"} {
 		p := loadProblem(t, slug)
-		g := newGuard(ProblemPage(p), p.Solutions, 0)
+		g := newGuard(ProblemPage(p), p.Solutions, nil, 0)
 		for _, s := range p.Solutions {
 			for language, code := range s.Code {
 				if !g.similar(strings.ReplaceAll(code, "i", "k")) && !g.similar(code) {
@@ -213,10 +215,35 @@ func TestReferenceSimilarityIsBlockedForEveryLanguage(t *testing.T) {
 	}
 }
 
+func TestSolutionCollectedLineByLineIsBlocked(t *testing.T) {
+	p := loadProblem(t, "shortest-return")
+	page := ProblemPage(p)
+	var history []Message
+	stopped := false
+	for _, line := range strings.Split(strings.TrimSpace(p.Solutions[1].Code["python"]), "\n")[2:] {
+		reply := "Next line: `" + strings.ReplaceAll(strings.TrimSpace(line), "plate", "item") + "`"
+		if newGuard(page, p.Solutions, history, 0).check(reply) != "" {
+			stopped = true
+			break
+		}
+		history = append(history, Message{"user", "Next line"}, Message{"assistant", reply})
+	}
+	if !stopped || len(history) > 12 {
+		t.Errorf("stopped = %v after %d lines", stopped, len(history)/2)
+	}
+	history = nil
+	for range 10 {
+		history = append(history, Message{"user", "How do I loop?"}, Message{"assistant", "```python\nfor index, fruit in enumerate(fruits):\n    print(index, fruit)\n```"})
+	}
+	if reason := newGuard(page, p.Solutions, history, 0).check("Try `counts = {}` for an empty dict, and `counts[key] = 1` to store."); reason != "" {
+		t.Errorf("syntax help over many turns was blocked: %s", reason)
+	}
+}
+
 func TestRapidFireAnswers(t *testing.T) {
-	choice := newGuard(Page{Type: "rapid_fire", Body: "What is the lookup time?\n- O(1)\n- O(log n)\n- O(n)"}, []problem.Solution{{Explanation: "O(1)"}}, 0)
-	verdict := newGuard(Page{Type: "rapid_fire", Body: "Equal hashes mean equal keys. True or false?"}, []problem.Solution{{Explanation: "false"}}, 0)
-	card := newGuard(Page{Type: "rapid_fire", Body: "Why is inserting O(1) amortized?"}, []problem.Solution{{Explanation: "The table grows by a constant factor, so growth is rare. With doubling, all the moves over n insertions total less than 2n."}}, 0)
+	choice := newGuard(Page{Type: "rapid_fire", Body: "What is the lookup time?\n- O(1)\n- O(log n)\n- O(n)"}, []problem.Solution{{Explanation: "O(1)"}}, nil, 0)
+	verdict := newGuard(Page{Type: "rapid_fire", Body: "Equal hashes mean equal keys. True or false?"}, []problem.Solution{{Explanation: "false"}}, nil, 0)
+	card := newGuard(Page{Type: "rapid_fire", Body: "Why is inserting O(1) amortized?"}, []problem.Solution{{Explanation: "The table grows by a constant factor, so growth is rare. With doubling, all the moves over n insertions total less than 2n."}}, nil, 0)
 	for _, c := range []struct {
 		g    *guard
 		text string

@@ -116,10 +116,10 @@ func TestHelpFallsBackToTheAuthoredHint(t *testing.T) {
 func TestEarlyHintsDoNotNameTechniques(t *testing.T) {
 	p := loadProblem(t, "shortest-return")
 	hint := modelHint{Message: "Think about a hash map.", Question: "Why?"}
-	if got := newGuard(ProblemPage(p), nil, 1).checkHint(hint); got != reasonLevel {
+	if got := newGuard(ProblemPage(p), nil, nil, 1).checkHint(hint); got != reasonLevel {
 		t.Errorf("level 1: %q", got)
 	}
-	if got := newGuard(ProblemPage(p), nil, 4).checkHint(hint); got != "" {
+	if got := newGuard(ProblemPage(p), nil, nil, 4).checkHint(hint); got != "" {
 		t.Errorf("level 4: %q", got)
 	}
 }

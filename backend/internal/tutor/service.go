@@ -84,10 +84,10 @@ type Trace struct {
 
 // Tutor implements Service.
 type Tutor struct {
-	cfg    Config
-	schema map[string]any
-	queue  queue
-	log    *slog.Logger
+	cfg     Config
+	schemas map[int]json.RawMessage // by hint level
+	queue   queue
+	log     *slog.Logger
 
 	mu       sync.Mutex
 	runtime  Runtime
@@ -111,7 +111,7 @@ func New(cfg Config) (*Tutor, error) {
 		return nil, err
 	}
 	t := &Tutor{cfg: cfg, queue: queue{limit: queueLimit}, log: cfg.Logger}
-	if err := json.Unmarshal(data, &t.schema); err != nil {
+	if t.schemas, err = hintSchemas(data); err != nil {
 		return nil, fmt.Errorf("read the hint schema: %w", err)
 	}
 	if t.log == nil {
@@ -330,7 +330,7 @@ func (t *Tutor) Help(ctx context.Context, req HelpRequest) (Help, error) {
 		return Help{}, err
 	}
 	level := min(max(req.Level, 1), 5)
-	help, err := t.modelHelp(ctx, req.Page, level, newGuard(req.Page, req.References, level))
+	help, err := t.modelHelp(ctx, req.Page, level, newGuard(req.Page, req.References, nil, level))
 	if err == nil {
 		return help, nil
 	}
@@ -359,15 +359,11 @@ func (t *Tutor) modelHelp(ctx context.Context, page Page, level int, g *guard) (
 	if err := t.prepare(ctx, s); err != nil {
 		return Help{}, err
 	}
-	schema, err := t.levelSchema(level)
-	if err != nil {
-		return Help{}, err
-	}
 	messages := s.builder.help(page, level)
 	statement, code := page.Body, page.Code
 	for range helpAttempts {
 		var raw strings.Builder
-		usage, err := t.generate(ctx, s, Completion{Messages: messages, MaxTokens: min(500, s.builder.outputTokens), Temperature: 0.2, Schema: schema},
+		usage, err := t.generate(ctx, s, Completion{Messages: messages, MaxTokens: min(500, s.builder.outputTokens), Temperature: 0.2, Schema: t.schemas[level]},
 			func(text string) error { raw.WriteString(text); return nil })
 		if err != nil {
 			return Help{}, err
@@ -404,21 +400,62 @@ func parseHint(raw string, level int) (modelHint, string) {
 	return hint, ""
 }
 
-// levelSchema fixes the hint level, so the model can't move on by itself.
-func (t *Tutor) levelSchema(level int) (json.RawMessage, error) {
-	schema := map[string]any{}
-	for key, value := range t.schema {
-		if !strings.HasPrefix(key, "$") {
-			schema[key] = value
+// The server generates properties in schema order. Finding the span first gives better hints than explaining first.
+var (
+	hintOrder      = []string{"highlights", "message", "question", "hint_level"}
+	highlightOrder = []string{"target", "quote", "line", "note", "category"}
+)
+
+type objectSchema struct {
+	Properties map[string]json.RawMessage `json:"properties"`
+}
+
+// ordered writes the schema with its properties in the given order, which a Go map would sort by name.
+func (o objectSchema) ordered(order []string) (json.RawMessage, error) {
+	if len(order) != len(o.Properties) {
+		return nil, errors.New("the hint schema changed: update the property order")
+	}
+	var properties []string
+	for _, name := range order {
+		value, ok := o.Properties[name]
+		if !ok {
+			return nil, fmt.Errorf("the hint schema has no property %q", name)
+		}
+		properties = append(properties, fmt.Sprintf("%q:%s", name, value))
+	}
+	required, err := json.Marshal(order)
+	return json.RawMessage(fmt.Sprintf(`{"type":"object","additionalProperties":false,"properties":{%s},"required":%s}`, strings.Join(properties, ","), required)), err
+}
+
+// hintSchemas prepares the schema for every level. It fixes the level, so the model can't move on by itself.
+func hintSchemas(contract []byte) (map[int]json.RawMessage, error) {
+	var hint, highlight objectSchema
+	var list map[string]json.RawMessage
+	if err := json.Unmarshal(contract, &hint); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(hint.Properties["highlights"], &list); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(list["items"], &highlight); err != nil {
+		return nil, err
+	}
+	items, err := highlight.ordered(highlightOrder)
+	if err != nil {
+		return nil, err
+	}
+	list["items"] = items
+	if hint.Properties["highlights"], err = json.Marshal(list); err != nil {
+		return nil, err
+	}
+	byLevel := map[int]json.RawMessage{}
+	for level := 1; level <= 5; level++ {
+		hint.Properties["hint_level"] = json.RawMessage(fmt.Sprintf(`{"const":%d}`, level))
+		if byLevel[level], err = hint.ordered(hintOrder); err != nil {
+			return nil, err
 		}
 	}
-	properties := map[string]any{}
-	for key, value := range t.schema["properties"].(map[string]any) {
-		properties[key] = value
-	}
-	properties["hint_level"] = map[string]any{"const": level}
-	schema["properties"] = properties
-	return json.Marshal(schema)
+	return byLevel, nil
 }
 
 func (t *Tutor) observe(trace Trace) {
@@ -460,7 +497,7 @@ func (t *Tutor) Chat(ctx context.Context, page Page, history []Message, message 
 		return "", err
 	}
 	request := Completion{Messages: s.builder.chat(page, history, message), MaxTokens: s.builder.outputTokens, Temperature: 0.4}
-	return t.stream(ctx, s, request, newGuard(page, references, 0), chatFallback(page), emit)
+	return t.stream(ctx, s, request, newGuard(page, references, history, 0), chatFallback(page), emit)
 }
 
 // DesignFeedback implements Service.
@@ -476,7 +513,7 @@ func (t *Tutor) DesignFeedback(ctx context.Context, page Page, emit func(Event) 
 		return "", err
 	}
 	request := Completion{Messages: s.builder.chat(page, nil, feedbackRequest), MaxTokens: s.builder.outputTokens, Temperature: 0.4}
-	return t.stream(ctx, s, request, newGuard(page, nil, 0), chatFallback(page), emit)
+	return t.stream(ctx, s, request, newGuard(page, nil, nil, 0), chatFallback(page), emit)
 }
 
 type rejection struct{ reason string }
