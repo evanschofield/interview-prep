@@ -22,13 +22,20 @@ Check the sample answer against these questions, because this is where mistakes 
 7. **Clocks and lag:** what happens to late, repeated and wrongly timed data, and when the system itself falls behind?
 8. **Follow-ups:** can each one be answered from the sample answer?
 9. **Races:** if two actions exclude each other, such as confirm and cancel, are both decided on the same row?
+10. **Restore:** after a restore from backup, which numbers, cursors, logs or marks held elsewhere are ahead of the database?
+11. **Reused numbers:** can a version or sequence number restart, for example when its row is deleted and created again?
+12. **Check and read:** are permission and data read in one statement, and again after any wait?
+13. **Busy rows:** how many callers want each lock at the peak, and is the lock needed at all?
+14. **States:** what moves an entity out of every state?
+15. **Isolation:** if an argument needs a fresh read, which isolation level or constraint makes it true?
+16. **Devices:** does the design rely on a phone running a background task on time? Phones don't promise that.
 
 A sample answer is what a strong candidate can explain in 45 minutes. If a part needs many special cases to be right, choose a simpler design and name its cost.
 
 Never claim exactly-once delivery over a network.
 
 - **Estimates:** build record sizes from a list of fields plus row, index and copy overhead. Name any compression that you assume. Recompute every number with a script.
-- **Stage guidance** is neutral and doesn't point at rubric items.
+- **Stage guidance** is neutral and doesn't point at rubric items or name the key insight. Clarifications don't name the solution.
 - **Rubric:** a person can mark each item from written notes. In `look_for`, separate what is required from what is extra.
 
 ## Rapid fire questions
