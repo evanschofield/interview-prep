@@ -1,0 +1,82 @@
+# Build brief: local only, not published
+PROMPT.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+secrets/
+
+# Models and partial downloads
+models/
+*.gguf
+*.safetensors
+*.part
+*.partial
+*.download
+
+# User data (anchored: frontend and backend may have packages named "data")
+/data/
+/backend/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+
+# Raw datasets
+tools/importer/.cache/
+*.parquet
+*.arrow
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+bin/
+*.class
+*.o
+*.exe
+*.test
+*.out
+coverage/
+*.tsbuildinfo
+
+# Project-local developer toolchain
+/.tools/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.pytest_cache/
+
+# Test output
+playwright-report/
+test-results/
+.playwright-mcp/
+
+# Claude Code local files
+.claude/settings.local.json
+.claude/worktrees/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+*.tmp
