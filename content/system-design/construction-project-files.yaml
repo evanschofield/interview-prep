@@ -30,7 +30,7 @@ clarifications:
     answer: An object store that keeps each object in several data centers of one region before it confirms the write, and a relational database.
 stage_guidance:
   requirements: List what the service must do, what it may leave out, and which qualities matter most. Ask about anything the description leaves open.
-  estimates: Estimate the rates of the main operations, the data moved and kept, and the time an upload takes.
+  estimates: Estimate the rates of the main operations and the amounts of data involved.
   api: Describe the operations that the desktop client and users use, with their inputs, outputs and error cases.
   data_model: Decide what you store, how each item is identified and how it leaves the system.
   high_level: Name the main components and follow one save from a laptop until a colleague opens it.
@@ -93,9 +93,9 @@ follow_ups:
 sample_answer:
   stages:
     requirements: |
-      The service stores files with versions, syncs them to laptops, marks versions as issued and erases personal documents. Viewing and editing file formats and merging changes are out of scope.
+      The service stores, versions, syncs, issues and erases files. Viewing, editing and merging them are out of scope.
 
-      A confirmed save is complete and durable. No cleanup or erasure damages another file. Issued drawings last 12 years. An erasure is finished within 30 days. Uploads over slow lines resume.
+      A confirmed save is complete and survives the loss of a server, though restoring a database backup loses later saves. No cleanup or erasure damages another file. Issued drawings last 12 years. An erasure is finished within 30 days. Uploads over slow lines resume.
     estimates: |
       **Data.** 60,000 × 40 MB is 2.4 TB a day if whole files are sent. At 10 percent it is 240 GB a day, about 88 TB a year and 22 Mbit/s into the service on average, with peaks near 220.
 
@@ -109,9 +109,9 @@ sample_answer:
 
       `POST /files/{f}/versions` takes the ordered hashes, the `base_version` and a request ID. It replies with the new version, a list of pieces to upload again, or a conflict. A repeat returns the first result. On a conflict, the client saves its content as a new file beside the original. A file that was erased gives a different answer, and the client removes its local copy instead, so an offline laptop can't bring it back.
 
-      Downloads are by file version, never by piece hash, and check access each time. `POST /versions/{v}/issue` and `POST /people/{p}/erasure` are limited to named roles.
+      `GET /spaces/{s}/files` lists files and their current versions, `POST` on the same path creates a file and `DELETE /files/{f}` deletes one. Downloads are by file version, never by piece hash. All check access each time. `POST /versions/{v}/issue` and `POST /people/{p}/erasure` are limited to named roles.
     data_model: |
-      A `file` has a space, name, current version, deleted or erased time and, in restricted spaces, a person. A `version` has its file, request ID, whole-file hash, replaced time, issued flag and retention date. `version_piece` lists the pieces in order.
+      A `file` has a space, name, current version, deleted or erased time and, in restricted spaces, a person. A `version` has a random ID, its file, request ID, whole-file hash, replaced time, issued flag and retention date. `version_piece` lists the pieces in order, with a foreign key to `piece`.
 
       A `piece` is unique on space and hash and holds a random object key and its upload time. Pieces are shared only within one space, where every member can read everything anyway.
 
@@ -119,30 +119,28 @@ sample_answer:
     high_level: |
       1. The client splits a file by content, hashes the pieces and asks which are missing.
       2. It uploads them. The **file service** writes each to the object store under a new random key and then inserts the `piece` row. If another upload inserted the same hash first, the new object is queued for deletion.
-      3. The client commits the version. One transaction locks the file row, compares `base_version`, locks the listed piece rows against deletion, inserts the version and its list and moves the current version.
+      3. The client commits the version. One transaction locks the file row, compares `base_version`, inserts the version and its list and moves the current version.
       4. Colleagues' clients see the change and download the pieces they lack.
 
       A crash after step 2 leaves pieces that no version uses. A crash between the object write and the row leaves an object without a row. A weekly job deletes objects older than 7 days that no row names; no upload request lives that long.
     deep_dives: |
-      **Cleanup against saves.** A daily job picks pieces that no version lists and that were uploaded more than 7 days ago. For each, one transaction locks the piece row, then checks again in a new statement that nothing lists it, deletes the row and adds its object key to a deletion queue. A worker deletes the object later and can repeat.
+      **Cleanup against saves.** A daily job picks pieces that no version lists and that were uploaded more than 7 days ago. For each, one transaction deletes the row and adds its object key to a deletion queue. A worker deletes the object later and can repeat.
 
-      A save and the job meet on the piece row. If the save locks it first, the job waits and then finds the reference. If the job wins, the save finds no row and returns that hash to the client, which uploads it again under a new key, so the pending deletion of the old object can't touch it. No reference count can drift. The "missing" answer is only a hint.
+      A save and the job meet on the foreign key. If the save refers to the piece first, the database refuses the delete. If the delete commits first, the save fails on the key and returns that hash to the client, which uploads it again under a new key, so the pending deletion of the old object can't touch it. No reference count can drift. The "missing" answer is only a hint.
 
-      **Erasure.** The request records the person and file IDs in an erasure log. A job then marks each file as erased, clears its name and deletes all its versions, and repeats until every listed file is done. The next cleanup removes unused pieces, at most 7 days later because of the upload allowance. Database backups and deleted objects are kept for 14 days. That is 7 + 1 + 14 = 22 days, inside 30. A check after day 22 confirms that the files and keys are gone.
+      **Erasure.** The request records the person and file IDs in a log outside the database. A job then marks each file as erased, clears its name and deletes all its versions, and repeats until every listed file is done. The next cleanup removes unused pieces, at most 7 days later because of the upload allowance. Database backups and deleted objects are kept for 14 days. That is 7 + 1 + 14 = 22 days, inside 30. A check after day 22 confirms that the files and keys are gone.
 
-      After any database restore, replay the erasure log before opening the service. Keep the log apart from that database. A 5-day-old restore loses newer versions and brings back rows whose objects were since deleted. Pause cleanup first, so the orphan job doesn't remove newer objects, and restore the needed deleted objects from the 14 days that are kept.
+      Issue events go to the same log, before they take effect. To restore the database, pause the cleanup and expiry jobs, restore, and replay both kinds of event. Otherwise an issued drawing could lose its mark and expire after 1 year. Versions saved after the backup are lost and must be saved again. A laptop based on such a version gets a conflict and keeps its copy. Rows that point to since-deleted objects need those objects restored from the 14 days that are kept.
 
       A laptop removes erased files at its next sync. An offline laptop or a file someone copied elsewhere is outside the service, and the company must know that.
 
-      **Retention.** A daily job removes ordinary versions a year after they were replaced or their file was deleted. Issuing is refused in restricted spaces. Issuing and deleting both lock the file row, and every deletion path, including that job, refuses a version whose retention date is in the future. Use the object store's write protection for issued content if it can lock single objects until a date. A piece can later be shared by an issued version, so set that lock when the version is issued, and extend it, never shorten it.
+      **Retention.** A daily job removes ordinary versions a year after they were replaced or their file was deleted. Issuing is refused in restricted spaces. Issuing and deleting both lock the file row, and every deletion path, including that job, refuses a version whose retention date is in the future. If the object store can lock single objects until a date, lock a version's objects before marking it issued. Versions share pieces, so only ever extend a lock.
     trade_offs: |
       Sharing pieces inside a space saves upload time but makes deletion the difficult part. Storing each version whole would remove the race and cost ten times the data and upload time, which these lines can't afford.
 
       Sharing across spaces would save more storage, but a "missing" answer would reveal that someone else holds a file, a client could claim a hash without the content, and one person's erasure would wait on other references. Only do it with proof of possession, and probably not for restricted spaces.
 
       A 14-day backup window means a mistake found after 3 weeks can't be undone from backup. Ordinary versions, kept for a year, cover most user mistakes but not erasure or database faults.
-
-      The object store is in one region. A second-region copy is possible but lags, and must obey the same erasure.
 
       Watch failed commits for missing pieces, the age of the deletion queue, erasures older than 22 days and pieces referenced but not readable, checked by sampling.
   alternatives:
