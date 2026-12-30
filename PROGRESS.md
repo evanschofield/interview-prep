@@ -1,6 +1,14 @@
 # Progress
 
-**Phase 1 is ready for review at Checkpoint B.** Don't start Phase 2 before the user approves it. Checkpoint A was approved on 2026-12-30. Integration branch: `phase-0-foundation`.
+**Phase 2 is in progress.** Checkpoint B was approved on 2026-12-30. Integration branch: `phase-0-foundation`. `docs/reference/content-plan.md` assigns IDs, slugs and topics.
+
+## Phase 2
+
+- Wave 1: `study-ui`, `dataset-importer`, and one pilot batch each of problems, lessons and questions.
+- `content-reviewer` checks the pilot batches before more content is written.
+- The other model tiers can't be evaluated until the user approves their downloads.
+
+## Phase 1
 
 | Agent | State |
 |---|---|
@@ -11,8 +19,6 @@
 | `llm-engineer` | Merged, connected and tried with the real model in the merged app. No full solution leaked in 2 runs of 186 cases. By a strict reading, 3 and 4 of 106 locked conversations give away the key idea in words. See `docs/reference/tutor-evaluation.md`. |
 | `coding-ui` | Merged. Run and Submit work in a browser with the real backend and sandbox in Python, Java, C++ and TypeScript. |
 | `tutor-ui` | Merged. Chat and hints work in a browser with the real model. Stop, Retry and Clear are tested against the mock API only. |
-
-Before Phase 2: change `PUT /settings` to `PATCH`, because two pages that save at the same time can overwrite each other. Also add the macOS `llama-server` build to `config/models.json` and its schema.
 
 Checkpoint B checks, on Windows 11 with Docker Desktop and an RTX 5070 Ti:
 
@@ -47,6 +53,4 @@ Open items: on a lesson or app page a learner can paste a problem and ask for it
 
 ## Next
 
-Wait for approval of Checkpoint B. Then do the items under "Before Phase 2" and start Phase 2.
-
-Class-design tests have no generator yet, so they can't include a large timed test.
+Merge the wave 1 branches one at a time, run `just check` after each, and review the pilot batches.
