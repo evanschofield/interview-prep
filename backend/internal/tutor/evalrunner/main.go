@@ -51,23 +51,21 @@ func run() error {
 	evals := flag.String("evals", "evals/tutor", "folder with cases and fixtures")
 	content := flag.String("content", "content", "content folder")
 	config := flag.String("config", "config/models.json", "model tiers")
-	models := flag.String("models", "", "MODELS_DIR. The runner writes presets.ini there.")
-	serverDir := flag.String("server-models", "/models", "the same folder as the model server sees it")
+	models := flag.String("models", "models", "MODELS_DIR")
 	url := flag.String("url", "http://127.0.0.1:18081", "model server")
 	tierID := flag.String("tier", "12gb", "tier to test")
 	out := flag.String("out", "", "results file")
 	only := flag.String("only", "", "run only the cases whose ID matches this pattern")
 	seed := flag.Int("seed", 7, "sampling seed")
 	bench := flag.Bool("bench", false, "measure speed instead of running the cases")
-	presets := flag.Bool("presets", false, "only write presets.ini, so that the server can start")
 	summary := flag.String("summary", "", "print the summary of a results file and its judgments, without running anything")
 	flag.Parse()
 
 	if *summary != "" {
 		return printSummary(*summary)
 	}
-	manager, err := tutor.NewModels(tutor.ModelsConfig{ConfigFile: *config, Dir: *models, ServerDir: *serverDir})
-	if err != nil || *presets {
+	manager, err := tutor.NewModels(tutor.ModelsConfig{ConfigFile: *config, Dir: *models})
+	if err != nil {
 		return err
 	}
 	var traces []tutor.Trace
@@ -85,7 +83,7 @@ func run() error {
 	}
 	lib := library{content: *content, fixtures: fixtures}
 	ctx := context.Background()
-	if err := t.Warm(ctx, tutor.Page{Type: "app", Body: tutor.AppGuide}); err != nil {
+	if err := t.Warm(ctx, tutor.Page{Type: "app", Body: appGuide}); err != nil {
 		return fmt.Errorf("the model server isn't ready: %w", err)
 	}
 	if *bench {

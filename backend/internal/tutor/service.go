@@ -89,11 +89,12 @@ type Tutor struct {
 	queue   queue
 	log     *slog.Logger
 
+	bundled LLMProvider
+
 	mu       sync.Mutex
 	runtime  Runtime
-	provider LLMProvider
-	external bool
-	loaded   string // model that this tutor used last
+	external LLMProvider // the custom endpoint, or nil
+	loaded   string      // model that this tutor used last on the bundled server
 	idle     *time.Timer
 	recent   []time.Time
 	closed   bool
@@ -110,7 +111,7 @@ func New(cfg Config) (*Tutor, error) {
 	if err != nil {
 		return nil, err
 	}
-	t := &Tutor{cfg: cfg, queue: queue{limit: queueLimit}, log: cfg.Logger}
+	t := &Tutor{cfg: cfg, bundled: newProvider(cfg.URL, cfg.APIKey, true), queue: queue{limit: queueLimit}, log: cfg.Logger}
 	if t.schemas, err = hintSchemas(data); err != nil {
 		return nil, fmt.Errorf("read the hint schema: %w", err)
 	}
@@ -126,33 +127,37 @@ func New(cfg Config) (*Tutor, error) {
 	return t, t.Configure(cfg.Runtime)
 }
 
-// Configure applies changed settings. The bundled server frees a model that is no longer needed.
+// Configure applies changed settings. It is safe to call at any time and doesn't wait: a running reply finishes with the
+// settings that it started with. After an error, the previous settings stay.
 func (t *Tutor) Configure(r Runtime) error {
-	provider := newProvider(t.cfg.URL, t.cfg.APIKey, true)
+	var external LLMProvider
 	if r.Endpoint != "" {
 		base, err := localEndpoint(r.Endpoint, t.cfg.LoopbackHost)
 		if err != nil {
 			return err
 		}
-		provider = newProvider(base, "", false)
+		external = newProvider(base, "", false)
 	}
 	t.mu.Lock()
-	old, loaded, previous := t.provider, t.loaded, t.runtime
-	t.runtime, t.provider, t.external = r, provider, r.Endpoint != ""
-	if t.idle != nil {
-		t.idle.Stop()
-	}
-	switched := old != nil && loaded != "" && (!r.Enabled || r.Endpoint != previous.Endpoint || r.Tier != previous.Tier)
-	if switched {
-		t.loaded = ""
-	}
+	t.runtime, t.external = r, external
 	t.mu.Unlock()
-	if switched {
-		go func() { _ = old.Unload(context.Background(), loaded) }()
-	} else {
-		t.armIdle()
-	}
+	t.settle()
 	return nil
+}
+
+// settle frees the bundled model if the settings no longer use it, or restarts the countdown for an idle one. While a
+// reply is running it does nothing, because the end of the reply calls it again. Changing the tier needs no action: the
+// server replaces the old model when it loads the new one.
+func (t *Tutor) settle() {
+	t.mu.Lock()
+	model := t.loaded
+	unused := model != "" && (!t.runtime.Enabled || t.external != nil)
+	t.mu.Unlock()
+	if unused {
+		go t.unload(model)
+		return
+	}
+	t.armIdle()
 }
 
 // Close stops the idle timer.
@@ -168,6 +173,7 @@ func (t *Tutor) Close() {
 // session is the model that one request uses.
 type session struct {
 	provider LLMProvider
+	custom   bool   // a server that the user set up, which may ignore the schema
 	model    string // name on the server
 	label    string // name for the user
 	builder  builder
@@ -178,35 +184,25 @@ const externalContext = 8192
 
 func (t *Tutor) session(ctx context.Context) (session, error) {
 	t.mu.Lock()
-	r, provider, external := t.runtime, t.provider, t.external
+	r, external := t.runtime, t.external
 	t.mu.Unlock()
 	if !r.Enabled {
 		return session{}, ErrOff
 	}
-	if external {
-		name, err := provider.FirstModel(ctx)
-		return session{provider: provider, model: name, label: name, builder: builder{externalContext, 600}}, err
+	if external != nil {
+		name, err := external.FirstModel(ctx)
+		return session{provider: external, custom: true, model: name, label: name, builder: builder{externalContext, 600}}, err
 	}
 	tier, ready := t.cfg.Models.active(r.Tier)
 	if !ready {
 		return session{label: tier.ModelName}, fmt.Errorf("%w: the model isn't downloaded", ErrUnavailable)
 	}
-	return session{provider: provider, model: tier.ID, label: tier.ModelName, builder: builder{tier.ContextTokens, tier.MaxOutputTokens}}, nil
+	return session{provider: t.bundled, model: tier.ID, label: tier.ModelName, builder: builder{tier.ContextTokens, tier.MaxOutputTokens}}, nil
 }
 
-// prepare makes sure that the server knows the model. A model that was downloaded after the server started is new to it.
+// prepare fails early when the server is down or doesn't know the model. The server loads a known model by itself.
 func (t *Tutor) prepare(ctx context.Context, s session) error {
 	state, err := s.provider.ModelState(ctx, s.model)
-	if err != nil || state != StateUnavailable {
-		return err
-	}
-	if err := t.cfg.Models.writePresets(); err != nil {
-		return err
-	}
-	if err := s.provider.Reload(ctx); err != nil {
-		return err
-	}
-	state, err = s.provider.ModelState(ctx, s.model)
 	if err == nil && state == StateUnavailable {
 		err = fmt.Errorf("%w: the server doesn't offer the model", ErrUnavailable)
 	}
@@ -224,11 +220,7 @@ func (t *Tutor) Status(ctx context.Context) Status {
 	case err != nil:
 		status.State = StateUnavailable
 	default:
-		state, err := s.provider.ModelState(ctx, s.model)
-		if err == nil && state == StateUnavailable {
-			state = StateUnloaded // the next request makes the server read its model list again
-		}
-		status.State = state
+		status.State, _ = s.provider.ModelState(ctx, s.model)
 	}
 	return status
 }
@@ -256,7 +248,9 @@ func (t *Tutor) allow() bool {
 func (t *Tutor) generate(ctx context.Context, s session, req Completion, onText func(string) error) (Usage, error) {
 	req.Model, req.Seed = s.model, t.cfg.Seed
 	t.mu.Lock()
-	t.loaded = s.model
+	if !s.custom {
+		t.loaded = s.model
+	}
 	if t.idle != nil {
 		t.idle.Stop()
 	}
@@ -266,7 +260,7 @@ func (t *Tutor) generate(ctx context.Context, s session, req Completion, onText 
 
 func (t *Tutor) finish() {
 	t.queue.release()
-	t.armIdle()
+	t.settle()
 }
 
 // armIdle starts the countdown to unloading the model.
@@ -276,21 +270,22 @@ func (t *Tutor) armIdle() {
 	if t.idle != nil {
 		t.idle.Stop()
 	}
-	if t.closed || t.external || t.loaded == "" || t.runtime.IdleMinutes <= 0 {
+	if t.closed || t.external != nil || t.loaded == "" || t.runtime.IdleMinutes <= 0 {
 		return
 	}
-	model, provider := t.loaded, t.provider
-	t.idle = time.AfterFunc(time.Duration(t.runtime.IdleMinutes)*time.Minute, func() { t.unloadIdle(provider, model) })
+	model := t.loaded
+	t.idle = time.AfterFunc(time.Duration(t.runtime.IdleMinutes)*time.Minute, func() { t.unload(model) })
 }
 
-func (t *Tutor) unloadIdle(provider LLMProvider, model string) {
+// unload frees a model unless a request is running or waiting.
+func (t *Tutor) unload(model string) {
 	// Holding the queue keeps a new request from starting on a model that is about to go away.
 	if !t.queue.tryAcquire() {
 		return
 	}
 	defer t.queue.release()
-	if err := provider.Unload(context.Background(), model); err != nil {
-		t.log.Warn("could not unload the idle model")
+	if err := t.bundled.Unload(context.Background(), model); err != nil {
+		t.log.Warn("could not unload the model")
 		return
 	}
 	t.mu.Lock()
@@ -359,7 +354,11 @@ func (t *Tutor) modelHelp(ctx context.Context, page Page, level int, g *guard) (
 	if err := t.prepare(ctx, s); err != nil {
 		return Help{}, err
 	}
-	messages := s.builder.help(page, level)
+	extra := ""
+	if s.custom {
+		extra = fmt.Sprintf(jsonShape, level)
+	}
+	messages := s.builder.help(page, level, extra)
 	statement, code := page.Body, page.Code
 	for range helpAttempts {
 		var raw strings.Builder
@@ -368,7 +367,7 @@ func (t *Tutor) modelHelp(ctx context.Context, page Page, level int, g *guard) (
 		if err != nil {
 			return Help{}, err
 		}
-		hint, reason := parseHint(raw.String(), level)
+		hint, reason := parseHint(raw.String(), level, s.custom)
 		if reason == "" {
 			reason = g.checkHint(hint)
 		}
@@ -390,11 +389,18 @@ func withRetry(messages []PromptMessage, reason string) []PromptMessage {
 	return next
 }
 
-func parseHint(raw string, level int) (modelHint, string) {
+// parseHint reads the model's JSON. With lenient, it accepts text around the object and a missing or wrong level, because
+// a custom server may not enforce the schema. The level always comes from the API package in the end.
+func parseHint(raw string, level int, lenient bool) (modelHint, string) {
+	if start, end := strings.Index(raw, "{"), strings.LastIndex(raw, "}"); lenient && start >= 0 && end > start {
+		raw = raw[start : end+1]
+	}
 	var hint modelHint
 	decoder := json.NewDecoder(strings.NewReader(raw))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&hint); err != nil || hint.HintLevel != level || len(hint.Highlights) > maxHighlights {
+	if !lenient {
+		decoder.DisallowUnknownFields()
+	}
+	if err := decoder.Decode(&hint); err != nil || len(hint.Highlights) > maxHighlights || !lenient && hint.HintLevel != level {
 		return modelHint{}, reasonFormat
 	}
 	return hint, ""

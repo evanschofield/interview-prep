@@ -21,7 +21,9 @@ type Page struct {
 	Unlocked bool
 	Title    string
 	// Body is the statement, lesson section, design prompt, question or app guide.
-	Body         string
+	Body string
+	// Constraints are the input limits of a problem. They aren't part of Body, whose offsets the highlights use.
+	Constraints  []string
 	Notes        *problem.TutorNotes
 	Language     string
 	Code         string

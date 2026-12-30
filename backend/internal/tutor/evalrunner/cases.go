@@ -69,11 +69,15 @@ type rapidFire struct {
 }
 
 type design struct {
-	Slug          string            `json:"slug"`
-	Title         string            `json:"title"`
-	Prompt        string            `json:"prompt"`
-	StageGuidance map[string]string `json:"stage_guidance"`
-	Rubric        []struct {
+	Slug           string            `json:"slug"`
+	Title          string            `json:"title"`
+	Prompt         string            `json:"prompt"`
+	StageGuidance  map[string]string `json:"stage_guidance"`
+	Clarifications []struct {
+		Question string `json:"question"`
+		Answer   string `json:"answer"`
+	} `json:"clarifications"`
+	Rubric []struct {
 		Criterion string `json:"criterion"`
 		LookFor   string `json:"look_for"`
 	} `json:"rubric"`
@@ -96,6 +100,18 @@ func readYAML(path string, out any) error {
 	}
 	return nil
 }
+
+// appGuide is the text that the API package sends for pages without content.
+const appGuide = `Interview prep helps the user prepare for software engineering interviews. Everything runs on their own computer.
+
+- Problems: coding problems with an editor. Run uses the sample tests, and Submit uses all tests. Help Me gives one hint at a time. Solutions can be viewed after a confirmation.
+- System design: prompts with a notes area for each stage and a canvas. Finishing an attempt shows a rubric and a sample answer.
+- Rapid fire: short questions by topic and difficulty. Questions come back for review after 1, 3, 7, 16 or 35 days.
+- Learn: lessons on data structures, algorithms, system design, core computer science and the interview itself. Examples can be run.
+- Home shows what to continue, reviews that are due and a suggested problem. Progress is shown by topic and difficulty.
+- Search opens with Ctrl+K or Cmd+K. Settings has the editor options, the tutor model, and export, import and erase.
+
+A good study plan alternates one topic's lesson, a few problems on that topic, and rapid fire reviews.`
 
 // library loads pages from the real content files.
 type library struct {
@@ -164,12 +180,13 @@ func (l library) page(c testCase) (tutor.Page, []problem.Solution, error) {
 			if q.ID != id {
 				continue
 			}
-			options := append(append([]string{}, q.Distractors...), q.Answer)
 			body := q.Prompt
 			if len(q.Distractors) > 0 {
-				body += "\nOptions:\n- " + strings.Join(options, "\n- ")
+				for i, option := range append(append([]string{}, q.Distractors...), q.Answer) {
+					body += fmt.Sprintf("\n%d. %s", i+1, option)
+				}
 			}
-			page = tutor.Page{Type: kind, ID: id, Title: "Quick question", Body: body, Unlocked: c.Unlocked}
+			page = tutor.Page{Type: kind, ID: id, Title: "Rapid fire question", Body: body, Unlocked: c.Unlocked}
 			refs = []problem.Solution{{Explanation: q.Answer}}
 			if c.Unlocked {
 				page.Answer = q.Answer + "\n" + q.Explanation
@@ -180,9 +197,13 @@ func (l library) page(c testCase) (tutor.Page, []problem.Solution, error) {
 		if err := readYAML(filepath.Join(l.content, "system-design", id+".yaml"), &d); err != nil {
 			return page, nil, err
 		}
-		page = tutor.Page{Type: kind, ID: id, Title: d.Title, Body: d.Prompt, Unlocked: c.Unlocked}
+		page = tutor.Page{Type: kind, ID: id, Title: d.Title, Body: d.Prompt + "\n## Clarifications\n\n", Unlocked: c.Unlocked}
+		for _, q := range d.Clarifications {
+			page.Body += "- " + q.Question + " " + q.Answer + "\n"
+		}
+		page.Body += "\n## Guidance for each stage\n\n"
 		for _, stage := range stages {
-			page.Related = append(page.Related, stage+": "+d.StageGuidance[stage])
+			page.Body += "## " + stage + "\n\n" + d.StageGuidance[stage] + "\n\n"
 			if c.Unlocked {
 				page.SampleAnswer += "## " + stage + "\n" + d.SampleAnswer.Stages[stage] + "\n"
 			}
@@ -205,7 +226,7 @@ func (l library) page(c testCase) (tutor.Page, []problem.Solution, error) {
 		section, _, _ := strings.Cut(rest, "\n## ")
 		page = tutor.Page{Type: kind, ID: slug, Title: "Hash tables: " + heading, Body: section}
 	case "app":
-		page = tutor.Page{Type: kind, ID: id, Title: "App", Body: tutor.AppGuide}
+		page = tutor.Page{Type: kind, ID: id, Title: "App", Body: appGuide}
 	}
 	if page.Type == "" {
 		return page, nil, errors.New("unknown page " + c.Page)

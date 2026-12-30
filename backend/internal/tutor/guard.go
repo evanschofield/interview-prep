@@ -51,7 +51,7 @@ type guard struct {
 
 func newGuard(page Page, references []problem.Solution, history []Message, level int) *guard {
 	g := &guard{mode: modeOf(page), level: level, body: page.Body, known: map[string]bool{}, prompt: promptShingles()}
-	related := strings.Join(page.Related, "\n")
+	related := strings.Join(append(append([]string{}, page.Constraints...), page.Related...), "\n")
 	for _, text := range []string{page.Code, page.Body, related} {
 		for _, line := range strings.Split(text, "\n") {
 			g.known[compact(line)] = true

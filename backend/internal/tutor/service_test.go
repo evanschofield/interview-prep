@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -174,7 +176,7 @@ func TestPrefixIsStableAcrossRequests(t *testing.T) {
 	first := b.chat(page, history, "three")
 	page.Code = "x = 2"
 	second := b.chat(page, append(history, Message{"user", "three"}, Message{"assistant", "four"}), "five")
-	if first[0].Content != system || b.help(page, 3)[0].Content != system {
+	if first[0].Content != system || b.help(page, 3, "")[0].Content != system {
 		t.Error("Help Me, chat and warm-up should share the system message")
 	}
 	for i := range 3 {
@@ -351,8 +353,8 @@ func TestStatusAndUnload(t *testing.T) {
 	if err := tutor.Warm(context.Background(), Page{Type: "app"}); err != nil {
 		t.Fatal(err)
 	}
-	tutor.unloadIdle(tutor.provider, "mid")
-	if len(f.unloaded) != 1 || !strings.Contains(f.unloaded[0], `"mid"`) {
+	tutor.unload("mid")
+	if f.unloads() != 1 || !strings.Contains(f.unloaded[0], `"mid"`) {
 		t.Errorf("unloads: %v", f.unloaded)
 	}
 	f.Close()
@@ -383,5 +385,62 @@ func TestCustomEndpointStaysOnThisComputer(t *testing.T) {
 		if a != "" {
 			t.Error("the bundled server's key must not go to a custom endpoint")
 		}
+	}
+}
+
+func TestSettingsCanChangeDuringAReply(t *testing.T) {
+	f := newFakeServer(t, "Hello there.")
+	f.block = make(chan struct{})
+	tutor := newTutor(t, f)
+	done := make(chan error, 1)
+	go func() {
+		_, err := tutor.Chat(context.Background(), Page{Type: "app"}, nil, "hi", nil, func(Event) error { return nil })
+		done <- err
+	}()
+	waitFor(t, func() bool { return len(f.requests()) == 1 })
+	for _, r := range []Runtime{{Enabled: true, Tier: "mid", IdleMinutes: 5}, {Enabled: true, Tier: "high"}, {}} {
+		if err := tutor.Configure(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := f.unloads(); n != 0 {
+		t.Error("the model was unloaded under a running reply")
+	}
+	close(f.block)
+	if err := <-done; err != nil {
+		t.Errorf("the running reply should finish: %v", err)
+	}
+	waitFor(t, func() bool { return f.unloads() == 1 })
+	if tutor.Status(context.Background()).State != StateOff {
+		t.Error("the new settings should apply")
+	}
+}
+
+func TestCustomServerWithoutSchemaSupport(t *testing.T) {
+	reply := "Here is the hint:\n```json\n" + `{"message":"Look at the goal.","question":"Why?","hint_level":9,"highlights":[{"target":"code","quote":"x = 1","line":1,"category":"clue","note":"n"}],"extra":1}` + "\n```"
+	f := newFakeServer(t, reply)
+	f.refuseSchema = true
+	tutor := newTutor(t, f)
+	if err := tutor.Configure(Runtime{Enabled: true, Endpoint: f.URL + "/v1", Tier: "high"}); err != nil {
+		t.Fatal(err)
+	}
+	help, err := tutor.Help(context.Background(), HelpRequest{Page: Page{Type: "problem", Body: "b", Code: "x = 1"}, Level: 2})
+	if err != nil || help.Source != "model" || help.Level != 2 || len(help.Highlights) != 1 {
+		t.Fatalf("got %+v, %v", help, err)
+	}
+	if body := f.requests()[0]; !strings.Contains(body, `"model":"mid"`) || !strings.Contains(body, "Reply with only this JSON") {
+		t.Error("a custom server needs one of its own model names and the format in the prompt")
+	}
+}
+
+func TestRedirectsAreNotFollowed(t *testing.T) {
+	reached := false
+	other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
+	defer other.Close()
+	f := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusTemporaryRedirect))
+	defer f.Close()
+	_, err := newProvider(f.URL, "key", false).Complete(context.Background(), Completion{}, func(string) error { return nil })
+	if !errors.Is(err, ErrUnavailable) || reached {
+		t.Errorf("err = %v, followed = %v", err, reached)
 	}
 }

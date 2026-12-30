@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -27,6 +28,8 @@ type fakeServer struct {
 	state    string
 	block    chan struct{} // when set, completions send one piece and then wait
 	canceled chan struct{}
+	// refuseSchema answers 400 to schema requests, like some custom servers.
+	refuseSchema bool
 }
 
 func newFakeServer(t *testing.T, replies ...string) *fakeServer {
@@ -51,6 +54,10 @@ func (f *fakeServer) serve(w http.ResponseWriter, r *http.Request) {
 		f.mu.Unlock()
 		_, _ = io.WriteString(w, `{"success":true}`)
 	case "/v1/chat/completions":
+		if f.refuseSchema && strings.Contains(string(body), "response_format") {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
 		f.mu.Lock()
 		n := len(f.bodies)
 		f.bodies = append(f.bodies, string(body))
@@ -81,6 +88,12 @@ func (f *fakeServer) requests() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.bodies...)
+}
+
+func (f *fakeServer) unloads() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.unloaded)
 }
 
 // newTutor connects a tutor to the fake server, with one small downloaded model named "mid".

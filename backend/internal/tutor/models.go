@@ -67,7 +67,6 @@ type TierStatus struct {
 
 const (
 	partSuffix   = ".part"
-	presetsFile  = "presets.ini"
 	metalShare   = 0.75 // of the memory that a Mac shares between its CPU and GPU
 	downloadIdle = time.Minute
 )
@@ -77,8 +76,6 @@ type ModelsConfig struct {
 	ConfigFile   string // config/models.json
 	Dir          string // MODELS_DIR, writable by the backend
 	HardwareFile string // HARDWARE_FILE. A missing file means unknown hardware.
-	// ServerDir is Dir as llama-server sees it: "/models" in Compose, or the same as Dir on macOS. Empty means Dir.
-	ServerDir string
 	// Source replaces https://huggingface.co in tests.
 	Source string
 }
@@ -101,7 +98,7 @@ type job struct {
 	bytes  int64
 }
 
-// NewModels reads the tier list and writes the preset file that llama-server starts with.
+// NewModels reads the tier list. It doesn't need the model server, because models are downloaded before it can start one.
 func NewModels(cfg ModelsConfig) (*Models, error) {
 	data, err := os.ReadFile(cfg.ConfigFile)
 	if err != nil {
@@ -120,20 +117,13 @@ func NewModels(cfg ModelsConfig) (*Models, error) {
 		if t.File != filepath.Base(t.File) || t.File != path.Base(t.File) || t.ContextTokens <= t.MaxOutputTokens {
 			return nil, fmt.Errorf("tier %s has an invalid file name or limits", t.ID)
 		}
-		if _, err := presetLines(t.Flags); err != nil {
-			return nil, fmt.Errorf("tier %s: %w", t.ID, err)
-		}
 	}
 	if cfg.Source == "" {
 		cfg.Source = "https://huggingface.co"
 	}
-	if cfg.ServerDir == "" {
-		cfg.ServerDir = filepath.ToSlash(cfg.Dir)
-	}
-	m := &Models{
+	return &Models{
 		cfg: cfg, tiers: file.Tiers, client: &http.Client{}, jobs: map[string]*job{}, failed: map[string]bool{},
-	}
-	return m, m.writePresets()
+	}, nil
 }
 
 // Tier returns a tier by ID.
@@ -269,9 +259,6 @@ func (m *Models) Download(id string) error {
 		// A pause isn't a failure. The partial file stays for the next attempt.
 		m.failed[id] = err != nil && ctx.Err() == nil
 		m.mu.Unlock()
-		if err == nil {
-			_ = m.writePresets()
-		}
 	}()
 	return nil
 }
@@ -359,7 +346,7 @@ func (m *Models) transfer(ctx context.Context, t Tier, j *job, part string, offs
 	default:
 		return fmt.Errorf("download returned status %d", resp.StatusCode)
 	}
-	file, err := os.OpenFile(part, flags, 0o600) // #nosec G304 -- the name comes from the pinned tier list
+	file, err := os.OpenFile(part, flags, 0o644) // #nosec G302 G304 -- llama-server reads it as another user, and the name is pinned
 	if err != nil {
 		return err
 	}
@@ -407,52 +394,4 @@ func checksum(ctx context.Context, name string) (string, error) {
 			return "", err
 		}
 	}
-}
-
-// writePresets lists the ready models for llama-server's router mode, with one section per tier. The router reads the
-// file at startup and when the backend asks it to, which is how a tier changes without access to Docker.
-func (m *Models) writePresets() error {
-	var s strings.Builder
-	s.WriteString("; Written by the app. Changes are lost.\nversion = 1\n")
-	for _, t := range m.List() {
-		if t.State != ModelReady {
-			continue
-		}
-		lines, err := presetLines(t.Flags)
-		if err != nil {
-			return err
-		}
-		fmt.Fprintf(&s, "\n[%s]\nmodel = %s\nctx-size = %d\n%s", t.ID, path.Join(m.cfg.ServerDir, t.File), t.ContextTokens, lines)
-	}
-	target := filepath.Join(m.cfg.Dir, presetsFile)
-	if old, err := os.ReadFile(target); err == nil && string(old) == s.String() { // #nosec G304 -- fixed name
-		return nil
-	}
-	temporary := target + ".tmp"
-	// llama-server can run as another user, and the file holds no secrets.
-	if err := os.WriteFile(temporary, []byte(s.String()), 0o644); err != nil { // #nosec G306
-		return fmt.Errorf("write model presets: %w", err)
-	}
-	return os.Rename(temporary, target)
-}
-
-// presetLines turns command-line flags into INI lines: ["--a", "1", "--b"] becomes "a = 1" and "b = true".
-func presetLines(flags []string) (string, error) {
-	var s strings.Builder
-	for i := 0; i < len(flags); i++ {
-		name, ok := strings.CutPrefix(flags[i], "--")
-		if !ok || strings.ContainsAny(flags[i], "\r\n=[];") {
-			return "", fmt.Errorf("invalid flag %q", flags[i])
-		}
-		value := "true"
-		if i+1 < len(flags) && !strings.HasPrefix(flags[i+1], "--") {
-			i++
-			value = flags[i]
-			if strings.ContainsAny(value, "\r\n") {
-				return "", fmt.Errorf("invalid value for %q", name)
-			}
-		}
-		fmt.Fprintf(&s, "%s = %s\n", name, value)
-	}
-	return s.String(), nil
 }

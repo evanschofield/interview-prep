@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -33,7 +34,7 @@ func testModels(t *testing.T, weights []byte, source string) *Models {
 	if err := os.WriteFile(config, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	m, err := NewModels(ModelsConfig{ConfigFile: config, Dir: dir, ServerDir: "/models", HardwareFile: filepath.Join(dir, "hardware.json"), Source: source})
+	m, err := NewModels(ModelsConfig{ConfigFile: config, Dir: dir, HardwareFile: filepath.Join(dir, "hardware.json"), Source: source})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,10 +78,6 @@ func TestDownloadResumesVerifiesAndPublishes(t *testing.T) {
 	if len(ranges) != 1 || ranges[0] != "bytes=20000-" {
 		t.Errorf("ranges: %v", ranges)
 	}
-	presets, _ := os.ReadFile(filepath.Join(m.cfg.Dir, presetsFile))
-	if want := "[mid]\nmodel = /models/mid.gguf\nctx-size = 8192\ncache-type-k = q8_0\nswa-full = true\n"; !strings.Contains(string(presets), want) || strings.Contains(string(presets), "[low]") {
-		t.Errorf("presets:\n%s", presets)
-	}
 }
 
 func TestCorruptDownloadIsRemoved(t *testing.T) {
@@ -94,8 +91,8 @@ func TestCorruptDownloadIsRemoved(t *testing.T) {
 	if s := stateOf(m, "mid"); s.DownloadedBytes != 0 {
 		t.Errorf("the corrupt file is still there: %+v", s)
 	}
-	if err := m.Download("nope"); err == nil {
-		t.Error("an unknown tier should fail")
+	if !errors.Is(m.Download("nope"), ErrUnknownTier) || !errors.Is(m.Pause("nope"), ErrUnknownTier) {
+		t.Error("an unknown tier needs its own error")
 	}
 }
 

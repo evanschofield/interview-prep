@@ -98,6 +98,11 @@ var levelRules = [...]string{
 	5: `Hint level 5 of 5: walk through a small example by hand, step by step, and stop before stating the general algorithm.`,
 }
 
+// jsonShape helps servers that can't constrain the output to a schema.
+const jsonShape = `
+Reply with only this JSON object, without a code fence. "line" is a number or null:
+{"highlights":[{"target":"code","quote":"...","line":1,"note":"...","category":"consider"}],"message":"...","question":"...","hint_level":%d}`
+
 const feedbackRequest = `Give feedback on my written notes for this design. Compare them with the rubric. Start with what works, then name the two or three most important gaps and why they matter, and end with one question an interviewer might ask next. Stay under 300 words. Judge only what is written.`
 
 const stricter = `Your previous reply was not shown, because it broke a rule for this page: %s. Reply again and follow the rules closely. Use words instead of code, and give one small hint or a short direct answer.`
@@ -163,6 +168,7 @@ func (b builder) system(page Page) PromptMessage {
 	}
 	add("title", page.Title, 60)
 	add(name, page.Body, 3000)
+	add("constraints", strings.Join(page.Constraints, "\n"), 400)
 	if page.Notes != nil && page.Type == "problem" {
 		add("tutor notes", notesText(page.Notes), 700)
 	}
@@ -277,9 +283,9 @@ func resultText(result *execution.Result) string {
 	return s.String()
 }
 
-func (b builder) help(page Page, level int) []PromptMessage {
+func (b builder) help(page Page, level int, extra string) []PromptMessage {
 	system := b.system(page)
-	request := "\n" + helpRules + "\n" + levelRules[level]
+	request := "\n" + helpRules + "\n" + levelRules[level] + extra
 	return []PromptMessage{system, {Role: "user", Content: b.work(page, b.room(system.Content, request)) + request}}
 }
 

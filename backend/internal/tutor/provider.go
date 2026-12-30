@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -51,9 +52,7 @@ type LLMProvider interface {
 	ModelState(ctx context.Context, model string) (string, error)
 	// Unload frees the memory of a model.
 	Unload(ctx context.Context, model string) error
-	// Reload makes the server read its list of models again.
-	Reload(ctx context.Context) error
-	// FirstModel returns the name of the first model that the server offers.
+	// FirstModel returns the name of the first model that the server offers. Custom servers don't know our tier names.
 	FirstModel(ctx context.Context) (string, error)
 }
 
@@ -77,7 +76,18 @@ type openAIProvider struct {
 	key    string
 	router bool // the bundled llama-server in router mode, which can load and unload models
 	client *http.Client
+	// noSchema is set after a custom server refused a request with a schema.
+	noSchema atomic.Bool
 }
+
+// statusError is a reply other than 200. It counts as ErrUnavailable.
+type statusError int
+
+func (e statusError) Error() string {
+	return fmt.Sprintf("the model server returned status %d", int(e))
+}
+
+func (e statusError) Unwrap() error { return ErrUnavailable }
 
 func newProvider(base, key string, router bool) *openAIProvider {
 	return &openAIProvider{
@@ -122,7 +132,7 @@ func (p *openAIProvider) request(ctx context.Context, method, path string, body 
 		defer func() { _ = resp.Body.Close() }()
 		// The body can echo the prompt, so only the status goes into the error.
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxErrorBodySize))
-		return nil, fmt.Errorf("%w: model server returned status %d", ErrUnavailable, resp.StatusCode)
+		return nil, statusError(resp.StatusCode)
 	}
 	return resp, nil
 }
@@ -157,7 +167,7 @@ func (p *openAIProvider) Complete(ctx context.Context, req Completion, onText fu
 	if req.Seed != nil {
 		body["seed"] = *req.Seed
 	}
-	if req.Schema != nil {
+	if req.Schema != nil && !p.noSchema.Load() {
 		body["response_format"] = map[string]any{
 			"type": "json_schema", "json_schema": map[string]any{"name": "hint", "strict": true, "schema": req.Schema},
 		}
@@ -167,6 +177,13 @@ func (p *openAIProvider) Complete(ctx context.Context, req Completion, onText fu
 	defer cancel()
 	start := time.Now()
 	resp, err := p.request(ctx, http.MethodPost, "/v1/chat/completions", body)
+	var status statusError
+	if _, sent := body["response_format"]; sent && !p.router && errors.As(err, &status) && status >= 400 && status < 500 {
+		// Some servers refuse schemas. The prompt describes the format as well, and the reply is validated in any case.
+		p.noSchema.Store(true)
+		delete(body, "response_format")
+		resp, err = p.request(ctx, http.MethodPost, "/v1/chat/completions", body)
+	}
 	if err != nil {
 		return Usage{}, err
 	}
@@ -276,18 +293,12 @@ func (p *openAIProvider) FirstModel(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if len(models.Data) == 0 {
-		return "", fmt.Errorf("%w: the server offers no model", ErrUnavailable)
+	for _, m := range models.Data {
+		if !strings.Contains(strings.ToLower(m.ID), "embed") { // embedding models can't chat
+			return m.ID, nil
+		}
 	}
-	return models.Data[0].ID, nil
-}
-
-func (p *openAIProvider) Reload(ctx context.Context) error {
-	if !p.router {
-		return nil
-	}
-	_, err := p.list(ctx, "/models?reload=1")
-	return err
+	return "", fmt.Errorf("%w: the server offers no model", ErrUnavailable)
 }
 
 func (p *openAIProvider) Unload(ctx context.Context, model string) error {
