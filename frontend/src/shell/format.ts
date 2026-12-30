@@ -23,3 +23,15 @@ const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeS
 export function formatDateTime(timestamp: Schemas["Timestamp"]): string {
   return dateTime.format(timestamp);
 }
+
+const shortDateTime = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/** Like `formatDateTime` without the year, for narrow tables. */
+export function formatShortDateTime(timestamp: Schemas["Timestamp"]): string {
+  return shortDateTime.format(timestamp);
+}

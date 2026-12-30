@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { api, type Schemas } from "../../../api/client";
 import { Button } from "../../../design/Button";
@@ -8,12 +8,16 @@ import { CheckIcon } from "../../../design/icons";
 import { EmptyState } from "../../../design/States";
 import { Table, type Column } from "../../../design/Table";
 import { unwrap } from "../../../shell/api";
-import { formatDateTime } from "../../../shell/format";
+import { formatDateTime, formatShortDateTime } from "../../../shell/format";
 import { QueryView } from "../../../shell/QueryView";
 import { LANGUAGE_NAMES } from "../languages";
 import { VERDICTS } from "./verdicts";
 
 type Submission = Schemas["Submission"];
+
+const NoWrap = ({ children }: { children: ReactNode }) => (
+  <span className="whitespace-nowrap">{children}</span>
+);
 
 const COLUMNS: Column<Submission>[] = [
   { id: "language", header: "Language", cell: (row) => LANGUAGE_NAMES[row.language] },
@@ -26,10 +30,15 @@ const COLUMNS: Column<Submission>[] = [
   {
     id: "runtime",
     header: "Time",
-    cell: (row) => (row.runtime_ms === undefined ? "" : `${String(row.runtime_ms)} ms`),
+    cell: (row) =>
+      row.runtime_ms === undefined ? "" : <NoWrap>{String(row.runtime_ms)} ms</NoWrap>,
     align: "right",
   },
-  { id: "created", header: "Submitted", cell: (row) => formatDateTime(row.created_at) },
+  {
+    id: "created",
+    header: "Submitted",
+    cell: (row) => <NoWrap>{formatShortDateTime(row.created_at)}</NoWrap>,
+  },
 ];
 
 function Detail({ submission, onBack }: { submission: Submission; onBack: () => void }) {
