@@ -8,12 +8,16 @@ COPY sandbox/runner ./sandbox/runner
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /runner ./sandbox/runner
 
 # The official image has every GCC language and is over a gigabyte. This stage picks what C++ needs. Everything comes
-# from the pinned image, so the result doesn't depend on a package mirror.
+# from the pinned image, so the result doesn't depend on a package mirror. The package records in status.d let a scanner
+# see what was copied.
 FROM gcc:15-trixie@sha256:3a120d6c620cdd4d7d7a1e431383f78b33ceba3750b181343309219504f12bab AS gcc
 RUN set -eu; mkdir /root-fs; cd /; \
     { dpkg-query -W -f '${binary:Package}\n' 'binutils*' 'libbinutils*' 'libctf*' 'libgprofng*' 'libsframe*' 'libjansson4*' \
         'zlib1g' 'libzstd1' 'libc6' 'libc6-dev' 'libc-dev-bin' 'linux-libc-dev' 'libcrypt-dev' 'libgmp10' 'libmpfr6' 'libmpc3' \
-        'libisl23' 2>/dev/null || true; } | xargs dpkg -L \
+        'libisl23' 2>/dev/null || true; } > /tmp/packages; \
+    mkdir -p /root-fs/var/lib/dpkg/status.d; \
+    while read -r p; do dpkg -s "$p" > "/root-fs/var/lib/dpkg/status.d/${p%%:*}"; done < /tmp/packages; \
+    xargs dpkg -L < /tmp/packages \
       | sort -u | grep -vE '^/usr/share/(doc|man|locale|info|lintian)' \
       | while read -r f; do if [ -L "$f" ] || [ -f "$f" ]; then echo "$f"; fi; done > /tmp/files; \
     v="$(basename "$(dirname "$(g++ -print-libgcc-file-name)")")"; \

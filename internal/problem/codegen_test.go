@@ -44,7 +44,7 @@ func TestDecodeRejectsMalformedOutput(t *testing.T) {
 func TestFormatShortensLongValues(t *testing.T) {
 	for _, v := range []any{strings.Repeat("é", 500), make([]any, 500), []any{strings.Repeat("x", 500)}} {
 		got := Format(v, 100)
-		if len(got) > 130 || !strings.HasSuffix(got, "(shortened)") {
+		if len(got) > 130 || !strings.HasSuffix(got, "…") {
 			t.Errorf("got %d bytes: %s", len(got), got)
 		}
 	}
@@ -97,40 +97,31 @@ func TestStarterCode(t *testing.T) {
 	}
 }
 
-func TestParseCustomInput(t *testing.T) {
+func TestInputs(t *testing.T) {
 	fn := signature(t, `{"kind":"function","name":"f","params":[{"name":"nums","type":{"kind":"list","of":{"kind":"int"}}},{"name":"k","type":{"kind":"int"}}],"returns":{"kind":"int"}}`)
 	class := signature(t, `{"kind":"class","name":"Box","constructor":[{"name":"size","type":{"kind":"int"}}],"methods":[{"name":"put","params":[{"name":"x","type":{"kind":"string"}}],"returns":{"kind":"void"}},{"name":"count","params":[],"returns":{"kind":"int"}}]}`)
-	good := []struct {
+	for _, tt := range []struct {
 		sig                   Signature
-		text, encoded, format string
+		test, encoded, format string
 	}{
-		{fn, `[[1,2],3]`, "2 1 2 3", "nums = [1, 2]\nk = 3"},
-		{class, `[[5],["put","a b"],["count"]]`, "5 2 0 3:a b 1", "Box(5)\nput(\"a b\")\ncount()"},
-	}
-	for _, tt := range good {
-		test, err := ParseCustomInput(tt.sig, "custom-1", tt.text)
-		if err != nil {
+		{fn, `{"args":[[1,2],3]}`, "2 1 2 3", "nums = [1, 2]\nk = 3"},
+		{class, `{"constructor_args":[5],"calls":[{"method":"put","args":["a b"]},{"method":"count","args":[]}]}`, "5 2 0 3:a b 1", "Box(5)\nput(\"a b\")\ncount()"},
+	} {
+		var test Test
+		if err := json.Unmarshal([]byte(tt.test), &test); err != nil {
 			t.Fatal(err)
 		}
-		encoded, err := EncodeInput(tt.sig, test)
-		if err != nil || encoded != tt.encoded {
-			t.Errorf("encoded %q, %v; want %q", encoded, err, tt.encoded)
+		if got, err := EncodeInput(tt.sig, test); err != nil || got != tt.encoded {
+			t.Errorf("encoded %q, %v; want %q", got, err, tt.encoded)
 		}
 		if got, err := FormatInput(tt.sig, test, 1000); err != nil || got != tt.format {
 			t.Errorf("formatted %q, %v; want %q", got, err, tt.format)
 		}
 		if _, known, err := ExpectedValue(tt.sig, test); known || err != nil {
-			t.Errorf("custom input has an expected value, %v", err)
+			t.Errorf("a custom input has an expected value, %v", err)
 		}
 	}
-	for _, text := range []string{``, `{}`, `null`, `[[1,2]]`, `[[1,2],"x"]`, `[[1],2] []`} {
-		if _, err := ParseCustomInput(fn, "c", text); err == nil {
-			t.Errorf("%s was accepted", text)
-		}
-	}
-	for _, text := range []string{`[]`, `[5]`, `[[5],["nope"]]`, `[[5],[]]`, `[[5],"count"]`} {
-		if _, err := ParseCustomInput(class, "c", text); err == nil {
-			t.Errorf("%s was accepted", text)
-		}
+	if got := FormatResult(class, []any{nil, json.Number("1")}, 1000); got != "null\n1" {
+		t.Errorf("got %q", got)
 	}
 }

@@ -31,8 +31,8 @@ const (
 	MaxPrintedBytes = 4 << 20
 	// MaxOutputBytes is the size limit for one encoded return value.
 	MaxOutputBytes = 16 << 20
-	// MaxTotalOutputBytes is the size limit for all encoded return values of a request.
-	MaxTotalOutputBytes = 64 << 20
+	// MaxResultBytes is the size limit for all test results of a request in their JSON form.
+	MaxResultBytes = 24 << 20
 )
 
 // Process limits. The user's processes get fewer than the container, so a fork bomb can't starve the runner.

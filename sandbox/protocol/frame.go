@@ -19,8 +19,8 @@ const (
 	FrameFailed   = "failed"
 )
 
-// maxFrameBytes allows for JSON escapes in the largest output.
-const maxFrameBytes = 6*(MaxOutputBytes+2*MaxTextBytes) + 4096
+// maxFrameBytes also covers a result that was cut because it was too large, whose printed text remains.
+const maxFrameBytes = MaxResultBytes + 1<<20
 
 // ErrFrame means that the runner's output isn't a valid frame, or that its nonce is wrong.
 var ErrFrame = errors.New("malformed runner frame")

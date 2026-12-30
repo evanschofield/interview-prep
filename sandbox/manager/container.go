@@ -31,7 +31,10 @@ var languages = map[string]language{
 	"typescript": {image: "typescript", overheadMB: 160},
 }
 
-func imageName(image string) string { return "interview-prep-sandbox-" + image + ":local" }
+// imagePrefix is a variable because tests of the setup scripts use other tags. It never comes from a request.
+var imagePrefix = "interview-prep-sandbox"
+
+func imageName(image string) string { return imagePrefix + "-" + image + ":local" }
 
 type ulimit struct {
 	Name string

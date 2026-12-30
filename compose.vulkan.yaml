@@ -1,0 +1,8 @@
+# Runs the tutor on an AMD or Intel GPU. Linux only, because Docker Desktop doesn't expose these GPUs.
+services:
+  llm:
+    # The same pin as server.images.vulkan in config/models.json.
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:d2fc2f189752a4d8c6f3d2d83dc5ba0f951763e4b5abcdaa390bb8158d39725d
+    # The render device belongs to root and a group whose ID differs between distributions.
+    user: "0:0"
+    devices: [/dev/dri:/dev/dri]

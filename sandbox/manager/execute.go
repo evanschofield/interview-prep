@@ -17,7 +17,7 @@ import (
 )
 
 // runTimeout is a backstop. The runner enforces tighter limits and explains them.
-const runTimeout = 210 * time.Second
+const runTimeout = 170 * time.Second
 
 // errNoFrames means that the container ended before the runner said anything, so a retry is safe.
 var errNoFrames = errors.New("the container ended before it began")

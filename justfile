@@ -10,7 +10,7 @@ default:
 
 # Run every check that CI runs
 [parallel]
-check: check-go check-content check-api check-frontend check-secrets
+check: check-go check-content check-api check-frontend check-scripts check-secrets
 
 # Vet, lint and test the Go code
 check-go:
@@ -28,6 +28,10 @@ check-api:
 check-frontend:
     cd frontend && npm run -s lint && npm test && npm run -s build
 
+# Test the setup scripts
+check-scripts:
+    bash scripts/tests/run.sh
+
 # Scan the Git history for secrets
 check-secrets:
     {{env}} gitleaks git --no-banner --redact
@@ -35,6 +39,11 @@ check-secrets:
 # Regenerate code from the API contract
 generate:
     cd frontend && npm run -s generate
+    {{env}} go generate ./backend/internal/api
+
+# Regenerate the database code from the SQL queries
+generate-db:
+    {{env}} go generate ./backend/internal/store
 
 # Start the frontend with mock data
 dev-mock:
@@ -42,4 +51,4 @@ dev-mock:
 
 # Format all code
 format:
-    {{env}} gofmt -w internal tools schemas && cd frontend && npm run -s format
+    {{env}} gofmt -w backend internal tools schemas && cd frontend && npm run -s format

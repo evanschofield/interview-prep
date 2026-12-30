@@ -4,8 +4,8 @@
 // accepts only code, inputs and limits, and builds every container from constants. See docs/reference/driver-protocol.md.
 //
 // Environment: SANDBOX_TOKEN (required, at least 16 characters), MANAGER_ADDR (default :8090),
-// SANDBOX_CONCURRENCY (default: half of the CPUs, from 1 to 4) and SANDBOX_INSTANCE (default "default"), which
-// separates the containers of several managers on one Docker daemon.
+// SANDBOX_CONCURRENCY (default: half of the CPUs, from 1 to 4), SANDBOX_IMAGE_PREFIX (default "interview-prep-sandbox")
+// and SANDBOX_INSTANCE (default "default"), which separates the containers of several managers on one Docker daemon.
 package main
 
 import (
@@ -19,6 +19,7 @@ import (
 	"os"
 	"os/signal"
 	"regexp"
+	"runtime/debug"
 	"strconv"
 	"syscall"
 	"time"
@@ -51,6 +52,12 @@ func serve() error {
 	if !regexp.MustCompile(`^[a-z0-9-]{1,40}$`).MatchString(instance) {
 		return errors.New("SANDBOX_INSTANCE must use a-z, 0-9 and hyphens")
 	}
+	imagePrefix = setting("SANDBOX_IMAGE_PREFIX", imagePrefix)
+	if !regexp.MustCompile(`^[a-z0-9][a-z0-9._/-]{0,100}$`).MatchString(imagePrefix) {
+		return errors.New("SANDBOX_IMAGE_PREFIX isn't a valid image name")
+	}
+	// Compose limits the container to 512 MB. Collecting garbage sooner is better than being killed.
+	debug.SetMemoryLimit(400 << 20)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

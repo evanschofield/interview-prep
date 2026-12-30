@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -101,7 +102,12 @@ func runTests(h protocol.Header, plan plan, in io.Reader, report func(protocol.T
 		if err != nil {
 			return err
 		}
-		if total += len(test.Output); total > protocol.MaxTotalOutputBytes {
+		// JSON escapes can make a result much larger, so the encoded form counts.
+		encoded, err := json.Marshal(test)
+		if err != nil {
+			return err
+		}
+		if total += len(encoded); total > protocol.MaxResultBytes {
 			test.Status, test.Output, more = protocol.StatusOutputLimitExceeded, "", false
 		}
 		if !more {

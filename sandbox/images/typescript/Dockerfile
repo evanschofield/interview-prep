@@ -14,10 +14,13 @@ COPY sandbox/images/typescript/package.json sandbox/images/typescript/package-lo
 RUN npm ci --ignore-scripts --no-audit --no-fund \
  && mv node_modules/@typescript/typescript-linux-*/lib /opt/tsc \
  && rm -rf node_modules/typescript node_modules/@typescript node_modules/.bin \
- && mkdir /libs && cp -L $(ldd /usr/local/bin/node | awk '/libstdc|libgcc_s|libatomic/ { print $3 }') /libs/
+ && mkdir /libs && cp -L $(ldd /usr/local/bin/node | awk '/libstdc|libgcc_s|libatomic/ { print $3 }') /libs/ \
+ && mkdir /status.d && for p in libstdc++6 libgcc-s1 libatomic1; do dpkg -s "$p" > "/status.d/$p" || rm "/status.d/$p"; done
 
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 COPY --from=node /libs/ /usr/local/lib/
+# The package records let a scanner see the copied libraries.
+COPY --from=node /status.d/ /var/lib/dpkg/status.d/
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /opt/tsc /opt/tsc
 COPY --from=node /opt/sandbox/node_modules /opt/sandbox/node_modules

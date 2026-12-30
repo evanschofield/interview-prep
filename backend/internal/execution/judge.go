@@ -201,7 +201,7 @@ func judge(p *problem.Problem, t problem.Test, raw protocol.Test, compare compar
 		return r, err
 	}
 	if known {
-		r.Expected = problem.Format(expected, maxShownBytes)
+		r.Expected = problem.FormatResult(p.Signature, expected, maxShownBytes)
 	}
 	failure, stderr := splitError(raw.Stderr)
 	r.Stdout = joinOutput(raw.Stdout, stderr)
@@ -234,7 +234,7 @@ func judge(p *problem.Problem, t problem.Test, raw protocol.Test, compare compar
 		r.Actual = "(not a valid value)"
 		return r, nil
 	}
-	r.Actual = problem.Format(actual, maxShownBytes)
+	r.Actual = problem.FormatResult(p.Signature, actual, maxShownBytes)
 	if !known {
 		return r, nil
 	}

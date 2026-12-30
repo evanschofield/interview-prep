@@ -2,7 +2,18 @@
 
 **Phase 1 is in progress.** Checkpoint A was approved on 2026-12-30. Integration branch: `phase-0-foundation`.
 
-Wave 1 (running): `design-system`, `backend-core`, `sandbox-engineer`, `llm-engineer`, `platform-engineer`. Wave 2, after the tokens and shell are merged: `coding-ui`, `tutor-ui`.
+| Agent | State |
+|---|---|
+| `design-system` | Merged. 40 browser tests pass. Entry JS is 150 KB gzipped. |
+| `backend-core` | Merged. All operations work against fakes. `backend/cmd/server/wire.go` still has to connect the sandbox and tutor. |
+| `platform-engineer` | Merged. The hardened app image serves the frontend with 30 MB of memory. Setup ran on Windows and WSL with stand-in services only. |
+| `sandbox-engineer`, `llm-engineer` | Running |
+| `coding-ui` | Running, from the merged design system |
+| `tutor-ui` | Running |
+
+Before Checkpoint B: run setup with the real services, pass `TUTOR_TIER` from `.env` to the app as the first tier, add the macOS `llama-server` build to `config/models.json`, and check what CI's image scan reports.
+
+Open items: the editor's style element needs a CSP nonce from the backend, bundled library license texts aren't in the build yet, and no screen reader has been tested, repeated headings can still get the same ID in rare cases (`markdownPlugins.ts` and `backend/internal/content/markdown.go` must change together), exports over 64 MB can't be imported again, and Windows idle memory without Docker was 130 MB.
 
 ## Done
 

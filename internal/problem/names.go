@@ -1,7 +1,6 @@
 package problem
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"unicode"
@@ -47,22 +46,6 @@ func snakeCase(name string) string {
 		b.WriteRune(unicode.ToLower(r))
 	}
 	return b.String()
-}
-
-// TypeLabel names a type for display independently of any language, as in list<int>.
-func TypeLabel(t Type) string {
-	switch t.Kind {
-	case KindList, KindNullable:
-		return fmt.Sprintf("%s<%s>", t.Kind, TypeLabel(*t.Of))
-	case KindMap:
-		return fmt.Sprintf("map<%s, %s>", TypeLabel(*t.Key), TypeLabel(*t.Value))
-	case KindLinkedList:
-		return "linked list"
-	case KindBinaryTree:
-		return "binary tree"
-	default:
-		return string(t.Kind)
-	}
 }
 
 // typeName returns the type in a language, following the mapping table in the driver protocol.

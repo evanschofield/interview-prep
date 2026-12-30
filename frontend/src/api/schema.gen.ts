@@ -803,7 +803,10 @@ export interface components {
         RunRequest: {
             language: components["schemas"]["Language"];
             code: components["schemas"]["Code"];
-            /** @description JSON text for the argument list of each custom test. */
+            /**
+             * @description JSON text for each custom test. For a function problem, the argument list, such as `[["A1", "B2"]]`.
+             *     For a class problem, `{"constructor_args": [2, 10], "calls": [{"method": "hold", "args": [0, 1]}]}`.
+             */
             custom_inputs: string[];
         };
         RunResult: {
@@ -971,9 +974,17 @@ export interface components {
             title: string;
         };
         SearchResult: {
-            /** @enum {string} */
+            /**
+             * @description A `term` is a lesson heading. It opens the lesson at `anchor`.
+             * @enum {string}
+             */
             kind: "lesson" | "problem" | "design" | "term";
+            /** @description For `term`, the slug of its lesson. */
             slug: string;
+            /**
+             * @description Heading ID in the lesson, for `lesson` and `term`. Lowercase the heading text, remove everything except
+             *     letters, digits, spaces and hyphens, and replace spaces with hyphens. Repeats in one lesson get `-1`, `-2` and so on.
+             */
             anchor?: string;
             title: string;
             /** @description Plain text */
@@ -986,7 +997,7 @@ export interface components {
             topic: string;
             difficulty: components["schemas"]["Difficulty"];
             prompt: string;
-            /** @description Shuffled by the backend */
+            /** @description Shuffled by the backend, except for `true_false`, which always gets `True` and `False` in that order. Absent for flashcards. */
             options?: string[];
         };
         DesignSummary: {
@@ -1069,6 +1080,8 @@ export interface components {
             lessons_total: number;
         };
         ProgressRow: {
+            /** @description Banks are counted separately, core first. */
+            bank: components["schemas"]["Bank"];
             name: string;
             solved: number;
             attempted: number;

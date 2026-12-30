@@ -1,21 +1,278 @@
 @import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-400-italic.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
 
-/* Starting values from the interface design brief. The design-system agent owns this file from Phase 1. */
-@theme {
+/*
+ * Design tokens. The defaults for colors, type, radii and shadows are removed, so a class that isn't
+ * built from a token doesn't exist. src/design/tokens.test.ts checks the contrast of every pair in use.
+ */
+@theme static {
   --color-*: initial;
   --color-background: #131416;
   --color-surface: #1a1c1f;
   --color-raised: #212429;
+  --color-selected: #282d34;
   --color-border: #2e3238;
+  /* Outlines of inputs and buttons. The border token has less than the 3:1 that WCAG 1.4.11 needs. */
+  --color-control: #767d88;
   --color-text: #e4e6e9;
   --color-text-secondary: #9ba1aa;
   --color-accent: #7fa3c7;
+  --color-accent-hover: #94b4d3;
   --color-success: #7fb08a;
   --color-warning: #cda862;
   --color-error: #cf7f7a;
+
+  /* Code only. Status colors stay reserved for status. */
+  --color-code-keyword: #7fa3c7;
+  --color-code-string: #a9b98c;
+  --color-code-number: #c9a58a;
+  --color-code-type: #9fb8b8;
+  --color-code-comment: #9ba1aa;
+
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Menlo, monospace;
+
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.25rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-prose: 1.0625rem;
+  --text-prose--line-height: 1.65;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+
+  --spacing: 0.25rem;
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+  --animate-*: initial;
+
+  /* About 70 characters of prose. */
+  --container-prose: 37rem;
 }
 
-body {
-  background: var(--color-background);
-  color: var(--color-text);
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-control) transparent;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-text);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0s !important;
+      transition-duration: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .link {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+
+    &:hover {
+      color: var(--color-accent-hover);
+    }
+  }
+
+  /* A fast response never shows its loading text. */
+  .appear-late {
+    animation: appear 1ms 200ms both;
+  }
+
+  /* Text that the tutor points at, in statements and in the editor. The line style also tells the kinds apart. */
+  .tutor-mark {
+    --mark: var(--color-accent);
+    background: color-mix(in srgb, var(--mark) 18%, transparent);
+    color: inherit;
+    text-decoration: underline solid var(--mark) 2px;
+    text-underline-offset: 0.2em;
+
+    &[data-category="mistake"] {
+      --mark: var(--color-error);
+      text-decoration-style: wavy;
+      text-decoration-thickness: 1px;
+    }
+    &[data-category="consider"] {
+      --mark: var(--color-warning);
+      text-decoration-style: dashed;
+    }
+    &[role="button"] {
+      cursor: pointer;
+    }
+    &[data-active] {
+      background: color-mix(in srgb, var(--mark) 34%, transparent);
+    }
+  }
+
+  /* Rendered Markdown. "prose" is for lessons, and "compact" for statements, solutions and the tutor. */
+  .markdown {
+    overflow-wrap: break-word;
+
+    > * + * {
+      margin-top: 0.75em;
+    }
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      font-weight: 600;
+      scroll-margin-top: 1rem;
+    }
+    > * + :is(h1, h2, h3, h4, h5, h6) {
+      margin-top: 1.5em;
+    }
+    ul,
+    ol {
+      padding-left: 1.5em;
+    }
+    ul {
+      list-style: disc;
+    }
+    ol {
+      list-style: decimal;
+    }
+    li::marker {
+      color: var(--color-text-secondary);
+    }
+    li + li,
+    li > :is(ul, ol, p + p) {
+      margin-top: 0.35em;
+    }
+    li:has(> input) {
+      list-style: none;
+    }
+    blockquote {
+      padding-left: 1em;
+      border-left: 1px solid var(--color-control);
+      color: var(--color-text-secondary);
+    }
+    hr {
+      border-color: var(--color-border);
+    }
+    strong {
+      font-weight: 600;
+    }
+    :not(pre) > code {
+      padding: 0.1em 0.3em;
+      border-radius: var(--radius-sm);
+      background: var(--color-raised);
+      font-size: 0.9em;
+    }
+    table {
+      border-collapse: collapse;
+      font-size: 0.9375em;
+    }
+    th,
+    td {
+      padding: 0.35em 0.75em;
+      border: 1px solid var(--color-border);
+      text-align: left;
+    }
+    th {
+      background: var(--color-surface);
+      font-weight: 600;
+    }
+  }
+  .markdown-prose {
+    max-width: var(--container-prose);
+    font-size: var(--text-prose);
+    line-height: var(--text-prose--line-height);
+
+    h2 {
+      font-size: var(--text-xl);
+      line-height: var(--text-xl--line-height);
+    }
+    h3 {
+      font-size: 1.125rem;
+    }
+  }
+  .markdown-compact {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+
+    h2 {
+      font-size: var(--text-lg);
+    }
+  }
+
+  /* Classes from classHighlighter in @lezer/highlight, shared by CodeBlock and the editor theme. */
+  .tok-keyword,
+  .tok-operator,
+  .tok-bool,
+  .tok-atom {
+    color: var(--color-code-keyword);
+  }
+  .tok-operator {
+    color: var(--color-text);
+  }
+  .tok-string,
+  .tok-string2 {
+    color: var(--color-code-string);
+  }
+  .tok-number,
+  .tok-literal {
+    color: var(--color-code-number);
+  }
+  .tok-typeName,
+  .tok-className,
+  .tok-namespace,
+  .tok-macroName {
+    color: var(--color-code-type);
+  }
+  .tok-comment,
+  .tok-meta {
+    color: var(--color-code-comment);
+  }
+  .tok-comment {
+    font-style: italic;
+  }
+  .tok-invalid {
+    color: var(--color-error);
+  }
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
 }

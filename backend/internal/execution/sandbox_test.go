@@ -300,10 +300,7 @@ func TestSeveralTests(t *testing.T) {
 			for i, x := range []int{1, 0, 2, 5} {
 				tests = append(tests, problem.Test{ID: fmt.Sprint(i), Visibility: "sample", Args: raw(fmt.Sprintf("[%d]", x)), Expected: json.RawMessage(fmt.Sprint(10 / max(x, 1)))})
 			}
-			custom, err := problem.ParseCustomInput(listProblem().Signature, "custom", `[[10]]`)
-			if err != nil {
-				t.Fatal(err)
-			}
+			custom := problem.Test{ID: "custom", Visibility: "custom", Args: raw(`[10]`)}
 			r, err := client().RunTests(t.Context(), listProblem(), language, code[language], append(tests, custom))
 			if err != nil || r.Verdict != VerdictRuntimeError {
 				t.Fatalf("got %+v, %v", r, err)

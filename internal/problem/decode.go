@@ -1,7 +1,6 @@
 package problem
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -202,6 +201,25 @@ func Format(v any, limit int) string {
 	return f.finish()
 }
 
+// FormatResult renders what a test returned: one value, or one line per call of a class test with null for a void call.
+func FormatResult(sig Signature, v any, limit int) string {
+	calls, ok := v.([]any)
+	if sig.Kind != "class" || !ok {
+		return Format(v, limit)
+	}
+	f := formatter{limit: limit}
+	for i, result := range calls {
+		if f.full() {
+			break
+		}
+		if i > 0 {
+			f.b.WriteByte('\n')
+		}
+		f.value(result)
+	}
+	return f.finish()
+}
+
 type formatter struct {
 	b     strings.Builder
 	limit int
@@ -214,7 +232,7 @@ func (f *formatter) finish() string {
 	if len(s) <= f.limit {
 		return s
 	}
-	return strings.ToValidUTF8(s[:f.limit], "") + "… (shortened)"
+	return strings.ToValidUTF8(s[:f.limit], "") + "…"
 }
 
 func (f *formatter) list(n int, item func(i int)) {
@@ -361,42 +379,4 @@ func ExpectedValue(sig Signature, t Test) (any, bool, error) {
 		out[i] = v
 	}
 	return out, true, nil
-}
-
-// ParseCustomInput parses the JSON text of a custom test.
-//
-// For a function it is the argument list, as in [[1, 2], 3]. For a class it is the constructor arguments followed by
-// the calls, as in [[2, 10], ["hold", 0, 1], ["heldCount", 5]]. The returned error is safe to show the user.
-func ParseCustomInput(sig Signature, id, text string) (Test, error) {
-	t := Test{ID: id, Visibility: "custom"}
-	var items []json.RawMessage
-	dec := json.NewDecoder(bytes.NewReader([]byte(text)))
-	if err := dec.Decode(&items); err != nil || dec.More() {
-		return t, errors.New("the input must be a JSON array")
-	}
-	if sig.Kind != "class" {
-		t.Args = items
-		if items == nil {
-			t.Args = []json.RawMessage{}
-		}
-		_, err := EncodeInput(sig, t)
-		return t, err
-	}
-	if len(items) == 0 {
-		return t, errors.New("the first item must be the list of constructor arguments")
-	}
-	if err := json.Unmarshal(items[0], &t.ConstructorArgs); err != nil {
-		return t, errors.New("the first item must be the list of constructor arguments")
-	}
-	t.Calls = []Call{}
-	for i, item := range items[1:] {
-		var parts []json.RawMessage
-		var method string
-		if err := json.Unmarshal(item, &parts); err != nil || len(parts) == 0 || json.Unmarshal(parts[0], &method) != nil {
-			return t, fmt.Errorf("call %d must look like [\"method\", argument, ...]", i+1)
-		}
-		t.Calls = append(t.Calls, Call{Method: method, Args: parts[1:]})
-	}
-	_, err := EncodeInput(sig, t)
-	return t, err
 }

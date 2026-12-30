@@ -1,0 +1,995 @@
+openapi: 3.1.0
+info:
+  title: Interview prep local API
+  version: 0.1.0
+  license: { name: MIT, identifier: MIT }
+  description: |
+    Served on loopback only. Every request must carry an allowed `Host`, and state-changing requests an allowed `Origin`.
+    The browser never sends solved or revealed flags. The backend reads them from stored state.
+servers:
+  - url: /api/v1
+security: []
+tags:
+  - { name: system, description: "Health, settings and user data" }
+  - { name: coding, description: "Problems, runs and submissions" }
+  - { name: tutor, description: "Help Me, chat and models" }
+  - { name: learn, description: Lessons and search }
+  - { name: rapid-fire, description: Quick questions }
+  - { name: system-design, description: Design prompts and reviews }
+  - { name: progress, description: Home and progress }
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Report component status
+      responses:
+        "200": { description: Status, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /settings:
+    get:
+      tags: [system]
+      operationId: getSettings
+      summary: Read settings
+      responses:
+        "200": { description: Settings, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [system]
+      operationId: updateSettings
+      summary: Replace settings
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+      responses:
+        "200": { description: Saved settings, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /data/export:
+    get:
+      tags: [system]
+      operationId: exportData
+      summary: Download all user data
+      responses:
+        "200": { description: Export file, content: { application/json: { schema: { $ref: "#/components/schemas/DataExport" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /data/import:
+    post:
+      tags: [system]
+      operationId: importData
+      summary: Replace all user data with an export
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DataExport" } } } }
+      responses:
+        "204": { description: Imported }
+        default: { $ref: "#/components/responses/Error" }
+  /data/erase:
+    post:
+      tags: [system]
+      operationId: eraseData
+      summary: Erase all user data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirm]
+              properties: { confirm: { const: erase } }
+      responses:
+        "204": { description: Erased }
+        default: { $ref: "#/components/responses/Error" }
+
+  /problems:
+    get:
+      tags: [coding]
+      operationId: listProblems
+      summary: List every problem
+      description: Returns the full list in one response. The browser filters and sorts it.
+      responses:
+        "200":
+          description: Problems
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ProblemSummary" } }
+        default: { $ref: "#/components/responses/Error" }
+  /problems/{slug}:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    get:
+      tags: [coding]
+      operationId: getProblem
+      summary: Read one problem
+      description: Never includes solutions, hidden tests or tutor notes.
+      responses:
+        "200": { description: Problem, content: { application/json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /problems/{slug}/drafts/{language}:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+      - { name: language, in: path, required: true, schema: { $ref: "#/components/schemas/Language" } }
+    put:
+      tags: [coding]
+      operationId: saveDraft
+      summary: Autosave code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties: { code: { $ref: "#/components/schemas/Code" } }
+      responses:
+        "204": { description: Saved }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [coding]
+      operationId: resetDraft
+      summary: Reset to starter code
+      responses:
+        "204": { description: Reset }
+        default: { $ref: "#/components/responses/Error" }
+  /problems/{slug}/run:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    post:
+      tags: [coding]
+      operationId: runCode
+      summary: Run sample tests and custom inputs
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RunRequest" } } } }
+      responses:
+        "200": { description: Result, content: { application/json: { schema: { $ref: "#/components/schemas/RunResult" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /problems/{slug}/submissions:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    get:
+      tags: [coding]
+      operationId: listSubmissions
+      summary: List submissions, newest first
+      responses:
+        "200":
+          description: Submissions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Submission" } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [coding]
+      operationId: submitCode
+      summary: Run all tests and record the submission
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CodeRequest" } } } }
+      responses:
+        "200":
+          description: Recorded submission
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [submission, result]
+                properties:
+                  submission: { $ref: "#/components/schemas/Submission" }
+                  result: { $ref: "#/components/schemas/RunResult" }
+        default: { $ref: "#/components/responses/Error" }
+  /problems/{slug}/solutions:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    get:
+      tags: [coding]
+      operationId: getSolutions
+      summary: Read solutions after they are revealed
+      description: Returns 403 with code `solutions_locked` until the reveal is recorded.
+      responses:
+        "200":
+          description: Solutions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Solution" } }
+        default: { $ref: "#/components/responses/Error" }
+  /problems/{slug}/solutions/reveal:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    post:
+      tags: [coding]
+      operationId: revealSolutions
+      summary: Record that the user confirmed viewing solutions
+      responses:
+        "204": { description: Recorded }
+        default: { $ref: "#/components/responses/Error" }
+  /snippets/run:
+    post:
+      tags: [learn]
+      operationId: runSnippet
+      summary: Run a lesson example
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CodeRequest" } } } }
+      responses:
+        "200": { description: Output, content: { application/json: { schema: { $ref: "#/components/schemas/SnippetResult" } } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /problems/{slug}/help:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    post:
+      tags: [tutor]
+      operationId: helpMe
+      summary: Get one hint based on the current code
+      description: Works without the model by returning the authored hint for the current level.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [language, code, more_help]
+              properties:
+                language: { $ref: "#/components/schemas/Language" }
+                code: { $ref: "#/components/schemas/Code" }
+                more_help: { type: boolean, description: Move up one hint level. The backend stores the level. }
+      responses:
+        "200": { description: Hint, content: { application/json: { schema: { $ref: "#/components/schemas/HelpResponse" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /tutor/status:
+    get:
+      tags: [tutor]
+      operationId: getTutorStatus
+      summary: Report whether the model is ready
+      responses:
+        "200": { description: Status, content: { application/json: { schema: { $ref: "#/components/schemas/TutorStatus" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /tutor/warm:
+    post:
+      tags: [tutor]
+      operationId: warmTutor
+      summary: Load the prompt prefix for a page
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PageRef" } } } }
+      responses:
+        "202": { description: Accepted }
+        default: { $ref: "#/components/responses/Error" }
+  /tutor/chat:
+    post:
+      tags: [tutor]
+      operationId: chat
+      summary: Send a message and stream the reply
+      description: |
+        Server-sent events. Closing the connection cancels generation.
+
+        | Event | Data |
+        |---|---|
+        | `queued` | `{"position": 1}` |
+        | `delta` | `{"text": "..."}` |
+        | `replace` | `{"text": "..."}`, replaces all text so far after a safeguard acted |
+        | `done` | `{"message_id": 12}` |
+        | `error` | An `Error` object |
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ChatRequest" } } } }
+      responses:
+        "200": { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /tutor/conversations/{page_type}/{page_id}:
+    parameters:
+      - { name: page_type, in: path, required: true, schema: { $ref: "#/components/schemas/PageType" } }
+      - { name: page_id, in: path, required: true, schema: { type: string, maxLength: 80 } }
+    get:
+      tags: [tutor]
+      operationId: getConversation
+      summary: Read the saved conversation for a page
+      responses:
+        "200":
+          description: Messages, oldest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ChatMessage" } }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [tutor]
+      operationId: deleteConversation
+      summary: Delete the conversation for a page
+      responses:
+        "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+  /models:
+    get:
+      tags: [tutor]
+      operationId: listModels
+      summary: List model tiers and detected hardware
+      responses:
+        "200":
+          description: Tiers
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [hardware, recommended_tier, tiers]
+                properties:
+                  hardware: { $ref: "#/components/schemas/Hardware" }
+                  recommended_tier: { type: string }
+                  tiers: { type: array, items: { $ref: "#/components/schemas/ModelTier" } }
+        default: { $ref: "#/components/responses/Error" }
+  /models/{tier}/download:
+    parameters: [{ name: tier, in: path, required: true, schema: { type: string, maxLength: 40 } }]
+    post:
+      tags: [tutor]
+      operationId: downloadModel
+      summary: Start or resume a model download
+      responses:
+        "202": { description: Started. Poll `GET /models` for progress. }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [tutor]
+      operationId: cancelModelDownload
+      summary: Pause a download
+      responses:
+        "204": { description: Paused }
+        default: { $ref: "#/components/responses/Error" }
+
+  /lessons:
+    get:
+      tags: [learn]
+      operationId: listLessons
+      summary: List lessons in sidebar order
+      responses:
+        "200":
+          description: Lessons
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/LessonSummary" } }
+        default: { $ref: "#/components/responses/Error" }
+  /lessons/{slug}:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    get:
+      tags: [learn]
+      operationId: getLesson
+      summary: Read one lesson
+      responses:
+        "200": { description: Lesson, content: { application/json: { schema: { $ref: "#/components/schemas/Lesson" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /lessons/{slug}/completion:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    put:
+      tags: [learn]
+      operationId: setLessonCompletion
+      summary: Mark a lesson as read or unread
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [completed], properties: { completed: { type: boolean } } }
+      responses:
+        "204": { description: Saved }
+        default: { $ref: "#/components/responses/Error" }
+  /search:
+    get:
+      tags: [learn]
+      operationId: search
+      summary: Search lessons, problems, prompts and terms
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        "200":
+          description: Results, best first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/SearchResult" } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /rapid-fire/topics:
+    get:
+      tags: [rapid-fire]
+      operationId: listRapidFireTopics
+      summary: List topics with counts
+      responses:
+        "200":
+          description: Topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [topic, total, due]
+                  properties: { topic: { type: string }, total: { type: integer }, due: { type: integer } }
+        default: { $ref: "#/components/responses/Error" }
+  /rapid-fire/next:
+    post:
+      tags: [rapid-fire]
+      operationId: nextQuestion
+      summary: Serve the next question without its answer
+      description: Returns 404 with code `no_questions` when the filters match nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [session_id]
+              properties:
+                session_id: { type: string, format: uuid }
+                topics: { type: array, maxItems: 100, items: { type: string } }
+                difficulties: { type: array, items: { $ref: "#/components/schemas/Difficulty" } }
+                due_only: { type: boolean, default: false }
+      responses:
+        "200": { description: Question, content: { application/json: { schema: { $ref: "#/components/schemas/RapidFireItem" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /rapid-fire/items/{item_id}/answer:
+    parameters: [{ name: item_id, in: path, required: true, schema: { type: integer } }]
+    post:
+      tags: [rapid-fire]
+      operationId: answerQuestion
+      summary: Answer and reveal
+      description: For flashcards and true-or-false reasons, reveal first and then send `self_correct`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                option: { type: integer, minimum: 0, maximum: 3 }
+                reason: { type: string, maxLength: 1000 }
+                self_correct: { type: boolean }
+      responses:
+        "200":
+          description: Answer
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [correct, answer, explanation, lesson_slug]
+                properties:
+                  correct: { type: [boolean, "null"], description: Null until a flashcard is self-graded. }
+                  answer: { type: string }
+                  correct_option: { type: integer }
+                  explanation: { type: string }
+                  lesson_slug: { type: string }
+                  next_due_at: { $ref: "#/components/schemas/Timestamp" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /design-prompts:
+    get:
+      tags: [system-design]
+      operationId: listDesignPrompts
+      summary: List system design prompts
+      responses:
+        "200":
+          description: Prompts
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/DesignSummary" } }
+        default: { $ref: "#/components/responses/Error" }
+  /design-prompts/{slug}:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    get:
+      tags: [system-design]
+      operationId: getDesignPrompt
+      summary: Read a prompt and the open attempt
+      description: Never includes the rubric or sample answer.
+      responses:
+        "200": { description: Prompt, content: { application/json: { schema: { $ref: "#/components/schemas/DesignPrompt" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /design-prompts/{slug}/attempt:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    put:
+      tags: [system-design]
+      operationId: saveDesignAttempt
+      summary: Autosave notes and canvas
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DesignAttempt" } } } }
+      responses:
+        "204": { description: Saved }
+        default: { $ref: "#/components/responses/Error" }
+  /design-prompts/{slug}/review:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    get:
+      tags: [system-design]
+      operationId: getDesignReview
+      summary: Read the rubric and sample answer after a review
+      responses:
+        "200": { description: Review, content: { application/json: { schema: { $ref: "#/components/schemas/DesignReview" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [system-design]
+      operationId: startDesignReview
+      summary: Finish the attempt and unlock the review
+      responses:
+        "200": { description: Review, content: { application/json: { schema: { $ref: "#/components/schemas/DesignReview" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /design-prompts/{slug}/review/marks:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    put:
+      tags: [system-design]
+      operationId: saveRubricMarks
+      summary: Save the user's own rubric marks
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RubricMarks" } } } }
+      responses:
+        "204": { description: Saved }
+        default: { $ref: "#/components/responses/Error" }
+  /design-prompts/{slug}/review/feedback:
+    parameters: [{ $ref: "#/components/parameters/Slug" }]
+    post:
+      tags: [system-design]
+      operationId: streamDesignFeedback
+      summary: Stream AI feedback on the written notes
+      description: Uses the same events as `/tutor/chat`. Requires a review. The canvas is not read.
+      responses:
+        "200": { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /home:
+    get:
+      tags: [progress]
+      operationId: getHome
+      summary: What to do next
+      responses:
+        "200": { description: Home, content: { application/json: { schema: { $ref: "#/components/schemas/Home" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /progress:
+    get:
+      tags: [progress]
+      operationId: getProgress
+      summary: Progress by topic and difficulty
+      responses:
+        "200": { description: Progress, content: { application/json: { schema: { $ref: "#/components/schemas/Progress" } } } }
+        default: { $ref: "#/components/responses/Error" }
+
+components:
+  parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", maxLength: 80 }
+      example: parcel-pair
+  responses:
+    Error:
+      description: Error
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string, description: "Stable identifier, such as `not_found`, `solutions_locked` or `sandbox_unavailable`." }
+        message: { type: string }
+      example: { code: not_found, message: No problem has that name. }
+    Timestamp: { type: integer, format: int64, description: UTC Unix milliseconds }
+    Language: { type: string, enum: [python, java, cpp, javascript, typescript] }
+    Difficulty: { type: string, enum: [easy, medium, hard] }
+    Bank: { type: string, enum: [core, community] }
+    Code: { type: string, maxLength: 65536 }
+    PageType: { type: string, enum: [problem, design, rapid_fire, lesson, app] }
+    Verdict:
+      type: string
+      enum: [accepted, wrong_answer, compile_error, runtime_error, time_limit_exceeded, memory_limit_exceeded, output_limit_exceeded, internal_error]
+    Health:
+      type: object
+      additionalProperties: false
+      required: [version, product_name, sandbox, tutor]
+      properties:
+        version: { type: string }
+        product_name: { type: string }
+        sandbox: { type: string, enum: [ready, unavailable] }
+        tutor: { type: string, enum: [ready, loading, unavailable, "off"] }
+    Settings:
+      type: object
+      additionalProperties: false
+      required: [default_language, editor_font_size, vim_mode, show_timer, tutor_enabled, tutor_tier, tutor_idle_minutes, tutor_endpoint]
+      properties:
+        default_language: { $ref: "#/components/schemas/Language" }
+        editor_font_size: { type: integer, minimum: 10, maximum: 28 }
+        vim_mode: { type: boolean }
+        show_timer: { type: boolean }
+        tutor_enabled: { type: boolean }
+        tutor_tier: { type: [string, "null"] }
+        tutor_idle_minutes: { type: integer, minimum: 0, maximum: 240, description: 0 keeps the model loaded. }
+        tutor_endpoint: { type: [string, "null"], format: uri, description: An OpenAI-compatible server on this machine. Null uses the bundled server. }
+    DataExport:
+      type: object
+      additionalProperties: false
+      required: [format_version, exported_at, tables]
+      properties:
+        format_version: { const: 1 }
+        exported_at: { $ref: "#/components/schemas/Timestamp" }
+        tables: { type: object, additionalProperties: { type: array, items: { type: object } } }
+    ProblemSummary:
+      type: object
+      additionalProperties: false
+      required: [slug, title, difficulty, topics, bank, status, solutions_viewed]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        topics: { type: array, items: { type: string } }
+        bank: { $ref: "#/components/schemas/Bank" }
+        status: { type: string, enum: [not_started, attempted, solved] }
+        solutions_viewed: { type: boolean }
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [slug, title, difficulty, topics, bank, status, solutions_viewed, statement, examples, constraints, params, starter_code, drafts, solution_languages, hint_level]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        topics: { type: array, items: { type: string } }
+        bank: { $ref: "#/components/schemas/Bank" }
+        status: { type: string, enum: [not_started, attempted, solved] }
+        solutions_viewed: { type: boolean }
+        statement: { type: string }
+        examples:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [test_id, input, output]
+            properties: { test_id: { type: string }, input: { type: string }, output: { type: string }, explanation: { type: string } }
+        constraints: { type: array, items: { type: string } }
+        params:
+          type: array
+          description: Fields for custom input. Empty for class-design problems, which take a call list.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, type_label]
+            properties: { name: { type: string }, type_label: { type: string } }
+        starter_code: { $ref: "#/components/schemas/CodeByLanguage" }
+        drafts: { $ref: "#/components/schemas/CodeByLanguage" }
+        solution_languages: { type: array, items: { $ref: "#/components/schemas/Language" } }
+        hint_level: { type: integer, minimum: 0, maximum: 5 }
+    CodeByLanguage:
+      type: object
+      additionalProperties: false
+      properties:
+        python: { type: string }
+        java: { type: string }
+        cpp: { type: string }
+        javascript: { type: string }
+        typescript: { type: string }
+    CodeRequest:
+      type: object
+      additionalProperties: false
+      required: [language, code]
+      properties:
+        language: { $ref: "#/components/schemas/Language" }
+        code: { $ref: "#/components/schemas/Code" }
+    RunRequest:
+      type: object
+      additionalProperties: false
+      required: [language, code, custom_inputs]
+      properties:
+        language: { $ref: "#/components/schemas/Language" }
+        code: { $ref: "#/components/schemas/Code" }
+        custom_inputs:
+          type: array
+          maxItems: 10
+          description: |
+            JSON text for each custom test. For a function problem, the argument list, such as `[["A1", "B2"]]`.
+            For a class problem, `{"constructor_args": [2, 10], "calls": [{"method": "hold", "args": [0, 1]}]}`.
+          items: { type: string, maxLength: 65536 }
+    RunResult:
+      type: object
+      additionalProperties: false
+      required: [verdict, passed_count, total_count, tests]
+      properties:
+        verdict: { $ref: "#/components/schemas/Verdict" }
+        passed_count: { type: integer }
+        total_count: { type: integer }
+        diagnostics:
+          type: array
+          description: Compile or type errors, mapped to the user's own lines.
+          items:
+            type: object
+            additionalProperties: false
+            required: [line, message]
+            properties: { line: { type: [integer, "null"] }, column: { type: integer }, message: { type: string } }
+        tests: { type: array, items: { $ref: "#/components/schemas/TestResult" } }
+    TestResult:
+      type: object
+      additionalProperties: false
+      required: [id, kind, verdict]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [sample, hidden, custom] }
+        verdict: { type: [string, "null"], enum: [accepted, wrong_answer, runtime_error, time_limit_exceeded, memory_limit_exceeded, output_limit_exceeded, not_run, null], description: "Null for custom inputs, which have no expected output." }
+        time_ms: { type: number }
+        input: { type: string, description: Present for sample and custom tests and for the first failing hidden test. }
+        expected: { type: string }
+        actual: { type: string }
+        stdout: { type: string }
+        stdout_truncated: { type: boolean }
+        error:
+          type: object
+          additionalProperties: false
+          required: [message]
+          properties: { message: { type: string }, line: { type: integer }, trace: { type: string } }
+    Submission:
+      type: object
+      additionalProperties: false
+      required: [id, language, code, verdict, passed_count, total_count, created_at]
+      properties:
+        id: { type: integer }
+        language: { $ref: "#/components/schemas/Language" }
+        code: { type: string }
+        verdict: { $ref: "#/components/schemas/Verdict" }
+        passed_count: { type: integer }
+        total_count: { type: integer }
+        runtime_ms: { type: integer }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+    Solution:
+      type: object
+      additionalProperties: false
+      required: [name, explanation, time_complexity, space_complexity, trade_offs, code]
+      properties:
+        name: { type: string }
+        explanation: { type: string }
+        time_complexity: { type: string }
+        space_complexity: { type: string }
+        trade_offs: { type: string }
+        code: { $ref: "#/components/schemas/CodeByLanguage" }
+    SnippetResult:
+      type: object
+      additionalProperties: false
+      required: [status, stdout, stderr]
+      properties:
+        status: { type: string, enum: [ok, compile_error, runtime_error, time_limit_exceeded, memory_limit_exceeded, output_limit_exceeded, internal_error] }
+        stdout: { type: string }
+        stderr: { type: string }
+        time_ms: { type: number }
+    HelpResponse:
+      type: object
+      additionalProperties: false
+      required: [source, message, question, hint_level, max_level, highlights]
+      properties:
+        source: { type: string, enum: [model, authored] }
+        message: { type: string }
+        question: { type: [string, "null"] }
+        hint_level: { type: integer, minimum: 1, maximum: 5 }
+        max_level: { type: integer }
+        highlights: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/Highlight" } }
+    Highlight:
+      type: object
+      additionalProperties: false
+      required: [target, start, end, quote, category, note]
+      description: Validated by the backend. Offsets are UTF-16 code units into the statement Markdown or submitted code.
+      properties:
+        target: { type: string, enum: [problem, code] }
+        start: { type: integer, minimum: 0 }
+        end: { type: integer, minimum: 1 }
+        quote: { type: string }
+        category: { type: string, enum: [clue, mistake, consider] }
+        note: { type: string }
+    PageRef:
+      type: object
+      additionalProperties: false
+      required: [page_type, page_id]
+      properties:
+        page_type: { $ref: "#/components/schemas/PageType" }
+        page_id: { type: string, maxLength: 80, description: "A slug, a rapid fire item ID, or `app`." }
+    ChatRequest:
+      type: object
+      additionalProperties: false
+      required: [page, message]
+      properties:
+        page: { $ref: "#/components/schemas/PageRef" }
+        message: { type: string, minLength: 1, maxLength: 4000 }
+        language: { $ref: "#/components/schemas/Language" }
+        code: { $ref: "#/components/schemas/Code" }
+        selection: { type: string, maxLength: 2000, description: Lesson text for "Ask about this". }
+        retry: { type: boolean, default: false, description: Replace the last reply instead of adding a message. }
+    ChatMessage:
+      type: object
+      additionalProperties: false
+      required: [id, role, content, created_at]
+      properties:
+        id: { type: integer }
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+    TutorStatus:
+      type: object
+      additionalProperties: false
+      required: [state, queue_length]
+      properties:
+        state: { type: string, enum: [ready, loading, unloaded, unavailable, "off"] }
+        model_name: { type: string }
+        queue_length: { type: integer }
+    Hardware:
+      type: object
+      additionalProperties: false
+      required: [os, ram_mb, gpus]
+      properties:
+        os: { type: string }
+        ram_mb: { type: integer }
+        gpus:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, memory_mb, backend]
+            properties: { name: { type: string }, memory_mb: { type: integer }, backend: { type: string, enum: [cuda, metal, vulkan] } }
+    ModelTier:
+      type: object
+      additionalProperties: false
+      required: [id, model_name, size_bytes, license, state, downloaded_bytes]
+      properties:
+        id: { type: string }
+        model_name: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        license: { type: string }
+        state: { type: string, enum: [not_downloaded, downloading, paused, verifying, ready, failed] }
+        downloaded_bytes: { type: integer, format: int64 }
+    LessonSummary:
+      type: object
+      additionalProperties: false
+      required: [slug, title, section, order, summary, minutes, completed]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        section: { type: string }
+        order: { type: integer }
+        summary: { type: string }
+        minutes: { type: integer }
+        completed: { type: boolean }
+    Lesson:
+      type: object
+      additionalProperties: false
+      required: [slug, title, section, summary, minutes, completed, body, self_check, related_lessons, related_problems, rapid_fire_topics]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        section: { type: string }
+        summary: { type: string }
+        minutes: { type: integer }
+        completed: { type: boolean }
+        body: { type: string, description: Markdown without raw HTML }
+        visualization: { type: string }
+        self_check:
+          type: array
+          items: { type: object, additionalProperties: false, required: [question, answer], properties: { question: { type: string }, answer: { type: string } } }
+        related_lessons: { type: array, items: { $ref: "#/components/schemas/Link" } }
+        related_problems: { type: array, items: { $ref: "#/components/schemas/Link" } }
+        rapid_fire_topics: { type: array, items: { type: string } }
+        previous: { $ref: "#/components/schemas/Link" }
+        next: { $ref: "#/components/schemas/Link" }
+    Link:
+      type: object
+      additionalProperties: false
+      required: [slug, title]
+      properties: { slug: { type: string }, title: { type: string } }
+    SearchResult:
+      type: object
+      additionalProperties: false
+      required: [kind, slug, title, snippet]
+      properties:
+        kind: { type: string, enum: [lesson, problem, design, term], description: "A `term` is a lesson heading. It opens the lesson at `anchor`." }
+        slug: { type: string, description: "For `term`, the slug of its lesson." }
+        anchor:
+          type: string
+          description: |
+            Heading ID in the lesson, for `lesson` and `term`. Lowercase the heading text, remove everything except
+            letters, digits, spaces and hyphens, and replace spaces with hyphens. Repeats in one lesson get `-1`, `-2` and so on.
+        title: { type: string }
+        snippet: { type: string, description: Plain text }
+    RapidFireItem:
+      type: object
+      additionalProperties: false
+      required: [item_id, format, topic, difficulty, prompt]
+      properties:
+        item_id: { type: integer }
+        format: { type: string, enum: [flashcard, multiple_choice, true_false, complexity, which_structure] }
+        topic: { type: string }
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        prompt: { type: string }
+        options: { type: array, items: { type: string }, description: "Shuffled by the backend, except for `true_false`, which always gets `True` and `False` in that order. Absent for flashcards." }
+    DesignSummary:
+      type: object
+      additionalProperties: false
+      required: [slug, title, difficulty, categories, status]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        categories: { type: array, items: { type: string } }
+        status: { type: string, enum: [not_started, in_progress, reviewed] }
+    DesignStages:
+      type: object
+      additionalProperties: false
+      required: [requirements, estimates, api, data_model, high_level, deep_dives, trade_offs]
+      properties:
+        requirements: { type: string, maxLength: 20000 }
+        estimates: { type: string, maxLength: 20000 }
+        api: { type: string, maxLength: 20000 }
+        data_model: { type: string, maxLength: 20000 }
+        high_level: { type: string, maxLength: 20000 }
+        deep_dives: { type: string, maxLength: 20000 }
+        trade_offs: { type: string, maxLength: 20000 }
+    DesignAttempt:
+      type: object
+      additionalProperties: false
+      required: [notes, canvas]
+      properties:
+        notes: { $ref: "#/components/schemas/DesignStages" }
+        canvas: { type: [object, "null"], description: Excalidraw scene }
+    DesignPrompt:
+      type: object
+      additionalProperties: false
+      required: [slug, title, difficulty, categories, status, prompt, clarifications, stage_guidance, attempt]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        categories: { type: array, items: { type: string } }
+        status: { type: string, enum: [not_started, in_progress, reviewed] }
+        prompt: { type: string }
+        clarifications:
+          type: array
+          items: { type: object, additionalProperties: false, required: [question, answer], properties: { question: { type: string }, answer: { type: string } } }
+        stage_guidance: { $ref: "#/components/schemas/DesignStages" }
+        attempt: { oneOf: [{ $ref: "#/components/schemas/DesignAttempt" }, { type: "null" }] }
+    RubricMarks:
+      type: object
+      description: Rubric item ID to mark
+      additionalProperties: { type: string, enum: [covered, partly, missed] }
+    DesignReview:
+      type: object
+      additionalProperties: false
+      required: [notes, rubric, marks, follow_ups, sample_answer, alternatives]
+      properties:
+        notes: { $ref: "#/components/schemas/DesignStages" }
+        rubric:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, stage, criterion, look_for]
+            properties: { id: { type: string }, stage: { type: string }, criterion: { type: string }, look_for: { type: string } }
+        marks: { $ref: "#/components/schemas/RubricMarks" }
+        follow_ups: { type: array, items: { type: string } }
+        sample_answer: { $ref: "#/components/schemas/DesignStages" }
+        alternatives:
+          type: array
+          items: { type: object, additionalProperties: false, required: [choice, when_better], properties: { choice: { type: string }, when_better: { type: string } } }
+    Home:
+      type: object
+      additionalProperties: false
+      required: [continue, reviews_due, suggested_problem]
+      properties:
+        continue:
+          type: [object, "null"]
+          additionalProperties: false
+          required: [page_type, slug, title, last_opened_at]
+          properties:
+            page_type: { $ref: "#/components/schemas/PageType" }
+            slug: { type: string }
+            title: { type: string }
+            last_opened_at: { $ref: "#/components/schemas/Timestamp" }
+        reviews_due: { type: integer }
+        suggested_problem:
+          type: [object, "null"]
+          additionalProperties: false
+          required: [slug, title, difficulty, reason]
+          properties:
+            slug: { type: string }
+            title: { type: string }
+            difficulty: { $ref: "#/components/schemas/Difficulty" }
+            reason: { type: string, examples: ["You have solved 1 of 9 graph problems."] }
+    Progress:
+      type: object
+      additionalProperties: false
+      required: [by_topic, by_difficulty, lessons_completed, lessons_total]
+      properties:
+        by_topic: { type: array, items: { $ref: "#/components/schemas/ProgressRow" } }
+        by_difficulty: { type: array, items: { $ref: "#/components/schemas/ProgressRow" } }
+        lessons_completed: { type: integer }
+        lessons_total: { type: integer }
+    ProgressRow:
+      type: object
+      additionalProperties: false
+      required: [bank, name, solved, attempted, solutions_viewed, total]
+      properties:
+        bank: { $ref: "#/components/schemas/Bank", description: "Banks are counted separately, core first." }
+        name: { type: string }
+        solved: { type: integer }
+        attempted: { type: integer }
+        solutions_viewed: { type: integer }
+        total: { type: integer }

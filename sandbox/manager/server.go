@@ -21,6 +21,8 @@ const (
 	// maxBodyBytes leaves room for JSON escapes around the largest valid request.
 	maxBodyBytes = 40 << 20
 	maxQueue     = 64
+	// maxHeldBytes bounds the bodies of all requests that are waiting or running, so that they fit in memory.
+	maxHeldBytes = 64 << 20
 )
 
 type server struct {
@@ -29,6 +31,7 @@ type server struct {
 	// slots limits how many containers run user code at once.
 	slots   chan struct{}
 	waiting atomic.Int64
+	held    atomic.Int64
 	ready   func(context.Context) error
 	// execute is a field so that tests can replace Docker.
 	execute func(context.Context, protocol.Request) (protocol.Response, error)
@@ -65,6 +68,16 @@ func (s *server) handleReady(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleExecute(w http.ResponseWriter, r *http.Request) {
+	size := r.ContentLength
+	if size < 0 {
+		writeError(w, http.StatusLengthRequired, "the request needs a Content-Length")
+		return
+	}
+	defer s.held.Add(-size)
+	if s.held.Add(size) > maxHeldBytes && size <= maxBodyBytes {
+		busy(w)
+		return
+	}
 	request, err := decodeRequest(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
@@ -72,8 +85,7 @@ func (s *server) handleExecute(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.waiting.Add(1) > maxQueue {
 		s.waiting.Add(-1)
-		w.Header().Set("Retry-After", "5")
-		writeError(w, http.StatusTooManyRequests, "too many submissions are waiting")
+		busy(w)
 		return
 	}
 	select {
@@ -138,6 +150,11 @@ func checkReady(d *docker) func(context.Context) error {
 		}
 		return nil
 	}
+}
+
+func busy(w http.ResponseWriter) {
+	w.Header().Set("Retry-After", "5")
+	writeError(w, http.StatusTooManyRequests, "too many submissions are waiting")
 }
 
 func writeError(w http.ResponseWriter, status int, message string) {
