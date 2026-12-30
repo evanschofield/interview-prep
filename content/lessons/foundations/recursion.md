@@ -65,19 +65,19 @@ The limit depends on the language, its settings and the size of each frame:
 | Python (CPython) | Recursion limit of 1000, read it with `sys.getrecursionlimit()` | Raises `RecursionError` |
 | Java | Thread stack size set by `-Xss`, 1024 KB on Linux x64 | Throws `StackOverflowError` |
 | C++ | No limit in the language. The operating system sets the stack size: often 8 MB on Linux, and 1 MB by default for Windows programs built with Microsoft's linker | Undefined by the language, usually a crash that you can't catch |
-| TypeScript on Node.js | V8 stack limit, slightly under 1 MB by default | Throws `RangeError` |
+| TypeScript on Node.js | Stack limit of V8, its JavaScript engine, slightly under 1 MB by default | Throws `RangeError` |
 
 A very small function reached about 22,000 frames in Java 25 and 12,500 in Node 24 with default settings on Linux. Treat those as one measurement, not a guarantee. This app's sandbox gives Node.js a larger stack than the default, so depth that works here can fail on another judge.
 
-You can raise the limits: `sys.setrecursionlimit` in Python, `-Xss` in Java or `--stack-size` in Node.js. In Python and Node.js, a limit higher than the real stack can hold turns an error that you can catch into a crash.
+You can raise the limits: `sys.setrecursionlimit` in Python, `-Xss` in Java or `--stack-size` in Node.js. In Node.js, a limit higher than the real stack can hold turns an error that you can catch into a crash. Python's documentation warns of the same risk. Recent CPython versions keep the frames of plain Python functions off the C stack, so runaway recursion may use up memory instead.
 
 ### Tail calls don't save you
 
-A **tail call** is a call whose result the function returns unchanged. Some languages reuse the frame for it. CPython doesn't, and Java doesn't promise to. A C++ compiler may, but the language doesn't require it. The JavaScript specification describes proper tail calls, but V8, the engine in Node.js, doesn't provide them. Write a loop instead.
+A **tail call** is a call whose result the function returns unchanged. Some languages reuse the frame for it. CPython doesn't, and Java doesn't promise to. A C++ compiler may, but the language doesn't require it. The JavaScript specification describes proper tail calls, but V8 doesn't provide them. Write a loop instead.
 
 ### Turn recursion into a loop
 
-Keep your own stack of pending work. It lives on the heap, so it can grow as large as memory allows.
+Keep your own stack of pending work. It lives on the **heap**, the memory area for data that isn't tied to one call, so it can grow as large as memory allows.
 
 If you only need to visit every item, pop one, handle it and push its children. To sum the folder tree, that is enough, because addition works in any order.
 
@@ -92,6 +92,8 @@ pop (a, true)     -> total[a] = 10
 ```
 
 Push the children in reverse order so that the first child comes off first.
+
+You can also record the items in the order you pop them, without flags, and then process that list in reverse. Every parent is popped before its children, so in reverse every child comes before its parent.
 
 ### Memoization
 
@@ -447,14 +449,14 @@ For a tree of n folders and height h:
 
 The tree versions visit each folder and each parent-to-child link a fixed number of times. The explicit stack holds waiting siblings as well as the current path, so in a very wide tree it can be larger than the recursion's O(h).
 
-The naive Fibonacci call count is `2 * fib(n + 1) - 1`, so it grows as fast as the Fibonacci numbers. With a memo, only the first call for each value recurses, which gives `2n - 1` calls for n of at least 1. The arithmetic counts as constant time only while the numbers fit in a machine word.
+The naive Fibonacci call count is `2 * fib(n + 1) - 1`, so it grows as fast as the Fibonacci numbers. With a memo, only the first call for each value recurses, which gives `2n - 1` calls for n of at least 1. The memoized bound assumes that each memo lookup takes constant time. The arithmetic counts as constant time only while the numbers fit in a machine word.
 
-In general, multiply the number of calls by the work in each one. When every call makes b further calls and the depth is d, there are O(b^d) calls.
+In general, multiply the number of calls by the work in each one. When each call makes at most b further calls, for a constant b of at least 2, and the depth is d, there are O(b^d) calls. With b = 1 there are only d + 1.
 
 ## Common mistakes
 
-- **A base case that some input skips.** A test for `n == 0` never stops on a negative n or when you step down by two.
-- **Sharing mutable state by accident.** If you append to one list during backtracking, undo the change after the call, and copy the list when you save a result.
+- **A base case that some input skips.** If you count down and test only for `n == 0`, a negative n never stops, and neither does an odd n when you step down by two.
+- **Sharing mutable state by accident.** If you append to one list during backtracking (trying a choice, then undoing it), undo the change after the call, and copy the list when you save a result.
 - **Copying the input in each call.** Slicing a list in Python or copying a vector in C++ adds work and memory at every level. Pass indexes instead.
 - **Forgetting the depth.** Say what the worst-case depth is before you choose recursion.
 
