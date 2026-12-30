@@ -1,0 +1,143 @@
+id: sd-008
+slug: private-record-autocomplete
+title: Autocomplete over private customer records
+difficulty: easy
+categories: [search]
+prompt: |
+  A company sells sales software to other businesses. Each customer business keeps its contacts in it. As a user types in the search box, the software suggests matching contacts by name.
+
+  A user may see only the contacts of their own business that their teams have access to. People rename contacts and move them between teams all day, and expect the search box to keep up.
+
+  Design the service behind the suggestions.
+clarifications:
+  - question: How much data is there?
+    answer: 20,000 businesses with 500 million contacts in total. The largest has 5 million.
+  - question: How much is the search box used?
+    answer: About 400,000 users a day, each with 20 searches. After the app waits for a pause in typing, a search sends about 4 requests. The peak is 5 times the average.
+  - question: How is access decided?
+    answer: Each contact belongs to one team. A user belongs to some teams, usually a few and at most 50. A team named "everyone" holds shared contacts. Administrators see all contacts of their business.
+  - question: How fast must suggestions appear?
+    answer: Within 100 milliseconds at the server, for 95 percent of requests.
+  - question: How fresh must they be?
+    answer: A new or renamed contact should appear within 5 seconds. Removed access must apply to the next request.
+  - question: What should match?
+    answer: The start of any word in the name, ignoring capital letters and accents. Typing more of the name after that word narrows the result. Spelling correction isn't needed.
+  - question: In which order?
+    answer: Contacts that the user opened recently come first, then the others alphabetically by the part of the name that matched. Ten suggestions are enough.
+  - question: How often do contacts change?
+    answer: About 2 million changes a day.
+stage_guidance:
+  requirements: List what the service must do, what it may leave out, and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the request and change rates and the amount of data you keep.
+  api: Describe the operations that the app and the rest of the product use, with their inputs, outputs and error cases.
+  data_model: Decide what you store and which question each part answers.
+  high_level: Name the main components and follow one change and one request.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: access-requirement
+    stage: requirements
+    criterion: Treats access control as a main requirement
+    look_for: "Required: no suggestion reveals a contact the user can't open, between businesses or teams. Extra: removed access applies at once."
+  - id: rates
+    stage: estimates
+    criterion: Calculates the request rate
+    look_for: "Required: about 370 requests a second on average and 1,900 at the peak. Extra: change rate of about 23 a second."
+  - id: storage
+    stage: estimates
+    criterion: Estimates the size of the search data
+    look_for: "Required: counts several searchable entries for each contact and the index. Extra: roughly 150 GB or a stated figure with its parts."
+  - id: api-safety
+    stage: api
+    criterion: Takes the user's identity and teams from the server side
+    look_for: "Required: the request carries only the typed text. Extra: keeps names out of addresses and logs."
+  - id: filtering
+    stage: data_model
+    criterion: Applies access before choosing the top results
+    look_for: "Required: a structure in which permitted matches are found directly, instead of filtering a global top ten. Extra: the cost for a user with many teams and for an administrator."
+  - id: freshness
+    stage: high_level
+    criterion: Meets the freshness rule with a simple update path
+    look_for: "Required: says how a change reaches the index within 5 seconds. Extra: contact and index change together."
+  - id: recents
+    stage: deep_dives
+    criterion: Orders personal results without leaking
+    look_for: "Required: recent contacts are checked for current access before they are shown. Extra: recency is kept for each user."
+  - id: matching
+    stage: deep_dives
+    criterion: Normalizes text the same way when writing and reading
+    look_for: "Required: the same rules for case and accents on both sides, and word starts. Extra: names what this matching misses."
+  - id: stale-replies
+    stage: deep_dives
+    criterion: Handles replies that arrive out of order
+    look_for: "Required: the app ignores a reply to older input. Extra: cancels the older request."
+  - id: limits
+    stage: trade_offs
+    criterion: Says when a dedicated search engine is worth it
+    look_for: "Required: a concrete need or measured limit. Extra: the lag and access problems that a separate index adds."
+follow_ups:
+  - A user is removed from a team. Which of their next suggestions could still show that team's contacts?
+  - One business has 5 million contacts and a user types one letter. How much work is that?
+  - The company now wants typing mistakes to be tolerated. What changes?
+  - Why not build a prefix tree in memory with the best results stored at each node?
+sample_answer:
+  stages:
+    requirements: |
+      The service returns up to 10 contacts whose names match the typed text. Full-text search, spelling correction and searching other fields are out of scope.
+
+      Access rules hold on every request. Suggestions take under 100 ms, and changes show within 5 seconds.
+    estimates: |
+      400,000 × 20 × 4 is 32 million requests a day, about 370 a second and 1,900 at the peak. 2 million changes are 23 a second.
+
+      A name gives about 2.5 search entries, one from each word to the end, so 1.25 billion entries. With ids, a short text, row header and index, about 130 bytes each is about 160 GB for one copy.
+    api: |
+      `POST /suggest` with `{ "text": "ann" }` returns IDs, names and one line of context. The server takes the business, user and teams from the sign-in. A POST keeps typed names out of addresses, which servers and browsers record. Replies are not cached, and the text is not logged.
+
+      Opening a contact goes through the normal `GET /contacts/{id}`, which checks access itself and records the contact as recently opened. Saving a contact updates the search data as part of the same operation.
+    data_model: |
+      `contact`: business, ID, team, name and context line. `team_member`: business, user, team. The user record says who is an administrator.
+
+      `search_entry`: business, team, text, contact ID. For "Anna de Vries" the texts are "anna de vries", "de vries" and "vries". One index is ordered by business, team, text and contact ID. A second, for administrators, is ordered by business, text and contact ID, which adds perhaps 70 GB.
+
+      `recent`: user, contact ID, time, keeping the last 200.
+
+      Saving a contact locks its row, updates it and replaces its entries in one transaction. Two renames happen one after the other, and the entries always match the name. A team change moves the entries with it.
+    high_level: |
+      1. A request arrives. The service reads the user's teams from the primary database.
+      2. It takes the user's recent contacts that match the text and that the user can still see.
+      3. For each team, it reads the index from the typed prefix onward until it has 10 different contacts or the prefix ends.
+      4. It merges the lists by text, removes repeats, puts recent ones first and returns 10.
+
+      There is one service and one relational database with a standby that confirms each commit, so saved contacts survive the loss of a server. There is no queue, cache or separate search engine. A change is visible as soon as its transaction commits, and deleting a contact removes its entries in the same way.
+
+      Because business and team come before the text in the index, every entry read is permitted. The work depends on the number of teams and results, not on the number of contacts.
+    deep_dives: |
+      **Cost and access.** A user in 5 teams needs 5 short range reads; at the peak that is about 9,500 a second, to be confirmed with a load test. A user in 50 teams needs 50. A one-letter prefix that matches a million entries still reads only the first few of each team. A single global list of the best 10 per prefix fails here: after filtering, a user may get nothing although they have matches. An administrator uses the second index with one range read.
+
+      Recent contacts are at most 200 per user. The service joins them with `contact` and the user's teams at request time, then compares their names with the prefix. A renamed contact uses its new name, and one that moved to another team disappears.
+
+      Access is read on every request from the primary, so removal applies to the next request. Suggestions already on a screen stay until the next one, and opening them fails.
+
+      **Text.** One function lowercases, folds accents and normalizes spaces, and is used when saving and when querying. Changing it requires rebuilding the entries. Matching is by word starts, so "vries anna" finds nothing.
+
+      **The app.** Replies can arrive out of order. The app numbers its requests, shows only the reply to the newest and cancels older ones.
+    trade_offs: |
+      Ordering by name instead of popularity keeps reads short. Ranking by a score would need to read all matches, or lists precomputed for each team.
+
+      Updating the index in the same transaction makes each save write a few more rows. At 23 changes a second that is cheap.
+
+      The database grows with contacts. Partition by business first, since no request crosses businesses, and give the largest their own database if needed. Read copies could take load, but a lagging copy would delay access removal, so team membership and a final access check of the 10 results would stay on the primary.
+
+      Typing tolerance, matching words in any order or ranking across fields are good reasons for a search engine. It would be fed from a list of changes, lag behind by seconds, and need team filters inside the query plus an access check of its results against the database.
+
+      A prefix tree in memory with stored top results suits public suggestions that are the same for everyone. Here results differ by team, change constantly and would need a tree for each permission set.
+
+      Watch latency by number of teams and by business size, and denied opens that follow a suggestion, which point to an access fault.
+  alternatives:
+    - choice: A search engine that filters by team inside the query, fed from a change log
+      when_better: Users need typing tolerance or ranking. It adds a second store that lags and must be rebuilt when it drifts.
+    - choice: Download the permitted contacts to the app and search on the device
+      when_better: Each user can see only a few thousand contacts. It works offline, and removed access reaches the device only at the next sync.
+    - choice: A prefix tree with precomputed best results
+      when_better: Suggestions are public, the same for all users and read far more often than they change.
+related_lessons: []
