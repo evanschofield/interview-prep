@@ -5,7 +5,7 @@ title: Consistency and the CAP theorem
 section: system-design
 order: 8
 summary: What replicas can promise when the network fails, what the CAP theorem proves, and what it leaves open.
-minutes: 18
+minutes: 7
 has_code: false
 related_lessons: [concurrency]
 related_problems: []
@@ -16,25 +16,20 @@ self_check:
   - question: Why can't a designer simply give up partition tolerance for a service that spans two data centers?
     answer: Partition tolerance isn't a feature you include or omit. Messages between the sites can be lost whatever you decide, and you choose what the system does then. Giving it up means assuming it never happens and having no defined behavior when it does.
   - question: With five replicas, writes wait for three and reads ask three. What does this guarantee, and what does it not guarantee by itself?
-    answer: Every read quorum shares at least one replica with every write quorum, so a read sees a copy of the latest completed write if the replicas compare versions. It doesn't by itself give linearizability, for example while a write is still in progress.
-  - question: The network is healthy. Does CAP say anything about choosing between consistency and latency?
-    answer: No. CAP concerns executions in which messages can be lost, and its availability has no time limit. The tradeoff between latency and consistency in normal operation is a separate one, which the PACELC formulation names.
+    answer: Every read quorum shares at least one replica with every write quorum, so a read reaches a copy of the latest completed write, which the reader picks out by comparing versions. It doesn't by itself give linearizability, for example while a write is still in progress.
+  - question: The network loses no messages. Does CAP still say anything about a system that must answer every request?
+    answer: It depends on the model. In an asynchronous network, an algorithm that always answers can't be linearizable even in runs that lose nothing, because it can't tell a lost message from a late one. With bounded delays and clocks, it can be. CAP sets no time limit on answers, so the tradeoff between latency and consistency is a separate one.
 ---
 
 A system that keeps copies of data on several machines must decide what a reader sees while the copies differ. A **consistency model** is that promise. The **CAP theorem** proves a limit on one strong promise when the network fails.
 
-Interviewers ask about it because every design with replicas faces the choice, and because the popular summary, "pick two of three", is wrong in ways that a good candidate can explain.
+Interviewers ask because every replicated design faces the choice, and because the popular summary, "pick two of three", misleads.
 
 ## Intuition
 
-A theater sells seats from two box offices that each keep a copy of the seating plan. They agree on each sale by telephone. Now the line goes dead, and a customer at one office asks for seat 12.
+Two box offices of a theater each keep a copy of the guest note for seat 12. They agree on changes by telephone. Now the line goes dead, a customer changes the note at one office, and then someone asks for it at the other.
 
-The clerk has two choices:
-
-- **Refuse to sell** until the line returns. The two plans never disagree, but the customer gets no useful answer.
-- **Sell the seat.** The customer is served, but the other office may sell seat 12 too.
-
-No amount of cleverness gives a third choice, because the clerk can't know what the other office has done.
+The second clerk can refuse until the line returns, or answer with the old note.
 
 ```text
               write x = 1                          read x
@@ -43,53 +38,61 @@ client A ---> [ replica 1 ]  ---- X ----  [ replica 2 ] <--- client B
                               are lost
 ```
 
+Selling seats allows something better. If the offices divide the seats in advance, each can keep selling its own during an outage without ever selling one twice. That uses what the data means, while the theorem is about a general value that any client can read and write. Raising this difference is a strong interview answer.
+
 ## How it works
 
 ### The three words
 
-The theorem, conjectured by Eric Brewer and proved by Seth Gilbert and Nancy Lynch in 2002, gives each letter a precise meaning.
+Eric Brewer conjectured the theorem, and Seth Gilbert and Nancy Lynch proved a precise version in 2002.
 
-- **Consistency** means **linearizability**. Every operation appears to happen at one instant between its start and its end, and all operations form one order that respects real time. So once a write completes, every later read returns that value or a newer one. The system behaves like a single copy.
-- **Availability** means that every request received by a node that hasn't failed eventually gets a response. The definition sets no time limit, and an error or a refusal doesn't count as answering the operation.
-- **Partition tolerance** means that these guarantees must hold even if the network loses any number of messages between nodes. A **partition** is the case where one group of nodes can't reach another.
+- **Consistency** means **linearizability**, often called **strong consistency**. Every operation appears to happen at one instant between its start and its end, in an order that respects real time. Once a write completes, every later read returns that value or a newer one, as with a single copy.
+- **Availability** means that every request received by a node that hasn't failed eventually gets a response to the operation. The definition sets no time limit, and a refusal doesn't count.
+- **Partition tolerance** means that the guarantees must hold even if the network loses any number of messages. A **partition** is the case where one group of nodes can't reach another.
+
+Linearizability differs from **serializability**, which says that transactions, each possibly touching many objects, behave as if they ran one at a time in some order that need not follow real time.
 
 ### What it proves
 
-No algorithm can implement a read/write value that is both linearizable and available when the network can lose messages.
+No algorithm can implement a read/write value that is both linearizable and available when the network can lose messages. Split the replicas into two groups and lose every message between them. A write to the first group must complete, because the system is available. A later read from the second group must be answered too. That group can't tell that a write happened, so it answers as if none had.
 
-The proof for the box offices goes like this. Split the replicas into two groups and lose every message between them. A client writes to the first group, and availability forces the write to complete. Then a client reads from the second group, and availability forces an answer. The second group has heard nothing, so it can't return the new value. The answer isn't linearizable.
+Gilbert and Lynch prove this in an **asynchronous** network, where messages have no time limit and nodes have no clocks, and again in a partially synchronous one with clocks and bounds on delay.
 
-Gilbert and Lynch prove this in an **asynchronous** network, where messages have no time limit and nodes have no clocks, and again in a partially synchronous one with clocks and timeouts.
+The asynchronous model has a sharper result. A node can't tell a lost message from a late one, so an algorithm that always answers can't be linearizable even in the runs where nothing is lost. This doesn't carry over to the partially synchronous model. There, a timeout shows that a message is lost, and an algorithm can stay consistent whenever all messages arrive.
 
 ### What it doesn't say
 
-- **It isn't "choose any two".** Partitions are a property of the network, not an option. The real choice is what to give up *during* a partition: consistency or availability.
-- **It doesn't force a choice while the network works.** A system can be linearizable and answer every request when messages arrive.
-- **It says nothing about speed.** An answer after an hour counts as available.
-- **Its C is not the C in ACID.** ACID consistency means that a transaction preserves the rules of your data. CAP consistency is about copies looking like one.
-- **Its A is not uptime.** A service can have excellent measured availability and still not meet CAP's definition, and the reverse.
-- **It doesn't say that everything else is lost.** A system that gives up linearizability can still promise something weaker. A system that gives up availability can still serve clients on one side.
-- **It doesn't label a whole product.** One database can make different choices for different operations or settings.
+A system is often called **CP** if it keeps consistency and gives up availability during a partition, and **AP** if it does the reverse.
+
+- **It isn't "choose any two".** Partitions happen to a network whether you like it or not, and the choice is what to do during one. A "CA" label leaves that unsaid.
+- **It says nothing about speed.** An answer after an hour counts.
+- **Its C is not the C in ACID** (atomicity, consistency, isolation, durability), which means that a transaction preserves the rules of your data.
+- **Its A is not measured uptime.**
+- **It doesn't say that everything else is lost.** An AP system can still make weaker promises, and a CP system can serve clients on one side.
+- **It doesn't label a whole product.** One database can choose differently per operation.
 
 ### Weaker consistency models
 
-Many useful systems promise less than linearizability.
-
 | Model | Promise |
 |---|---|
-| Linearizable | The system behaves like one copy, in real-time order |
-| Causal | Writes that depend on each other appear in that order to everyone. Unrelated writes can appear in different orders |
+| Causal | Writes that depend on each other appear in that order to everyone |
 | Read your writes | A client sees its own earlier writes |
 | Monotonic reads | A client that has seen a value never sees an older one later |
 | Eventual | If writes stop, all replicas converge to the same value |
 
-Read your writes and monotonic reads are **session guarantees**: they describe what one client sees. Eventual consistency sets no limit on how stale a read is in the meantime. Some weaker models can stay available during a partition. For several of them, such as read your writes, each client must keep reaching the same replica.
+Read your writes and monotonic reads are **session guarantees**, about what one client sees. Eventual consistency puts no limit on staleness. Some of these models can stay available during a partition, several only if each client keeps reaching the same replica.
 
-After a partition heals, replicas that accepted writes on both sides must reconcile. "Last writer wins" is simple but silently drops updates, and clocks on different machines disagree. Alternatives keep both versions for the application to merge, or use data types that merge automatically, such as sets that only grow.
+After a partition, replicas reconcile. "Last writer wins" is simple but silently drops updates, and clocks disagree. You can instead keep both versions for the application to merge, or use a **CRDT** (conflict-free replicated data type), such as a set that only grows, which merges automatically.
 
 ### Quorums
 
-A **quorum** system has N replicas. A write waits for W of them to confirm, and a read asks R. If `R + W > N`, every read set shares at least one replica with every write set. With N = 3, W = 2 and R = 2, a reader always reaches a replica that confirmed the latest completed write, and version numbers tell it which copy is newest.
+A **quorum** system has N replicas. A write waits for W of them to confirm, and a read asks R.
+
+- `R + W > N` makes every read set share a replica with every write set.
+- `W > N / 2` makes any two write sets share one. Without it, two writes can succeed on separate replicas.
+- A writer first learns the current version from a quorum, then writes a higher one, using its own ID to break ties.
+
+With N = 3, W = 2 and R = 2:
 
 ```text
 replicas:      [1]    [2]    [3]
@@ -98,35 +101,31 @@ read  (R=2):           x      x
                        ^ overlap
 ```
 
-The overlap alone doesn't make the system linearizable. While a write is in progress, one read can see the new value and a later read can miss it. Algorithms such as the one by Attiya, Bar-Noy and Dolev fix this by having the reader store the value on a quorum before returning it. Some systems also use a **sloppy quorum**, which lets stand-in nodes accept writes when the usual replicas are unreachable. The overlap is then no longer guaranteed.
+Even these rules don't give linearizability. While a write is in progress, one read can see the new value and a later read can miss it. The algorithm by Attiya, Bar-Noy and Dolev fixes this by having the reader store the value on a quorum before returning it. A **sloppy quorum**, which lets stand-in nodes accept writes when the usual replicas are unreachable, gives up the overlap.
 
-With majority quorums, only a side that holds a majority can make progress during a partition. That lets the protocol keep consistency, at the price of CAP availability. If no side has a majority, no write succeeds anywhere.
+With majority quorums, only a side that holds a majority makes progress during a partition. If no side does, no write succeeds.
 
 ## Cost
 
-Consistency costs messages and waiting.
+- **Messages and storage.** A write goes to up to N replicas, so O(N) messages, and storage is N times the data.
+- **Latency.** A write waits for the W-th fastest confirmation. If that needs a distant replica, every write pays a network round trip, partition or not.
+- **Reads.** One nearby replica is fast but can be stale. A leader with a time-limited **lease** can serve current reads alone, if clocks drift only within known limits.
 
-- **Messages.** Each write reaches up to N replicas, so it takes O(N) messages, and storage is N times the data.
-- **Latency.** A write that needs W confirmations waits for the W-th fastest replica. If that set includes distant replicas, every such write pays a network round trip to them, partition or not.
-- **Local reads.** Reading one nearby replica is fast but can return stale data unless the system does extra work, such as giving one leader a time-limited lease.
-
-Daniel Abadi's **PACELC** summarizes this: if there is a **P**artition, choose **A** or **C**; **E**lse, choose **L**atency or **C**.
+Daniel Abadi's **PACELC** summarizes the choices: if there is a **P**artition, choose **A** or **C**; **E**lse, choose **L**atency or **C**.
 
 ## Common mistakes
 
-- Saying "our database is CA". A distributed system can't rule out partitions.
-- Treating "eventually consistent" as a time guarantee. It gives none.
-- Claiming that `R + W > N` is strong consistency without saying how you handle concurrent writes and unfinished ones.
-- Assuming that a leader makes reads consistent. A leader that was cut off may not know that another has replaced it.
-- Forgetting that a timeout is ambiguous. The request can have succeeded and the reply been lost, so make retries safe to repeat (**idempotent**).
-- Choosing one model for the whole system when different data needs different promises.
+- **Reading "eventually" as "soon".** It gives no time bound.
+- **Trusting a leader blindly.** A cut-off leader may not know that another has replaced it.
+- **Treating a timeout as failure.** The request can have succeeded and the reply been lost, so make retries safe to repeat (**idempotent**).
+- **Choosing one model for everything** when different data needs different promises.
 
 ## When to use it
 
 Ask what goes wrong if a reader sees old data, or if two writes conflict.
 
-**Prefer consistency** when a conflict breaks a rule that you can't repair later: selling one seat twice, taking a unique username, spending a balance, or holding a lock. During a partition, some requests then fail, and your design must say what the user sees.
+**Prefer consistency** when a conflict breaks a rule that you can't repair later: taking a unique username, spending a balance or holding a lock. During a partition, some requests then fail, and your design must say what the user sees.
 
-**Prefer availability** when stale or conflicting data is tolerable and can be merged: view counts, likes, a product catalog, adding items to a shopping cart.
+**Prefer availability** when stale or conflicting data is tolerable and can be merged: view counts, likes or adding items to a shopping cart.
 
-In a design interview, name the operation, the failure and the behavior: "If the regions lose contact, posting comments keeps working and they merge later. Booking a seat is refused in the region without a majority." That is more convincing than labeling the system CP or AP.
+In a design interview, name the operation, the failure and the behavior: "If the regions lose contact, comments keep working and merge later, but the region without a majority refuses username changes."
