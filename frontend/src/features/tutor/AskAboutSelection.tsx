@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "../../design/Button";
 import { announce } from "../../design/toast";
@@ -77,6 +77,7 @@ export default function AskAboutSelection() {
     };
     const down = () => {
       pressed = true;
+      clearTimeout(timer);
     };
     const up = () => {
       pressed = false;
@@ -88,6 +89,14 @@ export default function AskAboutSelection() {
     const { signal } = listeners;
     document.addEventListener("selectionchange", schedule, { signal });
     window.addEventListener("pointerdown", down, { signal });
+    // A drag can start before this code is loaded.
+    window.addEventListener(
+      "pointermove",
+      (event) => {
+        if (event.buttons !== 0) down();
+      },
+      { signal },
+    );
     window.addEventListener("pointerup", up, { signal });
     window.addEventListener("pointercancel", up, { signal });
     return () => {
@@ -110,7 +119,8 @@ export default function AskAboutSelection() {
     };
   }, [visible, refresh]);
 
-  useEffect(() => {
+  // A layout effect, so that Tab works from the moment the button is on screen.
+  useLayoutEffect(() => {
     if (!offer) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab" || event.shiftKey || visited.current === offer.text) return;
@@ -150,7 +160,9 @@ export default function AskAboutSelection() {
       <Button
         ref={button}
         onClick={() => {
-          updateDraft(pageKey(page), { selection: limitSelection(offer.text), focus: true });
+          // The selection may have changed since the button was last placed.
+          const { text } = readSelection() ?? offer;
+          updateDraft(pageKey(page), { selection: limitSelection(text), focus: true });
           document.getSelection()?.removeAllRanges();
           setOffer(undefined);
           setOpen(true);

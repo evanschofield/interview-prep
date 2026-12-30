@@ -95,6 +95,8 @@ test("sends a question, shows the reply and announces it once", async () => {
     {
       page: { page_type: "problem", page_id: "seat-holds" },
       message: "First line\nsecond line",
+      language: "python",
+      code: expect.stringContaining("def held_count") as string,
       retry: false,
     },
   ]);

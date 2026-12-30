@@ -92,7 +92,9 @@ for (const [name, path, scope] of PAGES)
     await expect(box).toHaveValue("");
     await expect(stop).toBeHidden();
     await expect(conversation.locator(":scope > li")).toHaveCount(4);
-    await expect(page.locator("[aria-live=polite]").first()).toContainText("The tutor replied:");
+    await expect(page.locator("[aria-live=polite]", { hasText: "The tutor replied:" })).toHaveCount(
+      1,
+    );
     await capture(page, `${name}-reply`);
   });
 
@@ -215,6 +217,7 @@ test("Clear asks first, with the keyboard only", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(clear).toBeFocused();
   await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(panel.getByText("No messages on this page yet")).toBeVisible();
@@ -300,6 +303,8 @@ test("a mouse selection offers the button next to the text", async ({ page }) =>
   await page.goto("/learn/hash-tables");
   const paragraph = page.locator("main p").first();
   await expect(paragraph).toBeVisible();
+  // The code that watches the selection loads after the page.
+  await page.waitForLoadState("networkidle");
   const box = await paragraph.boundingBox();
   if (!box) throw new Error("The paragraph has no box.");
   await page.mouse.move(box.x + 2, box.y + 8);
@@ -345,7 +350,6 @@ test("follows new text only at the bottom, and stays smooth", async ({ page }) =
   const longest = await page.evaluate(() =>
     Math.max(0, ...(window as unknown as { longTasks: number[] }).longTasks),
   );
-  console.log(`Longest task during the stream: ${String(Math.round(longest))} ms`);
   expect(longest).toBeLessThan(200);
   await conversation.getByRole("table").scrollIntoViewIfNeeded();
   await capture(page, "long");

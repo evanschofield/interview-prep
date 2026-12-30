@@ -206,7 +206,8 @@ function Conversation({ page }: { page: TutorPage }) {
                 <Messages
                   messages={messages}
                   turn={chat.turn}
-                  notice={chat.notice}
+                  // The status already says this.
+                  notice={state === "off" ? undefined : chat.notice}
                   loadingModel={state === "loading" || state === "unloaded"}
                   onRetry={
                     enabled && !chat.busy && (messages.length > 0 || chat.turn)
