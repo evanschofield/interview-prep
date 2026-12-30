@@ -1,0 +1,30 @@
+---
+name: author-problem
+description: Write and validate one core coding problem in content/problems/core. Use when creating or changing a curated problem.
+---
+
+# Author a problem
+
+Use `content/problems/core/shortest-return.yaml` (function) or `seat-holds.yaml` (class) as the model, and `schemas/problem.schema.json` as the definition.
+
+## Write
+
+1. **Pick the technique, then invent the situation.** Never start from an existing site's problem. If you recognize the title, story or examples from anywhere, start again.
+2. State exactly what to return, including for empty input and when no answer exists.
+3. Write at least 15 tests. Give a `purpose` to each one that catches a specific mistake. Cover the smallest input, ties, duplicates, extremes and a wrong but tempting approach.
+4. If the target complexity matters, add a generated test that the brute force fails on time, and mark that solution `expected_verdict: time_limit_exceeded`. Generators are in `internal/problem/generate.go` and work for function problems only. Request a new one if you need it.
+5. Write the solutions in Python, Java, C++ and TypeScript. Include two approaches where a real alternative exists.
+6. Write `tutor_notes` in prose. They are sent to the model while the problem is unsolved, so they must never contain code, pseudocode or the complete algorithm. Hints follow the five levels in section 7.4.
+
+## Format
+
+- Quote any text in `{ ... }` that contains a comma, or use block style. YAML otherwise splits it into extra keys.
+- Quote text that starts with a backtick.
+- Quote strings such as `"1"` and `"true"` in tests, or they become numbers and booleans.
+- Work out expected values by hand or from an independent approach. Never copy them from the solution that you are testing.
+
+## Validate
+
+1. Run `just check-content`. It must report 0 errors.
+2. Run every solution in every language in the sandbox. Each must give its expected verdict.
+3. Read the statement again as someone who has never seen it. Could it be understood in two ways?
