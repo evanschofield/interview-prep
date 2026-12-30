@@ -8,15 +8,15 @@
 | `backend-core` | Merged. All operations work against fakes. `backend/cmd/server/wire.go` still has to connect the tutor. |
 | `platform-engineer` | Merged. The hardened app image serves the frontend with 30 MB of memory. Setup ran on Windows and WSL with stand-in services only. |
 | `sandbox-engineer` | Merged and connected. All 24 reference solutions get the expected verdict through the real API. Fixing one bug: a container near its memory limit can run up to 71 s past the 3 s limit (6 of 40 runs). The fix, a second timer in `sandbox-manager`, is in progress on branch `worktree-agent-a8b24d3ebc329d853`. |
-| `llm-engineer` | Finished, **not merged**: branch `worktree-agent-a567987506d8c7a44`, with the wiring as its last commit. Still to do: finish reviewing `guard.go`, `prompt.go` and `service.go`, check the judgments in `evals/tutor/results`, merge, and test with the real model. It misses one target: 2 of 106 locked conversations give away the key idea in words. |
+| `llm-engineer` | Merged and connected, not yet run through the merged app. No full solution leaked in 2 runs of 186 cases. By a strict reading, 3 and 4 of 106 locked conversations give away the key idea in words. See `docs/reference/tutor-evaluation.md`. |
 | `coding-ui` | Merged. Run and Submit work in a browser with the real backend and sandbox in Python, Java, C++ and TypeScript. |
 | `tutor-ui` | Merged. Tested against the mock API only. |
 
 Before Phase 2: change `PUT /settings` to `PATCH`, because two pages that save at the same time can overwrite each other.
 
-Before Checkpoint B: decide on the tutor agent's requests (`extra_hosts` for `host.docker.internal`, rapid fire explanations and related unsolved solutions as references, examples in `Page`), run setup with the real services, pass `TUTOR_TIER` from `.env` to the app as the first tier, add the macOS `llama-server` build to `config/models.json`, and check what CI's image scan reports.
+Before Checkpoint B: run setup with the real services, add the macOS `llama-server` build to `config/models.json`, and check what CI's image scan reports.
 
-Open items: gVisor is untested, the text that a lesson question quotes and the note on a withdrawn reply are lost on reload, bundled library license texts aren't in the build yet, and no screen reader has been tested, repeated headings can still get the same ID in rare cases (`markdownPlugins.ts` and `backend/internal/content/markdown.go` must change together), exports over 64 MB can't be imported again, and Windows idle memory without Docker was 130 MB.
+Open items: on a lesson or app page a learner can paste a problem and ask for its solution (checking replies against all unsolved solutions could reject normal lesson code, so this needs a decision), Settings doesn't show which tier setup chose, gVisor is untested, the text that a lesson question quotes and the note on a withdrawn reply are lost on reload, bundled library license texts aren't in the build yet, and no screen reader has been tested, repeated headings can still get the same ID in rare cases (`markdownPlugins.ts` and `backend/internal/content/markdown.go` must change together), exports over 64 MB can't be imported again, and Windows idle memory without Docker was 130 MB.
 
 ## Done
 

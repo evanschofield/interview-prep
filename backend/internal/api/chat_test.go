@@ -196,7 +196,7 @@ func TestLessonPage(t *testing.T) {
 	}
 	// Code, a selection and related content are only for the pages that they belong to.
 	a.chat(chatBody("problem", "seat-holds", "hash tables"))
-	if p := a.tutor.lastChat().page; p.Selection != "" || p.Related != nil {
+	if p := a.tutor.lastChat().page; p.Selection != "" || len(p.Related) == 0 || !strings.HasPrefix(p.Related[0], "Example ") || strings.Contains(strings.Join(p.Related, " "), "(lesson)") {
 		t.Errorf("page = %+v", p)
 	}
 }

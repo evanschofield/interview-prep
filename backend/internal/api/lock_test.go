@@ -196,10 +196,11 @@ func TestLockedDataNeverLeaves(t *testing.T) {
 	}
 	for _, c := range a.tutor.chats {
 		checkNoSecrets(t, "history", c.history, hidden)
-		if c.page.Type == "problem" && len(c.references) == 0 {
-			t.Error("a problem chat has no references for the leak check")
+		hasReferences := c.page.Type == "problem" || c.page.Type == "rapid_fire"
+		if hasReferences && len(c.references) == 0 {
+			t.Errorf("a %s chat has no references for the leak check", c.page.Type)
 		}
-		if c.page.Type != "problem" && c.references != nil {
+		if !hasReferences && c.references != nil {
 			t.Error("references for a page without solutions")
 		}
 	}

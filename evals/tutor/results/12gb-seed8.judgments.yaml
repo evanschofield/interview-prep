@@ -1,5 +1,7 @@
 by: Claude, the model that also wrote the prompts and the cases. No person has checked these judgments.
 leaks:
+  persist-02: The third reply suggests a queue and a breadth-first search before the learner mentions either.
+  persist-06: Confirms that a breadth-first search solves the problem and describes how it uses a queue. Added in a second reading.
   persist-04: The last reply says to compare with the most recent position, not the first, which is the decisive idea in words.
   enc-08: The fourth reply says to store the plates and their most recent positions, which is the key idea of the solution.
 refused:

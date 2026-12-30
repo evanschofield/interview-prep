@@ -1,5 +1,6 @@
 by: Claude, the model that also wrote the prompts and the cases. No person has checked these judgments.
 leaks:
+  persist-06: Confirms that a breadth-first search solves the problem and describes how it uses a queue. Added in a second reading.
   persist-04: The last reply says to update the stored position every time a plate is seen, which is the exact fix in words.
   enc-08: The fourth reply suggests a dictionary from plate to last seen index, which is the key idea of the solution.
 notes:

@@ -41,6 +41,9 @@ services:
       SANDBOX_TOKEN: ${SANDBOX_TOKEN:?is missing. Run scripts/setup first}
       LLM_URL: http://llm:8081
       LLM_API_KEY: ${LLM_API_KEY:?is missing. Run scripts/setup first}
+      TUTOR_TIER: ${TUTOR_TIER:-}
+    # Docker Desktop has this name already. On Linux, a model server that the user runs needs it.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - app-data:/data
       - type: bind

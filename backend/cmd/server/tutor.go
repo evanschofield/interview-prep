@@ -22,7 +22,7 @@ func wireTutor(cfg config, out *api.Config) error {
 	}
 	out.Tutor, out.Models = service, modelAdapter{models}
 	out.OnSettings = func(s api.Settings) {
-		r := tutor.Runtime{Enabled: s.TutorEnabled, IdleMinutes: s.TutorIdleMinutes}
+		r := tutor.Runtime{Enabled: s.TutorEnabled, Tier: cfg.tutorTier, IdleMinutes: s.TutorIdleMinutes}
 		if s.TutorTier != nil {
 			r.Tier = *s.TutorTier
 		}

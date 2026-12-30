@@ -30,7 +30,9 @@ type config struct {
 	contentDir, configDir        string
 	sandboxURL, sandboxToken     string
 	llmURL, llmAPIKey, modelsDir string
-	hardwareFile                 string
+	// tutorTier is the tier that setup installed. It applies until the user picks one in Settings.
+	tutorTier    string
+	hardwareFile string
 }
 
 func loadConfig(getenv func(string) string) config {
@@ -44,7 +46,7 @@ func loadConfig(getenv func(string) string) config {
 		addr: or("APP_ADDR", "127.0.0.1:8080"), publicHosts: getenv("APP_PUBLIC_HOSTS"), dataDir: or("DATA_DIR", "./data"),
 		contentDir: or("CONTENT_DIR", "./content"), configDir: or("CONFIG_DIR", "./config"),
 		sandboxURL: getenv("SANDBOX_URL"), sandboxToken: getenv("SANDBOX_TOKEN"),
-		llmURL: getenv("LLM_URL"), llmAPIKey: getenv("LLM_API_KEY"), modelsDir: getenv("MODELS_DIR"), hardwareFile: getenv("HARDWARE_FILE"),
+		llmURL: getenv("LLM_URL"), tutorTier: getenv("TUTOR_TIER"), llmAPIKey: getenv("LLM_API_KEY"), modelsDir: getenv("MODELS_DIR"), hardwareFile: getenv("HARDWARE_FILE"),
 	}
 }
 

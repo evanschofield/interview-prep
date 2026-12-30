@@ -90,6 +90,7 @@ func (s *Server) fillProblem(ctx context.Context, p *tutorPage, in pageInput) er
 	p.Constraints = c.Constraints
 	p.LastResult = s.runs.get(c.ID, p.Language)
 	p.references = c.Solutions
+	p.Related = tutor.Examples(c)
 	if in.code != nil {
 		p.Code = *in.code
 	} else {
@@ -187,15 +188,17 @@ func (s *Server) fillQuestion(ctx context.Context, p *tutorPage) error {
 	p.Title = "Rapid fire question"
 	p.Body = q.Prompt
 	options, right := displayed(q, item.OptionOrder)
+	answer := q.Answer
+	if right >= 0 {
+		answer = options[right]
+	}
+	// Only for the check of the reply. References never reach a prompt.
+	p.references = []problem.Solution{{Explanation: answer}, {Explanation: q.Explanation}}
 	for i, option := range options {
 		p.Body += "\n" + strconv.Itoa(i+1) + ". " + option
 	}
 	p.Unlocked = item.AnsweredAt.Valid
 	if p.Unlocked {
-		answer := q.Answer
-		if right >= 0 {
-			answer = options[right]
-		}
 		p.Answer = answer + "\n\n" + q.Explanation
 	}
 	return nil
