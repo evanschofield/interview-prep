@@ -16,14 +16,14 @@ self_check:
   - question: A string holds one emoji from outside the Basic Multilingual Plane. What is its length in Python, Java and TypeScript?
     answer: Python says 1, because it counts code points. Java and TypeScript say 2, because they count UTF-16 code units.
   - question: How do you test whether two words are anagrams, and what does it cost?
-    answer: Count each character of one word up and of the other down, and check that every count is zero. It takes O(n) expected time and O(k) space for k distinct characters. Sorting both words costs O(n log n).
+    answer: Count each character of one word up and of the other down, and check that every count is zero. It takes O(n) time on average and O(k) space for k distinct characters. Sorting both words costs O(n log n).
   - question: Why is comparing two Java strings with == a bug?
     answer: It asks whether both variables refer to the same object, not whether the text is equal. Use equals.
 ---
 
 A **string** is a sequence that represents text. Most string questions are array questions, with two extra traps: many languages don't let you change a string, and "character" means different things in different places.
 
-Interviewers ask about strings for palindromes, anagrams, substrings and parsing. Behind those tasks they check that you know the cost of copying and what `length` counts.
+Interviewers ask about strings for palindromes, anagrams, substrings and parsing. Behind those tasks they check that you know the cost of copying and what `length` counts. Questions about the longest substring with some property often use a sliding window, a range whose ends only move forward.
 
 ## Intuition
 
@@ -48,14 +48,14 @@ With n one-character pieces, the copies total about n²/2. Build instead with a 
 
 | Language | Build with | Note about `+=` |
 |---|---|---|
-| Python | A list and `"".join(parts)` | CPython sometimes extends in place, but its style guide says not to rely on that |
+| Python | A list and `"".join(parts)` | CPython sometimes extends in place, but Python's style guide says not to rely on that |
 | Java | `StringBuilder` | In a loop, each `+=` produces a new `String` |
 | C++ | `std::string` with `+=`, and `reserve` if you know the size | Appends in place. `s = s + piece` builds a new string |
-| TypeScript | An array and `join` | V8 joins strings lazily, so `+=` is often fast, but the language promises nothing |
+| TypeScript | An array and `join` | V8, the JavaScript engine in Node.js, joins strings lazily, so `+=` is often fast, but the language promises nothing |
 
 ### What is a character?
 
-Unicode gives every character a number called a **code point**, such as U+00E9 for `é`. An **encoding** stores code points as **code units**. UTF-8 uses one to four 8-bit units. UTF-16 uses one 16-bit unit, or two (a **surrogate pair**) for code points above U+FFFF.
+Unicode gives every character a number called a **code point**, such as U+00E9 for `é`. An **encoding** stores code points as **code units**. UTF-8 uses one to four 8-bit units. UTF-16 uses one 16-bit unit, or two (a **surrogate pair**) for code points above U+FFFF, which lie outside the **Basic Multilingual Plane**.
 
 What you see as one character, a **grapheme cluster**, can be several code points. An `é` written as `e` plus a combining accent is two code points that look like one.
 
@@ -211,11 +211,11 @@ Here n and m are string lengths in code units.
 | Copy a substring of length k | O(k) | O(k) |
 | Compare for equality | O(n) worst | O(1) |
 | Find a pattern of length m, naive method | O(nm) worst | O(1) |
-| Anagram check by counting | O(n + m) expected | O(k) for k distinct characters |
+| Anagram check by counting | O(n + m) on average | O(k) for k distinct characters |
 
-Reading a code point by position is O(1) in a CPython `str`, which uses 1, 2 or 4 bytes per code point, the same width throughout one string. In UTF-8 or UTF-16 you must scan, because code points have different widths.
+Reading a code point by position is O(1) in a CPython `str`, which uses 1, 2 or 4 bytes per code point, the same width throughout one string. In UTF-8 or UTF-16, without an extra index, you must scan, because code points have different widths.
 
-The anagram bound is expected time because it uses a hash table. With a fixed alphabet and an array of counts, it is O(n + m) in the worst case with O(1) space.
+The anagram bound is an average because it uses a hash table, and assumes that the characters spread evenly. With a fixed alphabet and an array of counts, it is O(n + m) in the worst case with O(1) space.
 
 A palindrome check moves one index from each end toward the middle in O(n) time and O(1) space. Reversing the string and comparing is shorter, but allocates O(n).
 
@@ -229,4 +229,4 @@ A palindrome check moves one index from each end toward the middle in O(n) time 
 
 ## When to use it
 
-Use a string for text that you read, compare and pass around. When you edit characters many times, convert to a list or array of characters, make the changes and join once. For raw binary data, use bytes rather than a string. For many prefix lookups, a trie can beat scanning a list of strings.
+Use a string for text that you read, compare and pass around. When you edit characters many times, convert to a list or array of characters, make the changes and join once. For raw binary data, use bytes rather than a string. For many prefix lookups, a trie (a tree of prefixes) can beat scanning a list of strings.
