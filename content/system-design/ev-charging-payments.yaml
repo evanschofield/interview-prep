@@ -1,0 +1,151 @@
+id: sd-010
+slug: ev-charging-payments
+title: Payments for electric vehicle charging
+difficulty: hard
+categories: [payments, idempotency, reliability]
+prompt: |
+  A company runs public chargers for electric vehicles. A driver starts a session in the company's app. Before power flows, the company places a hold of 40 euros on the driver's card. When charging ends, it takes the actual cost from that hold and releases the rest.
+
+  Chargers are often in parking garages with poor connections, and some report the end of a session hours late. Card payments go through an outside payment provider that is sometimes slow and sometimes doesn't answer at all.
+
+  Design the part of the system that handles money for each session. Drivers must not be charged twice, and the company must not lose track of any charge.
+clarifications:
+  - question: How many sessions are there?
+    answer: About 2 million a day on 200,000 chargers. The busiest hour has 10 percent of the day's sessions, and a session lasts 30 minutes on average.
+  - question: Can the cost be more than the hold?
+    answer: No. The charger stops when the cost reaches 40 euros.
+  - question: What can the payment provider do?
+    answer: "It can place a hold, take an amount from it once (which releases the rest), cancel a hold and refund. It lets you look up a payment by your own reference."
+  - question: Does the provider support idempotency keys?
+    answer: Yes. It remembers a key and its result for 24 hours.
+  - question: How long does a hold last?
+    answer: 7 days. After that it expires and no money can be taken from it.
+  - question: What else does the provider send?
+    answer: A notification by HTTP when a payment changes, which can be late, repeated or out of order, and a file every day that lists the money actually moved.
+  - question: How late can a charger report?
+    answer: About 1 percent of sessions report late, nearly all within 3 days. A few never report. The company would rather charge for the last meter reading it received than charge nothing.
+  - question: How long are records kept?
+    answer: 7 years.
+stage_guidance:
+  requirements: List what the system must do and the guarantees it must give. Ask what the company prefers when something is uncertain.
+  estimates: Estimate the rates, the number of sessions in progress at once and the amount of data.
+  api: Describe the operations for the app, the chargers and the provider, including what each caller does when it gets no answer.
+  data_model: Decide what you record about a session and its payment, and which changes are allowed.
+  high_level: Name the main components and follow one session from start to settled payment.
+  deep_dives: Choose the moments where something can go wrong and walk through what happens next.
+  trade_offs: Say what you gave up, what you can't prevent and how you would find out that something is wrong.
+rubric:
+  - id: guarantees
+    stage: requirements
+    criterion: States the money guarantees precisely
+    look_for: "Nothing is charged twice, every session ends charged, released or flagged for a person, and power starts only after a confirmed hold."
+  - id: rates
+    stage: estimates
+    criterion: Calculates rates and sessions in progress
+    look_for: "About 23 session starts a second on average, 56 in the busiest hour and about 100,000 sessions in progress then."
+  - id: unknown-volume
+    stage: estimates
+    criterion: Recognizes that unclear outcomes are routine
+    look_for: "Multiplies about 4 million provider calls a day by an assumed failure rate and concludes that recovery must be automatic."
+  - id: client-retry
+    stage: api
+    criterion: Makes start and end requests safe to repeat
+    look_for: "A key from the app for each start attempt and the session ID on charger reports, enforced by uniqueness in storage."
+  - id: notifications
+    stage: api
+    criterion: Treats provider notifications with care
+    look_for: "Verifies the sender, ignores repeats and never moves a payment backward because of an old notification."
+  - id: state
+    stage: data_model
+    criterion: Models the payment as explicit states
+    look_for: "Includes states for a request sent with no result yet, and changes state only if the current state is the expected one."
+  - id: audit
+    stage: data_model
+    criterion: Keeps a history of every money movement
+    look_for: "Records are added rather than overwritten, such as a ledger or event log with the provider's references."
+  - id: intent-first
+    stage: high_level
+    criterion: Records the intention before calling the provider
+    look_for: "Commits the pending request with its reference and key first, so that a crash leaves something to recover from."
+  - id: unknown-outcome
+    stage: deep_dives
+    criterion: Handles a timeout as an unknown result
+    look_for: "Neither assumes failure nor sends a new charge; looks the payment up or retries with the same key."
+  - id: crash
+    stage: deep_dives
+    criterion: Recovers from a crash between two steps
+    look_for: "A recovery job finds old pending rows, and the design accounts for keys that the provider forgets after 24 hours."
+  - id: late-reports
+    stage: deep_dives
+    criterion: Handles chargers that report late or never
+    look_for: "A deadline safely before the 7 day expiry, a policy for that case and what happens if a report arrives afterward."
+  - id: reconciliation
+    stage: deep_dives
+    criterion: Compares own records with the provider's
+    look_for: "Matches the daily file by reference in both directions, checks amounts and says how differences are repaired or escalated."
+  - id: limits
+    stage: trade_offs
+    criterion: Admits what can't be guaranteed
+    look_for: "Doesn't claim exactly-once delivery; explains that repeated requests are made harmless and remaining errors are detected and corrected."
+follow_ups:
+  - The server crashes after the provider takes the money but before your database records it. Walk through recovery.
+  - The provider is down for an hour in the evening. What can drivers still do, and what risk would you accept?
+  - A recovery job has been broken for two days. Which payments are at risk now?
+  - The daily file contains a charge that you have no record of. What do you do?
+sample_answer:
+  stages:
+    requirements: |
+      For each session the system places a hold, then takes the final cost or cancels the hold, and records what happened. Charger control, pricing rules and invoices are out of scope.
+
+      A driver never pays twice for the same energy. Every session ends as charged, released or flagged for a person to check. Power starts only after the hold is confirmed. It is acceptable to take money hours late, but not to lose the charge or take the wrong amount.
+    estimates: |
+      2 million sessions a day is about 23 starts a second. The busiest hour has 200,000, or about 56 a second. Sessions last 30 minutes, so about 56 × 1,800 = 100,000 are in progress then.
+
+      Each session needs at least two provider calls, a hold and a capture: 4 million a day, about 46 a second on average and 110 in the busiest hour. If only 1 call in 1,000 ends without a clear answer, that is 4,000 unclear payments a day. Recovery has to be automatic.
+
+      At about 3 kB of records per session, data grows by 6 GB a day, about 2.2 TB a year and 15 TB over 7 years. Older records can move to cheaper storage.
+    api: |
+      The app calls `POST /sessions` with a charger ID and an `Idempotency-Key` that it creates once for each start attempt. A repeat returns the stored session. The same key with a different charger is an error. The reply is `pending`, `authorized` or `declined`, and the app polls while it is pending.
+
+      Chargers send `PUT /sessions/{id}/end` with the energy delivered, and repeat it until they get an acknowledgment. A repeat with the same reading does nothing. A different reading is stored and flagged, not charged again.
+
+      The provider posts to `/provider-events`. The service checks the signature, stores each event ID once and treats the event as a reason to read the payment's current state.
+    data_model: |
+      A `session` has its ID, driver, charger, start key (unique per driver), meter readings and final cost. A `payment` for the session has a state, a reference of our own, the provider's ID, the amount and a time for the next check.
+
+      States move in one direction: `hold_pending`, `held`, `capture_pending`, `captured`, with `declined`, `release_pending`, `released` and `needs_review` as other paths. Each change is a conditional update, such as "set `capture_pending` where the state is `held`", so two workers can't both act.
+
+      A `ledger` table only gains rows: one for each hold, capture, release and refund that the provider confirms, with a unique key on the provider's operation ID.
+
+      A relational database fits, because the state change, the ledger row and any follow-up work commit in one transaction.
+    high_level: |
+      1. The **session service** stores the session and a `hold_pending` payment, commits, and then asks the provider for a hold with a key made from the session ID.
+      2. On success it records `held` and tells the charger to start.
+      3. When the end report arrives, one transaction stores the cost and sets `capture_pending`.
+      4. A **payment worker** picks up pending captures, calls the provider and records `captured` with a ledger row.
+      5. A **recovery job** looks for payments that have stayed pending too long.
+      6. A **reconciliation job** compares the ledger with the provider's daily file.
+
+      The rule throughout is to write what you are about to do, commit, make the call, and then write what happened.
+    deep_dives: |
+      **No answer from the provider.** A timeout means the result is unknown. For a hold, the service doesn't start the charger. It tells the driver, and the recovery job then learns the result and cancels any hold that was placed. For a capture, the worker retries later with the same key, with growing and randomized delays.
+
+      **A crash between two steps.** The row stays pending with its reference. The recovery job first looks the payment up by that reference. If the provider shows the result, the job records it. If not, it sends the request again with the same key, which within 24 hours can't have a second effect. For a hold on a session that never started, it then cancels the result. After that the provider may have forgotten the key, so the job always looks up first, and relies on two more facts: a hold allows only one capture, and a request that is hours old is no longer in flight. The last is an assumption to confirm with the provider. A second hold, which a retry could create, is found by reference and canceled. Refunds need the most care, because a payment can usually be refunded in several parts: look up first, and send an unclear one older than 24 hours to a person.
+
+      **Late or missing reports.** A `held` payment with no end report after 5 days is captured for the last meter reading, or released if there is none. That leaves 2 days before expiry for retries. If the full report arrives later and the cost is higher, the difference can't be taken from the old hold. The company writes it off or makes a separate charge that its terms allow.
+
+      **Reconciliation.** Each day the job matches the file to the ledger in both directions. A charge only in the file means we missed a result: record it and find out why. A charge only in the ledger that doesn't appear after the normal settlement delay goes to a person, as does any difference in amount. Money taken twice is refunded. Holds don't appear in a file of moved money, so a second job looks up holds that are old or unclear.
+    trade_offs: |
+      Waiting for a confirmed hold delays the start by a few seconds and stops all new sessions when the provider is down. The alternative is to accept some unpaid charging.
+
+      No component delivers exactly once over a network. The design sends requests again when in doubt and makes repeats harmless with keys, conditional updates and the one-capture rule. Reconciliation catches what those miss, a day late.
+
+      Watch the age of the oldest pending payment, holds approaching 5 days, the count in `needs_review` and unmatched rows in each daily file. These matter more than average latency.
+  alternatives:
+    - choice: A durable workflow engine that runs each session's steps and retries them
+      when_better: The process grows many steps and timers, such as disputes and installments. Calls to the provider still need idempotency, because the engine can run a step again.
+    - choice: A queue fed from an outbox table, instead of workers polling the payment table
+      when_better: Several other systems react to payment changes, or polling load becomes significant. It adds a component and repeated messages to handle.
+    - choice: Starting the session before the hold is confirmed, for drivers with a good record
+      when_better: The provider is often slow or down and the cost of a few unpaid sessions is lower than the cost of turning drivers away.
+related_lessons: []

@@ -1,0 +1,146 @@
+id: sd-012
+slug: cold-storage-monitoring
+title: Temperature monitoring for food refrigeration
+difficulty: medium
+categories: [metrics, time-series, alerting]
+prompt: |
+  A company fits sensors to the refrigerators and freezers of grocery stores. Store staff need to know quickly when food is getting too warm, and food safety auditors need proof of the temperatures long afterward.
+
+  The units send their readings over cellular connections that often drop. A unit that is offline keeps its readings and uploads them when the connection returns. A door that is left open for a few minutes is normal, but a long rise in temperature spoils the food.
+
+  Design the system that collects the readings, raises alerts and answers questions about past temperatures.
+clarifications:
+  - question: How many units and sensors are there?
+    answer: 400,000 units with 5 sensors each. Each sensor takes a reading every 10 seconds.
+  - question: How do units upload?
+    answer: A connected unit sends its new readings once a minute. An offline unit can store up to 24 hours of them.
+  - question: When should staff be alerted?
+    answer: When a unit stays above its limit for 30 minutes without a break. The alert should go out within 2 minutes of that moment if the unit is connected.
+  - question: What if a unit stops reporting?
+    answer: Staff should hear about it after 15 minutes of silence, because the unit might have lost power.
+  - question: What do auditors need, and for how long?
+    answer: For 2 years, the minimum, maximum and average of each sensor in every 15 minute period, and every reading around each alert-worthy rise.
+  - question: What do store staff look at?
+    answer: Charts of one unit for the last day or week, and sometimes a month.
+  - question: Can connections fail across a large area?
+    answer: Yes. A cellular outage can take 10 percent of the units offline for 2 hours.
+  - question: Can a unit's clock be wrong?
+    answer: Occasionally, after a long loss of power.
+stage_guidance:
+  requirements: List what the system must do and which qualities matter for each use of the data. Ask about anything the description leaves open.
+  estimates: Estimate the normal and unusual rates of incoming data and the storage that each kind of record needs.
+  api: Describe how units send data and how people read it, including what a unit does when a request fails.
+  data_model: Decide what you store, how it is organized and how long each part lives.
+  high_level: Name the main components and follow one reading from a sensor to a chart and an alert.
+  deep_dives: Pick the two hardest behaviors to get right and explain them in detail.
+  trade_offs: Say what you gave up, what fails first and how you would notice that the system itself is not working.
+rubric:
+  - id: uses
+    stage: requirements
+    criterion: Distinguishes alerting, charts and audit records
+    look_for: "Gives each its own need: alerts in minutes, charts that load quickly, records that are complete and kept for 2 years."
+  - id: offline
+    stage: requirements
+    criterion: Plans for late data from the start
+    look_for: "States that readings can arrive hours late and must still be stored and checked."
+  - id: ingest-rate
+    stage: estimates
+    criterion: Calculates the normal ingest rate
+    look_for: "About 200,000 readings a second in roughly 6,700 uploads a second."
+  - id: storage
+    stage: estimates
+    criterion: Sizes raw and summary data separately
+    look_for: "About 17 billion readings a day, with a stated size per record, about 1 TB of raw data for 30 days or a figure that follows from the stated choices."
+  - id: backlog
+    stage: estimates
+    criterion: Estimates the surge after an outage
+    look_for: "About 144 million stored readings after the described outage, and a rate to absorb them in a stated time."
+  - id: upload
+    stage: api
+    criterion: Makes uploads safe to repeat
+    look_for: "Batches acknowledged only after durable storage, and readings identified by unit, sensor and measurement time so that repeats are not counted twice."
+  - id: layout
+    stage: data_model
+    criterion: Organizes data for its queries and expiry
+    look_for: "Grouped by unit or sensor and time, partitioned so that old data is dropped cheaply, with longer-lived summaries separate from raw readings."
+  - id: pipeline
+    stage: high_level
+    criterion: Buffers between receiving and processing
+    look_for: "A durable log or queue that absorbs surges, with alerting and storage consuming it independently."
+  - id: duration-rule
+    stage: deep_dives
+    criterion: Evaluates the 30 minute rule by measurement time
+    look_for: "Keeps state per unit, partitioned by unit, resets when the temperature returns to normal and doesn't use arrival time."
+  - id: late-data
+    stage: deep_dives
+    criterion: Handles late and out-of-order readings
+    look_for: "Updates summaries and history, and decides what alert, if any, an old excursion raises."
+  - id: silence
+    stage: deep_dives
+    criterion: Detects missing data
+    look_for: "A timer independent of incoming readings, and grouping or suppression when a whole area goes quiet."
+  - id: self-monitoring
+    stage: trade_offs
+    criterion: Monitors the pipeline itself
+    look_for: "Processing lag, alert delay and the number of silent units, with an alert path that doesn't depend on the failing part."
+follow_ups:
+  - After an outage, 40,000 units reconnect at the same moment. How do you protect live alerting?
+  - A unit's clock is two days behind. What happens to its readings and alerts?
+  - The alert process restarts. How does it know that a unit has already been warm for 20 minutes?
+  - A store owner asks why no alert arrived for food that spoiled. Which records do you check?
+sample_answer:
+  stages:
+    requirements: |
+      The system accepts readings, alerts staff about long temperature rises and about silent units, shows charts and provides audit records. Controlling the refrigerators is out of scope.
+
+      Alerts must be timely and must not be lost. Acknowledged readings must survive a crash. Readings can arrive up to 24 hours late, or later if something is wrong. Charts may lag by a minute.
+    estimates: |
+      There are 400,000 × 5 = 2 million sensors, each sending every 10 seconds: 200,000 readings a second, or about 17 billion a day. Units upload once a minute, about 6,700 uploads a second.
+
+      Time-series compression often reaches about 2 bytes per reading. That is 35 GB a day and about 1 TB for 30 days, before copies.
+
+      A 15 minute summary of minimum, maximum, average and count at about 8 bytes gives 2 million × 96 = 192 million rows and 1.5 GB a day, about 1.1 TB for 2 years. Summaries by the minute would be 15 times larger, about 17 TB, and save little over raw data.
+
+      The outage leaves 40,000 units × 5 sensors × 720 readings = 144 million readings behind. Absorbing them in 10 minutes adds 240,000 a second, so the system needs to take about 440,000 a second, a little over twice normal.
+    api: |
+      A unit sends `POST /units/{id}/readings` with a batch of sensor, measurement time and value, plus the unit's clock at the time of sending. The server answers success only after the batch is in the durable log. Without that answer, the unit keeps the batch and sends it again with increasing, randomized delays. When the server is overloaded, it answers `429` with a retry time.
+
+      A reading is identified by unit, sensor and measurement time, so a repeated batch overwrites the same values. Comparing the sending clock with the server's clock reveals a wrong unit clock.
+
+      Staff and auditors read `GET /units/{id}/temperatures?from=&to=&resolution=` and `GET /units/{id}/alerts`.
+    data_model: |
+      Raw readings go in a time-series or wide-column store, keyed by unit and sensor and ordered by time, partitioned by day and deleted after 30 days.
+
+      Summaries have the same key, the period start, minimum, maximum, sum and count. Sum and count allow a late reading to update the average. The job recalculates a changed period from the raw readings, so a repeated upload isn't counted twice.
+
+      Excursion records hold the unit, start, end, peak and a copy of the full readings from before to after the rise, kept for 2 years. Assuming 1,000 excursions a day with 6 hours of readings each, this is only about 22 MB a day.
+    high_level: |
+      1. **Ingest servers** check the upload and append it to a durable log partitioned by unit ID.
+      2. A **storage writer** reads the log and writes raw readings.
+      3. A **summary job** recalculates the 15 minute periods that received data.
+      4. An **alert evaluator** reads the same log and keeps the state of each unit.
+      5. A **notifier** sends alerts to store staff and records whether they were accepted.
+
+      Alerting and storage read the log separately, so a slow database doesn't delay alerts.
+    deep_dives: |
+      **The 30 minute rule.** For each unit the evaluator keeps when the temperature last went above the limit, by measurement time. A normal reading clears it. When the newest reading is 30 minutes past that start with no normal reading between, it raises one alert. The state is small, about 100 bytes per sensor and 200 MB in total, and is saved as checkpoints together with the log position. After a restart it resumes from the checkpoint and replays. The alert has an ID made from the unit and the start time, so a replay doesn't notify twice in most cases.
+
+      **Late data.** Readings are applied in measurement order within each batch, and a unit uploads its backlog oldest first. An excursion that has already ended is recorded and reported as "happened while offline", so that staff can check the food, rather than as an urgent alarm. An excursion that is still going on when the unit reconnects raises a normal alert at once. Old data must not replace newer live state.
+
+      **Silence.** Missing data produces no events, so a timer checks the last arrival time of each unit. After 15 minutes it raises "not reporting". When many units in one area go silent together, the notifier tells each store once and tells the operators that this is probably a network outage.
+
+      To protect live alerting during a backlog, ingest keeps separate limits for old and current data, and asks units with old batches to wait.
+    trade_offs: |
+      A durable log adds a component and a little delay, and it is what lets storage fall behind without losing data. One-minute uploads already use up to a minute of the 2 minute allowance.
+
+      After 30 days, 15 minute summaries show how high a short rise went but not how long it lasted. That is acceptable only because full readings are kept around excursions, and the rule for what counts as one can't be applied to the past in a finer way later.
+
+      Watch how far each consumer is behind the log, the time from the 30th minute to the notification, and the share of silent units. A test unit that warms on a schedule checks the whole path.
+  alternatives:
+    - choice: Evaluate the rule on the unit itself and send the alert from there
+      when_better: Alerts must work without a connection, for example with a local siren. The server still needs its own check, because a unit that has lost power can't report.
+    - choice: One time-series database that ingests, downsamples and runs alert rules
+      when_better: The fleet is much smaller and late data is rare. Check how its rules treat samples that arrive hours late before you rely on it.
+    - choice: Keep all raw readings for 2 years in cheap object storage
+      when_better: Auditors may ask for any moment. At about 35 GB a day it is about 25 TB, which costs money but removes the choice of what to keep.
+related_lessons: []

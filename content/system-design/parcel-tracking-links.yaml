@@ -1,0 +1,143 @@
+id: sd-002
+slug: parcel-tracking-links
+title: Short tracking links for parcel messages
+difficulty: medium
+categories: [url-shortening, security, databases]
+prompt: |
+  A parcel carrier sends a text message when a parcel is dispatched, when it is out for delivery and when it is delivered. Each message carries its own link to a tracking page. The page shows the recipient's name and street address without asking the recipient to sign in.
+
+  The full tracking page address is far too long for a text message, so each message needs a short link. Messages are created in large batches, and a batch that fails partway is run again. A link stops working after 30 days.
+
+  Design the service that creates these short links and redirects people who open them.
+clarifications:
+  - question: How many parcels are there?
+    answer: About 5 million a day, and three times as many during the six weeks of the holiday season. Every parcel gets all three messages.
+  - question: When are the messages created?
+    answer: The "out for delivery" messages for the whole day are created between 06:00 and 07:00. The other two kinds are spread through the day.
+  - question: How often is a link opened?
+    answer: On average 0.6 times per link. About half of all opens happen within 10 minutes of the message arriving.
+  - question: How short must the link be?
+    answer: "The whole link can be at most 30 characters, and it starts with https://trk.example/, which is 20 characters."
+  - question: What happens if someone guesses a link?
+    answer: They see a stranger's name and address. The company treats that as a data breach.
+  - question: Does the company need to know which messages were opened?
+    answer: Yes. It wants open counts by message type, a few minutes late at most.
+  - question: How available must the redirect be?
+    answer: 99.9 percent of the time, and a link must work as soon as the message arrives.
+stage_guidance:
+  requirements: List what the service must do, what it may leave out, and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the rates of the main operations, both on average and at the busiest time, and the amount of data you keep.
+  api: Describe the operations that other systems and recipients use, with their inputs, outputs and error cases.
+  data_model: Decide what you store, how each item is identified and how it leaves the system.
+  high_level: Name the main components and follow one link from its creation to the moment someone opens it.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: scope
+    stage: requirements
+    criterion: Separates functional and non-functional requirements
+    look_for: "Creating links, redirecting, expiring and counting opens on one side; secrecy of links, availability and batch speed on the other."
+  - id: secrecy
+    stage: requirements
+    criterion: Treats guessing as a main requirement
+    look_for: "States that a link gives access to personal data, so codes must not be predictable from other codes."
+  - id: write-peak
+    stage: estimates
+    criterion: Calculates the morning creation rate
+    look_for: "About 1,400 links a second on a normal day and 4,200 in the holiday season."
+  - id: read-write-mix
+    stage: estimates
+    criterion: Compares the rate of opens with the rate of creation
+    look_for: "About 100 opens a second on average and very roughly 1,300 in the holiday morning, so creation is the larger load, not redirects."
+  - id: code-space
+    stage: estimates
+    criterion: Calculates the chance that a guess finds a link
+    look_for: "Compares the number of live links, up to about 1.4 billion, with the number of possible codes for the chosen length and alphabet."
+  - id: batch-api
+    stage: api
+    criterion: Makes link creation safe to repeat
+    look_for: "A message ID or similar key supplied by the caller, so that a rerun batch gets the same links back instead of new ones."
+  - id: redirect-response
+    stage: api
+    criterion: Chooses the redirect response deliberately
+    look_for: "A temporary redirect or a short cache time, with the reason: opens are counted and links expire. Unknown and expired codes get the same answer."
+  - id: code-generation
+    stage: data_model
+    criterion: Generates codes that are random and unique
+    look_for: "A cryptographically secure random code of up to 10 characters with a uniqueness check, or another method whose output can't be predicted."
+  - id: expiry
+    stage: data_model
+    criterion: Removes expired links without harming live traffic
+    look_for: "Store-level expiry or dropping whole partitions or small background batches, plus a check of the expiry time on each open."
+  - id: path
+    stage: high_level
+    criterion: Keeps opening links independent of creating them
+    look_for: "A redirect path that still works while a large batch runs, and open events recorded without delaying the response."
+  - id: guess-defense
+    stage: deep_dives
+    criterion: Limits automated guessing beyond code length
+    look_for: "Limits on failed lookups per source and overall, alerts on a rise in unknown codes, or less personal data on the page without a second check."
+  - id: batch-failure
+    stage: deep_dives
+    criterion: Handles a batch that stops partway
+    look_for: "Explains what was stored, what the caller does next and why no message is sent with a link that doesn't work."
+  - id: simplicity
+    stage: trade_offs
+    criterion: Justifies each component with the numbers
+    look_for: "Says whether a cache or sharding is needed at these rates and what would change that answer."
+follow_ups:
+  - The holiday morning batch starts an hour late and must finish in 15 minutes. What reaches its limit first?
+  - Someone tries 2,000 random codes a second from many addresses. How do you notice, and what do you do?
+  - The company now wants to change where an existing link leads. What changes in your design?
+  - The database that stores links fails at 06:30. What happens to the messages that haven't gone out yet?
+sample_answer:
+  stages:
+    requirements: |
+      The service creates one short link for each message, redirects opens to the tracking page for that parcel, stops doing so after 30 days, and counts opens by message type. Sending messages and building the tracking page are out of scope.
+
+      The links protect personal data, so they must be hard to guess. A link must work before its message is sent. Redirects need 99.9 percent availability. Open counts may lag by a few minutes and may be slightly off.
+    estimates: |
+      **Creation.** 5 million parcels × 3 messages is 15 million links a day, or about 170 a second on average. In the holiday season it is 45 million, or about 520 a second. The morning batch is the peak: 5 million in 3,600 seconds is about 1,400 a second, and 15 million is about 4,200.
+
+      **Opens.** 15 million × 0.6 is 9 million a day, about 100 a second. In the holiday morning, links arrive at about 4,200 a second. Each is opened 0.6 times and half of those opens come quickly, so roughly 4,200 × 0.6 × 0.5 = 1,250 opens a second. Unlike a public link shortener, this service creates more often than it is read at its peak.
+
+      **Storage.** Links live 30 days, so there are about 450 million live links on normal days and up to 1.35 billion in the season. At about 150 bytes each with indexes, that is 68 GB to 200 GB.
+
+      **Guessing.** The link leaves 10 characters for the code. With 62 letters and digits there are about 8.4 × 10^17 codes, so one random guess finds a live link with a chance of about 1 in 620 million. That sounds safe, but 1,000 guesses a second would find one in about 7 days. Seven characters, a common choice, would give 1 chance in 2,600 per guess.
+    api: |
+      `POST /links:batch` takes up to 1,000 items of `message_id`, `parcel_id` and `message_type`, and returns the link for each. `message_id` is the idempotency key: sending it again returns the stored link. Sending it with a different parcel is an error. Only the message system can call this.
+
+      `GET /{code}` answers `302 Found` with the tracking page address and `Cache-Control: no-store`, so that every open reaches the service and expiry takes effect. An unknown code and an expired one get the same `404` page, which tells a guesser nothing.
+    data_model: |
+      A link record holds `code` (the key), `message_id` (unique), `parcel_id`, `message_type` and `expires_at`. The service builds the long address from `parcel_id`, so it isn't stored.
+
+      The code is 10 characters from a cryptographically secure random generator. An insert fails if the code exists, and the service then draws another. With 1.35 billion live links and 45 million inserts a day, that happens less than once every 10 days.
+
+      The store must enforce uniqueness of both `code` and `message_id`. A relational database partitioned by a hash of `code` does the first directly. For the second, a separate `message_id` table is written in the same transaction. If the two keys end up on different machines, write the `message_id` mapping first and complete the link from it on retry.
+
+      Expired records are deleted by a background job in small batches. The redirect also checks `expires_at`, so late deletion doesn't keep a link alive.
+    high_level: |
+      1. The message system sends a batch to the **link API**, which stores the records and returns the links only after the write commits.
+      2. The message system then sends the messages.
+      3. A recipient opens a link. A stateless **redirect service** reads the record by code, checks the expiry and redirects.
+      4. The redirect service puts an open event on a **queue**. A counter job adds the events up by message type.
+
+      The redirect service and the link API run separately, so a large batch can't use up the resources that opens need. A primary database with a standby is enough at these rates. A cache adds little: 1,250 reads by key a second is modest, and a link is rarely read more than once or twice.
+    deep_dives: |
+      **Guessing.** Length alone isn't enough, as the estimate shows. Real recipients almost never request unknown codes, so the service limits unknown-code requests per source address and watches their total rate. When the total rises, it shows a challenge before the redirect. Attackers can spread across many addresses, so the strongest defense is to show less: the page shows the town and delivery status, and asks for the postcode before it shows the name and street. That is a change to the tracking page that the company must agree to.
+
+      **A batch that stops partway.** Each request of 1,000 items is one transaction. If the response is lost, the message system sends the request again and gets the same links. If the database write failed, nothing was stored and the retry creates the links. No message goes out without a committed link. Whether a text message is sent twice is the message system's problem to solve, with the same `message_id`.
+    trade_offs: |
+      Random codes need a uniqueness check on every insert, but reveal nothing about other links. A counter would be simpler and shorter, and is unsafe here.
+
+      A single database is easy to run and handles 4,200 inserts a second in batches on suitable hardware, which you should confirm with a load test. The write rate is the first limit. Partitioning by code across machines raises it, at the cost of the `message_id` constraint becoming harder.
+
+      Watch the time to finish the morning batch, redirect errors and latency, and the rate of unknown codes. Losing open events is acceptable, so a queue failure must never block a redirect.
+  alternatives:
+    - choice: A token that encrypts and signs the parcel ID, so that no link records are stored
+      when_better: The link can be much longer, as in email. Ten characters can't hold both an ID and a strong signature, and the token can't be revoked one link at a time without a block list.
+    - choice: A key-value store with per-record expiry, partitioned by code
+      when_better: Write rates grow past what one primary handles. It gives up the transaction across code and message ID unless the store offers one.
+    - choice: Codes made ahead of time and handed out to batches
+      when_better: The creation deadline is very tight. It adds a pool to manage and protect for a collision check that is cheap here.
+related_lessons: []
