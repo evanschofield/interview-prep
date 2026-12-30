@@ -3,11 +3,13 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 import app from "../config/app.json" with { type: "json" };
+import { excalidrawAssets } from "./excalidraw";
 
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
+    excalidrawAssets(),
     {
       name: "product-name",
       transformIndexHtml: (html) => html.replaceAll("%PRODUCT_NAME%", app.product_name),
