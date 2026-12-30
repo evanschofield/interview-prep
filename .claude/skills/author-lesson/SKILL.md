@@ -13,13 +13,30 @@ Cover these in order: what it is and why interviewers ask, intuition with a conc
 
 - Write everything originally. Don't follow another site's or book's structure or examples.
 - Active voice, second person, present tense and sentence-case headings. Explain a term where it first appears.
-- When a topic has code, include complete programs in `python`, `java` (class `Main`), `cpp` and `typescript` that print the same output. State that output in the text.
+- When a topic has code, include complete programs in `python`, `java` (class `Main`), `cpp` and `typescript` that print the same output. After the four blocks, write `All four print:` and the exact output in a `text` block. The checker compares it.
 - Separate average, amortized and worst cases, and say what each depends on.
 - Use a `text` block for a small diagram. Don't use raw HTML.
-- Link only to lessons and problems that exist.
+- Link only to lessons and problems that exist or are in the same batch.
+- For a topic without code, replace the complexity section with the cost that matters, such as messages, latency or money.
+
+### Accuracy
+
+- Before you write "can't", "never", "only", "must" or "no way to", look for a counterexample.
+- For a theorem, state its model and read its corollaries, not only the headline.
+- In a space claim, count every allocation, including copies, the output and the call stack. State the base case with any recursion count.
+- Write each language's code as that language's users would. Explain the differences, such as an overflow check that Python doesn't need.
+
+### Coverage and length
+
+- First list the three to five questions that interviewers ask most often on the topic. Cover each in the text, the code or the complexity table.
+- Explain in the body, with its complexity, anything that the self-check tests.
+- Define abbreviations and search terms at first use, such as CAS or CRDT.
+- Say each point once. "Common mistakes" adds something new.
+- Keep the body under about 1,300 words without code. `minutes` is the words without code divided by 200, plus 3 if there is code, rounded up.
+- In the report, list every claim that you couldn't check against a source.
 
 ## Validate
 
 1. Run `just check-content`. It must report 0 errors.
-2. Run your files in the sandbox: `just check-solutions <port> <name> <files>`, with the port and name from your brief. That proves that the examples run. Compare their output with the text yourself.
+2. Run your files in the sandbox: `just check-solutions <port> <name> <files>`, with the port and name from your brief. It compares each program's output with the text. Run concurrent examples at least 20 times.
 3. Check each claim about complexity, memory and concurrency against the language's own documentation.

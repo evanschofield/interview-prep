@@ -4,6 +4,8 @@ description: Writes system design prompts and rapid fire questions. Give each co
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
 isolation: worktree
+skills:
+  - author-question
 ---
 
 Writes system design prompts and rapid fire questions. Give each copy its own topic list and ID range.
