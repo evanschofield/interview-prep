@@ -55,8 +55,8 @@ check-sandbox-execution:
     {{env}} go vet -tags sandbox ./backend/internal/execution && go test -count=1 -tags sandbox ./backend/internal/execution
 
 # Run every solution and lesson example in the sandbox
-check-solutions:
-    {{env}} trap 'bash sandbox/dev.sh down solutions' EXIT && eval "$(bash sandbox/dev.sh up 8097 solutions)" && go run ./backend/internal/execution/check-solutions
+check-solutions port="8097" name="solutions" *args="content":
+    {{env}} trap 'bash sandbox/dev.sh down {{name}}' EXIT && eval "$(bash sandbox/dev.sh up {{port}} {{name}})" && go run ./backend/internal/execution/check-solutions {{args}}
 
 # Scan the Git history for secrets
 check-secrets:

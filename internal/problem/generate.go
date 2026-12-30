@@ -11,6 +11,7 @@ const maxGenerated = 1_000_000
 type generator func(params json.RawMessage) ([]any, error)
 
 var generators = map[string]generator{
+	"compose":          compose,
 	"distinct-strings": distinctStrings,
 }
 

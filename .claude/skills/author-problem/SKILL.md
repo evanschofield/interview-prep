@@ -12,7 +12,7 @@ Use `content/problems/core/shortest-return.yaml` (function) or `seat-holds.yaml`
 1. **Pick the technique, then invent the situation.** Never start from an existing site's problem. If you recognize the title, story or examples from anywhere, start again.
 2. State exactly what to return, including for empty input and when no answer exists.
 3. Write at least 15 tests. Give a `purpose` to each one that catches a specific mistake. Cover the smallest input, ties, duplicates, extremes and a wrong but tempting approach.
-4. If the target complexity matters, add a generated test that the brute force fails on time, and mark that solution `expected_verdict: time_limit_exceeded`. Generators are in `internal/problem/generate.go` and work for function problems only. Request a new one if you need it.
+4. If the target complexity matters, add a generated test that the brute force fails on time, and mark that solution `expected_verdict: time_limit_exceeded`. See [generators.md](generators.md). Class problems have no generator.
 5. Write the solutions in Python, Java, C++ and TypeScript. Include two approaches where a real alternative exists.
 6. Write `tutor_notes` in prose. They are sent to the model while the problem is unsolved, so they must never contain code, pseudocode or the complete algorithm. Hints follow the five levels in section 7.4.
 
@@ -26,5 +26,5 @@ Use `content/problems/core/shortest-return.yaml` (function) or `seat-holds.yaml`
 ## Validate
 
 1. Run `just check-content`. It must report 0 errors.
-2. Run every solution in every language in the sandbox. Each must give its expected verdict.
+2. Run your files in the sandbox: `just check-solutions <port> <name> <files>`, with the port and name from your brief. Every solution must give its expected verdict in every language. A solution that should pass must need less than a third of the time limit.
 3. Read the statement again as someone who has never seen it. Could it be understood in two ways?

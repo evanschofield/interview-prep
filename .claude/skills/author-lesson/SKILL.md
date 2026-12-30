@@ -21,5 +21,5 @@ Cover these in order: what it is and why interviewers ask, intuition with a conc
 ## Validate
 
 1. Run `just check-content`. It must report 0 errors.
-2. Run every code block in the sandbox and compare the output with the text.
+2. Run your files in the sandbox: `just check-solutions <port> <name> <files>`, with the port and name from your brief. That proves that the examples run. Compare their output with the text yourself.
 3. Check each claim about complexity, memory and concurrency against the language's own documentation.

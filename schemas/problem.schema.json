@@ -268,7 +268,7 @@
         "generator": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Large input built by tools/content-check, so the repository does not store megabytes of literals.",
+          "description": "Large input built by internal/problem, so the repository does not store megabytes of literals.",
           "required": ["name", "params"],
           "properties": { "name": { "$ref": "#/$defs/slug" }, "params": { "type": "object" } }
         }
