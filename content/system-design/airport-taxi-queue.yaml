@@ -1,0 +1,152 @@
+id: sd-007
+slug: airport-taxi-queue
+title: Taxi matching from airport waiting lots
+difficulty: medium
+categories: [matching, scheduling]
+prompt: |
+  A taxi company picks up passengers at airports. Drivers wait in a lot near the terminal, and passengers request a ride in an app when they're ready. The airport requires that trips go to drivers in the order in which they arrived in the lot.
+
+  Some passengers need a large or wheelchair-accessible vehicle. Drivers don't always answer, and their phones sometimes lose the connection.
+
+  Design the service that matches passengers with waiting drivers.
+clarifications:
+  - question: How many airports, drivers and rides are there?
+    answer: 40 airports and about 100,000 rides a day. At most 6,000 drivers wait at once across all airports, 600 at the busiest one, which gets up to 30 requests a minute.
+  - question: How does the order work with vehicle types?
+    answer: A request goes to the longest-waiting driver whose vehicle fits it. Drivers who are passed over keep their place.
+  - question: How long does a driver have to answer?
+    answer: 15 seconds. A driver who declines goes to the back. A driver who saw the offer and ignored it leaves the queue. A driver whose phone never showed it keeps their place.
+  - question: What if a driver briefly leaves the lot or loses the connection?
+    answer: They keep their place for 10 minutes, but get no offers while they are out or unreachable.
+  - question: How often do phones report?
+    answer: Position every 10 seconds while waiting.
+  - question: Do drivers see their position in the queue?
+    answer: Yes, and it may be half a minute old.
+  - question: What if nobody suitable is waiting?
+    answer: The request waits. The passenger sees that and can cancel.
+  - question: What happens if a driver cancels after accepting?
+    answer: The passenger is matched again, ahead of newer requests.
+stage_guidance:
+  requirements: List what the service must do, what it may leave out, and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the rates of the main operations and the amount of state that changes quickly.
+  api: Describe the operations that the driver and passenger apps use, with their inputs, outputs and error cases.
+  data_model: Decide what you store, how each item is identified and how it changes over its life.
+  high_level: Name the main components and follow one request until a driver is assigned.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: fairness
+    stage: requirements
+    criterion: States the ordering rule and the exclusivity rule
+    look_for: "Required: first arrived, first offered among fitting vehicles, and never two rides for one driver or two drivers for one ride. Extra: says what happens to a driver's place after each outcome."
+  - id: rates
+    stage: estimates
+    criterion: Calculates the rates
+    look_for: "Required: about 1 request a second on average and 600 position reports a second at most. Extra: at most one match every 2 seconds at the busiest airport."
+  - id: no-geo-index
+    stage: estimates
+    criterion: Concludes that a map search isn't the problem
+    look_for: "Required: says that drivers are chosen by waiting order, not distance, so only a check of being in the lot is needed. Extra: a queue of 600 fits in one query."
+  - id: offer-api
+    stage: api
+    criterion: Makes answers to offers safe to repeat
+    look_for: "Required: each offer has an ID, and a repeated acceptance gets the same result. Extra: a late answer is refused clearly."
+  - id: request-api
+    stage: api
+    criterion: Makes a ride request safe to repeat
+    look_for: "Required: a key from the passenger app. Extra: one active ride for each passenger."
+  - id: states
+    stage: data_model
+    criterion: Models requests, offers and queue places as separate states
+    look_for: "Required: an offer with an expiry and a state. Extra: storage rules that forbid two open offers for a driver or a request."
+  - id: one-decider
+    stage: high_level
+    criterion: Decides matches in one place for each airport
+    look_for: "Required: concurrent matching can't pick the same driver twice, by a lock, a single worker or conditional updates. Extra: assignment is stored before anyone is told."
+  - id: accept-race
+    stage: deep_dives
+    criterion: Resolves acceptance, expiry and cancellation that happen together
+    look_for: "Required: all are decided on the same record using the server's clock. Extra: walks through a cancellation just after acceptance."
+  - id: lost-offer
+    stage: deep_dives
+    criterion: Tells an ignored offer from one that never arrived
+    look_for: "Required: the app confirms that it showed the offer, and the driver can also fetch open offers. Extra: avoids offering again at once to an unreachable driver."
+  - id: recovery
+    stage: deep_dives
+    criterion: Recovers from a crash or database failure
+    look_for: "Required: a stored assignment survives, and unfinished offers expire or are resent. Extra: doesn't penalize drivers for the service's own outage."
+  - id: blocking
+    stage: deep_dives
+    criterion: Keeps a hard-to-serve request from blocking others
+    look_for: "Required: a waiting wheelchair request doesn't stop standard requests. Extra: says whether a fitting vehicle is saved for special requests."
+  - id: limits
+    stage: trade_offs
+    criterion: Names the cost of the choices
+    look_for: "Required: positions from phones can be wrong or faked. Extra: fairness rules can lengthen a passenger's wait."
+follow_ups:
+  - A driver accepts at the same moment that the offer expires. What does each side see?
+  - The service is down for 3 minutes during a rush. What happens to open offers and queue places?
+  - Drivers report that others fake their position to join early. What can you do?
+  - The company adds pickups anywhere in the city, by nearest driver. What can you reuse, and what is new?
+sample_answer:
+  stages:
+    requirements: |
+      Drivers join and leave the queue, receive offers and answer them. Passengers request, cancel and see their driver. Pricing, navigation and payment are out of scope.
+
+      Offers follow arrival order among fitting vehicles. A driver has at most one offer or ride, and a ride at most one driver. A confirmed assignment is not lost. A match normally takes a few seconds.
+    estimates: |
+      100,000 rides a day is about 1.2 a second, maybe 10 at a peak. The busiest airport has 30 a minute, one every 2 seconds. 6,000 waiting drivers reporting every 10 seconds send 600 reports a second. Queue positions refreshed every 30 seconds are 200 reads a second, and checking for offers every 5 seconds is 1,200.
+
+      All active state is a few thousand rows. History at about 4 kB for each ride, its offers and its queue record is 400 MB a day. No map index is needed: the only spatial question is whether a phone is inside one lot.
+    api: |
+      `POST /queue` with a vehicle and position joins the queue. A driver already in it gets the existing entry. `DELETE /queue` leaves.
+
+      `POST /positions` updates the position. Its reply includes any open offer, so a driver gets offers even when a push is lost. The app also polls `GET /driver/state` every 5 seconds.
+
+      `POST /offers/{id}/shown`, `/accept` and `/decline` act on one offer. Repeating an accept returns the same ride, and `POST /rides/{id}/picked-up` ends the driver's queue entry. Accepting an expired or withdrawn offer returns a conflict with a reason.
+
+      `POST /rides` takes pickup airport, destination, needs and an `Idempotency-Key`. `GET /rides/{id}` shows progress, and `DELETE /rides/{id}` cancels. A passenger has one active ride. Each caller reaches only their own records.
+    data_model: |
+      `queue_entry`: driver, airport, joined order, vehicle features, state (`waiting`, `offered`, `unreachable`, `on_ride`, `left`), last report and time out of the lot. A driver has one entry that isn't `left`.
+
+      `ride`: passenger, airport, needs, requested time and state (`waiting`, `offered`, `assigned`, `picked_up`, `canceled`).
+
+      `offer`: ride, driver, show-by time (10 seconds), expiry (15 seconds after it is shown), and state (`open`, `accepted`, `declined`, `expired`, `withdrawn`). Unique indexes allow one open offer for each driver and for each ride, and one active ride for each passenger.
+
+      The joined order is a number from a database sequence, assigned when the driver enters. Every state change takes a lock on the airport's row first. That serializes a few changes a second and removes lock-order problems. Position reports only update the report time and don't take the lock.
+
+      A synchronous standby keeps accepted rides after the loss of the primary. Without it, a driver could drive to a passenger the database no longer links to them.
+    high_level: |
+      1. A passenger requests a ride, and the **dispatch service** stores it.
+      2. A **matcher** runs for the airport after each relevant change and every second. Under the airport lock it takes waiting rides oldest first and gives each the first waiting, reachable driver whose vehicle fits. A ride with no fitting driver is skipped, not blocking the rest.
+      3. It commits the offer, then notifies the driver.
+      4. The driver accepts. One transaction marks the offer accepted, the ride assigned and the entry on a ride.
+      5. The passenger sees the driver on the next poll.
+
+      The services are stateless around one database. A crash after step 3 loses only the notification, which polling replaces.
+    deep_dives: |
+      **Answers, expiry and cancellation.** Each takes the airport lock and then changes the offer only if it is still `open`. Accept also requires that the database clock is before the deadline that applies. A job expires overdue offers. Whichever runs first wins, and the other sees the new state. If the passenger cancels first, the offer is withdrawn, the driver keeps their place and an accept fails. If the accept came first, the cancel releases an assigned driver, who returns to their old place.
+
+      A decline moves the driver to a new, later number. An expiry of a shown offer removes the entry. If the app never reported `shown`, the driver becomes `unreachable`, keeps the number and gets no offers until the next report, and that ride isn't offered to them again for a minute. A lost `shown` call therefore errs in the driver's favor.
+
+      A waiting driver with no report for 60 seconds, or outside the lot, gets no offers, and after 10 minutes leaves. Drivers on a ride are exempt. A driver cancellation ends their entry and puts the ride back with its original requested time. If the passenger doesn't appear, the driver reports that and returns to their old place.
+
+      **Outage.** An offer that is more than 30 seconds overdue when the job finds it points to our fault, so it is withdrawn without penalty. The service also records a heartbeat, and after a gap it counts driver silence from the end of the gap. Accepted rides are in the database.
+    trade_offs: |
+      Strict order means the longest waiter gets the trip even if another driver is nearer the exit, and each unanswered offer adds up to 25 seconds to the passenger's wait. Offering to several drivers at once would be quicker but break the order or disappoint the losers.
+
+      A wheelchair vehicle that is first in line takes a standard ride, so a later wheelchair request may wait. Saving such vehicles helps those passengers and costs their drivers; it is a policy to agree with the airport.
+
+      Phone positions can be faked. Plausibility checks help, and a reader at the lot entrance is stronger.
+
+      One database and one lock per airport are enough by a wide margin. City-wide nearest-driver matching can reuse rides, offers and their states, and needs a location index and a different choice rule.
+
+      Watch time from request to assignment by vehicle type, the share of offers never shown and waiting rides with no fitting driver.
+  alternatives:
+    - choice: A single in-memory dispatcher process for each airport that logs its decisions
+      when_better: Matching rates are far higher than a locked database row allows. Failover then has to stop the old dispatcher before the new one acts.
+    - choice: Offer each ride to a few drivers at once and give it to the first who accepts
+      when_better: Fast pickup matters more than strict order. The losing drivers need a clear message and keep their places.
+    - choice: Drivers choose from a list of waiting rides
+      when_better: Trips differ widely and drivers may refuse freely. Ordering then needs turns or a head start for those who waited longest.
+related_lessons: [concurrency]
