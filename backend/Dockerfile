@@ -23,32 +23,58 @@ COPY backend/ backend/
 COPY --from=frontend /src/frontend/dist/ backend/internal/web/dist/
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go build -trimpath -ldflags="-s -w" -o /out/server ./backend/cmd/server
-# The final image has no shell or curl, so the health check needs its own program.
-COPY <<'GO' /healthcheck/main.go
+# The final image has no shell, curl or chown, so the health check and setup need their own program.
+COPY <<'GO' /helper/main.go
 package main
 
 import (
+	"io/fs"
+	"log"
 	"net/http"
 	"os"
+	"path/filepath"
+	"strconv"
 	"time"
 )
 
 func main() {
-	response, err := (&http.Client{Timeout: 4 * time.Second}).Get(os.Args[1])
-	if err != nil || response.StatusCode != http.StatusOK {
-		os.Exit(1)
+	switch os.Args[1] {
+	case "health": // URL
+		response, err := (&http.Client{Timeout: 4 * time.Second}).Get(os.Args[2])
+		if err != nil || response.StatusCode != http.StatusOK {
+			os.Exit(1)
+		}
+	case "chown": // UID GID FOLDER
+		uid, err := strconv.Atoi(os.Args[2])
+		check(err)
+		gid, err := strconv.Atoi(os.Args[3])
+		check(err)
+		check(filepath.WalkDir(os.Args[4], func(path string, _ fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			return os.Lchown(path, uid, gid)
+		}))
+	default:
+		log.Fatal("unknown command")
+	}
+}
+
+func check(err error) {
+	if err != nil {
+		log.Fatal(err)
 	}
 }
 GO
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    go build -trimpath -ldflags="-s -w" -o /out/healthcheck /healthcheck/main.go
+    go build -trimpath -ldflags="-s -w" -o /out/helper /helper/main.go
 RUN mkdir -p /out/data
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 ARG APP_UID=65532
 ARG APP_GID=65532
 WORKDIR /app
-COPY --from=server /out/server /out/healthcheck /
+COPY --from=server /out/server /out/helper /
 COPY config/ config/
 COPY content/ content/
 # A new volume takes its owner from this folder.

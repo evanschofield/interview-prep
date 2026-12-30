@@ -236,7 +236,7 @@ main() {
   # A GPU that the tutor can't use would lead the app to recommend a model that is too large.
   [ "$GPU" != cpu ] || gpus=''
   hardware_json "$gpus" >"$HOST_DIR/hardware.json"
-  say "$os, $(($(ram_mb) / 1024)) GB of RAM, tutor on $GPU$([ "$GPU" = cpu ] || echo " with $((GPU_MEMORY / 1024)) GB")"
+  say "$os, $((($(ram_mb) + 512) / 1024)) GB of RAM, tutor on $GPU$([ "$GPU" = cpu ] || echo " with $(((GPU_MEMORY + 512) / 1024)) GB")"
 
   step "Choosing a tutor model"
   choose_tier
@@ -266,6 +266,7 @@ main() {
 
   step "Building images. The first time takes several minutes."
   dc --profile images build
+  own_data
   if [ "$TIER" != none ] && [ "$GPU" != metal ]; then dc pull llm; fi
 
   if [ "$OPT_START" = false ]; then

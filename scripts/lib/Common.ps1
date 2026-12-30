@@ -160,12 +160,25 @@ function Get-SandboxImagePrefix {
 }
 
 # Disposable containers belong to sandbox-manager, not to Compose. It removes them itself, unless it was killed.
+# They inherit the labels that Compose gave their image, which also finds containers from an image before an update.
 function Remove-SandboxContainer {
-    $prefix = Get-SandboxImagePrefix
     foreach ($name in 'python', 'java', 'cpp', 'typescript') {
-        $ids = @(Invoke-Quiet { docker ps -aq --filter "ancestor=$prefix-${name}:local" })
+        $ids = @(docker ps -aq --filter "label=com.docker.compose.project=$(Get-ProjectName)" --filter "label=com.docker.compose.service=sandbox-$name")
         if ($ids) { $null = docker rm -f @ids }
     }
+}
+
+# Gives existing user data to the user that the app now runs as. That user changes when setup moves between Windows and
+# WSL.
+function Set-DataOwner {
+    $volume = "$(Get-ProjectName)_app-data"
+    $null = Invoke-Quiet { docker volume inspect $volume }
+    if ($LASTEXITCODE -ne 0) { return }
+    Invoke-Compose stop app
+    docker run --rm --network none --read-only --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --user 0:0 `
+        --volume "${volume}:/data" --entrypoint /helper "$(Get-ProjectName)-app" `
+        chown (Get-EnvValue 'APP_UID') (Get-EnvValue 'APP_GID') /data
+    if ($LASTEXITCODE -ne 0) { Stop-Script "The app's data couldn't be prepared." }
 }
 
 # --- Hardware ---------------------------------------------------------------------------------------------------------

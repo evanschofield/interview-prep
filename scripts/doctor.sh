@@ -103,7 +103,7 @@ say "Tutor"
 tier="$(env_get TUTOR_TIER)"
 gpu="$(env_get TUTOR_GPU)"
 if [ "${tier:-none}" = none ]; then
-  ok "No tutor model is installed, by choice. To add one, run: scripts/setup.sh --tier $(recommend_tier 0)"
+  ok "No tutor model is installed, by choice. To add one, run scripts/setup.sh with --tier and an ID from config/models.json."
   finish
 fi
 if ! tier_exists "$tier"; then

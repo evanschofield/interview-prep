@@ -44,3 +44,72 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
       - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --no-banner --redact
+  scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: ShellCheck
+        run: >
+          docker run --rm -v "$PWD:/mnt:ro"
+          koalaman/shellcheck@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
+          -x scripts/*.sh scripts/lib/*.sh scripts/tests/*.sh
+      - run: scripts/tests/run.sh
+      - name: Validate every Compose configuration
+        env: { SANDBOX_TOKEN: unused, LLM_API_KEY: unused }
+        run: |
+          docker compose --profile '*' config --quiet
+          for override in compose.*.yaml; do
+            echo "$override"
+            docker compose -f compose.yaml -f "$override" --profile '*' config --quiet
+          done
+  scripts-macos:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The path selects Bash 3.2, which users have. The runner has no Docker, so this uses the fake one of the tests.
+      - run: PATH="/bin:$PATH" /bin/bash scripts/tests/run.sh
+  scripts-windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults: { run: { shell: powershell } } # Windows PowerShell 5.1, which users have
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: PSScriptAnalyzer
+        run: |
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Import-Module PSScriptAnalyzer -RequiredVersion 1.25.0
+          $found = @(Invoke-ScriptAnalyzer -Path scripts -Recurse -Settings scripts\PSScriptAnalyzerSettings.psd1)
+          $found | Format-Table -AutoSize RuleName, Severity, ScriptName, Line, Message | Out-String -Width 200
+          exit $found.Count
+      - run: scripts\tests\run.ps1
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fail on high or critical issues that have a fix
+        run: >
+          docker run --rm -v "$PWD:/repo:ro"
+          anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77
+          dir:/repo --only-fixed --fail-on high
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [app, sandbox-manager, sandbox-python, sandbox-java, sandbox-cpp, sandbox-typescript]
+    env: { SANDBOX_TOKEN: unused, LLM_API_KEY: unused, SERVICE: "${{ matrix.service }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose --profile images build "$SERVICE"
+      - name: Fail on high or critical issues that have a fix
+        run: |
+          image="$(docker images -q --filter "label=com.docker.compose.service=$SERVICE" | head -n 1)"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77 \
+            "docker:$image" --only-fixed --fail-on high
+  # Add the sandbox attack tests and the Playwright tests here, as jobs that build the images and then start the app with
+  # `scripts/setup.sh --no-tutor --yes`.

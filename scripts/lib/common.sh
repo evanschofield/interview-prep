@@ -142,11 +142,11 @@ require_docker() {
 docker_is_rootless() { docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep rootless >/dev/null; }
 
 # Disposable containers belong to sandbox-manager, not to Compose. It removes them itself, unless it was killed.
+# They inherit the labels that Compose gave their image, which also finds containers from an image before an update.
 remove_sandbox_containers() {
-  local prefix name ids
-  prefix="$(sandbox_image_prefix)"
+  local name ids
   for name in python java cpp typescript; do
-    ids="$(docker ps -aq --filter "ancestor=$prefix-$name:local" 2>/dev/null || true)"
+    ids="$(docker ps -aq --filter "label=com.docker.compose.project=$(project_name)" --filter "label=com.docker.compose.service=sandbox-$name")"
     # shellcheck disable=SC2086 # one argument per container
     [ -z "$ids" ] || docker rm -f $ids >/dev/null
   done
@@ -154,6 +154,18 @@ remove_sandbox_containers() {
 
 # Only tests change the prefix, so that they don't replace the images of a real install.
 sandbox_image_prefix() { printf '%s' "${SANDBOX_IMAGE_PREFIX:-interview-prep-sandbox}"; }
+
+# Gives existing user data to the user that the app now runs as. That user changes when setup moves between Windows and
+# WSL, or when another person on Linux runs it.
+own_data() {
+  local volume
+  volume="$(project_name)_app-data"
+  docker volume inspect "$volume" >/dev/null 2>&1 || return 0
+  dc stop app
+  docker run --rm --network none --read-only --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --user 0:0 \
+    --volume "$volume:/data" --entrypoint /helper "$(project_name)-app" \
+    chown "$(env_get APP_UID)" "$(env_get APP_GID)" /data
+}
 
 # --- Hardware ---------------------------------------------------------------------------------------------------------
 

@@ -56,7 +56,7 @@ services:
     mem_limit: 1g
     pids_limit: 256
     healthcheck:
-      test: [CMD, /healthcheck, http://127.0.0.1:8080/api/v1/health]
+      test: [CMD, /helper, health, http://127.0.0.1:8080/api/v1/health]
       interval: 10s
       timeout: 5s
       retries: 3

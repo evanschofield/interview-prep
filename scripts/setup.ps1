@@ -152,8 +152,8 @@ function Invoke-Setup {
     if ($gpuType -eq 'cpu') { $gpus = @() }
     $null = New-Item -ItemType Directory -Force $HostDir, $ModelsDir
     [IO.File]::WriteAllText((Join-Path $HostDir 'hardware.json'), (Get-HardwareJson $gpus) + "`n")
-    $gpuText = if ($memory) { "$gpuType with $([math]::Floor($memory / 1024)) GB" } else { $gpuType }
-    Write-Host "windows, $([math]::Floor((Get-RamMB) / 1024)) GB of RAM, tutor on $gpuText"
+    $gpuText = if ($memory) { "$gpuType with $([math]::Round($memory / 1024)) GB" } else { $gpuType }
+    Write-Host "windows, $([math]::Round((Get-RamMB) / 1024)) GB of RAM, tutor on $gpuText"
 
     Write-Step 'Choosing a tutor model'
     $choice = Select-Tier $Tier $NoTutor.IsPresent $Yes.IsPresent $memory
@@ -166,6 +166,9 @@ function Invoke-Setup {
     $appPort = Select-Port $Port $Yes.IsPresent
     Set-EnvValue 'COMPOSE_PROJECT_NAME' (Get-ProjectName)
     Set-EnvValue 'APP_PORT' "$appPort"
+    # Docker Desktop maps the ownership of files in Windows folders itself. Setup in WSL may have saved another user.
+    Set-EnvValue 'APP_UID' '65532'
+    Set-EnvValue 'APP_GID' '65532'
     Write-Preset '/models'
     Write-Host 'Settings are in .env. Existing tokens are kept.'
 
@@ -179,6 +182,7 @@ function Invoke-Setup {
     Write-Step 'Building images. The first time takes several minutes.'
     Invoke-Compose --profile images build
     if ($LASTEXITCODE -ne 0) { Stop-Script "The images couldn't be built." }
+    Set-DataOwner
     if ($choice) {
         Invoke-Compose pull llm
         if ($LASTEXITCODE -ne 0) { Stop-Script "The llama.cpp image couldn't be downloaded. Run setup again." }

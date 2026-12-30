@@ -86,7 +86,7 @@ Write-Host 'Tutor'
 $tierId = Get-EnvValue 'TUTOR_TIER'
 $gpu = Get-EnvValue 'TUTOR_GPU'
 if (-not $tierId -or $tierId -eq 'none') {
-    Write-Ok "No tutor model is installed, by choice. To add one, run: scripts\setup.ps1 -Tier $((Get-RecommendedTier 0).id)"
+    Write-Ok "No tutor model is installed, by choice. To add one, run scripts\setup.ps1 with -Tier and an ID from config\models.json."
     Complete-Doctor
 }
 $tier = Get-Tier $tierId
