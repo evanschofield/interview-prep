@@ -30,7 +30,9 @@ flowchart LR
 | `limits.time_ms` | integer, per test, multiplier already applied | 100 to 60000 |
 | `limits.memory_mb` | integer | 64 to 1024 |
 
-The manager rejects a value outside these limits. It never accepts an image, command, mount or Docker option. Lesson snippets use the same request with an empty `driver` and one empty input.
+The manager rejects a value outside these limits. It never accepts an image, command, mount or Docker option. Other statuses: `400` invalid request, `401` wrong token, `411` missing `Content-Length`, `429` too many waiting submissions. Lesson snippets use the same request with an empty `driver` and one empty input.
+
+`GET /v1/ready` returns `200`, or `503` when Docker doesn't answer, applies no seccomp profile or lacks an image.
 
 ## Manager response
 
@@ -38,17 +40,27 @@ The manager rejects a value outside these limits. It never accepts an image, com
 |---|---|---|
 | `status` | `ok`, `compile_error` or `internal_error` | Outcome of the whole request |
 | `compile_output` | string | At most 64 KiB, with paths reduced to the file name |
-| `tests[]` | array | In input order. Stops after the first limit violation. |
+| `tests[]` | array | In input order. Stops after the first limit violation or crash. The backend reports later tests as `not_run`. |
 | `tests[].status` | `ok`, `runtime_error`, `time_limit_exceeded`, `memory_limit_exceeded` or `output_limit_exceeded` | |
 | `tests[].output` | string | The encoded return value, only when `ok` |
-| `tests[].stdout`, `tests[].stderr` | string | At most 64 KiB each, with a `truncated` flag |
+| `tests[].stdout`, `tests[].stderr` | string | At most 64 KiB each |
+| `tests[].stdout_truncated`, `tests[].stderr_truncated` | boolean | Whether text was cut |
 | `tests[].time_ms` | number | Wall-clock time for the call, without process startup |
+
+A test ends with `output_limit_exceeded` when it prints more than 4 MiB or returns more than 16 MiB. All results of a request together can have 24 MiB.
 
 `accepted` and `wrong_answer` don't appear here because only the backend can decide them.
 
 ## Runner framing
 
-The manager writes one JSON header line to the runner's stdin, followed by the inputs. The header holds a 128-bit random nonce. The runner writes frames to its own stdout:
+The manager and the runner take turns:
+
+1. The manager writes one JSON header line to the runner's stdin. It holds a 128-bit random nonce, the code, the limits and the length of each input.
+2. The runner compiles the code and sends a `compiled` frame.
+3. The manager lowers the container's memory limit from the compiler's to the problem's. It then writes a start byte (`\n`) and the inputs without separators. No user code runs before the start byte.
+4. The runner sends one `test` frame for each input that ran, and then `done`. A `failed` frame means that the runner itself failed.
+
+The runner writes frames to its own stdout:
 
 ```text
 <nonce> <type> <payload-byte-length>\n<payload>\n
@@ -62,7 +74,9 @@ The runner must do the following before it starts any user code:
 2. Call `prctl(PR_SET_DUMPABLE, 0)`, so a program with the same user ID can't read its memory or open its descriptors through `/proc/1`.
 3. Start the program with only descriptors 0 to 3 open.
 
-The program runs all tests in one process after a single compile step. The driver writes one record per test to descriptor 3: `<index> <status> <time_us> <byte-length>\n<output>\n`. The runner enforces the time limit for each test and kills the whole process group on a violation.
+The program runs all tests in one process after a single compile step. The driver writes one record per test to descriptor 3: `<index> <status> <time_us> <byte-length>\n<output>\n`. The runner enforces the time limit for each test and kills every process in the container on a violation.
+
+A driver or the runner reports an uncaught error in stderr, as a block that starts with the byte `0x1E`. It holds the line in the user's code, the message and the trace.
 
 ## Value codec
 
@@ -110,11 +124,13 @@ A function input is its arguments in order. A class input is the constructor arg
 | `binary_tree` | `TreeNode \| None` | `TreeNode` | `TreeNode*` | `TreeNode \| null` |
 | `graph` | `list[list[int]]` | `int[][]` | `std::vector<std::vector<int>>` | `number[][]` |
 
-`list<list<int>>` maps to `int[][]` in Java. Functions are methods of a class named `Solution` in Python, Java and C++, and exported top-level functions in JavaScript and TypeScript. Python names use `snake_case`; the other languages use `camelCase`. JavaScript starter code carries the types as JSDoc comments.
+`list<list<int>>` maps to `int[][]` in Java. Functions are methods of a class named `Solution` in Python, Java and C++, and exported top-level functions in JavaScript and TypeScript. Python names use `snake_case`; the other languages use `camelCase`. JavaScript starter code carries the types as JSDoc comments. A name that is reserved in a language gets a trailing underscore.
+
+Java code gets `java.util`, `java.util.function` and `java.util.stream` imported on its first line, so line numbers don't change. C++ code gets the standard library headers. The Java stack has 32 MB.
 
 ## Default time multipliers
 
-These are starting values. The `sandbox-engineer` agent calibrates them in Phase 1.
+Four typical loops took 1.6 to 5.6 times as long as C++ in Java, 2.2 to 5.3 times in JavaScript and 8 to 60 times in Python. The factors are smaller on purpose, so that slow algorithms still fail. If the intended solution is too slow in one language, raise that problem's `time_multiplier`.
 
 | Python | Java | C++ | JavaScript | TypeScript |
 |---|---|---|---|---|

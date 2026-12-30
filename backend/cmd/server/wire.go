@@ -2,6 +2,8 @@ package main
 
 import (
 	"github.com/evanschofield/interview-prep/backend/internal/api"
+	"github.com/evanschofield/interview-prep/backend/internal/execution"
+	"github.com/evanschofield/interview-prep/internal/problem"
 )
 
 // wire connects the sandbox, the tutor, the models and the starter code. A part that isn't configured is replaced by an
@@ -11,11 +13,10 @@ import (
 func wire(cfg config, out *api.Config) error {
 	out.Runner = unavailableRunner{}
 	if cfg.sandboxURL != "" {
-		// MERGE (sandbox-engineer): out.Runner = execution.New(cfg.sandboxURL, cfg.sandboxToken)
-		out.Log.Warn("SANDBOX_URL is set, but this build has no sandbox client")
+		out.Runner = execution.New(cfg.sandboxURL, cfg.sandboxToken)
 	}
 
-	// MERGE (sandbox-engineer): out.StarterCode = problem.StarterCode
+	out.StarterCode = problem.StarterCode
 
 	out.Tutor = unavailableTutor{}
 	out.Models = unavailableModels{}

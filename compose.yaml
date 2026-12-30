@@ -75,6 +75,7 @@ services:
     security_opt: ["no-new-privileges:true", "label:disable"]
     environment:
       MANAGER_ADDR: 0.0.0.0:8090
+      SANDBOX_IMAGE_PREFIX: ${SANDBOX_IMAGE_PREFIX:-interview-prep-sandbox}
       SANDBOX_TOKEN: ${SANDBOX_TOKEN:?is missing. Run scripts/setup first}
     volumes:
       - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
