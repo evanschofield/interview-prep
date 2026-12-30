@@ -5,7 +5,7 @@ title: Arrays
 section: data-structures
 order: 1
 summary: Keep elements in one contiguous block to read any index in constant time, and pay for it when you insert in the middle.
-minutes: 7
+minutes: 8
 has_code: true
 related_lessons: [complexity-analysis, amortized-analysis, linked-lists, strings]
 related_problems: [shortest-return]
@@ -23,7 +23,7 @@ self_check:
 
 An **array** stores elements one after another in a single block of memory, and you reach each one by its **index**, its position counted from 0. A **static array** has a fixed length. A **dynamic array** grows when you append.
 
-Interviewers ask about arrays more than about any other structure, because hash tables, heaps, stacks and dynamic programming tables are often built on them. The questions test whether you can work in place and keep your indexes right.
+Interviewers ask about arrays very often, because hash tables, heaps, stacks and dynamic programming tables are often built on them. The questions test whether you can work in place and keep your indexes right. Many of them use two pointers (two indexes that move through the array), prefix sums (running totals) or a sliding window (a range whose ends move forward).
 
 ## Intuition
 
@@ -73,7 +73,7 @@ A grid is often an array of rows. `grid[r][c]` reads row r, then column c. Visit
 | Language | Fixed length | Dynamic | What a slot holds |
 |---|---|---|---|
 | Python | `tuple` can't change | `list` | A reference to an object |
-| Java | `int[]`, `String[]` | `ArrayList` | A primitive value, or a reference. `ArrayList<Integer>` holds references to boxed numbers |
+| Java | `int[]`, `String[]` | `ArrayList` | A primitive value, or a reference. `ArrayList<Integer>` holds references to boxed numbers, objects that wrap a primitive |
 | C++ | `std::array`, built-in arrays | `std::vector` | The value itself |
 | TypeScript | Typed arrays such as `Int32Array` | `Array` | Any value. Engines choose the memory layout |
 
@@ -294,4 +294,4 @@ Test an empty array, one element, `k` larger than the length, and a value that a
 
 Use an array when you read by position, scan in order or sort. It is the default choice, with little memory overhead per element in a primitive or value array.
 
-Choose another structure when you insert or remove at the front often (a deque), look up by key (a hash table) or keep data sorted while it changes (a balanced tree or heap).
+Choose another structure when you insert or remove at the front often (a deque), look up by key (a hash table) keep data sorted while it changes (a balanced tree), or repeatedly take the smallest or largest item (a heap).
