@@ -89,7 +89,7 @@ If the array also shrinks, halve it when it falls to a quarter full, not to half
 | Average case | Inputs drawn from an assumed distribution | Yes |
 | Expected | Random choices that the algorithm makes | Yes |
 
-They can combine. Inserting into a well-designed hash table that resizes is often called expected amortized constant time: "expected" covers where keys land, and "amortized" covers the resizes.
+They can combine. Inserting into a hash table that resizes is expected amortized constant time if the table picks its hash function at random from a suitable family: "expected" covers that choice, and "amortized" covers the resizes. With a fixed hash function, you instead assume that the keys spread evenly, and "average" is then the stricter word.
 
 ## Code
 
@@ -264,6 +264,8 @@ Doubling n roughly doubles the copies in the first column and quadruples them in
 | Queue built from two stacks, remove | O(n) | O(1) |
 | Monotonic stack, process one item | O(n) | O(1) |
 
+A **queue built from two stacks** adds to one stack and removes from the other, refilling the second when it is empty. A **monotonic stack** keeps its items in sorted order by popping those that a new item puts out of order.
+
 The last two rest on one argument: each item enters and leaves each stack at most once, so n items cause at most a fixed number of times n stack operations in total.
 
 The program itself runs in O(n) time and O(1) space, because it keeps only counters. A real dynamic array uses O(n) space, and during a resize the old and new blocks exist together.
@@ -273,7 +275,7 @@ The program itself runs in O(n) time and O(1) space, because it keeps only count
 - **Promising a fast single operation.** Amortized constant time says nothing about the latency of one call. A real-time audio loop can miss a deadline during a resize. Reserve the capacity in advance if you know it.
 - **Ignoring deletions.** A bound proved for appends only doesn't cover mixed pushes, pops and resizes.
 - **A potential that can go negative.** Then the amortized total no longer bounds the actual total.
-- **Restarting from an old state.** If you save a nearly full array and append to copies of it again and again, you pay for the resize each time.
+- **Returning to an old state.** The bound assumes that each operation starts from the result of the one before. A persistent structure keeps old versions. If you can return in O(1) to a version whose array is full, every append from it copies all the elements.
 
 ## When to use it
 
