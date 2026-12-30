@@ -57,8 +57,10 @@ The manager and the runner take turns:
 
 1. The manager writes one JSON header line to the runner's stdin. It holds a 128-bit random nonce, the code, the limits and the length of each input.
 2. The runner compiles the code and sends a `compiled` frame.
-3. The manager lowers the container's memory limit from the compiler's to the problem's. It then writes a start byte (`\n`) and the inputs without separators. No user code runs before the start byte.
+3. The manager lowers the container's memory limit from the compiler's to the problem's and pins the container to two CPUs. It then writes a start byte (`\n`) and the inputs without separators. No user code runs before the start byte.
 4. The runner sends one `test` frame for each input that ran, and then `done`. A `failed` frame means that the runner itself failed.
+
+The manager waits for each frame as long as the runner's own limits allow, plus 2 seconds. It then kills the container and reports the current test as `time_limit_exceeded`, or as `memory_limit_exceeded` if the kernel killed a process for using too much memory. A late `compiled` frame gives `compile_error`.
 
 The runner writes frames to its own stdout:
 
