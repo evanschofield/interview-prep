@@ -91,7 +91,7 @@ questions:
       - A hash map keyed by each word's first and last letter
       - A hash map keyed by the length of each word
       - A hash map keyed by each word itself
-    explanation: Anagrams, and only anagrams, give the same string when their letters are sorted. Length or end letters also group unrelated words, and the word itself separates the anagrams.
+    explanation: Anagrams, and only anagrams, give the same string when their letters are sorted. Length also groups unrelated words, end letters can separate anagrams, and the word itself always does.
     lesson: hash-tables
   - id: rf-0126
     format: true_false
