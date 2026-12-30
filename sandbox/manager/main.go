@@ -61,7 +61,7 @@ func serve() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	d := newDocker(socketPath)
+	d := newDocker(dialSocket)
 	info, err := d.info(ctx)
 	if err != nil {
 		return fmt.Errorf("connect to Docker: %w", err)
@@ -78,6 +78,12 @@ func serve() error {
 	}
 	p := newPool(d, instance)
 	p.setRuntime(runtime)
+	if info.CPUSet {
+		p.cpus = allowedCPUs()
+	}
+	if len(p.cpus) == 0 {
+		slog.Warn("containers aren't pinned to CPUs; one that uses up its CPU time can take longer to stop")
+	}
 	if err := p.sweep(ctx); err != nil {
 		return fmt.Errorf("remove leftover containers: %w", err)
 	}

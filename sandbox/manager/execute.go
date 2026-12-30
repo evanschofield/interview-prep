@@ -10,14 +10,22 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/evanschofield/interview-prep/sandbox/protocol"
 )
 
-// runTimeout is a backstop. The runner enforces tighter limits and explains them.
-const runTimeout = 170 * time.Second
+const (
+	// runTimeout is the last resort for a whole request.
+	runTimeout = 170 * time.Second
+	// grace is how much later than the runner's own limits the manager stops waiting for it. The runner shares its
+	// container's CPU time and memory with user code, so it can't be trusted to always answer in time.
+	grace = 2 * time.Second
+	// killTimeout bounds the calls that stop a container whose runner doesn't answer.
+	killTimeout = 5 * time.Second
+)
 
 // errNoFrames means that the container ended before the runner said anything, so a retry is safe.
 var errNoFrames = errors.New("the container ended before it began")
@@ -65,16 +73,25 @@ func (p *pool) run(ctx context.Context, c *container, l language, r protocol.Req
 	for i, in := range r.Inputs {
 		header.InputLengths[i] = len(in)
 	}
+	_ = c.stream.conn.SetDeadline(time.Now().Add(protocol.CompileTimeout + grace))
 	line, err := json.Marshal(header)
 	if err != nil {
 		return fail(err)
 	}
-	if _, err := c.stream.Write(append(line, '\n')); err != nil {
+	if _, err := c.stream.Write(append(line, '\n')); err != nil && !timedOut(err) {
 		return fail(errNoFrames)
 	}
 
 	frames := bufio.NewReader(c.stream)
 	kind, payload, err := protocol.ReadFrame(frames, header.Nonce)
+	if timedOut(err) {
+		response.Status = protocol.StatusCompileError
+		response.CompileOutput = fmt.Sprintf("Compilation took longer than %d seconds.", int(protocol.CompileTimeout.Seconds()))
+		if p.killStalled(ctx, c, "compile") {
+			response.CompileOutput = "The compiler ran out of memory."
+		}
+		return response, nil
+	}
 	if err != nil {
 		if errors.Is(err, io.EOF) && !errors.Is(err, protocol.ErrFrame) {
 			if p.docker.ranOutOfMemory(ctx, c.id) {
@@ -96,16 +113,19 @@ func (p *pool) run(ctx context.Context, c *container, l language, r protocol.Req
 	}
 
 	// The runner waits for the start byte, so no user code runs with the compiler's limit.
-	if err := p.docker.setMemory(ctx, c.id, runMemoryBytes(l, r)); err != nil {
+	memory := runMemoryBytes(l, r)
+	if err := p.docker.setLimits(ctx, c.id, runLimits{Memory: memory, MemorySwap: memory, CpusetCpus: p.pin(c)}); err != nil {
 		p.mu.Lock()
 		runtime := p.runtime
 		p.mu.Unlock()
 		if runtime == "" {
-			return fail(fmt.Errorf("set the memory limit: %w", err))
+			return fail(fmt.Errorf("set the limits: %w", err))
 		}
 		// Some gVisor versions can't change a limit. The container then keeps the compile limit, which still contains it.
-		slog.Warn("could not lower the memory limit", "error", err)
+		slog.Warn("could not set the limits for user code", "error", err)
 	}
+	// The inputs have no deadline of their own. Closing the connection ends the write.
+	_ = c.stream.conn.SetWriteDeadline(time.Time{})
 	go func() {
 		if _, err := c.stream.Write([]byte{protocol.StartByte}); err != nil {
 			return
@@ -118,9 +138,26 @@ func (p *pool) run(ctx context.Context, c *container, l language, r protocol.Req
 		}
 	}()
 
+	last := time.Now().Add(protocol.TotalTimeout + grace)
 	for {
+		deadline := time.Now().Add(frameTimeout(r, len(response.Tests)))
+		if deadline.After(last) {
+			deadline = last
+		}
+		_ = c.stream.conn.SetReadDeadline(deadline)
 		kind, payload, err := protocol.ReadFrame(frames, header.Nonce)
 		switch {
+		case timedOut(err):
+			outOfMemory := p.killStalled(ctx, c, "test")
+			response.Status = protocol.StatusOK
+			if !finished(r, response.Tests) {
+				t := protocol.Test{Status: protocol.StatusTimeLimitExceeded, TimeMS: float64(r.Limits.TimeMS)}
+				if outOfMemory {
+					t.Status = protocol.StatusMemoryLimitExceeded
+				}
+				response.Tests = append(response.Tests, t)
+			}
+			return response, nil
 		case err != nil:
 			if errors.Is(err, io.EOF) && len(response.Tests) < len(r.Inputs) && p.docker.ranOutOfMemory(ctx, c.id) {
 				response.Status = protocol.StatusOK
@@ -143,6 +180,46 @@ func (p *pool) run(ctx context.Context, c *container, l language, r protocol.Req
 			return fail(fmt.Errorf("%w: unexpected %.20q", protocol.ErrFrame, kind))
 		}
 	}
+}
+
+// frameTimeout returns how long the frame after the given number of tests can take.
+func frameTimeout(r protocol.Request, done int) time.Duration {
+	if done == len(r.Inputs) {
+		return grace
+	}
+	if r.Driver == "" {
+		return r.Limits.Time() + grace
+	}
+	// The runner also counts the line with the length, which is at most 9 bytes.
+	wait := r.Limits.Allowance(len(r.Inputs[done])+9) + grace
+	if done == 0 {
+		wait += protocol.StartupTimeout + r.Limits.Time()
+	}
+	return wait
+}
+
+// finished reports whether only the end of the run is missing: every input ran, or a limit stopped the program.
+func finished(r protocol.Request, tests []protocol.Test) bool {
+	if len(tests) == 0 {
+		return false
+	}
+	status := tests[len(tests)-1].Status
+	return len(tests) == len(r.Inputs) || (status != protocol.StatusOK && status != protocol.StatusRuntimeError)
+}
+
+func timedOut(err error) bool { return errors.Is(err, os.ErrDeadlineExceeded) }
+
+// killStalled kills a container whose runner doesn't answer. It reports whether the kernel killed a process in it for
+// using too much memory. The kill comes from outside, so it works whatever the container's processes do.
+func (p *pool) killStalled(ctx context.Context, c *container, phase string) bool {
+	slog.Warn("the runner didn't answer in time", "phase", phase)
+	ctx, cancel := context.WithTimeout(ctx, killTimeout)
+	defer cancel()
+	if err := p.docker.kill(ctx, c.id); err != nil {
+		// Discarding the container kills it too.
+		slog.Warn("could not kill a stalled container", "error", err)
+	}
+	return p.docker.ranOutOfMemory(ctx, c.id)
 }
 
 func newNonce() string {

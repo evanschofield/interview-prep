@@ -43,7 +43,10 @@ func ReadFrame(r *bufio.Reader, nonce string) (kind string, payload []byte, err 
 			if len(line) == 0 {
 				return "", nil, err
 			}
-			return "", nil, fmt.Errorf("%w: %w", ErrFrame, io.ErrUnexpectedEOF)
+			if errors.Is(err, io.EOF) {
+				err = io.ErrUnexpectedEOF
+			}
+			return "", nil, fmt.Errorf("%w: %w", ErrFrame, err)
 		}
 		if b == '\n' {
 			break

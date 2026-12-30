@@ -14,16 +14,9 @@ import (
 	"github.com/evanschofield/interview-prep/sandbox/protocol"
 )
 
-const (
-	compileTimeout = 30 * time.Second
-	// startupTimeout covers interpreter start and loading the user's module, before the first test can begin.
-	startupTimeout = 10 * time.Second
-	// totalTimeout bounds a run with many slow tests.
-	totalTimeout = 120 * time.Second
-	// memoryInterval is how often a run is checked for processes that the kernel killed for using too much memory.
-	// Many processes that run out of memory together would otherwise slow the whole container down.
-	memoryInterval = 100 * time.Millisecond
-)
+// memoryInterval is how often a run is checked for processes that the kernel killed for using too much memory.
+// Many processes that run out of memory together would otherwise slow the whole container down.
+const memoryInterval = 100 * time.Millisecond
 
 func compile(argv []string) (protocol.Compiled, error) {
 	kills := oomKills()
@@ -35,7 +28,7 @@ func compile(argv []string) (protocol.Compiled, error) {
 	var output capture
 	buffer := make([]byte, 32<<10)
 	keep := func(b []byte) bool { output.add(b); return output.total < protocol.MaxPrintedBytes }
-	deadline := time.Now().Add(compileTimeout)
+	deadline := time.Now().Add(protocol.CompileTimeout)
 	message := ""
 	for exited := false; !exited && message == ""; {
 		left := time.Until(deadline)
@@ -46,7 +39,7 @@ func compile(argv []string) (protocol.Compiled, error) {
 		drain(&p.stdout, buffer, keep)
 		drain(&p.stderr, buffer, keep)
 		if left <= 0 {
-			message = fmt.Sprintf("Compilation took longer than %d seconds.", int(compileTimeout.Seconds()))
+			message = fmt.Sprintf("Compilation took longer than %d seconds.", int(protocol.CompileTimeout.Seconds()))
 		} else if output.total >= protocol.MaxPrintedBytes {
 			message = "The compiler printed too much output."
 		}
@@ -79,8 +72,8 @@ type session struct {
 // so printed text always belongs to the current test.
 func runTests(h protocol.Header, plan plan, in io.Reader, report func(protocol.Test) error) error {
 	s := &session{
-		h: h, snippet: h.Driver == "", limit: time.Duration(h.Limits.TimeMS) * time.Millisecond,
-		end: time.Now().Add(totalTimeout), kills: oomKills(), buffer: make([]byte, 64<<10),
+		h: h, snippet: h.Driver == "", limit: h.Limits.Time(),
+		end: time.Now().Add(protocol.TotalTimeout), kills: oomKills(), buffer: make([]byte, 64<<10),
 	}
 	var err error
 	if s.p, err = start(plan.run, !s.snippet); err != nil {
@@ -155,10 +148,9 @@ func (s *session) test(index int, input []byte) (protocol.Test, bool, error) {
 
 	pending := append(fmt.Appendf(nil, "%d\n", len(input)), input...)
 	size := len(pending)
-	// Encoding and decoding aren't measured, but they take time that grows with the input.
-	allowance := s.limit + s.limit/5 + 500*time.Millisecond + time.Duration(size)*100*time.Nanosecond
+	allowance := s.h.Limits.Allowance(size)
 	started, checked := false, began
-	deadline := began.Add(startupTimeout + s.limit)
+	deadline := began.Add(protocol.StartupTimeout + s.limit)
 	if s.snippet {
 		pending, started, deadline = nil, true, began.Add(s.limit)
 		closeFD(&s.p.stdin)

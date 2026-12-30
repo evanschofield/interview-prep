@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 )
 
 // Languages lists the accepted values of Request.Language.
@@ -41,10 +42,28 @@ const (
 	UserPIDs      = 96
 )
 
+// Time limits of the runner. The manager adds a grace period to them and stops a container whose runner doesn't answer.
+const (
+	CompileTimeout = 30 * time.Second
+	// StartupTimeout covers interpreter start and loading the user's module, before the first test can begin.
+	StartupTimeout = 10 * time.Second
+	// TotalTimeout bounds a run with many slow tests.
+	TotalTimeout = 120 * time.Second
+)
+
 // Limits holds the resource limits for each test.
 type Limits struct {
 	TimeMS   int `json:"time_ms"`
 	MemoryMB int `json:"memory_mb"`
+}
+
+// Time returns the time limit for one test.
+func (l Limits) Time() time.Duration { return time.Duration(l.TimeMS) * time.Millisecond }
+
+// Allowance is how long the runner lets one test take. It is more than the limit, because encoding and decoding aren't
+// measured, but take time that grows with the input.
+func (l Limits) Allowance(inputBytes int) time.Duration {
+	return l.Time() + l.Time()/5 + 500*time.Millisecond + time.Duration(inputBytes)*100*time.Nanosecond
 }
 
 // Request is the body of POST /v1/execute. A lesson snippet has an empty Driver and one empty input.
