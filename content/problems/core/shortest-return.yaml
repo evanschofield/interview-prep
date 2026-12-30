@@ -1,0 +1,182 @@
+schema_version: 1
+id: core-0001
+slug: shortest-return
+title: Shortest return
+difficulty: easy
+topics: [arrays-hashing]
+patterns: [last-seen-map]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A toll gate records the plate of every vehicle that passes, in order. The operator wants to know how quickly any vehicle has come back.
+
+  You are given `plates`, the recorded plates. When the same plate appears at positions `i` and `j`, with `i < j`, its *return distance* is `j - i`.
+
+  Return the smallest return distance in the record. If no plate appears twice, return `-1`.
+examples:
+  - test_id: two-plates-return
+    explanation: "`KX1` returns after 2 positions. `LM2` returns after 2 positions and then again after 1, so the answer is 1."
+  - test_id: no-returns
+    explanation: Every plate is different.
+constraints:
+  - "`1 <= plates.length <= 100001`"
+  - Each plate has 1 to 10 characters, all uppercase letters or digits.
+signature:
+  kind: function
+  name: shortestReturn
+  params:
+    - { name: plates, type: { kind: list, of: { kind: string } } }
+  returns: { kind: int }
+tests:
+  - { id: two-plates-return, visibility: sample, args: [["KX1", "LM2", "KX1", "LM2", "LM2"]], expected: 1 }
+  - { id: no-returns, visibility: sample, args: [["A1", "B2", "C3"]], expected: -1 }
+  - { id: far-apart, visibility: sample, args: [["Z9", "A1", "B2", "C3", "Z9"]], expected: 4 }
+  - { id: single-vehicle, visibility: hidden, purpose: Smallest input, args: [["A"]], expected: -1 }
+  - { id: immediate-return, visibility: hidden, args: [["A", "A"]], expected: 1 }
+  - { id: all-the-same, visibility: hidden, args: [["Q7", "Q7", "Q7", "Q7"]], expected: 1 }
+  - { id: later-pair-is-closer, visibility: hidden, purpose: Fails code that stops at the first return, args: [["A", "B", "C", "A", "D", "D"]], expected: 1 }
+  - { id: must-update-position, visibility: hidden, purpose: Fails code that keeps only the first position, args: [["A", "B", "C", "D", "A", "E", "A"]], expected: 2 }
+  - { id: nested-returns, visibility: hidden, args: [["A", "B", "C", "B", "A"]], expected: 2 }
+  - { id: interleaved, visibility: hidden, args: [["A", "B", "C", "A", "B", "C"]], expected: 3 }
+  - { id: shared-prefix, visibility: hidden, purpose: Similar plates are different, args: [["AB", "A", "ABC", "B", "A"]], expected: 3 }
+  - { id: digits-only, visibility: hidden, args: [["10", "1", "0", "01", "10"]], expected: 4 }
+  - { id: first-pair-is-closest, visibility: hidden, args: [["M", "N", "M", "P", "Q", "R", "N"]], expected: 2 }
+  - { id: return-at-the-end, visibility: hidden, args: [["A", "B", "C", "D", "E", "F", "G", "F"]], expected: 2 }
+  - { id: large-no-returns, visibility: hidden, purpose: Comparing every pair is too slow, generator: { name: distinct-strings, params: { count: 100000, prefix: P } }, expected: -1 }
+  - { id: large-one-return, visibility: hidden, purpose: Comparing every pair is too slow, generator: { name: distinct-strings, params: { count: 100000, prefix: P, repeat_first: true } }, expected: 100000 }
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: For any position, only the most recent earlier sighting of the same plate can give the smallest distance, so one remembered position per plate is enough.
+  common_mistakes:
+    - Remembering only the first position of each plate, which overstates the distance after the second sighting.
+    - Returning at the first repeated plate, although a later pair can be closer.
+    - Returning zero or a very large placeholder when no plate repeats.
+  hints:
+    - The goal is the smallest gap between two sightings of the same plate. Look again at what the result must be when nothing repeats.
+    - Suppose you compare every pair of positions. How many comparisons is that for one hundred thousand plates, and which of them repeat work?
+    - Standing at one position, think about which earlier sighting of this plate could possibly matter. Is it ever an older one?
+    - A structure that finds a plate's stored information in constant time on average would remove the inner search.
+    - Take the record A, B, A, A. Walk through it by hand and write down what you would need to remember about A after each step.
+solutions:
+  - name: Compare every pair
+    explanation: For each position, look forward until the same plate appears again. The first match is the closest one for that position. Keep the smallest distance over all positions.
+    time_complexity: O(n^2)
+    space_complexity: O(1)
+    trade_offs: It needs no extra memory and is easy to get right, but it is too slow for a long record without repeats.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def shortest_return(self, plates: list[str]) -> int:
+                best = -1
+                for i in range(len(plates)):
+                    for j in range(i + 1, len(plates)):
+                        if plates[i] == plates[j]:
+                            if best == -1 or j - i < best:
+                                best = j - i
+                            break
+                return best
+      java: |
+        class Solution {
+            public int shortestReturn(List<String> plates) {
+                int best = -1;
+                for (int i = 0; i < plates.size(); i++) {
+                    for (int j = i + 1; j < plates.size(); j++) {
+                        if (plates.get(i).equals(plates.get(j))) {
+                            if (best == -1 || j - i < best) best = j - i;
+                            break;
+                        }
+                    }
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int shortestReturn(std::vector<std::string>& plates) {
+                int n = static_cast<int>(plates.size());
+                int best = -1;
+                for (int i = 0; i < n; i++) {
+                    for (int j = i + 1; j < n; j++) {
+                        if (plates[i] == plates[j]) {
+                            if (best == -1 || j - i < best) best = j - i;
+                            break;
+                        }
+                    }
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function shortestReturn(plates: string[]): number {
+          let best = -1;
+          for (let i = 0; i < plates.length; i++) {
+            for (let j = i + 1; j < plates.length; j++) {
+              if (plates[i] === plates[j]) {
+                if (best === -1 || j - i < best) best = j - i;
+                break;
+              }
+            }
+          }
+          return best;
+        }
+  - name: Remember the last position
+    explanation: Read the record once and store the latest position of each plate in a hash map. When a plate is already stored, the difference between the two positions is the closest return that ends here. Then overwrite the stored position, because any later sighting is closer to this one than to an older one.
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: It uses memory for every distinct plate in exchange for a single pass. The running time is an average, because it relies on hash map lookups.
+    code:
+      python: |
+        class Solution:
+            def shortest_return(self, plates: list[str]) -> int:
+                last_seen: dict[str, int] = {}
+                best = -1
+                for i, plate in enumerate(plates):
+                    if plate in last_seen:
+                        distance = i - last_seen[plate]
+                        if best == -1 or distance < best:
+                            best = distance
+                    last_seen[plate] = i
+                return best
+      java: |
+        class Solution {
+            public int shortestReturn(List<String> plates) {
+                Map<String, Integer> lastSeen = new HashMap<>();
+                int best = -1;
+                for (int i = 0; i < plates.size(); i++) {
+                    Integer previous = lastSeen.put(plates.get(i), i);
+                    if (previous != null && (best == -1 || i - previous < best)) best = i - previous;
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int shortestReturn(std::vector<std::string>& plates) {
+                std::unordered_map<std::string, int> lastSeen;
+                int best = -1;
+                for (int i = 0; i < static_cast<int>(plates.size()); i++) {
+                    auto found = lastSeen.find(plates[i]);
+                    if (found != lastSeen.end()) {
+                        int distance = i - found->second;
+                        if (best == -1 || distance < best) best = distance;
+                    }
+                    lastSeen[plates[i]] = i;
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function shortestReturn(plates: string[]): number {
+          const lastSeen = new Map<string, number>();
+          let best = -1;
+          plates.forEach((plate, i) => {
+            const previous = lastSeen.get(plate);
+            if (previous !== undefined && (best === -1 || i - previous < best)) best = i - previous;
+            lastSeen.set(plate, i);
+          });
+          return best;
+        }
