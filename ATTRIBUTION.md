@@ -20,4 +20,4 @@ Model weights are downloaded by the user and aren't distributed with the app. `c
 
 ## Fonts and libraries
 
-IBM Plex Sans and IBM Plex Mono will be bundled under the SIL Open Font License 1.1. Licenses of code dependencies are recorded in `frontend/package-lock.json` and the Go module files.
+IBM Plex Sans and IBM Plex Mono, copyright IBM Corp., are bundled under the SIL Open Font License 1.1. Licenses of code dependencies are recorded in `frontend/package-lock.json` and the Go module files.

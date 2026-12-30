@@ -971,9 +971,17 @@ export interface components {
             title: string;
         };
         SearchResult: {
-            /** @enum {string} */
+            /**
+             * @description A `term` is a lesson heading. It opens the lesson at `anchor`.
+             * @enum {string}
+             */
             kind: "lesson" | "problem" | "design" | "term";
+            /** @description For `term`, the slug of its lesson. */
             slug: string;
+            /**
+             * @description Heading ID in the lesson, for `lesson` and `term`. Lowercase the heading text, remove everything except
+             *     letters, digits, spaces and hyphens, and replace spaces with hyphens. Repeats in one lesson get `-1`, `-2` and so on.
+             */
             anchor?: string;
             title: string;
             /** @description Plain text */
