@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -23,8 +25,10 @@ var errClosed = errors.New("the manager is shutting down")
 
 // container is a started container whose runner waits for its only request.
 type container struct {
-	id     string
-	uid    int
+	id  string
+	uid int
+	// cpus are the CPUs that it is pinned to while user code runs.
+	cpus   []int
 	stream *stream
 }
 
@@ -41,13 +45,17 @@ type pool struct {
 	used    map[string]time.Time
 	uids    map[int]bool
 	live    map[string]bool
-	work    sync.WaitGroup
+	// cpus are the CPUs that containers can use. It is empty when Docker can't pin containers.
+	cpus []int
+	// pinned counts the running containers on each CPU.
+	pinned map[int]int
+	work   sync.WaitGroup
 }
 
 func newPool(d *docker, instance string) *pool {
 	return &pool{
 		docker: d, instance: instance, idle: map[string][]*container{}, filling: map[string]int{},
-		used: map[string]time.Time{}, uids: map[int]bool{}, live: map[string]bool{},
+		used: map[string]time.Time{}, uids: map[int]bool{}, live: map[string]bool{}, pinned: map[int]int{},
 	}
 }
 
@@ -137,6 +145,25 @@ func (p *pool) release(c *container) {
 	defer p.mu.Unlock()
 	delete(p.uids, c.uid)
 	delete(p.live, c.id)
+	for _, cpu := range c.cpus {
+		p.pinned[cpu]--
+	}
+	c.cpus = nil
+}
+
+// pin reserves the least used CPUs for a container until its release, and returns them in Docker's format.
+func (p *pool) pin(c *container) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	cpus := slices.Clone(p.cpus)
+	slices.SortStableFunc(cpus, func(a, b int) int { return p.pinned[a] - p.pinned[b] })
+	c.cpus = cpus[:min(containerCPUs, len(cpus))]
+	names := make([]string, len(c.cpus))
+	for i, cpu := range c.cpus {
+		p.pinned[cpu]++
+		names[i] = strconv.Itoa(cpu)
+	}
+	return strings.Join(names, ",")
 }
 
 // discard kills and removes a container. It ignores the request's context, because it must happen in any case.

@@ -27,11 +27,12 @@ type docker struct {
 	dial func(context.Context) (net.Conn, error)
 }
 
-func newDocker(path string) *docker {
-	dial := func(ctx context.Context) (net.Conn, error) {
-		var d net.Dialer
-		return d.DialContext(ctx, "unix", path)
-	}
+func dialSocket(ctx context.Context) (net.Conn, error) {
+	var d net.Dialer
+	return d.DialContext(ctx, "unix", socketPath)
+}
+
+func newDocker(dial func(context.Context) (net.Conn, error)) *docker {
 	return &docker{dial: dial, http: &http.Client{Transport: &http.Transport{
 		DialContext:         func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) },
 		MaxIdleConnsPerHost: 16,
@@ -95,6 +96,8 @@ type daemonInfo struct {
 	Runtimes        map[string]json.RawMessage
 	SecurityOptions []string
 	NCPU            int
+	// CPUSet is false when Docker can't pin containers to CPUs, for example without the cgroup controller.
+	CPUSet bool
 }
 
 func (d *docker) info(ctx context.Context) (daemonInfo, error) {
@@ -121,8 +124,21 @@ func (d *docker) start(ctx context.Context, id string) error {
 	return d.call(ctx, http.MethodPost, "/containers/"+id+"/start", nil, nil, nil)
 }
 
-func (d *docker) setMemory(ctx context.Context, id string, bytes int64) error {
-	return d.call(ctx, http.MethodPost, "/containers/"+id+"/update", nil, map[string]int64{"Memory": bytes, "MemorySwap": bytes}, nil)
+// runLimits replace a container's limits when its compiler has finished.
+type runLimits struct {
+	Memory     int64
+	MemorySwap int64
+	CpusetCpus string `json:",omitempty"`
+}
+
+func (d *docker) setLimits(ctx context.Context, id string, l runLimits) error {
+	ctx, cancel := context.WithTimeout(ctx, dockerTimeout)
+	defer cancel()
+	return d.call(ctx, http.MethodPost, "/containers/"+id+"/update", nil, l, nil)
+}
+
+func (d *docker) kill(ctx context.Context, id string) error {
+	return d.call(ctx, http.MethodPost, "/containers/"+id+"/kill", nil, nil, nil)
 }
 
 func (d *docker) ranOutOfMemory(ctx context.Context, id string) bool {

@@ -2,13 +2,22 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"strconv"
 	"strings"
 
 	"github.com/evanschofield/interview-prep/sandbox/protocol"
 )
 
 const (
-	label = "interview-prep.sandbox"
+	// containerCPUs is how much CPU time a container gets, and how many CPUs it is pinned to while user code runs.
+	//
+	// The quota alone isn't enough. The kernel applies it when a process returns to user mode. Many processes at the
+	// memory limit stay in the kernel for long, and on many CPUs they use far more than the quota. The whole container
+	// then stands still until it has paid this back, including the runner. On as many CPUs as the quota allows, a
+	// container can't use more than its quota.
+	containerCPUs = 2
+	label         = "interview-prep.sandbox"
 	// createMemoryMB is the limit while compiling. The manager lowers it before any user code runs.
 	createMemoryMB = 1024
 	mib            = 1 << 20
@@ -98,7 +107,7 @@ func newContainerConfig(l language, instance, runtime string, uid int) container
 			SecurityOpt:    []string{"no-new-privileges:true"},
 			Memory:         createMemoryMB * mib,
 			MemorySwap:     createMemoryMB * mib,
-			NanoCpus:       2e9,
+			NanoCpus:       containerCPUs * 1e9,
 			PidsLimit:      protocol.ContainerPIDs,
 			// Docker mounts /dev/mqueue in any case. Without a quota for message queues, nothing can be created there.
 			Ulimits: []ulimit{{"nofile", 256, 256}, {"core", 0, 0}, {"msgqueue", 0, 0}, {"memlock", 8 << 20, 8 << 20}},
@@ -109,6 +118,34 @@ func newContainerConfig(l language, instance, runtime string, uid int) container
 			RestartPolicy: map[string]string{"Name": "no"},
 		},
 	}
+}
+
+// allowedCPUs returns the numbers of the CPUs that this process can use, or nothing if the kernel doesn't tell.
+func allowedCPUs() []int {
+	status, _ := os.ReadFile("/proc/self/status")
+	_, rest, _ := strings.Cut(string(status), "Cpus_allowed_list:")
+	list, _, _ := strings.Cut(rest, "\n")
+	return parseCPUs(strings.TrimSpace(list))
+}
+
+// parseCPUs reads a list such as "0-3,8". It returns nothing if the list is invalid.
+func parseCPUs(list string) []int {
+	var cpus []int
+	for part := range strings.SplitSeq(list, ",") {
+		from, to, isRange := strings.Cut(part, "-")
+		if !isRange {
+			to = from
+		}
+		first, err := strconv.Atoi(from)
+		last, err2 := strconv.Atoi(to)
+		if err != nil || err2 != nil || first < 0 || last > 1<<16 {
+			return nil
+		}
+		for cpu := first; cpu <= last; cpu++ {
+			cpus = append(cpus, cpu)
+		}
+	}
+	return cpus
 }
 
 // runMemoryBytes returns the memory limit for the test phase. The runner holds one input and one output at a time.

@@ -141,6 +141,19 @@ func TestInfiniteOutput(t *testing.T) {
 	checkHealthy(t)
 }
 
+const memoryStorm = `import mmap, os, time
+start = time.time() + 0.5
+for _ in range(70):
+    if os.fork() == 0:
+        break
+time.sleep(max(0, start - time.time()))
+while True:
+    try:
+        m = mmap.mmap(-1, 1 << 26)
+        for i in range(0, 1 << 26, 4096): m[i] = 1
+    except BaseException: pass
+`
+
 func TestMemoryExhaustion(t *testing.T) {
 	programs := map[string]string{
 		"python":     "x = []\nwhile True: x.append(bytearray(10_000_000))",
@@ -167,6 +180,18 @@ func TestMemoryExhaustion(t *testing.T) {
 			t.Errorf("got %+v", r)
 		}
 	})
+	// At the limit, 70 processes keep the kernel busy with their allocations on every CPU that they can get. Without
+	// pinned CPUs, about two of three runs used up the container's CPU time and stood still for 20 to 40 seconds.
+	t.Run("storm", func(t *testing.T) {
+		for range 5 {
+			start := time.Now()
+			r := run(t, "python", memoryStorm)
+			took := time.Since(start)
+			if r.Status != protocol.StatusMemoryLimitExceeded || took > 6*time.Second {
+				t.Errorf("got %s after %s", r.Status, took)
+			}
+		}
+	})
 	t.Run("tmpfs", func(t *testing.T) {
 		r := run(t, "python", "with open('/work/big', 'wb') as f:\n    while True: f.write(b'x' * 1_000_000)")
 		if r.Status != protocol.StatusRuntimeError || !strings.Contains(r.Stderr, "No space left on device") {
@@ -179,6 +204,43 @@ func TestMemoryExhaustion(t *testing.T) {
 			t.Errorf("got %.300v", res)
 		}
 	})
+	checkHealthy(t)
+}
+
+// TestFrozenContainer stops every process of a container, including the runner, which is the worst case of a stall.
+// Only the manager can still end the run.
+func TestFrozenContainer(t *testing.T) {
+	r := snippet("python", "import time\nprint('started', flush=True)\ntime.sleep(60)")
+	warm := manager.Containers()
+	type result struct {
+		response protocol.Response
+		took     time.Duration
+	}
+	done := make(chan result, 1)
+	go func() {
+		start := time.Now()
+		res := execute(t, r)
+		done <- result{res, time.Since(start)}
+	}()
+	time.Sleep(time.Second)
+	// The run took one of the warm containers or a new one. The others only wait, so freezing them changes nothing.
+	frozen := 0
+	for _, id := range append(warm, manager.Containers()...) {
+		if _, err := manager.Docker("pause", id); err == nil {
+			frozen++
+		}
+	}
+	if frozen == 0 {
+		t.Fatal("no container was frozen")
+	}
+	got := <-done
+	if got.response.Status != protocol.StatusOK || len(got.response.Tests) != 1 || got.response.Tests[0].Status != protocol.StatusTimeLimitExceeded ||
+		got.took < 4*time.Second || got.took > 7*time.Second {
+		t.Errorf("got %+v after %s", got.response, got.took)
+	}
+	for _, id := range manager.Containers() {
+		_, _ = manager.Docker("unpause", id)
+	}
 	checkHealthy(t)
 }
 
