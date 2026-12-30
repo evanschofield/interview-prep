@@ -19,13 +19,13 @@ clarifications:
   - question: How fast must an alert go out?
     answer: Within 30 seconds of the change reaching the service.
   - question: What can the push services do?
-    answer: "You can give a message an expiry time and a collapse key. A newer message with the same key replaces an older one that hasn't been delivered yet. They may still delay, reorder or drop messages."
+    answer: "You can give a message an expiry time and a collapse key. A newer message with the same key can replace an older one that hasn't been delivered yet, but support varies. They may delay, reorder or drop messages."
   - question: Can a notification show wrong information?
     answer: It may be out of date if it says at what time it was true. The app itself must show the current state whenever it is opened with a connection.
   - question: Is a repeated alert acceptable?
     answer: An occasional one, yes. A flood of alerts about one flight is not welcome.
   - question: How do you know which phones follow a flight?
-    answer: The app registers the phone for the flights in the passenger's booking. Passengers can be moved to another flight.
+    answer: The app registers the phone for the flights in the passenger's booking. Passengers can be moved to another flight, and may not open the app again before it leaves.
 stage_guidance:
   requirements: List what the service must do, what it may leave out, and which qualities matter most. Ask about anything the description leaves open.
   estimates: Estimate the send rates on a normal day and a bad one, and the data you keep.
@@ -42,7 +42,7 @@ rubric:
   - id: rates
     stage: estimates
     criterion: Calculates normal and burst send rates
-    look_for: "Required: about 290,000 alerts a day and about 1,000 a second in the weather case. Extra: a few concurrent connections to the push services are enough for an assumed latency."
+    look_for: "Required: about 290,000 alerts a day and about 1,000 to 1,500 a second in the weather case. Extra: a few concurrent connections to the push services are enough for an assumed latency."
   - id: source-order
     stage: api
     criterion: Ignores old and repeated updates from the source
@@ -74,7 +74,7 @@ rubric:
   - id: subscriptions
     stage: deep_dives
     criterion: Keeps the list of phones correct
-    look_for: "Required: removes tokens the push service rejects and passengers moved off the flight. Extra: a phone that signs out stops receiving."
+    look_for: "Required: removes rejected tokens and moves a rebooked passenger's phone to the new flight. Extra: a phone that signs out stops receiving."
   - id: limits
     stage: trade_offs
     criterion: Admits what push can't guarantee
@@ -87,57 +87,59 @@ follow_ups:
 sample_answer:
   stages:
     requirements: |
-      The service takes flight updates, tracks which phones follow each flight and sends alerts for gate, time and cancellation changes. Boarding passes and marketing messages are out of scope.
+      The service sends alerts for gate, time and cancellation changes to the phones following a flight. Boarding passes and marketing messages are out of scope.
 
       Alerts start within 30 seconds. The newest state wins: the service doesn't send facts it already knows are outdated, every alert says when it was true, and the app shows current data. No delivery guarantee is possible beyond the push services.
     estimates: |
       1,000 flights × 160 × 0.6 is 96,000 followed places a day, 96 for each flight. At 3 changes that is 288,000 alerts a day, about 3 a second.
 
-      In the weather case, 300 × 96 = 28,800 alerts in 30 seconds is 960 a second. If a send takes 50 ms, about 50 are in progress at once. One or two workers can do this.
+      In the weather case, 300 × 96 = 28,800 alerts in 30 seconds is 960 a second, or 1,440 if the sender first waits 10 seconds for changes to settle. If a send takes 50 ms, about 70 are in progress at once. One or two workers can do this.
 
       A subscription row with a token and the last sent state is about 500 bytes, 48 MB for a day of flights.
     api: |
       The operations system calls `PUT /flights/{id}` with the number, gate, times and status. A number that isn't higher than the stored one changes nothing. The service also fetches all flights every 2 minutes and applies the same rule, which repairs lost updates.
 
-      The app calls `PUT /flights/{id}/subscriptions/{device}` with its push token and gets the current flight state back; repeating it is harmless. The booking system adds and removes entitlement to a flight, and only then can a signed-in passenger subscribe. Sign-out and rebooking delete the subscription.
+      The app calls `PUT /flights/{id}/subscriptions/{device}` with its push token and gets the current flight state back; repeating it is harmless. A signed-in passenger can subscribe only to a booked flight, and signing out deletes the subscription.
+
+      The booking system sends each passenger's full list of flights with a rising number. In one transaction, the service applies a newer list and makes the subscriptions of the passenger's phones match it. A phone added to a flight is marked "unknown", and that flight gets pending work, so a rebooked passenger is alerted without opening the app.
 
       `GET /flights/{id}` returns current state and its time. The app calls it on every opening, including from a notification, and shows the age of any stored copy when offline.
     data_model: |
-      `flight`: ID, number, gate, departure time, status, time of change.
+      `flight`: ID, source number, gate, departure time, status, time of change and a revision that only rises.
 
-      `subscription`: flight, device, token, the gate, time and status last sent (or "unknown"), and the ID of the latest send attempt.
+      `passenger`: booking number, booked flights and phone tokens. `subscription`: flight, passenger, token, the gate, time and status last sent (or "unknown"), and the ID of the latest send attempt.
 
-      `flight_work`: flight, revision, lease owner and expiry, time it became pending. Every flight change raises the revision. There is at most one row per flight.
+      `flight_work`: flight, claim ID, lease expiry, time it became pending. There is at most one row per flight. Every change raises the revision on the `flight` row, which outlives the work row.
 
-      An update to `flight` and its `flight_work` row commit in one transaction, so a change is never stored without its pending work. A synchronous standby keeps both after a failure; without it, the 2-minute comparison would restore the flight but not necessarily the work.
+      An update to `flight` and its `flight_work` row commit in one transaction, so a change is never stored without its pending work. A synchronous standby is needed for the sent marks. If a failover lost the record that B14 was sent and the gate then returned to B12, no correction would go out. After a restore from a backup, mark every subscription unknown, queue work for each flight and have bookings sent again.
 
       A new subscription copies the current state into "last sent" while holding a shared lock on the flight row, and returns it for the app to show. A later change then finds the phone behind. A repeated registration updates only the token, so it can't hide a pending alert.
     high_level: |
       1. An update commits the flight and its work row.
       2. A **sender** claims the row with a lease of 15 seconds.
       3. It reads the flight's current state and, in small batches, the subscriptions whose last sent gate, time or status differ from it.
-      4. For each one, it first marks the row as unknown with a new attempt ID, then sends. After the push service accepts, it records the state if the ID is still its own.
-      5. It removes the work row only if no phone of the flight is still behind and the revision is the one it read at the start. Otherwise it makes another pass.
+      4. It marks a batch as unknown with a new attempt ID in one write, then sends. It records the accepted ones in a second write, where the ID is still its own.
+      5. To finish, one transaction locks the flight row and removes the work row only if the worker's claim still holds, the revision is unchanged since the pass began and no phone is behind. Otherwise it makes another pass. After departure, pending work and subscriptions are dropped.
 
       There is no queue with one message for each change. Four changes during one pass collapse into the newest state. A phone already shown B12 gets nothing if the flight is back at B12.
 
       A reply from a push service means accepted, not delivered.
     deep_dives: |
-      **What a late alert says.** "Flight 214: gate B14, as of 14:05. Open for the latest." The collapse key is the flight, so an undelivered alert is replaced where the service supports it. The expiry is shortly after departure. The alert has no name or booking code, since lock screens are public.
+      **What a late alert says.** "Flight 214: gate B14, as of 14:05. Open for the latest." The collapse key is the flight, so an undelivered alert can be replaced, though support varies. The expiry is shortly after departure. The alert has no name or booking code, since lock screens are public.
 
-      If the gate went B12, B14, B12 and B14 was already accepted for a phone, the B12 state differs from what was sent, so a correction goes out. It could overtake the first message, leaving B14 on top. The time in the text and the fetch on opening are the protection; the order can't be enforced.
+      If the gate went B12, B14, B12 and B14 was already accepted for a phone, the B12 state differs from what was sent, so a correction goes out. It could overtake the first message, leaving B14 on top. The order can't be enforced. The time in the text and the fetch on opening limit the harm.
 
-      **Failures and overlap.** A crash between marking and recording leaves the row unknown, so that phone is sent the current state again. Without the mark, a gate that changed back would look already delivered. A timeout is retried with growing delays, reading the flight again each time, until departure. A rejected token deletes the subscription.
+      **Failures and overlap.** A crash between marking and recording leaves the row unknown, so that phone is sent the current state again. Without the mark, a gate that changed back would look already delivered. A timeout is retried with growing delays, reading the flight again each time, until departure. A rejected token deletes the subscription only if the row still holds that token.
 
-      A lease can expire while a slow worker still sends. The worker checks its lease and reads the flight before each batch. If its attempt ID has been replaced, another worker sent too, and this one may have delivered older facts last. It marks the row unknown and, in the same transaction, raises the work row's revision or creates the row, so the current state goes out again. A slow worker that also crashes right after sending escapes this check; the time in the message covers that rare case.
+      A lease can expire while a slow worker still sends. The worker checks its lease and reads the flight before each batch. If its attempt ID has been replaced, another worker sent too, and this one may have delivered older facts last. It marks the row unknown, raises the flight's revision and ensures a work row, in one transaction. A slow worker that also crashes right after sending escapes this check; the time in the message limits the harm.
 
-      Cancellation is just a state, and follows the same path. If a push service is down, work stays pending and afterward only the newest state is sent.
+      If a push service is down, work stays pending, and afterward only the newest state is sent.
 
-      A passenger moved off a flight during a pass can still get one alert. The pass checks that the row exists just before sending, which narrows that window without closing it.
+      A passenger moved off a flight during a pass can still get one alert. Marking the batch just before sending narrows that window without closing it.
     trade_offs: |
-      Sending only the newest state means passengers don't see the history of changes, which is what they need at a gate. To limit a flood on a flapping gate, the sender can wait up to 10 seconds after a change before sending, within the 30-second target.
+      Sending only the newest state means passengers don't see the history of changes, which is what they need at a gate. To limit a flood on a flapping gate, the sender can wait up to 10 seconds after a change before sending, which leaves 20 of the 30 seconds.
 
-      Comparing every subscription of a flight is 96 rows, so no further structure is needed. At millions of followers for one event, split the work by ranges of devices.
+      Comparing every subscription of a flight is 96 rows, so no further structure is needed.
 
       Push alone isn't enough for a safety net: airport screens and announcements remain. Measure the time from change to acceptance, the age of the oldest work row, rejected tokens, and, where the app reports it, the time from send to display.
 
