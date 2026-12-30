@@ -5,6 +5,7 @@
 package api
 
 import (
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,6 +20,7 @@ import (
 	"github.com/evanschofield/interview-prep/backend/internal/execution"
 	"github.com/evanschofield/interview-prep/backend/internal/store"
 	"github.com/evanschofield/interview-prep/backend/internal/tutor"
+	"github.com/evanschofield/interview-prep/backend/internal/web"
 	"github.com/evanschofield/interview-prep/internal/problem"
 )
 
@@ -28,6 +30,8 @@ const (
 	helpTimeout = 3 * time.Minute
 	// maxStreams bounds waiting replies. The tutor answers one at a time.
 	maxStreams = 4
+	// minCompress is the size from which JSON is worth compressing. Event streams are never compressed.
+	minCompress = 4 << 10
 )
 
 // ModelList is the response of GET /models.
@@ -175,10 +179,10 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		s.log.LogAttrs(r.Context(), slog.LevelError, "request failed", slog.String("route", r.Pattern), slog.String("error", err.Error()))
 		known = errInternal
 	}
-	s.write(w, known.status, Error{Code: known.code, Message: known.message})
+	s.write(w, r, known.status, Error{Code: known.code, Message: known.message})
 }
 
-func (s *Server) write(w http.ResponseWriter, status int, v any) {
+func (s *Server) write(w http.ResponseWriter, r *http.Request, status int, v any) {
 	data, err := json.Marshal(v)
 	if err != nil {
 		s.log.Error("encode response", "type", fmt.Sprintf("%T", v))
@@ -186,6 +190,17 @@ func (s *Server) write(w http.ResponseWriter, status int, v any) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Vary", "Accept-Encoding")
+	if len(data) > minCompress && web.AcceptsGzip(r) {
+		w.Header().Set("Content-Encoding", "gzip")
+		w.WriteHeader(status)
+		// BestSpeed, because the time counts more than the size on the same computer.
+		if z, err := gzip.NewWriterLevel(w, gzip.BestSpeed); err == nil {
+			_, _ = z.Write(data)
+			_ = z.Close()
+		}
+		return
+	}
 	w.WriteHeader(status)
 	_, _ = w.Write(data) // The browser may be gone, and nothing can be done about it.
 }
@@ -196,7 +211,7 @@ func (s *Server) reply(w http.ResponseWriter, r *http.Request, v any, err error)
 		s.fail(w, r, err)
 		return
 	}
-	s.write(w, http.StatusOK, v)
+	s.write(w, r, http.StatusOK, v)
 }
 
 // finish writes a status without a body, or err when it isn't nil.

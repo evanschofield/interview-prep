@@ -273,7 +273,9 @@ func (l *Library) parseProblem(_ string, js, _ []byte) (func(), error) {
 	if err := json.Unmarshal(js, p); err != nil {
 		return nil, err
 	}
-	return func() { l.Problems = append(l.Problems, p) }, problem.Check(p)
+	// problem.Check isn't repeated here. It builds every generated test, which takes seconds for a full bank, and
+	// tools/content-check runs it on the same files before a release.
+	return func() { l.Problems = append(l.Problems, p) }, nil
 }
 
 func (l *Library) parseLesson(_ string, js, body []byte) (func(), error) {

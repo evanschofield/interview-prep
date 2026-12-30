@@ -63,10 +63,10 @@ func showTest(sig problem.Signature, t problem.Test) (input, output string) {
 	}
 	args := t.Args
 	if t.Generator != nil {
-		args, _ = problem.Generate(*t.Generator) // Loading the content has already run every generator.
+		args, _ = problem.Generate(*t.Generator) // tools/content-check has run every generator.
 	}
 	var in []string
-	for i, a := range args {
+	for i, a := range args[:min(len(args), len(sig.Params))] {
 		in = append(in, sig.Params[i].Name+" = "+showJSON(a))
 	}
 	return truncate(strings.Join(in, "\n")), truncate(showJSON(t.Expected))

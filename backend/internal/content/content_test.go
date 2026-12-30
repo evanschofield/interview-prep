@@ -1,6 +1,7 @@
 package content
 
 import (
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -79,12 +80,36 @@ func TestLessonOrder(t *testing.T) {
 	}
 }
 
-func TestSections(t *testing.T) {
-	l := Lesson{Body: "Intro.\n\n## `Find` it, fast!\nA\n```python\n## not a heading\n```\n### Find it fast\nB\n"}
-	got := l.Sections()
-	if len(got) != 3 || got[0].Body != "Intro." || got[1].Anchor != "find-it-fast" || got[1].Title != "Find it, fast!" ||
-		!strings.Contains(got[1].Body, "not a heading") || got[2].Anchor != "find-it-fast-2" {
-		t.Fatalf("got %+v", got)
+// TestSectionsMatchTheFrontend compares headings with the output of rehypeHeadings, the frontend's own code, for the
+// same Markdown. Each line of headings.jsonl is [ID, text].
+func TestSectionsMatchTheFrontend(t *testing.T) {
+	md, err := os.ReadFile("testdata/headings.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile("testdata/headings.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := (&Lesson{Body: string(md)}).Sections()
+	if got[0] != (LessonSection{Body: "Intro."}) {
+		t.Errorf("text before the first heading: %+v", got[0])
+	}
+	lines := strings.Split(strings.TrimSpace(string(want)), "\n")
+	if len(got)-1 != len(lines) {
+		t.Fatalf("got %d headings, want %d: %+v", len(got)-1, len(lines), got)
+	}
+	for i, line := range lines {
+		var w [2]string
+		if err := json.Unmarshal([]byte(line), &w); err != nil {
+			t.Fatal(err)
+		}
+		if got[i+1].Anchor != w[0] {
+			t.Errorf("%q: anchor %q, want %q", w[1], got[i+1].Anchor, w[0])
+		}
+	}
+	if !strings.Contains(got[len(got)-3].Body, "nor this") {
+		t.Errorf("code moved out of its section: %+v", got[len(got)-3])
 	}
 }
 

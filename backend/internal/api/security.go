@@ -11,13 +11,9 @@ import (
 	"runtime/debug"
 	"strings"
 	"time"
-)
 
-// contentSecurityPolicy allows this origin only. Styles can be inline because CodeMirror and Excalidraw add style
-// elements at run time. Scripts can't.
-const contentSecurityPolicy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-	"img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; " +
-	"base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	"github.com/evanschofield/interview-prep/backend/internal/web"
+)
 
 // statusWriter remembers whether a response has started. Unwrap lets http.ResponseController reach the connection.
 type statusWriter struct {
@@ -61,7 +57,7 @@ func (s *Server) protect(next http.Handler) http.Handler {
 				slog.String("route", r.Pattern), slog.Int("status", w.status), slog.Duration("duration", time.Since(start)))
 		}()
 		h := w.Header()
-		h.Set("Content-Security-Policy", contentSecurityPolicy)
+		h.Set("Content-Security-Policy", web.ContentSecurityPolicy(""))
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")

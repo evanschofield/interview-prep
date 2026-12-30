@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -202,7 +203,9 @@ func TestLessons(t *testing.T) {
 func TestSearch(t *testing.T) {
 	a := newApp(t)
 	got := ok[[]SearchResult](a, 200, "GET", "/search?q=load+fac", nil)
-	if len(got) == 0 || got[0].Kind != SearchResultKindTerm || got[0].Title != "load factor" || *got[0].Anchor != "how-it-works" {
+	if !slices.ContainsFunc(got, func(r SearchResult) bool {
+		return r.Kind == SearchResultKindTerm && r.Slug == "hash-tables" && r.Title == "Hash tables: How it works" && *r.Anchor == "how-it-works"
+	}) {
 		t.Errorf("got %+v", got)
 	}
 	if got := ok[[]SearchResult](a, 200, "GET", "/search?q=a&limit=1", nil); len(got) != 1 {

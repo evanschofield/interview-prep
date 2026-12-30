@@ -946,16 +946,22 @@ type RunResult struct {
 
 // SearchResult defines model for SearchResult.
 type SearchResult struct {
-	Anchor *string          `json:"anchor,omitempty"`
-	Kind   SearchResultKind `json:"kind"`
-	Slug   string           `json:"slug"`
+	// Anchor Heading ID in the lesson, for `lesson` and `term`. Lowercase the heading text, remove everything except
+	// letters, digits, spaces and hyphens, and replace spaces with hyphens. Repeats in one lesson get `-1`, `-2` and so on.
+	Anchor *string `json:"anchor,omitempty"`
+
+	// Kind A `term` is a lesson heading. It opens the lesson at `anchor`.
+	Kind SearchResultKind `json:"kind"`
+
+	// Slug For `term`, the slug of its lesson.
+	Slug string `json:"slug"`
 
 	// Snippet Plain text
 	Snippet string `json:"snippet"`
 	Title   string `json:"title"`
 }
 
-// SearchResultKind defines model for SearchResult.Kind.
+// SearchResultKind A `term` is a lesson heading. It opens the lesson at `anchor`.
 type SearchResultKind string
 
 // Settings defines model for Settings.

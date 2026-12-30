@@ -8,7 +8,7 @@ import (
 	"unicode"
 )
 
-// Doc is one searchable entry. Several entries can share a slug, one per section.
+// Doc is one searchable entry. Several entries can share a slug, one per section of a lesson.
 type Doc struct {
 	Kind, Slug, Anchor, Title, Body string
 }
@@ -68,28 +68,34 @@ func queryWords(text string) []string {
 }
 
 func (s *Store) match(ctx context.Context, query string, limit int) (_ []Hit, err error) {
-	// Sections of one lesson are merged below, so this reads more rows than it needs.
+	const maxSections = 3 // Per lesson, so that one lesson can't fill the list. This is why the query reads extra rows.
+	// Scores are negative, and lower is better. A whole lesson or problem comes before one heading with a similar score.
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT kind, slug, anchor, title, snippet(content_fts, 4, '', '', '…', 24)
 		FROM content_fts WHERE content_fts MATCH ?
-		ORDER BY bm25(content_fts, 0, 0, 0, 8, 1), rowid LIMIT ?`, query, limit*5)
+		ORDER BY bm25(content_fts, 0, 0, 0, 8, 1) * iif(kind = 'term', 0.5, 1), rowid LIMIT ?`, query, limit*5)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, rows.Close()) }()
 	hits := []Hit{}
 	seen := map[string]bool{}
+	perLesson := map[string]int{}
 	for rows.Next() && len(hits) < limit {
 		var h Hit
 		if err := rows.Scan(&h.Kind, &h.Slug, &h.Anchor, &h.Title, &h.Snippet); err != nil {
 			return nil, err
 		}
 		key := h.Kind + "/" + h.Slug
+		if h.Kind == "term" && perLesson[h.Slug] == maxSections {
+			continue
+		}
 		if h.Kind == "term" {
-			key += "/" + h.Title
+			perLesson[h.Slug]++
+			key += "#" + h.Anchor
 		}
 		if seen[key] {
-			continue
+			continue // Two headings can have the same anchor, and only the first can be opened.
 		}
 		seen[key] = true
 		hits = append(hits, h)

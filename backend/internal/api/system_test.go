@@ -1,6 +1,9 @@
 package api
 
 import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -217,5 +220,42 @@ func benchmarkList(b *testing.B, lib *content.Library) {
 		if w.Code != 200 || w.Body.Len() < 100_000 {
 			b.Fatal(w.Code, w.Body.Len())
 		}
+	}
+}
+
+func TestCompression(t *testing.T) {
+	a := newApp(t)
+	fetch := func(method, path, encoding string, body any) (http.Header, []byte) {
+		t.Helper()
+		r := a.request(method, basePath+path, body)
+		r.Header.Set("Accept-Encoding", encoding) // Set by hand, so that the client doesn't decode the response.
+		res, err := a.http.Client().Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		data, err := io.ReadAll(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Header, data
+	}
+	h, body := fetch("GET", "/lessons/hash-tables", "br, gzip", nil)
+	if h.Get("Content-Encoding") != "gzip" || h.Get("Vary") != "Accept-Encoding" {
+		t.Fatalf("headers = %v", h)
+	}
+	z, err := gzip.NewReader(bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var l Lesson
+	if err := json.NewDecoder(z).Decode(&l); err != nil || l.Slug != "hash-tables" {
+		t.Errorf("got %+v, %v", l, err)
+	}
+	if h, _ := fetch("GET", "/lessons/hash-tables", "gzip;q=0", nil); h.Get("Content-Encoding") != "" {
+		t.Error("compressed for a client that refuses it")
+	}
+	if h, _ := fetch("POST", "/tutor/chat", "gzip", chatBody("app", "app", "Hi")); h.Get("Content-Encoding") != "" || h.Get("Content-Type") != "text/event-stream" {
+		t.Errorf("the event stream is compressed: %v", h)
 	}
 }

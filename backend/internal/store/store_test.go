@@ -190,14 +190,19 @@ func TestSearch(t *testing.T) {
 	s := open(t, t.TempDir())
 	docs := []Doc{
 		{Kind: "lesson", Slug: "hash-tables", Title: "Hash tables", Body: "Buckets hold entries."},
-		{Kind: "lesson", Slug: "hash-tables", Anchor: "how", Title: "Hash tables", Body: "A bucket and a chain."},
 		{Kind: "problem", Slug: "seat-holds", Title: "Seat holds", Body: "A theater lets a visitor hold a seat."},
-		{Kind: "term", Slug: "hash-tables", Anchor: "how", Title: "load factor", Body: "Entries divided by buckets."},
+		{Kind: "term", Slug: "hash-tables", Anchor: "how", Title: "Hash tables: How it works", Body: "The load factor is entries divided by buckets."},
+		{Kind: "term", Slug: "hash-tables", Anchor: "b", Title: "Hash tables: B", Body: "zeta"},
+		{Kind: "term", Slug: "hash-tables", Anchor: "c", Title: "Hash tables: C", Body: "zeta"},
+		{Kind: "term", Slug: "hash-tables", Anchor: "d", Title: "Hash tables: D", Body: "zeta"},
 	}
 	for range 2 { // Indexing again must replace the entries.
 		if err := s.Reindex(t.Context(), docs); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if hits, err := s.Search(t.Context(), "hash", 10); err != nil || len(hits) != 4 || hits[0].Kind != "lesson" {
+		t.Errorf("a lesson and three of its headings: %+v, %v", hits, err)
 	}
 	for query, want := range map[string][]string{
 		"hash":                     {"lesson/hash-tables"},

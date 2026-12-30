@@ -169,7 +169,7 @@ func (s *Server) ExportData(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Disposition", `attachment; filename="interview-prep-`+s.Now().UTC().Format("2006-01-02")+`.json"`)
-	s.write(w, http.StatusOK, DataExport{FormatVersion: 1, ExportedAt: s.now(), Tables: tables})
+	s.write(w, r, http.StatusOK, DataExport{FormatVersion: 1, ExportedAt: s.now(), Tables: tables})
 }
 
 // ImportData implements ServerInterface.

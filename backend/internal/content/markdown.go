@@ -1,6 +1,7 @@
 package content
 
 import (
+	"html"
 	"regexp"
 	"strconv"
 	"strings"
@@ -8,7 +9,7 @@ import (
 	"github.com/evanschofield/interview-prep/backend/internal/store"
 )
 
-// LessonSection is the text below one heading. The text before the first heading has no title or anchor.
+// LessonSection is the text below one heading. The first one is the text before any heading.
 type LessonSection struct {
 	Title, Anchor, Body string
 }
@@ -19,39 +20,46 @@ var (
 	listMark  = regexp.MustCompile(`(?m)^[ \t]*(?:[-*+]|\d+\.|>|#{1,6})[ \t]+`)
 	tableRule = regexp.MustCompile(`(?m)^\|?[-:| ]+\|[-:| ]*$`)
 	marks     = strings.NewReplacer("**", "", "`", "", "*", "", "|", " ")
-	bold      = regexp.MustCompile(`\*\*([^*\n]+)\*\*`)
-	notAnchor = regexp.MustCompile(`[^a-z0-9]+`)
+	fenceLine = regexp.MustCompile("^ {0,3}(`{3,}|~{3,})(.*)")
+	heading   = regexp.MustCompile(`^ {0,3}#{1,6}(?:[ \t]+(.*?))??(?:[ \t]+#+)?[ \t]*\n?$`)
+	notAnchor = regexp.MustCompile(`[^\p{L}\p{N}\s-]`)
 )
 
-// Anchor returns the ID of a heading: lowercase, with every run of other characters replaced by one hyphen.
-func Anchor(heading string) string {
-	return strings.Trim(notAnchor.ReplaceAllString(strings.ToLower(plain(heading)), "-"), "-")
+// anchor returns the ID of a heading before numbering. It follows rehypeHeadings in frontend/src/design/markdownPlugins.ts,
+// because search results link to the IDs that the lesson page sets.
+func anchor(heading string) string {
+	return strings.Join(strings.Fields(notAnchor.ReplaceAllString(strings.ToLower(heading), "")), "-")
 }
 
-// Sections splits a lesson at its level 2 and 3 headings, ignoring lines inside code blocks.
-// A repeated heading gets "-2", "-3" and so on added to its anchor.
+// Sections splits a lesson at its headings, ignoring lines inside code blocks. A repeated heading gets "-1", "-2" and
+// so on added to its anchor.
 func (l *Lesson) Sections() []LessonSection {
 	out := []LessonSection{{}}
 	used := map[string]int{}
-	inFence := false
+	fenceMark := ""
 	var body strings.Builder
 	flush := func() {
 		out[len(out)-1].Body = strings.TrimSpace(body.String())
 		body.Reset()
 	}
 	for line := range strings.Lines(l.Body) {
-		if strings.HasPrefix(line, "```") {
-			inFence = !inFence
-		}
-		hashes, title, ok := strings.Cut(strings.TrimSpace(line), " ")
-		if !inFence && ok && (hashes == "##" || hashes == "###") {
-			flush()
-			anchor := Anchor(title)
-			used[anchor]++
-			if n := used[anchor]; n > 1 {
-				anchor += "-" + strconv.Itoa(n)
+		if m := fenceLine.FindStringSubmatch(line); m != nil {
+			switch {
+			case fenceMark == "":
+				fenceMark = m[1]
+			case strings.HasPrefix(m[1], fenceMark) && strings.TrimSpace(m[2]) == "":
+				fenceMark = "" // Only a fence of the same kind, at least as long and without text, ends a block.
 			}
-			out = append(out, LessonSection{Title: plain(title), Anchor: anchor})
+		} else if m := heading.FindStringSubmatch(line); m != nil && fenceMark == "" {
+			flush()
+			title := html.UnescapeString(mdLink.ReplaceAllString(m[1], "$1"))
+			id := anchor(title)
+			count := used[id]
+			used[id]++
+			if count > 0 {
+				id += "-" + strconv.Itoa(count)
+			}
+			out = append(out, LessonSection{Title: plain(title), Anchor: id})
 			continue
 		}
 		body.WriteString(line)
@@ -85,41 +93,16 @@ func OneLanguage(md, language string) string {
 	})
 }
 
-// terms returns the phrases that a section defines. By convention, lessons put a term in bold where they define it.
-func (s LessonSection) terms(yield func(term, definition string) bool) {
-	for paragraph := range strings.SplitSeq(fence.ReplaceAllString(s.Body, ""), "\n\n") {
-		if listMark.MatchString(paragraph) || strings.HasPrefix(paragraph, "|") {
-			continue // Bold text at the start of a list item is emphasis.
-		}
-		for _, m := range bold.FindAllStringSubmatch(paragraph, -1) {
-			term := plain(m[1])
-			if strings.HasSuffix(term, ".") || strings.HasSuffix(term, ":") || len(strings.Fields(term)) > 4 {
-				continue
-			}
-			if !yield(term, plain(paragraph)) {
-				return
-			}
-		}
-	}
-}
-
 // Docs returns the entries to index. They hold only what an unsolved page already shows: no solutions, hidden tests,
 // tutor notes, rubrics or rapid fire questions.
 func (l *Library) Docs() []store.Doc {
 	var docs []store.Doc
 	for _, lesson := range l.Lessons {
-		seen := map[string]bool{}
-		for _, s := range lesson.Sections() {
-			lead := s.Title
-			if s.Anchor == "" {
-				lead = lesson.Summary
-			}
-			docs = append(docs, store.Doc{Kind: "lesson", Slug: lesson.Slug, Anchor: s.Anchor, Title: lesson.Title, Body: lead + " " + plain(s.Body)})
-			for term, definition := range s.terms {
-				if key := strings.ToLower(term); !seen[key] {
-					seen[key] = true
-					docs = append(docs, store.Doc{Kind: "term", Slug: lesson.Slug, Anchor: s.Anchor, Title: term, Body: definition})
-				}
+		for i, s := range lesson.Sections() {
+			if i == 0 {
+				docs = append(docs, store.Doc{Kind: "lesson", Slug: lesson.Slug, Title: lesson.Title, Body: lesson.Summary + " " + plain(s.Body)})
+			} else if s.Anchor != "" {
+				docs = append(docs, store.Doc{Kind: "term", Slug: lesson.Slug, Anchor: s.Anchor, Title: lesson.Title + ": " + s.Title, Body: plain(s.Body)})
 			}
 		}
 	}
