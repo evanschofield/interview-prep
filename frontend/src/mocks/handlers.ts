@@ -2,16 +2,15 @@ import { delay, http, HttpResponse } from "msw";
 
 import lessonSource from "../../../content/lessons/data-structures/hash-tables.md?raw";
 import type { Schemas } from "../api/client";
+import { emptyCodingState, helpFor, problemFor, runFor, submitFor } from "./coding";
 import * as fx from "./fixtures";
 
 const BASE = "*/api/v1";
 
 const initial = () => ({
   settings: fx.settings,
-  revealed: false,
-  hintLevel: 0,
+  coding: emptyCodingState(),
   messages: [...fx.conversation],
-  submissions: [...fx.submissions],
   attempt: null as Schemas["DesignAttempt"] | null,
   marks: {} as Schemas["RubricMarks"],
   reviewed: false,
@@ -30,12 +29,20 @@ const error = (status: number, code: string, message: string) =>
 const noContent = () => new HttpResponse(null, { status: 204 });
 const notFound = () => error(404, "not_found", "Nothing has that name.");
 
-/** Put one of these words in the code, for example in a comment, to get that failure. */
-function runResult(code: string): Schemas["RunResult"] {
-  for (const [name, result] of Object.entries(fx.failures)) {
-    if (code.includes(`mock:${name}`)) return result;
-  }
-  return fx.passed;
+/** Real servers take a moment. Put `mock:slow` in the code to wait long enough to see the slow states. */
+const work = (code: string) =>
+  import.meta.env.MODE === "mock" ? delay(code.includes("mock:slow") ? 6_000 : 250) : undefined;
+
+/** Put one of these words in the code to make the request itself fail. */
+function requestFailure(code: string) {
+  if (code.includes("mock:sandbox_unavailable"))
+    return error(
+      503,
+      "sandbox_unavailable",
+      "The sandbox isn't running. Check that Docker is running.",
+    );
+  if (code.includes("mock:offline")) return new HttpResponse(null, { status: 502 });
+  return undefined;
 }
 
 function eventStream(text: string, messageId: number) {
@@ -82,46 +89,63 @@ export const handlers = [
     return noContent();
   }),
 
-  http.get(`${BASE}/problems`, () => HttpResponse.json(fx.problems)),
-  http.get(`${BASE}/problems/:slug`, ({ params }) => {
-    const summary = fx.problems.find((p) => p.slug === params["slug"]);
-    return summary
-      ? HttpResponse.json<Schemas["Problem"]>({
-          ...fx.problem,
-          ...summary,
-          hint_level: state.hintLevel,
-        })
-      : notFound();
-  }),
-  http.put(`${BASE}/problems/:slug/drafts/:language`, noContent),
-  http.delete(`${BASE}/problems/:slug/drafts/:language`, noContent),
-  http.post(`${BASE}/problems/:slug/run`, async ({ request }) => {
-    const body = (await request.json()) as Schemas["RunRequest"];
-    return HttpResponse.json(runResult(body.code));
-  }),
-  http.get(`${BASE}/problems/:slug/submissions`, () => HttpResponse.json(state.submissions)),
-  http.post(`${BASE}/problems/:slug/submissions`, async ({ request }) => {
-    const { code, language } = (await request.json()) as Schemas["CodeRequest"];
-    const result = runResult(code);
-    const submission: Schemas["Submission"] = {
-      id: state.submissions.length + 1,
-      language,
-      code,
-      verdict: result.verdict,
-      passed_count: result.passed_count,
-      total_count: result.total_count,
-      created_at: Date.now(),
-    };
-    state.submissions.unshift(submission);
-    return HttpResponse.json({ submission, result });
-  }),
-  http.get(`${BASE}/problems/:slug/solutions`, () =>
-    state.revealed
-      ? HttpResponse.json(fx.solutions)
-      : error(403, "solutions_locked", "Confirm that you want to view the solutions first."),
+  http.get(`${BASE}/problems`, () =>
+    HttpResponse.json(
+      fx.problems.map((summary) => ({ ...summary, ...state.coding.progress[summary.slug] })),
+    ),
   ),
-  http.post(`${BASE}/problems/:slug/solutions/reveal`, () => {
-    state.revealed = true;
+  http.get(`${BASE}/problems/:slug`, ({ params }) => {
+    const problem = problemFor(state.coding, String(params["slug"]));
+    return problem ? HttpResponse.json(problem) : notFound();
+  }),
+  http.put(`${BASE}/problems/:slug/drafts/:language`, async ({ params, request }) => {
+    const { code } = (await request.json()) as { code: string };
+    if (code.includes("mock:save_error")) return error(500, "internal", "The disk is full.");
+    const slug = String(params["slug"]);
+    state.coding.drafts[slug] = {
+      ...state.coding.drafts[slug],
+      [params["language"] as Schemas["Language"]]: code,
+    };
+    return noContent();
+  }),
+  http.delete(`${BASE}/problems/:slug/drafts/:language`, ({ params }) => {
+    const drafts = state.coding.drafts[String(params["slug"])];
+    if (drafts) Reflect.deleteProperty(drafts, String(params["language"]));
+    return noContent();
+  }),
+  http.post(`${BASE}/problems/:slug/run`, async ({ request }) => {
+    const { code, custom_inputs } = (await request.json()) as Schemas["RunRequest"];
+    await work(code);
+    return requestFailure(code) ?? HttpResponse.json(runFor(code, custom_inputs));
+  }),
+  http.get(`${BASE}/problems/:slug/submissions`, ({ params }) =>
+    HttpResponse.json(state.coding.submissions[String(params["slug"])] ?? []),
+  ),
+  http.post(`${BASE}/problems/:slug/submissions`, async ({ params, request }) => {
+    const body = (await request.json()) as Schemas["CodeRequest"];
+    await work(body.code);
+    return (
+      requestFailure(body.code) ??
+      HttpResponse.json(submitFor(state.coding, String(params["slug"]), body))
+    );
+  }),
+  http.get(`${BASE}/problems/:slug/solutions`, ({ params }) => {
+    const problem = problemFor(state.coding, String(params["slug"]));
+    if (!problem) return notFound();
+    if (!problem.solutions_viewed)
+      return error(403, "solutions_locked", "Confirm that you want to view the solutions first.");
+    return HttpResponse.json(
+      problem.bank === "core"
+        ? fx.solutions
+        : fx.solutions.map(({ code, ...rest }) => ({
+            ...rest,
+            code: code.python ? { python: code.python } : {},
+          })),
+    );
+  }),
+  http.post(`${BASE}/problems/:slug/solutions/reveal`, ({ params }) => {
+    const slug = String(params["slug"]);
+    state.coding.progress[slug] = { ...state.coding.progress[slug], solutions_viewed: true };
     return noContent();
   }),
   http.post(`${BASE}/snippets/run`, () =>
@@ -133,28 +157,13 @@ export const handlers = [
     }),
   ),
 
-  http.post(`${BASE}/problems/:slug/help`, async ({ request }) => {
-    const body = (await request.json()) as { more_help: boolean };
-    state.hintLevel = Math.min(5, Math.max(1, state.hintLevel + (body.more_help ? 1 : 0)));
-    const quote = "If no plate appears twice, return `-1`.";
-    const start = fx.problem.statement.indexOf(quote);
-    return HttpResponse.json<Schemas["HelpResponse"]>({
-      source: "model",
-      message: fx.hints[state.hintLevel - 1] ?? fx.hints[0],
-      question: "What should your code return when every plate is different?",
-      hint_level: state.hintLevel,
-      max_level: 5,
-      highlights: [
-        {
-          target: "problem",
-          start,
-          end: start + quote.length,
-          quote,
-          category: "clue",
-          note: "This case needs its own result.",
-        },
-      ],
-    });
+  http.post(`${BASE}/problems/:slug/help`, async ({ params, request }) => {
+    const body = (await request.json()) as { code: string; more_help: boolean };
+    await work(body.code);
+    return (
+      requestFailure(body.code) ??
+      HttpResponse.json(helpFor(state.coding, String(params["slug"]), body))
+    );
   }),
   http.get(`${BASE}/tutor/status`, () =>
     HttpResponse.json<Schemas["TutorStatus"]>({
