@@ -103,11 +103,11 @@ sample_answer:
 
       `POST /positions` updates the position. Its reply includes any open offer, so a driver gets offers even when a push is lost. The app also polls `GET /driver/state` every 5 seconds.
 
-      `POST /offers/{id}/shown`, `/accept` and `/decline` act on one offer. Repeating an accept returns the same ride, and `POST /rides/{id}/picked-up` ends the driver's queue entry. Accepting an expired or withdrawn offer returns a conflict with a reason.
+      `POST /offers/{id}/shown`, `/accept` and `/decline` act on one offer. Repeating an accept returns the same ride. `POST /rides/{id}/picked-up` ends the driver's queue entry, and `/no-show` closes the ride and returns the driver to their old place. `DELETE /queue` during an unstarted ride cancels it for the driver. Accepting an expired or withdrawn offer returns a conflict with a reason.
 
       `POST /rides` takes pickup airport, destination, needs and an `Idempotency-Key`. `GET /rides/{id}` shows progress, and `DELETE /rides/{id}` cancels. A passenger has one active ride. Each caller reaches only their own records.
     data_model: |
-      `queue_entry`: driver, airport, joined order, vehicle features, state (`waiting`, `offered`, `unreachable`, `on_ride`, `left`), last report and time out of the lot. A driver has one entry that isn't `left`.
+      `queue_entry`: driver, airport, joined order, vehicle features, state (`waiting`, `offered`, `on_ride`, `left`), last report, time out of the lot and time an offer last went unshown. A driver has one entry that isn't `left`.
 
       `ride`: passenger, airport, needs, requested time and state (`waiting`, `offered`, `assigned`, `picked_up`, `canceled`).
 
@@ -118,7 +118,7 @@ sample_answer:
       A synchronous standby keeps accepted rides after the loss of the primary. Without it, a driver could drive to a passenger the database no longer links to them.
     high_level: |
       1. A passenger requests a ride, and the **dispatch service** stores it.
-      2. A **matcher** runs for the airport after each relevant change and every second. Under the airport lock it takes waiting rides oldest first and gives each the first waiting, reachable driver whose vehicle fits. A ride with no fitting driver is skipped, not blocking the rest.
+      2. A **matcher** runs for the airport after each relevant change and every second. Under the airport lock it takes waiting rides oldest first and gives each the first waiting driver whose vehicle fits, who is in the lot and reachable. A ride with no fitting driver is skipped, not blocking the rest.
       3. It commits the offer, then notifies the driver.
       4. The driver accepts. One transaction marks the offer accepted, the ride assigned and the entry on a ride.
       5. The passenger sees the driver on the next poll.
@@ -127,11 +127,11 @@ sample_answer:
     deep_dives: |
       **Answers, expiry and cancellation.** Each takes the airport lock and then changes the offer only if it is still `open`. Accept also requires that the database clock is before the deadline that applies. A job expires overdue offers. Whichever runs first wins, and the other sees the new state. If the passenger cancels first, the offer is withdrawn, the driver keeps their place and an accept fails. If the accept came first, the cancel releases an assigned driver, who returns to their old place.
 
-      A decline moves the driver to a new, later number. An expiry of a shown offer removes the entry. If the app never reported `shown`, the driver becomes `unreachable`, keeps the number and gets no offers until the next report, and that ride isn't offered to them again for a minute. A lost `shown` call therefore errs in the driver's favor.
+      A decline moves the driver to a new, later number. An expiry of a shown offer removes the entry. If the app never reported `shown`, the driver keeps the number, and the matcher skips them until a position report arrives that is later than the expiry. If only the `shown` call was lost, a tap after 10 seconds is refused: the driver keeps the place but loses the ride.
 
-      A waiting driver with no report for 60 seconds, or outside the lot, gets no offers, and after 10 minutes leaves. Drivers on a ride are exempt. A driver cancellation ends their entry and puts the ride back with its original requested time. If the passenger doesn't appear, the driver reports that and returns to their old place.
+      A waiting driver with no report for 60 seconds, or outside the lot, gets no offers, and after 10 minutes leaves. Drivers on a ride are exempt. A driver cancellation ends their entry and puts the ride back with its original requested time.
 
-      **Outage.** An offer that is more than 30 seconds overdue when the job finds it points to our fault, so it is withdrawn without penalty. The service also records a heartbeat, and after a gap it counts driver silence from the end of the gap. Accepted rides are in the database.
+      **Outage.** The service writes a heartbeat every second. Any offer whose time window overlaps a gap in the heartbeats is withdrawn without penalty, and the job checks for a gap before it expires an offer. Driver silence is counted from the end of the gap. Accepted rides are in the database.
     trade_offs: |
       Strict order means the longest waiter gets the trip even if another driver is nearer the exit, and each unanswered offer adds up to 25 seconds to the passenger's wait. Offering to several drivers at once would be quicker but break the order or disappoint the losers.
 
