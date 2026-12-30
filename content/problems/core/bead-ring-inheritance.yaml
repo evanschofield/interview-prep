@@ -1,0 +1,405 @@
+schema_version: 1
+id: core-0022
+slug: bead-ring-inheritance
+title: Bead ring inheritance
+difficulty: hard
+topics: [arrays-hashing]
+patterns: [prefix-sum, frequency-count, circular-array]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A string of `n` beads is closed into a ring. Bead `i` contains `gold[i]` milligrams of gold and `silver[i]` milligrams of silver. A bead that contains neither is plain glass. Bead `i + 1` follows bead `i`, and bead `0` follows bead `n - 1`, so the ring has exactly `n` gaps between neighboring beads.
+
+  The ring is divided among `heirs` people. They cut it at exactly `heirs` different gaps, which gives `heirs` pieces of neighboring beads. The division is fair if all pieces contain the same amount of gold and all pieces contain the same amount of silver. The number of beads in a piece doesn't matter.
+
+  Return the number of ways to choose the gaps so that the division is fair. Two ways are different if they don't use the same set of gaps. The number can be very large, so return it modulo `1000000007`. If no fair division exists, return `0`.
+examples:
+  - test_id: glass-gives-choices
+    explanation: "Each piece needs 1 mg of gold and 1 mg of silver. The ring can be cut before beads 0 and 2, before beads 0 and 3, or before beads 1 and 4. The first two ways differ only in the piece that gets the glass bead 2."
+  - test_id: silver-does-not-fit
+    explanation: The gold could be shared equally, but 3 mg of silver can't be split into two equal whole amounts.
+  - test_id: three-equal-beads
+    explanation: Every bead is one piece, so all three gaps must be cut.
+constraints:
+  - "`2 <= n <= 100000`, where `n` is the length of both `gold` and `silver`"
+  - "`0 <= gold[i], silver[i] <= 100`"
+  - "`2 <= heirs <= n`"
+  - At least one bead contains gold or silver.
+signature:
+  kind: function
+  name: fairDivisions
+  params:
+    - { name: gold, type: { kind: list, of: { kind: int } } }
+    - { name: silver, type: { kind: list, of: { kind: int } } }
+    - { name: heirs, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: glass-gives-choices, visibility: sample, args: [[1, 0, 0, 1, 0], [0, 1, 0, 0, 1], 2], expected: 3 }
+  - { id: silver-does-not-fit, visibility: sample, args: [[2, 2], [1, 2], 2], expected: 0 }
+  - { id: three-equal-beads, visibility: sample, args: [[4, 4, 4], [1, 1, 1], 3], expected: 1 }
+  - { id: two-beads, visibility: hidden, purpose: Smallest ring, args: [[3, 3], [0, 0], 2], expected: 1 }
+  - { id: two-different-beads, visibility: hidden, args: [[3, 4], [2, 1], 2], expected: 0 }
+  - { id: several-rotations, visibility: hidden, purpose: Fails code that always cuts before bead 0, args: [[1, 1, 1, 1], [2, 2, 2, 2], 2], expected: 2 }
+  - { id: piece-crosses-the-end, visibility: hidden, purpose: Fails code that treats the ring as an open string, args: [[1, 3, 2], [1, 3, 2], 2], expected: 1 }
+  - { id: glass-at-the-end, visibility: hidden, purpose: Fails code that misses cuts after the last bead with metal, args: [[1, 1, 0, 0], [0, 0, 0, 0], 2], expected: 3 }
+  - { id: glass-at-both-ends, visibility: hidden, args: [[0, 5, 0, 5, 0], [0, 1, 0, 1, 0], 2], expected: 6 }
+  - { id: only-silver, visibility: hidden, purpose: Fails code that uses only gold to decide where a division starts, args: [[0, 0, 0, 0, 0, 0], [2, 0, 2, 0, 2, 0], 3], expected: 8 }
+  - { id: gold-ends-before-silver, visibility: hidden, purpose: A gap can come after all of the gold but before the last silver, args: [[1, 1, 0, 0], [1, 1, 1, 1], 2], expected: 1 }
+  - { id: metals-disagree, visibility: hidden, purpose: "Each metal alone could be shared, but not with the same cuts", args: [[2, 1, 1], [1, 2, 1], 2], expected: 0 }
+  - { id: same-sum-other-metals, visibility: hidden, purpose: Fails code that adds gold and silver together, args: [[3, 1], [1, 3], 2], expected: 0 }
+  - { id: one-heavy-bead, visibility: hidden, purpose: A total that can be divided isn't enough, args: [[100, 0, 0, 0], [0, 0, 0, 0], 4], expected: 0 }
+  - { id: light-beads-together, visibility: hidden, args: [[2, 1, 0, 1, 2], [0, 0, 0, 0, 0], 3], expected: 1 }
+  - { id: as-many-heirs-as-beads, visibility: hidden, args: [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], 5], expected: 1 }
+  - { id: unequal-choices, visibility: hidden, purpose: Choices multiply instead of adding up, args: [[3, 0, 3, 0, 0, 3, 0, 0, 0], [1, 0, 1, 0, 0, 1, 0, 0, 0], 3], expected: 24 }
+  - id: large-long-glass-runs
+    visibility: hidden
+    purpose: "Walking along the ring from every gap is too slow, and the count exceeds the modulus"
+    generator:
+      name: compose
+      params:
+        seed: 1
+        args:
+          - kind: concat
+            parts:
+              - { kind: value, value: [1] }
+              - { kind: repeat, count: 33332, value: 0 }
+              - { kind: value, value: [1] }
+              - { kind: repeat, count: 33332, value: 0 }
+              - { kind: value, value: [1] }
+              - { kind: repeat, count: 33332, value: 0 }
+          - kind: concat
+            parts:
+              - { kind: value, value: [2] }
+              - { kind: repeat, count: 33332, value: 0 }
+              - { kind: value, value: [2] }
+              - { kind: repeat, count: 33332, value: 0 }
+              - { kind: value, value: [2] }
+              - { kind: repeat, count: 33332, value: 0 }
+          - { kind: value, value: 3 }
+    expected: 925677792
+  - id: large-many-heirs
+    visibility: hidden
+    purpose: Fails code that takes time proportional to the number of heirs for every gap
+    generator:
+      name: compose
+      params:
+        seed: 1
+        args:
+          - { kind: repeat, count: 100000, value: 100 }
+          - { kind: repeat, count: 100000, value: 99 }
+          - { kind: value, value: 50000 }
+    expected: 2
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Measure the metal that lies between bead 0 and each gap. In a fair division, the measurements of the chosen gaps are evenly spaced, and gaps with the same measurement can replace each other.
+  common_mistakes:
+    - Treating the ring as an open string, so that divisions without a cut before bead 0 are missed.
+    - Overlooking that the last cut can lie in the glass after the last bead with metal.
+    - Checking gold and silver separately, although both must match at the same gaps.
+    - Counting the same set of gaps once for every heir.
+    - Adding the choices of the separate cuts instead of multiplying them.
+  hints:
+    - The answer counts sets of gaps, and no gap is special. Look again at the glass beads, because moving a cut across one changes the set but not the fairness.
+    - You could fix one gap and walk along the ring to find where the other cuts can go. What does that cost for one hundred thousand gaps, and what do you measure again each time?
+    - Describe each gap by the metal that lies between bead 0 and that gap. How do the descriptions of two neighboring cuts in a fair division relate to each other?
+    - Running totals of both metals, together with a count of how often each pair of totals occurs, hold everything you need. Think about which totals mean the same place on a ring.
+    - "Take gold 1, 0, 1, 0 without silver, and two heirs. Write the gold before each of the four gaps, starting with the gap before bead 0. Then mark which gaps can be exchanged for each other, and list the fair pairs."
+solutions:
+  - name: Walk from every gap
+    explanation: Fix the lowest-numbered gap of a division and walk toward higher gaps while adding up both metals. Each time the total reaches the next multiple of one share, count the gaps with exactly that total. Multiply these counts for all remaining cuts. The last piece then holds what is left, which is also one share. Every division is counted once, at its lowest gap.
+    time_complexity: O(n^2)
+    space_complexity: O(1)
+    trade_offs: It needs no extra memory, and fixing the lowest gap avoids any special treatment of the ring. Glass beads and light beads make the walks long, so it is too slow for large rings.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def fair_divisions(self, gold: list[int], silver: list[int], heirs: int) -> int:
+                modulus = 1_000_000_007
+                gold_share, gold_rest = divmod(sum(gold), heirs)
+                silver_share, silver_rest = divmod(sum(silver), heirs)
+                if gold_rest or silver_rest:
+                    return 0
+                total = 0
+                for lowest in range(len(gold)):
+                    ways, cuts, choices = 1, 1, 0
+                    g = s = 0
+                    for bead in range(lowest, len(gold) - 1):
+                        g += gold[bead]
+                        s += silver[bead]
+                        if choices and (g > cuts * gold_share or s > cuts * silver_share):
+                            ways = ways * choices % modulus
+                            cuts += 1
+                            choices = 0
+                        if g > cuts * gold_share or s > cuts * silver_share:
+                            break
+                        if cuts < heirs and g == cuts * gold_share and s == cuts * silver_share:
+                            choices += 1
+                    if choices:
+                        ways = ways * choices % modulus
+                        cuts += 1
+                    if cuts == heirs:
+                        total += ways
+                return total % modulus
+      java: |
+        class Solution {
+            private static final int MODULUS = 1_000_000_007;
+
+            public int fairDivisions(int[] gold, int[] silver, int heirs) {
+                int goldTotal = Arrays.stream(gold).sum();
+                int silverTotal = Arrays.stream(silver).sum();
+                if (goldTotal % heirs != 0 || silverTotal % heirs != 0) return 0;
+                long total = 0;
+                for (int lowest = 0; lowest < gold.length; lowest++) {
+                    total += divisionsFrom(lowest, gold, silver, heirs, goldTotal / heirs, silverTotal / heirs);
+                }
+                return (int) (total % MODULUS);
+            }
+
+            private long divisionsFrom(int lowest, int[] gold, int[] silver, int heirs, int goldShare, int silverShare) {
+                long ways = 1;
+                int cuts = 1;
+                int choices = 0;
+                int g = 0;
+                int s = 0;
+                int goldTarget = goldShare;
+                int silverTarget = silverShare;
+                for (int bead = lowest; bead < gold.length - 1; bead++) {
+                    g += gold[bead];
+                    s += silver[bead];
+                    if (choices > 0 && (g > goldTarget || s > silverTarget)) {
+                        ways = ways * choices % MODULUS;
+                        cuts++;
+                        choices = 0;
+                        goldTarget += goldShare;
+                        silverTarget += silverShare;
+                    }
+                    if (g > goldTarget || s > silverTarget) return 0;
+                    if (cuts < heirs && g == goldTarget && s == silverTarget) choices++;
+                }
+                if (choices > 0) {
+                    ways = ways * choices % MODULUS;
+                    cuts++;
+                }
+                return cuts == heirs ? ways : 0;
+            }
+        }
+      cpp: |
+        class Solution {
+            static constexpr int kModulus = 1'000'000'007;
+
+            static long long divisionsFrom(int lowest, const std::vector<int>& gold, const std::vector<int>& silver,
+                                           int heirs, int goldShare, int silverShare) {
+                long long ways = 1;
+                int cuts = 1;
+                int choices = 0;
+                int g = 0;
+                int s = 0;
+                int goldTarget = goldShare;
+                int silverTarget = silverShare;
+                for (int bead = lowest; bead + 1 < static_cast<int>(gold.size()); bead++) {
+                    g += gold[bead];
+                    s += silver[bead];
+                    if (choices > 0 && (g > goldTarget || s > silverTarget)) {
+                        ways = ways * choices % kModulus;
+                        cuts++;
+                        choices = 0;
+                        goldTarget += goldShare;
+                        silverTarget += silverShare;
+                    }
+                    if (g > goldTarget || s > silverTarget) return 0;
+                    if (cuts < heirs && g == goldTarget && s == silverTarget) choices++;
+                }
+                if (choices > 0) {
+                    ways = ways * choices % kModulus;
+                    cuts++;
+                }
+                return cuts == heirs ? ways : 0;
+            }
+
+        public:
+            int fairDivisions(std::vector<int>& gold, std::vector<int>& silver, int heirs) {
+                int goldTotal = std::accumulate(gold.begin(), gold.end(), 0);
+                int silverTotal = std::accumulate(silver.begin(), silver.end(), 0);
+                if (goldTotal % heirs != 0 || silverTotal % heirs != 0) return 0;
+                long long total = 0;
+                for (int lowest = 0; lowest < static_cast<int>(gold.size()); lowest++) {
+                    total += divisionsFrom(lowest, gold, silver, heirs, goldTotal / heirs, silverTotal / heirs);
+                }
+                return static_cast<int>(total % kModulus);
+            }
+        };
+      typescript: |
+        const MODULUS = 1_000_000_007;
+
+        export function fairDivisions(gold: number[], silver: number[], heirs: number): number {
+          const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
+          const goldShare = sum(gold) / heirs;
+          const silverShare = sum(silver) / heirs;
+          if (!Number.isInteger(goldShare) || !Number.isInteger(silverShare)) return 0;
+
+          const divisionsFrom = (lowest: number): number => {
+            let ways = 1;
+            let cuts = 1;
+            let choices = 0;
+            let g = 0;
+            let s = 0;
+            for (let bead = lowest; bead < gold.length - 1; bead++) {
+              g += gold[bead]!;
+              s += silver[bead]!;
+              if (choices > 0 && (g > cuts * goldShare || s > cuts * silverShare)) {
+                ways = (ways * choices) % MODULUS;
+                cuts++;
+                choices = 0;
+              }
+              if (g > cuts * goldShare || s > cuts * silverShare) return 0;
+              if (cuts < heirs && g === cuts * goldShare && s === cuts * silverShare) choices++;
+            }
+            if (choices > 0) {
+              ways = (ways * choices) % MODULUS;
+              cuts++;
+            }
+            return cuts === heirs ? ways : 0;
+          };
+
+          let total = 0;
+          for (let lowest = 0; lowest < gold.length; lowest++) {
+            total = (total + divisionsFrom(lowest)) % MODULUS;
+          }
+          return total;
+        }
+  - name: Count running totals
+    explanation: Give each gap a mark, which is the gold and silver between bead 0 and that gap. Count how many gaps have each mark. The marks of a fair division are a first mark and then that mark plus one share, two shares and so on. The piece that crosses bead 0 is then fair as well, because it gets what is left. A first mark is at most one share in both metals. It can be exactly one share, and then the last cut comes after all of the metal. For each possible first mark, multiply the counts of all its marks, and add up the products. Both amounts are packed into one number, which works because the silver part never exceeds the total silver.
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: "Each mark belongs to at most two sequences, and a sequence ends at the first missing mark, so all the lookups together stay linear even with many heirs. It needs a hash map with up to n entries, and the limit for the first mark is easy to get wrong."
+    code:
+      python: |
+        from collections import Counter
+
+
+        class Solution:
+            def fair_divisions(self, gold: list[int], silver: list[int], heirs: int) -> int:
+                modulus = 1_000_000_007
+                gold_share, gold_rest = divmod(sum(gold), heirs)
+                silver_share, silver_rest = divmod(sum(silver), heirs)
+                if gold_rest or silver_rest:
+                    return 0
+
+                base = silver_share * heirs + 1
+                share = gold_share * base + silver_share
+                gaps: Counter[int] = Counter()
+                mark = 0
+                for g, s in zip(gold, silver):
+                    gaps[mark] += 1
+                    mark += g * base + s
+
+                total = 0
+                for first in gaps:
+                    if first // base > gold_share or first % base > silver_share:
+                        continue
+                    ways = 1
+                    for cut in range(heirs):
+                        choices = gaps.get(first + cut * share, 0)
+                        if choices == 0:
+                            ways = 0
+                            break
+                        ways = ways * choices % modulus
+                    total += ways
+                return total % modulus
+      java: |
+        class Solution {
+            private static final int MODULUS = 1_000_000_007;
+
+            public int fairDivisions(int[] gold, int[] silver, int heirs) {
+                int goldTotal = Arrays.stream(gold).sum();
+                int silverTotal = Arrays.stream(silver).sum();
+                if (goldTotal % heirs != 0 || silverTotal % heirs != 0) return 0;
+                int goldShare = goldTotal / heirs;
+                int silverShare = silverTotal / heirs;
+
+                long base = silverTotal + 1L;
+                long share = goldShare * base + silverShare;
+                Map<Long, Integer> gaps = new HashMap<>();
+                long mark = 0;
+                for (int i = 0; i < gold.length; i++) {
+                    gaps.merge(mark, 1, Integer::sum);
+                    mark += gold[i] * base + silver[i];
+                }
+
+                long total = 0;
+                for (long first : gaps.keySet()) {
+                    if (first / base > goldShare || first % base > silverShare) continue;
+                    long ways = 1;
+                    for (int cut = 0; cut < heirs && ways > 0; cut++) {
+                        ways = ways * gaps.getOrDefault(first + cut * share, 0) % MODULUS;
+                    }
+                    total += ways;
+                }
+                return (int) (total % MODULUS);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int fairDivisions(std::vector<int>& gold, std::vector<int>& silver, int heirs) {
+                constexpr int kModulus = 1'000'000'007;
+                int goldTotal = std::accumulate(gold.begin(), gold.end(), 0);
+                int silverTotal = std::accumulate(silver.begin(), silver.end(), 0);
+                if (goldTotal % heirs != 0 || silverTotal % heirs != 0) return 0;
+                int goldShare = goldTotal / heirs;
+                int silverShare = silverTotal / heirs;
+
+                long long base = silverTotal + 1LL;
+                long long share = goldShare * base + silverShare;
+                std::unordered_map<long long, int> gaps;
+                long long mark = 0;
+                for (std::size_t i = 0; i < gold.size(); i++) {
+                    gaps[mark]++;
+                    mark += gold[i] * base + silver[i];
+                }
+
+                long long total = 0;
+                for (const auto& [first, count] : gaps) {
+                    if (first / base > goldShare || first % base > silverShare) continue;
+                    long long ways = count;
+                    for (int cut = 1; cut < heirs && ways > 0; cut++) {
+                        auto found = gaps.find(first + cut * share);
+                        ways = found == gaps.end() ? 0 : ways * found->second % kModulus;
+                    }
+                    total += ways;
+                }
+                return static_cast<int>(total % kModulus);
+            }
+        };
+      typescript: |
+        const MODULUS = 1_000_000_007;
+
+        export function fairDivisions(gold: number[], silver: number[], heirs: number): number {
+          const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
+          const goldShare = sum(gold) / heirs;
+          const silverShare = sum(silver) / heirs;
+          if (!Number.isInteger(goldShare) || !Number.isInteger(silverShare)) return 0;
+
+          // Marks stay below 2^53, because both totals are at most 10^7.
+          const base = silverShare * heirs + 1;
+          const share = goldShare * base + silverShare;
+          const gaps = new Map<number, number>();
+          let mark = 0;
+          for (let i = 0; i < gold.length; i++) {
+            gaps.set(mark, (gaps.get(mark) ?? 0) + 1);
+            mark += gold[i]! * base + silver[i]!;
+          }
+
+          let total = 0;
+          for (const first of gaps.keys()) {
+            if (Math.floor(first / base) > goldShare || first % base > silverShare) continue;
+            let ways = 1;
+            for (let cut = 0; cut < heirs && ways > 0; cut++) {
+              ways = (ways * (gaps.get(first + cut * share) ?? 0)) % MODULUS;
+            }
+            total = (total + ways) % MODULUS;
+          }
+          return total;
+        }

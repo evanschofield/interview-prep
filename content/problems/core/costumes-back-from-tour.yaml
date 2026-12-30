@@ -1,0 +1,300 @@
+schema_version: 1
+id: core-0020
+slug: costumes-back-from-tour
+title: Costumes back from tour
+difficulty: easy
+topics: [arrays-hashing]
+patterns: [frequency-count]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  Every costume piece of a touring theater carries a model number. Identical pieces, such as ten matching gloves, share the same number.
+
+  You are given `packed`, the model number of each piece that was loaded before the tour, and `returned`, the model number of each piece that was unloaded afterwards. A model with several pieces appears once for each piece. Neither list has a particular order.
+
+  Return a map with one entry for every model whose number of pieces changed. The key is the model number, and the value is the number of returned pieces minus the number of packed pieces. A model that lost pieces therefore has a negative value, and a model that gained pieces has a positive one. Leave out every model whose number of pieces is the same. If nothing changed, return an empty map.
+examples:
+  - test_id: lost-and-gained
+    explanation: Model 7 was packed twice and came back once. Model 30 didn't come back. Model 41 was never packed, but one piece was unloaded. Model 12 is unchanged, so it has no entry.
+  - test_id: all-back
+    explanation: Both lists hold two pieces of model 5 and one of model 9. The order doesn't matter.
+constraints:
+  - "`0 <= packed.length, returned.length <= 200000`"
+  - "`1 <= model number <= 1000000000`"
+signature:
+  kind: function
+  name: costumeChanges
+  params:
+    - { name: packed, type: { kind: list, of: { kind: int } } }
+    - { name: returned, type: { kind: list, of: { kind: int } } }
+  returns: { kind: map, key: { kind: int }, value: { kind: int } }
+tests:
+  - { id: lost-and-gained, visibility: sample, args: [[12, 7, 7, 30], [7, 12, 41]], expected: [[7, -1], [30, -1], [41, 1]] }
+  - { id: all-back, visibility: sample, args: [[5, 9, 5], [9, 5, 5]], expected: [] }
+  - { id: both-empty, visibility: hidden, purpose: Smallest input, args: [[], []], expected: [] }
+  - { id: nothing-returned, visibility: hidden, purpose: Fails code that looks only at returned pieces, args: [[4, 4, 8], []], expected: [[4, -2], [8, -1]] }
+  - { id: nothing-packed, visibility: hidden, purpose: Fails code that looks only at packed models, args: [[], [3, 6, 3]], expected: [[3, 2], [6, 1]] }
+  - { id: single-piece-back, visibility: hidden, args: [[1], [1]], expected: [] }
+  - { id: single-piece-swapped, visibility: hidden, purpose: Equal list lengths don't mean that nothing changed, args: [[1], [2]], expected: [[1, -1], [2, 1]] }
+  - { id: same-models-other-counts, visibility: hidden, purpose: Fails code that compares sets of models and ignores how many pieces there are, args: [[2, 2, 2, 6], [6, 6, 6, 2]], expected: [[2, -2], [6, 2]] }
+  - { id: one-model-many-pieces, visibility: hidden, args: [[9, 9, 9, 9, 9], [9, 9]], expected: [[9, -3]] }
+  - { id: gained-pieces-of-packed-model, visibility: hidden, args: [[14], [14, 14, 14]], expected: [[14, 2]] }
+  - { id: balance-passes-through-zero, visibility: hidden, purpose: Fails code that drops a model as soon as its running balance is zero and then ignores later pieces, args: [[8, 5], [8, 8, 5, 8]], expected: [[8, 2]] }
+  - { id: largest-model-numbers, visibility: hidden, purpose: Model numbers are too large to use as list positions, args: [[1000000000, 1, 999999999], [999999999, 1000000000, 1000000000]], expected: [[1, -1], [1000000000, 1]] }
+  - { id: nothing-in-common, visibility: hidden, args: [[1, 3, 5], [2, 4, 6]], expected: [[1, -1], [2, 1], [3, -1], [4, 1], [5, -1], [6, 1]] }
+  - { id: already-sorted, visibility: hidden, args: [[1, 2, 2, 3, 4], [1, 2, 3, 3, 4]], expected: [[2, -1], [3, 1]] }
+  - { id: last-model-only-returned, visibility: hidden, purpose: Fails a merge of sorted lists that stops when the first list ends, args: [[10, 20], [10, 20, 30, 30]], expected: [[30, 2]] }
+  - { id: last-model-only-packed, visibility: hidden, purpose: Fails a merge of sorted lists that stops when the second list ends, args: [[30, 10, 30, 20], [20, 10]], expected: [[30, -2]] }
+  - id: large-few-changes
+    visibility: hidden
+    purpose: Searching the other list for each piece is too slow
+    generator:
+      name: compose
+      params:
+        seed: 20
+        args:
+          - { kind: concat, parts: [{ kind: ints, count: 199990, min: 1, max: 199990, distinct: true }, { kind: repeat, count: 3, value: 777777 }] }
+          - { kind: concat, parts: [{ kind: value, value: [5, 900000, 5] }, { kind: ints, count: 199990, min: 1, max: 199990, distinct: true }] }
+    expected: [[5, 2], [777777, -3], [900000, 1]]
+  - id: large-one-model
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 21
+        args:
+          - { kind: repeat, count: 200000, value: 64 }
+          - { kind: repeat, count: 199999, value: 64 }
+    expected: [[64, -1]]
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: The order of the pieces carries no information. Only the number of pieces per model matters, and the two lists affect that number in opposite directions.
+  common_mistakes:
+    - Going through the models of only one list, which misses models that appear only in the other.
+    - Comparing which models appear instead of how many pieces each one has.
+    - Leaving entries with the value zero in the result.
+    - Subtracting in the wrong direction, so that lost pieces look like gained ones.
+  hints:
+    - The result describes models, not single pieces. Look again at which models must not appear in it, and at what a negative value means.
+    - Suppose you take each packed piece and search the returned pieces for a partner. How many comparisons could that need when both lists hold two hundred thousand pieces?
+    - Shuffling either list would not change the answer. What is left of a list when you ignore its order?
+    - A structure that stores one number per model, and finds it quickly, fits this problem. Another option is to bring equal model numbers next to each other.
+    - Take packed 3, 3, 8 and returned 8, 3, 5. Write down each model with its two counts, and then decide which of the three models belong in the result.
+solutions:
+  - name: Match pieces one by one
+    explanation: For each packed piece, search the returned pieces for one with the same model that has no partner yet, and mark it. A packed piece without a partner is lost, and a returned piece without a partner is gained. Add up the lost and gained pieces per model.
+    time_complexity: O(p * r)
+    space_complexity: O(p + r)
+    trade_offs: It mirrors how a person would check the pieces, but p packed and r returned pieces can need p * r comparisons. That is too slow for long lists.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def costume_changes(self, packed: list[int], returned: list[int]) -> dict[int, int]:
+                changes: dict[int, int] = {}
+                matched = [False] * len(returned)
+                for model in packed:
+                    for i, other in enumerate(returned):
+                        if other == model and not matched[i]:
+                            matched[i] = True
+                            break
+                    else:
+                        changes[model] = changes.get(model, 0) - 1
+                for i, model in enumerate(returned):
+                    if not matched[i]:
+                        changes[model] = changes.get(model, 0) + 1
+                return changes
+      java: |
+        class Solution {
+            public Map<Integer, Integer> costumeChanges(int[] packed, int[] returned) {
+                Map<Integer, Integer> changes = new HashMap<>();
+                boolean[] matched = new boolean[returned.length];
+                for (int model : packed) {
+                    int partner = findPartner(model, returned, matched);
+                    if (partner == -1) changes.merge(model, -1, Integer::sum);
+                    else matched[partner] = true;
+                }
+                for (int i = 0; i < returned.length; i++) {
+                    if (!matched[i]) changes.merge(returned[i], 1, Integer::sum);
+                }
+                return changes;
+            }
+
+            private int findPartner(int model, int[] returned, boolean[] matched) {
+                for (int i = 0; i < returned.length; i++) {
+                    if (returned[i] == model && !matched[i]) return i;
+                }
+                return -1;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::unordered_map<int, int> costumeChanges(std::vector<int>& packed, std::vector<int>& returned) {
+                std::unordered_map<int, int> changes;
+                std::vector<bool> matched(returned.size(), false);
+                for (int model : packed) {
+                    std::size_t i = 0;
+                    while (i < returned.size() && (returned[i] != model || matched[i])) i++;
+                    if (i < returned.size()) {
+                        matched[i] = true;
+                    } else {
+                        changes[model]--;
+                    }
+                }
+                for (std::size_t i = 0; i < returned.size(); i++) {
+                    if (!matched[i]) changes[returned[i]]++;
+                }
+                return changes;
+            }
+        };
+      typescript: |
+        export function costumeChanges(packed: number[], returned: number[]): Map<number, number> {
+          const changes = new Map<number, number>();
+          const add = (model: number, amount: number): void => {
+            changes.set(model, (changes.get(model) ?? 0) + amount);
+          };
+          const matched = new Array<boolean>(returned.length).fill(false);
+          for (const model of packed) {
+            const partner = returned.findIndex((other, i) => other === model && !matched[i]);
+            if (partner === -1) add(model, -1);
+            else matched[partner] = true;
+          }
+          returned.forEach((model, i) => {
+            if (!matched[i]) add(model, 1);
+          });
+          return changes;
+        }
+  - name: Sort both lists
+    explanation: Sort both lists, which places the pieces of a model next to each other. Walk through the two lists together. In each step, take the smaller of the two next model numbers, count its pieces in both lists, and record the difference if it isn't zero.
+    time_complexity: O(p log p + r log r)
+    space_complexity: O(p + r)
+    trade_offs: It needs no hash map and finds the changes in ascending order of model number. Sorting makes it slower than counting, and the walk has more ways to go wrong at the ends of the lists. Sorting the input lists in place would save memory but change the caller's data.
+    code:
+      python: |
+        class Solution:
+            def costume_changes(self, packed: list[int], returned: list[int]) -> dict[int, int]:
+                before, after = sorted(packed), sorted(returned)
+                changes: dict[int, int] = {}
+                i = j = 0
+                while i < len(before) or j < len(after):
+                    if j == len(after) or (i < len(before) and before[i] <= after[j]):
+                        model = before[i]
+                    else:
+                        model = after[j]
+                    change = 0
+                    while i < len(before) and before[i] == model:
+                        change -= 1
+                        i += 1
+                    while j < len(after) and after[j] == model:
+                        change += 1
+                        j += 1
+                    if change != 0:
+                        changes[model] = change
+                return changes
+      java: |
+        class Solution {
+            public Map<Integer, Integer> costumeChanges(int[] packed, int[] returned) {
+                int[] before = packed.clone();
+                int[] after = returned.clone();
+                Arrays.sort(before);
+                Arrays.sort(after);
+                Map<Integer, Integer> changes = new HashMap<>();
+                int i = 0;
+                int j = 0;
+                while (i < before.length || j < after.length) {
+                    boolean takeBefore = j == after.length || (i < before.length && before[i] <= after[j]);
+                    int model = takeBefore ? before[i] : after[j];
+                    int change = 0;
+                    for (; i < before.length && before[i] == model; i++) change--;
+                    for (; j < after.length && after[j] == model; j++) change++;
+                    if (change != 0) changes.put(model, change);
+                }
+                return changes;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::unordered_map<int, int> costumeChanges(std::vector<int>& packed, std::vector<int>& returned) {
+                std::vector<int> before = packed;
+                std::vector<int> after = returned;
+                std::sort(before.begin(), before.end());
+                std::sort(after.begin(), after.end());
+                std::unordered_map<int, int> changes;
+                std::size_t i = 0;
+                std::size_t j = 0;
+                while (i < before.size() || j < after.size()) {
+                    bool takeBefore = j == after.size() || (i < before.size() && before[i] <= after[j]);
+                    int model = takeBefore ? before[i] : after[j];
+                    int change = 0;
+                    for (; i < before.size() && before[i] == model; i++) change--;
+                    for (; j < after.size() && after[j] == model; j++) change++;
+                    if (change != 0) changes[model] = change;
+                }
+                return changes;
+            }
+        };
+      typescript: |
+        export function costumeChanges(packed: number[], returned: number[]): Map<number, number> {
+          const before = [...packed].sort((a, b) => a - b);
+          const after = [...returned].sort((a, b) => a - b);
+          const changes = new Map<number, number>();
+          let i = 0;
+          let j = 0;
+          while (i < before.length || j < after.length) {
+            const model = Math.min(before[i] ?? Infinity, after[j] ?? Infinity);
+            let change = 0;
+            for (; before[i] === model; i++) change--;
+            for (; after[j] === model; j++) change++;
+            if (change !== 0) changes.set(model, change);
+          }
+          return changes;
+        }
+  - name: Keep a balance per model
+    explanation: Keep one balance for each model in a hash map. Every returned piece raises the balance of its model by one, and every packed piece lowers it by one. After both lists, each balance is exactly the requested difference. Remove the models whose balance is zero.
+    time_complexity: O(p + r)
+    space_complexity: O(m)
+    trade_offs: It is the fastest and shortest version. It needs memory for each of the m different models, and the running time is an average because it relies on hash map lookups.
+    code:
+      python: |
+        from collections import Counter
+
+
+        class Solution:
+            def costume_changes(self, packed: list[int], returned: list[int]) -> dict[int, int]:
+                balance = Counter(returned)
+                balance.subtract(packed)
+                return {model: change for model, change in balance.items() if change != 0}
+      java: |
+        class Solution {
+            public Map<Integer, Integer> costumeChanges(int[] packed, int[] returned) {
+                Map<Integer, Integer> balance = new HashMap<>();
+                for (int model : returned) balance.merge(model, 1, Integer::sum);
+                for (int model : packed) balance.merge(model, -1, Integer::sum);
+                balance.values().removeIf(change -> change == 0);
+                return balance;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::unordered_map<int, int> costumeChanges(std::vector<int>& packed, std::vector<int>& returned) {
+                std::unordered_map<int, int> balance;
+                for (int model : returned) balance[model]++;
+                for (int model : packed) balance[model]--;
+                std::erase_if(balance, [](const auto& entry) { return entry.second == 0; });
+                return balance;
+            }
+        };
+      typescript: |
+        export function costumeChanges(packed: number[], returned: number[]): Map<number, number> {
+          const balance = new Map<number, number>();
+          for (const model of returned) balance.set(model, (balance.get(model) ?? 0) + 1);
+          for (const model of packed) balance.set(model, (balance.get(model) ?? 0) - 1);
+          for (const [model, change] of balance) {
+            if (change === 0) balance.delete(model);
+          }
+          return balance;
+        }
