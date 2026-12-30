@@ -20,8 +20,10 @@ clarifications:
     answer: Up to 12, at shift changes.
   - question: How much of the hotel connection can training use?
     answer: The line is often 20 Mbit/s. Training may use 5 Mbit/s during the day and 15 Mbit/s from 01:00 to 05:00.
-  - question: Can the group put equipment in each hotel?
-    answer: Yes. A small computer with a 500 GB disk on the hotel network is acceptable.
+  - question: What can the group spend in each hotel?
+    answer: About 300 euros, once. The internet lines can't be upgraded.
+  - question: What do staff watch on?
+    answer: Each person has their own tablet from the company.
   - question: What if the internet connection is down?
     answer: Training should continue for up to 24 hours.
   - question: How fast must a withdrawal take effect?
@@ -30,7 +32,7 @@ clarifications:
     answer: When the person has watched at least 90 percent of it. Skipping to the end doesn't count.
 stage_guidance:
   requirements: List what the service must do, what it may leave out, and which qualities matter most. Ask about anything the description leaves open.
-  estimates: Estimate the bandwidth needed in one hotel and overall, and the storage for the library.
+  estimates: Estimate the network traffic and storage involved, on an ordinary day and at the busiest time.
   api: Describe the operations that head office, tablets and hotels use, with their inputs, outputs and error cases.
   data_model: Decide what you store, where you store it and how it changes.
   high_level: Name the main components and follow one video from upload to a completion record.
@@ -56,7 +58,7 @@ rubric:
   - id: versions
     stage: data_model
     criterion: Treats a changed video as a new version
-    look_for: "Required: completion records which version was watched, and published files never change. Extra: a list for hotels with a version number."
+    look_for: "Required: completion records which version was watched, and published files never change. Extra: a list of published versions that a hotel can compare with its own."
   - id: local-copy
     stage: high_level
     criterion: Serves playback from inside the hotel
@@ -72,7 +74,7 @@ rubric:
   - id: access
     stage: deep_dives
     criterion: Identifies viewers without the internet
-    look_for: "Required: a viewer is identified and records of people sharing a tablet are not mixed up. Extra: protects whatever sign-in data the hotel stores."
+    look_for: "Required: the hotel can tell who is watching when the line is down. Extra: says how long a person who left keeps access."
   - id: limits
     stage: trade_offs
     criterion: Names the cost of equipment in each hotel
@@ -91,7 +93,7 @@ sample_answer:
     estimates: |
       **One hotel.** 12 × 2.5 is 30 Mbit/s. The daytime allowance is 5. A content delivery network shortens the path to the hotel but still sends 12 streams through the same line, so the videos have to be in the building.
 
-      **Library.** 8 minutes at 2.5 Mbit/s is 150 MB. 400 videos are 60 GB, which fits on the disk many times. At 15 Mbit/s for 4 hours a hotel gets 27 GB a night, so a new hotel fills in 3 nights. A week's 10 changes are 1.5 GB, about 13 minutes.
+      **Library.** 8 minutes at 2.5 Mbit/s is 150 MB. 400 videos are 60 GB, so a small computer with a 500 GB disk, within the budget, holds them many times. At 15 Mbit/s for 4 hours a hotel gets 27 GB a night, and at 5 Mbit/s for the other 20 hours 45 GB more, so a new hotel fills in under a day. A week's 10 changes are 1.5 GB, about 13 minutes.
 
       **Central traffic.** 1.5 GB × 3,000 hotels is 4.5 TB a week. If all hotels fetch in the same 4 hours, that is 2.5 Gbit/s, which is a job for a content delivery network. Streaming every viewing from the center would be 150,000 × 2 × 150 MB = 45 TB a week.
 
@@ -99,22 +101,22 @@ sample_answer:
     api: |
       Head office uses `POST /videos`, `POST /videos/{id}/versions/{v}/publish` and `.../withdraw`.
 
-      Each hotel computer has its own credential and calls `GET /catalog` every 10 minutes with its current catalog number. The reply has this hotel's staff list, about 50 people with hashed PINs, and, if the catalog changed, the full list of published versions with file hashes under a higher number. Files are downloaded with range requests, so a broken download resumes.
+      Each hotel computer has its own credential and calls `GET /catalog` every 10 minutes, one call at a time, with a hash of the list it holds. If the published list differs, the reply is the whole list of versions with their file hashes. Files are downloaded with range requests, so a broken download resumes.
 
-      A staff member signs in on a tablet with a PIN, which the hotel computer checks itself. The tablet then asks it for the video list and segments. While playing, it sends `POST /progress` with an event ID, video version and the range watched since the last report. The computer takes the person from the session and forwards events with `POST /progress-events`, in batches, until the center acknowledges them.
+      A tablet gets a signed token for its owner from the center, valid for 7 days and renewed while the line is up. With it, the tablet asks the hotel computer for the video list and segments, and the computer checks the signature itself. While playing, it sends `POST /progress` with an event ID, video version and the range watched since the last report. The computer takes the person from the token and forwards events with `POST /progress-events`, in batches, until the center acknowledges them.
     data_model: |
-      The center holds `staff`, `video`, `video_version` (file hash, state, mandatory flag), one catalog number row, `progress_event` with a unique event ID, and `progress`, unique on person and version, with the merged ranges and the completion time.
+      The center holds `staff`, `video`, `video_version` (file hash, state, mandatory flag), `progress_event` with a unique event ID, and `progress`, unique on person and version, with the merged ranges and the completion time.
 
-      Publishing and withdrawing change the version and raise the catalog number in one transaction. Because they all update that one row, a hotel that has number 12 has every change up to 12. A hotel ignores a lower number.
+      The catalog is the list of published versions, read in one query, so it has no counter to keep in step. After a database restore, a hotel simply takes what the center now says, and head office must redo withdrawals made since the backup.
 
       For each event, one transaction locks the `progress` row, stores the event, merges its range and marks completion at 90 percent. Without the lock, two batches could each miss the other's range. The order of arrival and repeats don't matter, and skipping adds nothing.
 
-      The hotel computer holds the last catalog and staff list, the video files, the time of its last successful catalog check and an outbox of progress events. Published files never change; a correction is a new version with a new name.
+      The hotel computer holds the last catalog, the video files, the time of its last successful catalog check and an outbox of progress events. Published files never change; a correction is a new version with a new name.
 
-      The central database has a synchronous standby, because an acknowledged record is evidence.
+      The central database has a synchronous standby, so an acknowledged record survives the loss of a server.
     high_level: |
       1. An upload is converted once to the playback format and split into short segments. Ten videos a week need one worker, not a pipeline.
-      2. Publishing raises the catalog number.
+      2. Publishing adds the version to the catalog.
       3. Each **hotel computer** sees the change, downloads new files at night (or at once within the day limit if urgent), mandatory ones first, checks each hash and only then lists the video.
       4. Tablets play over the hotel's network.
       5. Progress goes to the hotel computer, which writes it to disk before acknowledging, and then to the center.
@@ -125,13 +127,13 @@ sample_answer:
 
       A hotel that can't reach the center can't learn of a withdrawal. The computer therefore serves only while its last successful check is less than 24 hours old. That is the outage allowance, and it is also how long a wrong video can survive offline. If head office needs less, offline training has to shrink. After a restart with a doubtful clock, the computer requires a fresh check.
 
-      **Records and identity.** Tablets are shared, so the app signs out after a video or a few idle minutes. Checking PINs in the hotel works during an outage. A person removed from the list loses access at the next check. A short PIN is weak: limit attempts, encrypt the disk and give the computer only its own hotel's list.
+      **Records and identity.** A token checked in the hotel works during an outage. A person who leaves hands back the tablet, and its token expires within 7 days.
 
       The tablet keeps a report until the hotel computer acknowledges it. The screen says "saved at this hotel" until the center has it, and "completed" only afterward. If the computer's disk dies during an outage, unsent reports are lost and those people watch again. A second disk would reduce that for more cost.
 
       Times in records come from the hotel computer's synchronized clock, not from tablets.
     trade_offs: |
-      The design gives up central simplicity and takes on 3,000 devices. They need automatic updates that can roll back, remote health reports and spares. When one fails, that hotel has no training until the replacement arrives. A new computer fills in up to 3 nights, with videos usable one by one, or arrives with the library already copied. Streaming from the center as a fallback would serve only one or two people.
+      The design gives up central simplicity and takes on 3,000 devices. They need automatic updates that can roll back, remote health reports and spares. When one fails, that hotel has no training until the replacement arrives. A new computer fills in under a day, with videos usable one by one. Streaming from the center as a fallback would serve only one or two people.
 
       Downloading everything to everyone wastes some bandwidth on videos a hotel never watches. At 60 GB that is cheaper than predicting.
 
@@ -142,7 +144,7 @@ sample_answer:
     - choice: Stream from a content delivery network at a lower quality
       when_better: Hotels have fast lines or only one or two people watch at a time. It needs no equipment, and on-screen text may become hard to read.
     - choice: Download videos to each tablet ahead of time
-      when_better: Each person has their own tablet and watches assigned videos. A hotel with many shared tablets copies the same files many times.
+      when_better: Each person watches only a few assigned videos. Each tablet fetches its own copy over the hotel line, and a withdrawal must reach every tablet.
     - choice: A caching proxy in each hotel that fills when someone first watches
       when_better: The library is far larger than the disk. The first group to watch a new video then waits on the slow line.
 related_lessons: []
