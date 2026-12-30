@@ -5,7 +5,7 @@ title: Queues
 section: data-structures
 order: 6
 summary: Serve items in the order they arrive, using a ring buffer, a linked list or two stacks.
-minutes: 7
+minutes: 8
 has_code: true
 related_lessons: [stacks, deques, linked-lists, amortized-analysis, concurrency]
 related_problems: [seat-holds]
@@ -53,7 +53,7 @@ enqueue 3,4  [ ] [2] [3] [4]      1     3
 enqueue 5    [5] [2] [3] [4]      1     4   wrapped, full
 ```
 
-The next free slot is `(head + size) % capacity`. Keeping `size` tells full from empty. With only head and tail indexes, both states look alike unless you leave one slot unused.
+The next free slot is `(head + size) % capacity`. Keeping `size` tells full from empty. With only head and tail indexes, both states look alike unless you add something, such as a full flag or one slot that always stays unused.
 
 A fixed buffer must decide what to do when full: reject the item, block the sender, drop the oldest, or grow. Growing means copying the items in queue order to a larger array.
 
@@ -73,7 +73,7 @@ Never move items while the outbox still has some: the newer ones would jump the 
 ### Related structures
 
 - A **deque** adds and removes at both ends. It can serve as a queue.
-- A **priority queue** removes the most urgent item, not the oldest. It is usually a heap.
+- A **priority queue** removes the most urgent item, not the oldest. It is usually a heap, a tree that keeps the most urgent item on top.
 - A **blocking queue** makes a consumer wait while it is empty, and a producer wait while it is full.
 - A **monotonic deque** answers sliding window maximum questions. See the deques lesson.
 
@@ -372,7 +372,7 @@ empty
 | Two stacks on dynamic arrays | O(1) amortized | O(1) amortized, O(n) worst |
 | Array, removing from the front by shifting | O(1) amortized | O(n) |
 
-A ring buffer uses O(capacity) space, even when nearly empty. The linked and two-stack queues use O(n). Breadth-first search takes O(V + E) time for V nodes and E edges with adjacency lists, and O(V) space for the queue and the seen set.
+A ring buffer uses O(capacity) space, even when nearly empty. The linked and two-stack queues use O(n). Breadth-first search takes O(V + E) time for V nodes and E edges with adjacency lists, and O(V) space for the queue and the seen set. The time bound assumes that each test of the seen set takes constant time.
 
 ## Common mistakes
 
