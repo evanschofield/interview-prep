@@ -13,11 +13,13 @@ clarifications:
   - question: How many people and messages are there?
     answer: 8,000 people, 1,500 of them in the field. There are 900 groups with 25 members on average and 200 at most, and about 60,000 messages a day. A field worker is in about 6 groups.
   - question: How much data may a phone use?
-    answer: About 200 kB a day for chat, not counting photos the user chooses to download.
+    answer: About 200 kB a day for chat, not counting photos the user sends or downloads.
   - question: What does an exchange with the server cost?
     answer: A request over a new connection that resumes an earlier secure session costs about 1.5 kB before any content. A connection kept open needs a keepalive about every 30 seconds, about 200 bytes each time.
   - question: How fast must messages arrive?
     answer: Within a few seconds for office staff. In the field, at once when the app is open and within 30 minutes otherwise, if the link is up.
+  - question: Who controls the phones?
+    answer: The company issues and manages Android phones, and the app is allowed to run every 30 minutes in the background.
   - question: How long can someone be offline?
     answer: Often a few days, sometimes 2 weeks.
   - question: What order must messages have?
@@ -34,7 +36,7 @@ clarifications:
     answer: A photo is about 200 kB after the app shrinks it. History is kept for 1 year.
 stage_guidance:
   requirements: List what the service must do, what it may leave out, and which qualities matter most. Ask about anything the description leaves open.
-  estimates: Estimate message rates, the data one phone uses in a day and the amount of data you keep.
+  estimates: Estimate the main rates and the amounts of data involved.
   api: Describe the operations that the app uses, with their inputs, outputs and error cases.
   data_model: Decide what the server and the phone store, how each item is identified and how it changes.
   high_level: Name the main components and follow one message from a phone to the other members.
@@ -97,9 +99,9 @@ follow_ups:
 sample_answer:
   stages:
     requirements: |
-      Members send text and photos to groups, delete their own messages and read history. Admins add and remove members. Read receipts, typing indicators, online status and calls are left out.
+      Members send text and photos, delete their own messages and read history. Admins manage members. Read receipts, typing indicators, online status and calls are left out.
 
-      Each group has one order. A message shown as sent is not lost. A phone uses about 200 kB a day or less, and recovers from any broken connection without fetching data twice where avoidable.
+      Each group has one order. A message shown as sent survives the loss of a server. A phone uses about 200 kB a day or less and recovers from broken connections.
     estimates: |
       60,000 messages a day is 0.7 a second on average. Even a tenfold peak is 7. One database is enough; the hard limit is the link.
 
@@ -115,11 +117,11 @@ sample_answer:
 
       `DELETE /groups/{g}/messages/{seq}` deletes your own message, and a repeat does nothing. Admins add and remove members under `/groups/{g}/members`.
 
-      `POST /sync` sends the last sequence number the phone holds for each group, and a byte limit. The reply first lists the numbers of messages deleted since each position, outside the limit, so deletions never wait behind a backlog. Then it has the entries after each position, oldest first, up to the limit, plus newly joined and removed groups. It is compressed. With `wait=60`, the server holds the request until something arrives.
+      `POST /sync` sends the last sequence number the phone holds for each group, and a byte limit. The reply first lists the numbers of messages deleted since each position, outside the limit, so deletions never wait behind a backlog. Then it has the entries after each position, oldest first, up to the limit, plus newly joined and removed groups with their joining points. It is compressed. With `wait=60`, the server holds the request until something arrives.
 
       `GET /groups/{g}/entries?before=` fetches older history on demand. `POST /groups/{g}/skip` returns the newest 50 entries and the numbers of all deleted messages in the skipped range.
 
-      A photo is uploaded in pieces that can resume, and then sent as a message that refers to it. Uploads that no message refers to are removed after 30 days. Downloads happen only on request and check membership, the joining point and deletion.
+      A photo is uploaded in pieces that can resume, and then sent as a message that refers to it. Uploads that no message refers to are removed after 30 days. Downloads happen only on request.
     data_model: |
       A `group` row holds `next_seq`. An `entry` has group, sequence number, type (message or deletion), the number a deletion refers to, sender, client ID, text, photo reference and server time. Group and sequence are unique, as are group, sender and client ID. A `member` row records who belongs, and from which sequence number.
 
@@ -129,30 +131,30 @@ sample_answer:
 
       The database has a synchronous standby, so a message confirmed as sent survives the loss of the primary. Sending then stops if no standby can confirm, and the outbox holds messages meanwhile.
 
-      The phone stores entries and each group's position in one local transaction.
+      The phone stores entries and each group's position in one local transaction. A database restored from a backup is behind the phones, so raise every `next_seq` well past its old value. Messages sent since the backup are gone, and admins must redo deletions and removals.
     high_level: |
       1. The sender's app writes the message to its outbox and sends it when the link is up, one at a time for each group.
       2. The **chat server** commits the entry and replies with its number.
       3. The server wakes waiting requests of that group's members. A lost wake-up delays a message until the 60-second wait ends, and no longer, because every request reads from the database.
       4. Office apps repeat the waiting request all day. Field apps do so only while open, and otherwise call sync every 30 minutes.
 
-      There is one active server and a spare, the database and an object store for photos. There is no message queue and no inbox for each user: the group's entries and the phone's positions are enough.
+      There is no message queue and no inbox for each user: the group's entries and the phone's positions are enough.
     deep_dives: |
-      **Broken connections.** If a send reply is lost, the app sends the same ID again and learns the number. If a sync reply is lost or the app stops before its local commit, the positions haven't moved, so the next sync returns the same entries. A message written days ago gets a number when the server accepts it, so it appears after what others wrote meanwhile. The app shows the time of writing from the phone's clock as a label only, never for order.
+      **Broken connections.** If a send reply is lost, the app sends the same ID again and learns the number. If a sync reply is lost or the app stops before its local commit, the positions haven't moved, so the next sync returns the same entries. A message written days ago is numbered when accepted, so it appears after what others wrote meanwhile. The app shows the time of writing from the phone's clock as a label only, never for order.
 
-      **Long absence.** The sync reply says how many entries each group has waiting. For a large count, the app offers to skip: it takes the newest 50, records the gap and moves its position to the end. The deletion list applies to messages it already holds. Someone who joined again starts no earlier than their new joining point. History inside the gap is fetched later with deletions already applied.
+      **Long absence.** The sync reply says how many entries each group has waiting. For a large count, the app offers to skip: it takes the newest 50, records the gap and moves its position to the end. The deletion list applies to messages it already holds. If a group's joining point is later than the phone's position, as after rejoining, the app clears the group first. History inside the gap is fetched later with deletions already applied.
 
-      **Removal.** Removal and sending lock the same group row. Either the message is accepted before the removal or it is refused. Sync, history and photo requests read the member row each time, so a removed person gets nothing more. Text already on the phone stays; the app deletes the group when told, but the company can't rely on that.
+      **Removal.** Removal and sending lock the same group row. Either the message is accepted before the removal or it is refused. Sync, history, skip and photo requests check membership, the joining point and deletion in the same statement that reads the data, after any wait. A removed person therefore never gets something posted later. Text already on the phone stays; the app deletes the group when told, but the company can't rely on that.
 
-      The sync request costs a few bytes for each group. With 6 groups this is small. Positions live on the phone, so a restored phone starts again with a skip.
+      Positions live on the phone, so a restored phone starts again with a skip.
     trade_offs: |
-      Field messages can take 30 minutes in the background. Doubling the speed to 15 minutes costs 96 × 1.5 = 144 kB, plus 60 kB of text, which slightly exceeds the limit. Options are shorter metadata, muting large groups until opened, or a protocol with a smaller setup cost. Measure real bytes on a terminal first, because the 1.5 kB is the assumption that matters most.
+      Field messages can take 30 minutes in the background. Doubling the speed to 15 minutes costs 96 × 1.5 = 144 kB, plus 60 kB of text and 42 kB for sending and open time: 246 kB, over the limit. Options are shorter metadata, muting large groups until opened, or a protocol with a smaller setup cost. Measure real bytes on a terminal first, because the 1.5 kB is the assumption that matters most.
 
       A push notification service could wake phones only when there is news, but its own connection also uses the link, so measure it rather than assume it is free.
 
       Delivery is not exactly once: requests repeat, and unique IDs and positions make repeats harmless.
 
-      The single group lock limits one group's send rate, far above what 200 people type. Watch bytes per device per day, outbox age reported at sync, and time since each phone last synced.
+      Watch bytes per device per day, outbox age reported at sync, and time since each phone last synced.
   alternatives:
     - choice: An inbox of pending items for each device, removed when the device acknowledges them
       when_better: Each device is in very many groups, so sending a position for each costs too much. The server then writes a copy for every member.
