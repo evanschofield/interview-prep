@@ -294,4 +294,4 @@ Test an empty array, one element, `k` larger than the length, and a value that a
 
 Use an array when you read by position, scan in order or sort. It is the default choice, with little memory overhead per element in a primitive or value array.
 
-Choose another structure when you insert or remove at the front often (a deque), look up by key (a hash table) keep data sorted while it changes (a balanced tree), or repeatedly take the smallest or largest item (a heap).
+Choose another structure when you insert or remove at the front often (a deque), look up by key (a hash table), keep data sorted while it changes (a balanced tree), or repeatedly take the smallest or largest item (a heap).
