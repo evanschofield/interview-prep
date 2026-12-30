@@ -87,18 +87,61 @@ type Example struct {
 // Solution is one worked approach.
 type Solution struct {
 	Name            string            `json:"name"`
+	Explanation     string            `json:"explanation"`
+	TimeComplexity  string            `json:"time_complexity"`
+	SpaceComplexity string            `json:"space_complexity"`
+	TradeOffs       string            `json:"trade_offs"`
 	ExpectedVerdict string            `json:"expected_verdict,omitempty"`
 	Code            map[string]string `json:"code"`
 }
 
-// Problem holds the fields that tools need. The JSON Schema is the full definition.
+// Comparator says how an actual output is compared with the expected one.
+type Comparator struct {
+	Kind      string  `json:"kind"`
+	Depth     int     `json:"depth,omitempty"`
+	Tolerance float64 `json:"tolerance,omitempty"`
+	Name      string  `json:"name,omitempty"`
+}
+
+// Limits holds the resource limits for one test, before the language multiplier.
+type Limits struct {
+	TimeMS         int                `json:"time_ms"`
+	MemoryMB       int                `json:"memory_mb"`
+	TimeMultiplier map[string]float64 `json:"time_multiplier,omitempty"`
+}
+
+// TutorNotes is authored guidance that is safe to show the model while the problem is unsolved.
+type TutorNotes struct {
+	KeyInsight     string   `json:"key_insight"`
+	CommonMistakes []string `json:"common_mistakes"`
+	Hints          []string `json:"hints"`
+}
+
+// Source records where a problem came from.
+type Source struct {
+	Bank       string `json:"bank"`
+	Dataset    string `json:"dataset,omitempty"`
+	Revision   string `json:"revision,omitempty"`
+	QuestionID string `json:"question_id,omitempty"`
+}
+
+// Problem mirrors schemas/problem.schema.json, which is the full definition.
 type Problem struct {
-	ID        string     `json:"id"`
-	Slug      string     `json:"slug"`
-	Title     string     `json:"title"`
-	Statement string     `json:"statement"`
-	Examples  []Example  `json:"examples"`
-	Signature Signature  `json:"signature"`
-	Tests     []Test     `json:"tests"`
-	Solutions []Solution `json:"solutions"`
+	ID          string     `json:"id"`
+	Slug        string     `json:"slug"`
+	Title       string     `json:"title"`
+	Difficulty  string     `json:"difficulty"`
+	Topics      []string   `json:"topics"`
+	Patterns    []string   `json:"patterns"`
+	Source      Source     `json:"source"`
+	License     string     `json:"license"`
+	Statement   string     `json:"statement"`
+	Examples    []Example  `json:"examples"`
+	Constraints []string   `json:"constraints"`
+	Signature   Signature  `json:"signature"`
+	Tests       []Test     `json:"tests"`
+	Comparator  Comparator `json:"comparator"`
+	Limits      Limits     `json:"limits"`
+	TutorNotes  TutorNotes `json:"tutor_notes"`
+	Solutions   []Solution `json:"solutions"`
 }

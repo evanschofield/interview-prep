@@ -1,6 +1,8 @@
 # Progress
 
-**Phase 0 is complete. Waiting for approval at Checkpoint A.** Branch: `phase-0-foundation`.
+**Phase 1 is in progress.** Checkpoint A was approved on 2026-12-30. Integration branch: `phase-0-foundation`.
+
+Wave 1 (running): `design-system`, `backend-core`, `sandbox-engineer`, `llm-engineer`, `platform-engineer`. Wave 2, after the tokens and shell are merged: `coding-ui`, `tutor-ui`.
 
 ## Done
 
@@ -27,7 +29,7 @@
 
 ## Next: Phase 1
 
-1. Commit, then start `design-system`, `backend-core`, `sandbox-engineer`, `llm-engineer` and `platform-engineer`.
+1. Merge the wave 1 branches one at a time, and run `just check` after each.
 2. After the tokens and shell are merged, start `coding-ui` and `tutor-ui`.
 3. Stop at Checkpoint B with screenshots, sandbox attack results and early tutor results.
 
