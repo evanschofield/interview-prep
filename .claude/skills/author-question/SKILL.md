@@ -21,6 +21,9 @@ Check the sample answer against these questions, because this is where mistakes 
 6. **Durability:** where you promise that acknowledged data survives, which replication mode makes that true, and what does it cost?
 7. **Clocks and lag:** what happens to late, repeated and wrongly timed data, and when the system itself falls behind?
 8. **Follow-ups:** can each one be answered from the sample answer?
+9. **Races:** if two actions exclude each other, such as confirm and cancel, are both decided on the same row?
+
+A sample answer is what a strong candidate can explain in 45 minutes. If a part needs many special cases to be right, choose a simpler design and name its cost.
 
 Never claim exactly-once delivery over a network.
 
