@@ -5,7 +5,7 @@ title: Binary search
 section: algorithms
 order: 4
 summary: Find a boundary in ordered data by halving the range, with a loop invariant that prevents off-by-one errors.
-minutes: 18
+minutes: 10
 has_code: true
 visualization: binary-search
 related_lessons: [complexity-analysis]
@@ -16,7 +16,7 @@ self_check:
     answer: If the value at mid is at least x, mid itself can be the answer, and hi is the position the answer can't exceed. If it is smaller, mid can't be the answer, so lo moves past it. That also guarantees that the range shrinks.
   - question: How do you count the copies of x in a sorted array in O(log n) time?
     answer: Find the first index with a value at least x and the first index with a value greater than x. The difference is the count, and it is 0 when x is absent.
-  - question: What property must a yes-or-no question have so that you can binary search for its answer?
+  - question: What property must a yes-or-no question have so that binary search finds where its answer changes from no to yes?
     answer: It must be monotone over the candidates. All the answers on one side of some boundary are no, and all on the other side are yes.
   - question: Is it worth sorting an array to answer a single membership question with binary search?
     answer: No. Sorting by comparisons costs O(n log n) and a linear scan costs O(n). It pays off when you ask many questions about the same data.
@@ -58,15 +58,24 @@ lo=2 hi=3  mid=2  value 7 >= 7  ->  hi=2
 lo=2 hi=2  stop: first 7 is at index 2
 ```
 
-Change the test from `<` to `<=` and you get the **upper bound**, the first element greater than x.
+Change the test from `<` to `<=` and you get the **upper bound**, the first element greater than x. The upper bound minus the lower bound is the number of copies of x.
 
 ### Search on the answer
 
-Binary search needs no array. It needs a yes-or-no question whose answers, over an ordered range of candidates, are all "no" and then all "yes" (or the reverse). Such a question is **monotone**.
+Binary search needs no array. The usual case is a yes-or-no question whose answers, over an ordered range of candidates, are all "no" and then all "yes" (or the reverse). Such a question is **monotone**.
 
 To find the square root of n rounded down, ask of each k from 1 upward: "is k squared greater than n?". The answers switch from no to yes once. The first yes, minus one, is the root.
 
 The same pattern fits "the smallest capacity that is enough" or "the earliest time at which the condition holds", as long as more capacity or more time never turns a yes back into a no.
+
+### When the data isn't monotone
+
+Monotonicity is enough, but not required. What you need is a test that tells you which half surely keeps an answer.
+
+- **A peak** is an element larger than its neighbors. If neighbors always differ and you search the closed range of indices, `values[mid] < values[mid + 1]` means that a peak lies to the right of `mid`. Otherwise one lies at `mid` or to its left.
+- **In a rotated sorted array** of distinct values, such as `[7, 9, 2, 3]`, a middle value greater than the last one puts the minimum to the right of `mid`. Otherwise it is at `mid` or to its left.
+
+Both take O(log n) time.
 
 ### Library functions
 
@@ -108,7 +117,7 @@ def square_root(n):
     lo, hi = 1, n + 1
     while lo < hi:
         mid = lo + (hi - lo) // 2
-        if mid > n // mid:  # mid * mid > n
+        if mid * mid > n:  # Python integers don't overflow.
             hi = mid
         else:
             lo = mid + 1
@@ -259,6 +268,8 @@ first 7 at index 2
 square root of 2000000000 rounds down to 44721
 ```
 
+The square root test differs by language. Python compares `mid * mid` with n, because its integers grow as needed. Java and C++ divide because the product can overflow an `int`. TypeScript divides to stay within the range where its numbers are exact integers.
+
 ## Complexity
 
 | Task | Time | Space |
@@ -277,11 +288,11 @@ square root of 2000000000 rounds down to 44721
 
 ## Common mistakes
 
-- **Searching unsorted data.** The result is meaningless, and nothing raises an error. The order must also match the comparison that the search uses.
+- **Searching unsorted data.** You get no error, only a meaningless result, and in C++ calling `std::lower_bound` on data that isn't partitioned by the comparison is undefined behavior. The order must match the comparison that the search uses.
 - **Mixing conventions.** A closed range `[lo, hi]` needs `while lo <= hi` and `hi = mid - 1`. Pick one convention and write its invariant.
 - **A range that stops shrinking.** With `mid` rounded down, `lo = mid` loops forever when `hi = lo + 1`.
 - **Overflow in the midpoint.** In Java and C++, `(lo + hi) / 2` can exceed the integer type. Write `lo + (hi - lo) / 2`. Python integers don't overflow.
-- **Overflow in the test.** `mid * mid` overflows too. Compare `mid` with `n / mid`, or use a wider type.
+- **Overflow in the test.** In Java and C++, `mid * mid` overflows too. Compare `mid` with `n / mid`, or use a wider type.
 - **Fractions in JavaScript.** `/` doesn't truncate, so round the midpoint down.
 - **Assuming the key is found.** A lower bound can be n. Check `i < n` before you read `values[i]`.
 
@@ -296,4 +307,4 @@ Choose something else when:
 - The data is unsorted and you ask once. Scan it.
 - You only test membership. A hash set answers in constant time on average.
 - Items are inserted and removed all the time. A balanced tree keeps them ordered without shifting.
-- The condition isn't monotone. Halving can then discard the answer.
+- No test tells you which half keeps an answer. Halving can then discard it.
