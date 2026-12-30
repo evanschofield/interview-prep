@@ -4,10 +4,10 @@
 
 ## Phase 2
 
-- In review: the pilot batch of 8 core problems, and design prompts batch 1 (`sd-003` to `sd-009`, `sd-011`).
-- Reviewed, author is fixing the findings: lessons batch 1 (3 foundations, 5 data structures).
+- In review: design prompts batch 1 (`sd-003` to `sd-009`, `sd-011`).
+- Reviewed, author is fixing the findings: the pilot batch of 8 core problems.
 - Running: `study-ui` and `dataset-importer`.
-- Merged after review: 5 pilot lessons, 3 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
+- Merged after review: 13 lessons (5 pilot, 3 foundations, 5 data structures), 3 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
 - Originality is partly checked by web search: the 8 pilot problems, 11 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1. The rest still needs a search before the release. Open points:
   - `bead-ring-inheritance` needs a new setting, because Kattis "Cutting the Necklace" also splits a ring of gold beads fairly. The task itself differs.
