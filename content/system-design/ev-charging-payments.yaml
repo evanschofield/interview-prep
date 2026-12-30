@@ -113,15 +113,15 @@ sample_answer:
     api: |
       The app calls `POST /sessions` with a charger ID and an `Idempotency-Key` that it creates once for each start attempt. A repeat returns the stored session. The same key with a different charger is an error. The reply is `pending`, `authorized` or `declined`, and the app polls while it is pending. A driver can read only their own sessions.
 
-      The server sends the charger a start command with the session ID and an expiry time. Before it supplies power, the charger calls `POST /sessions/{id}/started` and waits for success. The server refuses if the hold is being canceled.
+      The server sends the charger a start command with the session ID and an expiry time. Before it supplies power, the charger calls `POST /sessions/{id}/started` and waits for success. This moves the payment from `held` to `in_use`, and fails if the hold is being canceled. A repeat succeeds only while the payment is `in_use` and no end is stored.
 
-      While charging, the charger sends `PUT /sessions/{id}/readings/{sequence}` with the energy so far. A reading older than the stored one changes nothing. At the end it sends `PUT /sessions/{id}/end`, repeated until acknowledged. A repeat with the same value does nothing. A different value is stored and flagged, not charged again. Chargers authenticate with their own credentials and can report only their own sessions.
+      While charging, the charger sends `PUT /sessions/{id}/readings/{sequence}` with the energy so far. A reading older than the stored one changes nothing. At the end it sends `PUT /sessions/{id}/end`, repeated until acknowledged. A cost of zero releases the hold. A repeat with the same value does nothing. A different value is stored and flagged, not charged again. Chargers authenticate with their own credentials and can report only their own sessions.
 
       The provider posts to `/provider-events`. The service checks the signature and stores each event ID once. It then reads the payment's current state from the provider, and records the result and marks the event handled in one transaction.
     data_model: |
       A `session` has its ID, driver, charger, start key (unique per driver), price per kWh at the start, latest reading and its sequence number, final cost and the time the charger confirmed.
 
-      A `payment` for the session has a state, the amount and the hold's time. States move in one direction: `hold_pending`, `held`, `capture_pending`, `captured`, with `declined`, `failed`, `release_pending`, `released` and `needs_review` as other paths. Each change is a conditional update, such as "set `capture_pending` where the state is `held`", so two workers can't both act.
+      A `payment` for the session has a state, the amount and the hold's time. States move in one direction: `hold_pending`, `held`, `in_use`, `capture_pending`, `captured`, with `declined`, `failed`, `release_pending`, `released` and `needs_review` as other paths. Each change is a conditional update, such as "set `capture_pending` where the state is `in_use`", so two workers can't both act. Confirming a start and canceling a hold both change the payment row from `held`, so only one can win.
 
       An `operation` table has one row for every provider call, whether hold, capture, cancel, refund or later charge: type, amount, our reference, idempotency key, state, provider ID and time of the next check. The row is committed before the call.
 
@@ -131,24 +131,24 @@ sample_answer:
     high_level: |
       1. The **session service** stores the session, a `hold_pending` payment and its operation row, commits, and then asks the provider for a hold.
       2. On success, one transaction records `held` and the `start_command` row. A **command sender** tells the charger, and repeats by session ID until the charger confirms.
-      3. When the end report arrives, one transaction stores the cost, sets `capture_pending` and adds the capture operation.
+      3. When the end report arrives, one transaction stores the cost, sets `capture_pending` and adds the capture operation. If the cost is zero, it sets `release_pending` and adds a cancel operation instead.
       4. A **payment worker** picks up pending captures and cancels, calls the provider and records the result with a ledger row.
       5. A **recovery job** looks for operations and commands that have stayed pending too long.
       6. A **reconciliation job** compares the ledger with the provider's daily file. It can run the same file again without adding records.
 
       The rule throughout is to write what you are about to do, commit, make the call, and then write what happened.
     deep_dives: |
-      **The hold has no answer.** The result is unknown, so the charger isn't started. The recovery job looks the hold up by our reference and doesn't send it again, because a new hold is money nobody wants. If it finds one, it cancels it. If it still finds none after the hour in which a request can take effect, it marks the operation failed. A hold that appears anyway, in a notification or a later lookup, is canceled.
+      **The hold has no answer.** The result is unknown, so the charger isn't started. The recovery job looks the hold up by our reference and doesn't send it again, because a new hold is money nobody wants. If it finds one, it first moves the payment from `hold_pending` to `release_pending`, so that the session can't go ahead, and then cancels the hold. If it still finds none after the hour in which a request can take effect, it marks the operation failed. A hold that appears anyway, in a notification or a later lookup, is canceled.
 
-      **The charger doesn't start.** A crash after `held` leaves the `start_command` row, and the sender repeats the command. If the charger hasn't confirmed within a few minutes, a conditional update moves the payment to `release_pending` and the hold is canceled. A confirmation that arrives later is refused, so no power flows without a hold. A charger that gets no answer to its confirmation supplies no power and reports the end with zero energy, which releases the hold.
+      **The charger doesn't start.** A crash after `held` leaves the `start_command` row, and the sender repeats the command. If the payment is still `held` after a few minutes, a conditional update moves it to `release_pending` and the hold is canceled. A confirmation that arrives later finds it is no longer `held` and is refused, so no power flows without a hold. A charger that gets no answer to its confirmation supplies no power and reports the end with zero energy, which releases the hold.
 
       **The capture has no answer.** It must complete. The worker looks it up, and if the provider shows no result, sends it again with the same key and growing, randomized delays. A hold allows only one capture, so this stays safe after the provider forgets the key at 24 hours. A cancel is repeated the same way, because canceling twice does no harm. A refund or later charge can happen twice, so look it up first, repeat it only while the key is remembered, and after that send it to a person.
 
       **The capture is refused.** A definite refusal, such as an expired hold, isn't retried. The payment goes to `needs_review`. The company can then make a new charge if its terms allow, ask the driver to pay, or write the amount off.
 
-      **Late or missing reports.** The recovery job takes a `held` payment with no end report after 5 days and captures it for the last meter reading, or released if there is none. That leaves 2 days before expiry for retries. If the full report arrives later and the cost is higher, the difference can't be taken from the old hold. The company writes it off or makes a separate charge that its terms allow. A lower cost is refunded.
+      **Late or missing reports.** The recovery job takes an `in_use` payment with no end report 5 days after the hold and captures it for the last meter reading, or releases it if there is none. That leaves 2 days before expiry for retries. If the full report arrives later and the cost is higher, the difference can't be taken from the old hold. The company writes it off or makes a separate charge that its terms allow. A lower cost is refunded.
 
-      If the recovery job stops for two days, drivers keep unwanted holds and unclear captures wait, but the holds still have days left. Alert on the age of the oldest pending operation long before that.
+      If the recovery job stops for two days, sessions with no end report that were about to reach day 5 when it stopped are now about to reach day 7, when the hold expires. After a restart, capture those first, oldest hold first. Unwanted holds and unclear captures have also waited. Alert within minutes on a job that isn't running and on the age of the oldest pending operation.
 
       **Reconciliation.** Each day the job matches the file to the ledger in both directions. A movement only in the file means we missed a result: record it and find out why. A charge only in the ledger that doesn't appear after the normal settlement delay goes to a person, as does any difference in amount. Money taken twice is refunded. Holds don't appear in a file of moved money, so a second job looks up holds that are old or unclear.
     trade_offs: |

@@ -78,7 +78,7 @@ rubric:
   - id: guess-defense
     stage: deep_dives
     criterion: Limits automated guessing beyond code length
-    look_for: "Required: limits or alerts on lookups of unknown codes. Extra: shows less personal data without a second check."
+    look_for: "Required: limits or alerts on lookups of unknown codes. Extra: shows less personal data without a second check, and limits attempts at that check on the server."
   - id: other-routes
     stage: deep_dives
     criterion: Closes other ways to the same data
@@ -103,7 +103,7 @@ follow_ups:
 sample_answer:
   stages:
     requirements: |
-      The service creates one short link for each message, redirects opens to the tracking page for that parcel, stops doing so after 30 days, and counts opens by message type. Sending messages and building the tracking page are out of scope.
+      The service creates one short link for each message, redirects opens to the tracking page for that parcel, stops doing so after 30 days, and counts opens by message type. Sending messages is out of scope. The tracking page already exists, but it has to change to protect the data.
 
       The links protect personal data, so they must be hard to guess. A link must work before its message is sent. Redirects need 99.9 percent availability. Open counts may lag by a few minutes and may be slightly off.
     estimates: |
@@ -136,7 +136,7 @@ sample_answer:
 
       A cache adds little: 1,250 reads by key a second is modest, and a link is rarely read more than once or twice.
     deep_dives: |
-      **Guessing.** Length alone isn't enough, as the estimate shows. Real recipients almost never request unknown codes, so the service limits unknown-code requests per source address and watches their total rate. When the total rises, it shows a challenge before the redirect. Attackers can spread across many addresses, so the strongest defense is to show less: the page shows the town and delivery status, and asks for the postcode before it shows the name and street. That is a change to the tracking page that the company must agree to.
+      **Guessing.** Length alone isn't enough, as the estimate shows. Real recipients almost never request unknown codes, so the service limits unknown-code requests per source address and watches their total rate. When the total rises, it shows a challenge before the redirect. Attackers can spread across many addresses, so the strongest defense is to show less: the page shows the town and delivery status, and asks for the postcode before it shows the name and street. A town can have only a few postcodes, so the server counts wrong answers for each parcel, across its links, and locks the check after five. That is a change to the tracking page that the company must agree to.
 
       **Other ways in.** A random code protects nothing if the page behind it opens for any parcel number, which is why the page requires the signed token. A long address left in browser history stops working when the token expires. Codes and tokens are removed from access logs, error reports and open events. The database, its backups and the message system's records hold working links, so limit who can read them.
 

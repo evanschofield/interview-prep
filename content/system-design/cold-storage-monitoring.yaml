@@ -15,7 +15,7 @@ clarifications:
   - question: How do units upload?
     answer: A connected unit sends its new readings once a minute. An offline unit can store up to 24 hours of them.
   - question: When should staff be alerted?
-    answer: When a unit stays above its limit for 30 minutes without a break. The alert should go out within 2 minutes of that moment if the unit is connected.
+    answer: When a unit stays above its limit for 30 minutes without a break. The alert should go out within 2 minutes of that moment if the unit has stayed connected. A rise that began before an outage ended may be reported later, but staff must still hear about it.
   - question: How does a unit with several sensors count?
     answer: Each sensor is judged on its own against the unit's limit, which the store sets. Staff must hear about it when any one sensor stays above the limit for 30 minutes.
   - question: What if a unit stops reporting?
@@ -76,7 +76,7 @@ rubric:
   - id: late-data
     stage: deep_dives
     criterion: Handles late and out-of-order readings
-    look_for: "Required: current readings are not held up behind old ones, and late readings update history. Extra: old readings can move the start of a current rise earlier, and a finished rise is reported differently."
+    look_for: "Required: current readings are not held up behind old ones, and late readings update history. Extra: finds a rise that spans the reconnection from stored data, names the delay that causes and does not report one rise twice."
   - id: silence
     stage: deep_dives
     criterion: Detects missing data
@@ -84,7 +84,7 @@ rubric:
   - id: self-monitoring
     stage: trade_offs
     criterion: Monitors the pipeline itself
-    look_for: "Required: processing lag or alert delay is measured and alerted on. Extra: a test unit, the number of silent units and an alert path separate from the failing part."
+    look_for: "Required: processing lag or alert delay is measured and alerted on. Extra: notices a fall in total uploads, a test unit, the number of silent units and an alert path separate from the failing part."
 follow_ups:
   - After an outage, 40,000 units reconnect at the same moment. How do you protect live alerting?
   - A unit's clock is two days behind. What happens to its readings and alerts?
@@ -95,7 +95,7 @@ sample_answer:
     requirements: |
       The system accepts readings, alerts staff about long temperature rises and about silent units, shows charts and provides audit records. Controlling the refrigerators is out of scope.
 
-      A sensor that stays above the unit's limit for 30 minutes raises an alert. Alerts must be timely and must not be lost. Acknowledged readings must survive the loss of a server. Readings can arrive up to 24 hours late. Charts may lag by a minute.
+      A sensor that stays above the unit's limit for 30 minutes raises an alert. Alerts for connected units must be timely. A rise that happened partly or wholly during an outage may be reported late, but must not be missed. Acknowledged readings must survive the loss of a server. Readings can arrive up to 24 hours late. Charts may lag by a minute.
     estimates: |
       There are 400,000 × 5 = 2 million sensors, each sending every 10 seconds: 200,000 readings a second, or about 17 billion a day. Units upload once a minute, about 6,700 uploads a second.
 
@@ -107,52 +107,62 @@ sample_answer:
 
       **Outage.** 40,000 units × 5 sensors × 720 readings is 144 million stored readings. Taking them at 100,000 a second on top of the normal 200,000 clears them in 24 minutes.
     api: |
-      A unit sends `POST /units/{id}/readings` with its current readings and, separately, `POST /units/{id}/backlog` with older ones. Each reading has a sensor, a sequence number that the unit counts for that sensor and never reuses, a time from the unit's own clock and a value. The request also carries the clock's reading at the time of sending and a counter that increases whenever the clock is set.
+      A unit sends `POST /units/{id}/readings` with its current readings, which are those up to 5 minutes old, in order. Older ones go to `POST /units/{id}/backlog`. Each reading has a sensor, a sequence number that the unit counts for that sensor and never reuses, a value, a time from the unit's own clock and a clock counter. The counter increases every time the clock is set or reset. The request also carries the current counter and clock time at sending.
 
       The server answers success only after the batch is written to the log on a majority of three copies (for example, replication factor 3 with two required). This costs a round trip between servers, and uploads fail when two copies are down. Without that answer, the unit keeps the batch and sends it again with increasing, randomized delays. An overloaded server answers `429` with a retry time, for backlog requests first.
 
-      After an outage, a unit sends current readings first. It sends the backlog in chunks of 30 minutes, newest chunk first, at the rate the server allows. The first chunk from all 40,000 units is 36 million readings, about 6 minutes at 100,000 a second.
+      After an outage, a unit sends current readings first, then its backlog at the rate the server allows. With the last batch it says that the backlog is complete, or that readings before some time are lost.
 
       Units authenticate with their own credentials, and staff see only their stores.
 
       Staff and auditors read `GET /units/{id}/temperatures?from=&to=&resolution=` and `GET /units/{id}/alerts`. Staff set the limit and contacts with `PUT /units/{id}/settings`.
     data_model: |
-      A `unit` row holds its store, limit and contacts, and a `clock` row holds the offset for each unit and clock counter.
+      A `unit` row holds its store, limit and contacts, and a `clock` row holds the offset for each unit and clock counter. Each sensor also has a row, which is locked while an excursion is written.
 
-      **Wrong clocks.** At the first upload for a clock counter, the server compares the sending time with its own. It stores a zero offset if they are close and the difference if not, and never changes it. A repeated batch therefore gets the same corrected time. This works if a unit doesn't set its clock while it holds unsent readings. A unit that can't promise that marks those readings as time unknown.
+      **Wrong clocks.** When an upload is sent under a counter that the server hasn't seen, it compares the sending time with its own. It stores a zero offset if they are close and the difference if not, and never changes it. If two servers try at once, the first write wins. A repeated batch therefore gets the same corrected time.
 
-      Raw readings go in a time-series store, keyed by unit, sensor, corrected time and sequence number, with the unit's own time and the arrival time kept beside it. A repeat overwrites the same row. Partitions are by day and are dropped after 30 days.
+      A backlog can hold readings from several counters. One that began and ended while the unit was offline has no offset, so the time of its readings is unknown. They are kept apart, partitioned by arrival day, with the counter, the unit's own time and a flag, for 2 years. Auditors see them marked. They don't count for the 30 minute rule or the summaries.
+
+      Raw readings go in a time-series store, keyed by unit, sensor, corrected time and sequence number, with the unit's own time, clock counter and arrival time kept beside it. A repeat overwrites the same row. Partitions are by day and are dropped after 30 days.
 
       Summaries have unit, sensor, period start, minimum, maximum, average and count, and are kept for 2 years.
 
-      An `excursion` row holds the unit, sensor, start, end, peak and notification status, with at most one open row for each sensor. A silence alert has its own row with a notification status. A copy of all five sensors' readings from before to after the rise is kept for 2 years. Assuming 1,000 rises a day and 6 hours of readings each, that is about 22 MB a day.
+      An `excursion` row holds the unit, sensor, start, end, peak, whether the end is confirmed and notification status. Rows for one sensor don't overlap. A silence alert has its own row with a notification status. A copy of all five sensors' readings from before to after the rise is kept for 2 years. Assuming 1,000 rises a day and 6 hours of readings each, that is about 22 MB a day.
 
       Units, clocks, alerts and pending work are in a relational database with a synchronous standby. The raw and summary stores keep three copies.
     high_level: |
       1. **Ingest servers** check each upload, stamp it with its arrival time, apply the clock offset and append it to a durable log partitioned by unit ID, with current and backlog readings in separate streams.
-      2. An **alert evaluator** reads the log and keeps the state of each sensor.
-      3. A **storage writer** reads the same log and writes raw readings. After the write commits, it publishes which 15 minute periods changed, and only then moves its log position.
-      4. A **summary job** first records each changed period in a table of pending work. It waits until the period has ended, plus a few minutes, calculates it from the stored raw readings and then removes the entry. Late data adds it again. A **copy job** works the same way for excursions that have closed, once the raw writes reach past their end.
-      5. A **notifier** sends unsent alerts and records the result.
+      2. An **alert evaluator** reads only the current stream and keeps the state of each sensor.
+      3. A **storage writer** reads both streams and writes raw readings. After the write commits, it records pending work in the database, and only then moves its log position: the 15 minute periods that changed and, when a backlog starts, a recheck that the last batch marks as complete.
+      4. A **summary job** waits until a changed period has ended, plus a few minutes, and calculates it from the stored raw readings. Late data adds it again.
+      5. A **recheck job** looks for rises in the stored readings around a backlog.
+      6. A **copy job** saves the readings around each excursion that has closed or changed, once the raw writes reach past its end.
+      7. A **notifier** sends unsent alerts and records the result.
 
-      The evaluator depends only on the log, so a slow database doesn't delay alerts. Summaries and excursion copies depend on the storage writer, so they start from its messages and not from the log.
+      The evaluator depends only on the log, so a slow database or a large backlog doesn't delay live readings. The summary, recheck and copy jobs depend on the storage writer, so they start from its pending work and not from the log.
     deep_dives: |
-      **The 30 minute rule.** For each sensor, the evaluator keeps when the current rise started, by corrected time. A normal reading from that sensor clears it. Other sensors don't. At 30 minutes it writes the excursion row, then saves its checkpoint. A crash between the two replays readings and finds the row for that sensor and time instead of adding one. The notifier retries until the provider accepts, so a message can go out twice. Checkpoints hold the sensor state and log position, about 100 bytes per sensor and 200 MB in total.
+      **The live rule.** For each sensor, the evaluator keeps when the current rise started, by corrected time. A normal reading from that sensor clears it and closes any open excursion. Other sensors don't. At 30 minutes, it locks the sensor's row and looks for an excursion that overlaps the rise. If there is none, it adds one with an unsent alert. It does this before saving its checkpoint, so a replay after a crash finds the row. The notifier retries until the provider accepts, so a message can go out twice. Checkpoints hold the sensor state and log position, about 100 bytes per sensor and 200 MB in total.
 
-      **Merging the backlog.** Sequence numbers for each sensor show a gap. When current readings arrive after one, the evaluator sets aside the run that was open before the gap and starts a new one. Each older chunk joins the oldest edge of the newer data. While the readings there are above the limit, the run's start moves earlier. If the newer run is still open and now spans 30 minutes, the alert goes out at once. A run that both starts and ends inside old data and lasted 30 minutes is recorded and reported as "happened while offline", so that staff can check the food. When the gap closes, the run set aside is joined to the run at the edge. An excursion that already has a row keeps it, with an earlier start, so it isn't announced again.
+      **After a gap.** If current readings don't continue the sensor's sequence numbers, the evaluator starts a new run. An excursion that was open is closed at the last reading before the gap, with its end marked unconfirmed. A sensor that is still warm 30 minutes later is alerted again from live readings.
 
-      **Silence.** Missing data produces no events, so a timer checks the arrival time that ingest stamped on each unit's latest upload. It compares that time with how far the evaluator has read, not with the wall clock. If the evaluator is behind, silence alerts wait, and operators hear about the lag. When many units in one area go silent together, each store hears once and operators see a probable network outage.
+      **Rechecking.** The job runs once the backlog is complete and 30 minutes of current readings after the gap are stored. By then, a rise that crossed the reconnection has either ended or lasted long enough for the live rule. If the backlog never completes, the job runs after 24 hours, and again if more arrives. It reads each affected sensor's raw readings in order, and missing readings or readings of unknown time end a run. It starts far enough before the gap, and continues far enough after it, to include the whole of any rise at either edge. For each rise of 30 minutes or more, it locks the sensor's row, as the evaluator does. If an excursion overlaps the rise, the job corrects its start, end and peak, merging rows if there are several, and sends nothing. Otherwise it adds one and alerts, marked "happened while offline" if the rise has ended. Running the job again changes nothing, and the evaluator finds the row when its own run reaches 30 minutes.
 
-      **A missing alert.** Check, in order, the unit's limit, the readings and their arrival times (kept 30 days), the clock offset, the excursion rows and the notification results.
+      The cost is delay. A rise that crosses the reconnection can be reported late, by up to the time the backlog takes or 30 minutes after reconnecting, whichever is longer. After the outage in the estimate, that is about 30 minutes.
+
+      **Silence.** Missing data produces no events, so a timer checks the arrival time that ingest stamped on each unit's latest upload. It compares that time with how far the evaluator has read, not with the wall clock. If the evaluator is behind, silence alerts wait, and operators hear about the lag. When many units in one area go silent together, each store hears once and operators see a probable network outage. If ingest itself fails, the evaluator isn't behind and has nothing new to read, so a separate monitor alerts when total uploads fall well below 6,700 a second.
+
+      **A missing alert.** Check, in order, the unit's limit, the readings and their arrival times (kept 30 days), the clock offset, pending rechecks, the excursion rows and the notification results.
     trade_offs: |
       A durable log adds a component, storage and a little delay, and it is what lets storage fall behind without losing data. One-minute uploads already use up to a minute of the 2 minute allowance.
 
-      Newest-first backlog finds a current problem sooner but makes the evaluator more complex than replaying in order. Replaying in order is simpler and would delay current readings or need a second state anyway.
+      Rechecking stored data is simple to explain and test, because one job reads complete readings in order. It gives up speed for rises around an outage, and staff can be alerted a second time for a rise that continued through one.
 
       After 30 days, 15 minute summaries show how high a short rise went but not how long it lasted. That is acceptable only because full readings are kept around excursions, and the rule for what counts as one can't be applied to the past in a finer way later.
 
-      Watch how far each consumer is behind the log, the time from the 30th minute to the notification, and the share of silent units. A test unit that warms on a schedule checks the whole path.
+      Watch how far each consumer is behind the log, the age of pending rechecks, the time from the 30th minute to the notification, total uploads and the share of silent units. A test unit that warms on a schedule checks the whole path.
   alternatives:
+    - choice: Merge backlog readings into the evaluator's live state as they arrive
+      when_better: A rise that crosses a reconnection must be reported at once. The evaluator then has to join runs out of order, which is much harder to get right.
     - choice: Evaluate the rule on the unit itself and send the alert from there
       when_better: Alerts must work without a connection, for example with a local siren. The server still needs its own check, because a unit that has lost power can't report.
     - choice: One time-series database that ingests, downsamples and runs alert rules
