@@ -87,11 +87,11 @@ sample_answer:
 
       Access rules hold on every request. Suggestions take under 100 ms, and changes show within 5 seconds.
     estimates: |
-      400,000 × 20 × 4 is 32 million requests a day, about 370 a second and 1,900 at the peak. 2 million changes are 23 a second.
+      400,000 × 20 × 4 is 32 million requests a day, about 370 a second and 1,900 at the peak. 2 million changes are 23 a second. Checking 20 recent contacts in each request adds up to 37,000 lookups by key a second at the peak.
 
       A name gives about 2.5 search entries, one from each word to the end, so 1.25 billion entries. With ids, a short text, row header and index, about 130 bytes each is about 160 GB for one copy.
     api: |
-      `POST /suggest` with `{ "text": "ann" }` returns IDs, names and one line of context. The server takes the business, user and teams from the sign-in. A POST keeps typed names out of addresses, which servers and browsers record. Replies are not cached, and the text is not logged.
+      `POST /suggest` with `{ "text": "ann" }` returns IDs, names and one line of context. The server takes the business and user from the sign-in. A POST keeps typed names out of addresses, which servers and browsers record. Replies are not cached, and the text is not logged.
 
       Opening a contact goes through the normal `GET /contacts/{id}`, which checks access itself and records the contact as recently opened. Saving a contact updates the search data as part of the same operation.
     data_model: |
@@ -99,11 +99,11 @@ sample_answer:
 
       `search_entry`: business, team, text, contact ID. For "Anna de Vries" the texts are "anna de vries", "de vries" and "vries". One index is ordered by business, team, text and contact ID. A second, for administrators, is ordered by business, text and contact ID, which adds perhaps 70 GB.
 
-      `recent`: user, contact ID, time, keeping the last 200.
+      `recent`: user, contact ID, time, keeping the last 20.
 
       Saving a contact locks its row, updates it and replaces its entries in one transaction. Two renames happen one after the other, and the entries always match the name. A team change moves the entries with it.
     high_level: |
-      1. A request arrives. The service reads the user's teams from the primary database.
+      1. A request arrives. The service reads the user's teams from the primary database, in the same snapshot as the reads below.
       2. It takes the user's recent contacts that match the text and that the user can still see.
       3. For each team, it reads the index from the typed prefix onward until it has 10 different contacts or the prefix ends.
       4. It merges the lists by text, removes repeats, puts recent ones first and returns 10.
@@ -114,9 +114,9 @@ sample_answer:
     deep_dives: |
       **Cost and access.** A user in 5 teams needs 5 short range reads; at the peak that is about 9,500 a second, to be confirmed with a load test. A user in 50 teams needs 50. A one-letter prefix that matches a million entries still reads only the first few of each team. A single global list of the best 10 per prefix fails here: after filtering, a user may get nothing although they have matches. An administrator uses the second index with one range read.
 
-      Recent contacts are at most 200 per user. The service joins them with `contact` and the user's teams at request time, then compares their names with the prefix. A renamed contact uses its new name, and one that moved to another team disappears.
+      Recent contacts are at most 20 per user. The service joins them with `contact` and the user's teams at request time, then compares their names with the prefix. A renamed contact uses its new name, and one that moved to another team disappears.
 
-      Access is read on every request from the primary, so removal applies to the next request. Suggestions already on a screen stay until the next one, and opening them fails.
+      Access is read on every request from the primary, so removal applies to the next request. Suggestions already on a screen stay until the next one, and opening them fails. Restoring a backup would bring removed access back, so replay later removals before reopening.
 
       **Text.** One function lowercases, folds accents and normalizes spaces, and is used when saving and when querying. Changing it requires rebuilding the entries. Matching is by word starts, so "vries anna" finds nothing.
 
