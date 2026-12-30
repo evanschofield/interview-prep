@@ -811,7 +811,9 @@ export interface components {
         };
         RunResult: {
             verdict: components["schemas"]["Verdict"];
+            /** @description Custom inputs aren't counted. */
             passed_count: number;
+            /** @description Custom inputs aren't counted. */
             total_count: number;
             /** @description Compile or type errors, mapped to the user's own lines. */
             diagnostics?: {
@@ -819,6 +821,7 @@ export interface components {
                 column?: number;
                 message: string;
             }[];
+            /** @description Every test of the run in order, including those that didn't run. Empty after a compile error. */
             tests: components["schemas"]["TestResult"][];
         };
         TestResult: {

@@ -672,8 +672,8 @@ components:
       required: [verdict, passed_count, total_count, tests]
       properties:
         verdict: { $ref: "#/components/schemas/Verdict" }
-        passed_count: { type: integer }
-        total_count: { type: integer }
+        passed_count: { type: integer, description: Custom inputs aren't counted. }
+        total_count: { type: integer, description: Custom inputs aren't counted. }
         diagnostics:
           type: array
           description: Compile or type errors, mapped to the user's own lines.
@@ -682,7 +682,10 @@ components:
             additionalProperties: false
             required: [line, message]
             properties: { line: { type: [integer, "null"] }, column: { type: integer }, message: { type: string } }
-        tests: { type: array, items: { $ref: "#/components/schemas/TestResult" } }
+        tests:
+          type: array
+          description: Every test of the run in order, including those that didn't run. Empty after a compile error.
+          items: { $ref: "#/components/schemas/TestResult" }
     TestResult:
       type: object
       additionalProperties: false
