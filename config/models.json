@@ -1,0 +1,74 @@
+{
+  "$schema": "../schemas/models.schema.json",
+  "server": {
+    "version": "1.2.0",
+    "images": {
+      "cpu": "ghcr.io/ggml-org/llama.cpp:server@sha256:78a923e719db95803ffc5d1ab7f2c34e75eaebf12aad0d22e4eeb2ecc6d1c97c",
+      "cuda": "ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:a59de71babca99f2f7c315d003e62ec13eb9627de139196e6837ebafe3c5fa92",
+      "vulkan": "ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:d2fc2f189752a4d8c6f3d2d83dc5ba0f951763e4b5abcdaa390bb8158d39725d"
+    },
+    "common_flags": ["--offline", "--no-ui", "--no-slots", "--parallel", "1", "--cache-ram", "1024", "--flash-attn", "auto", "--reasoning", "off"]
+  },
+  "tiers": [
+    {
+      "id": "small",
+      "model_name": "Qwen3.5 4B",
+      "min_vram_mb": 0,
+      "repo": "unsloth/Qwen3.5-4B-GGUF",
+      "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+      "file": "Qwen3.5-4B-Q4_K_M.gguf",
+      "size_bytes": 2740937888,
+      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "license": "Apache-2.0",
+      "context_tokens": 8192,
+      "max_output_tokens": 400,
+      "flags": [],
+      "evaluated": false
+    },
+    {
+      "id": "8gb",
+      "model_name": "Qwen3.5 9B",
+      "min_vram_mb": 7800,
+      "repo": "unsloth/Qwen3.5-9B-GGUF",
+      "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+      "file": "Qwen3.5-9B-Q4_K_M.gguf",
+      "size_bytes": 5680522464,
+      "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+      "license": "Apache-2.0",
+      "context_tokens": 8192,
+      "max_output_tokens": 600,
+      "flags": ["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"],
+      "evaluated": false
+    },
+    {
+      "id": "12gb",
+      "model_name": "Gemma 4 12B (quantization-aware)",
+      "min_vram_mb": 11800,
+      "repo": "google/gemma-4-12B-it-qat-q4_0-gguf",
+      "revision": "29d097773436b69ff9feafd636ab4cf873786537",
+      "file": "gemma-4-12b-it-qat-q4_0.gguf",
+      "size_bytes": 6975879296,
+      "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b",
+      "license": "Apache-2.0",
+      "context_tokens": 16384,
+      "max_output_tokens": 800,
+      "flags": ["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"],
+      "evaluated": false
+    },
+    {
+      "id": "24gb",
+      "model_name": "Qwen3.8 27B",
+      "min_vram_mb": 23500,
+      "repo": "unsloth/Qwen3.8-27B-GGUF",
+      "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+      "file": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "size_bytes": 16564259744,
+      "sha256": "1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529",
+      "license": "Apache-2.0",
+      "context_tokens": 16384,
+      "max_output_tokens": 800,
+      "flags": ["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"],
+      "evaluated": false
+    }
+  ]
+}

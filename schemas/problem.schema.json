@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interview-prep.local/schemas/problem.schema.json",
+  "title": "Problem",
+  "description": "One coding problem. Values in tests use the JSON encodings described in docs/reference/driver-protocol.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "id", "slug", "title", "difficulty", "topics", "patterns", "source", "license",
+    "statement", "examples", "constraints", "signature", "tests", "comparator", "limits", "tutor_notes", "solutions"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^(core|community)-[0-9]{4,6}$" },
+    "slug": { "$ref": "#/$defs/slug" },
+    "title": { "type": "string", "minLength": 3, "maxLength": 80 },
+    "difficulty": { "enum": ["easy", "medium", "hard"] },
+    "topics": {
+      "type": "array", "minItems": 1, "maxItems": 5, "uniqueItems": true,
+      "items": { "$ref": "#/$defs/topic" }
+    },
+    "patterns": {
+      "type": "array", "maxItems": 5, "uniqueItems": true,
+      "items": { "$ref": "#/$defs/slug" }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bank"],
+      "properties": {
+        "bank": { "enum": ["core", "community"] },
+        "dataset": { "type": "string" },
+        "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "question_id": { "type": "string" }
+      },
+      "if": { "properties": { "bank": { "const": "community" } } },
+      "then": { "required": ["dataset", "revision", "question_id"] }
+    },
+    "license": { "enum": ["CC-BY-NC-4.0"] },
+    "statement": { "type": "string", "minLength": 40, "description": "Markdown without raw HTML." },
+    "examples": {
+      "type": "array", "minItems": 1, "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["test_id"],
+        "properties": {
+          "test_id": { "$ref": "#/$defs/test_id", "description": "A sample test. The UI renders input and output from it, so examples cannot disagree with tests." },
+          "explanation": { "type": "string" }
+        }
+      }
+    },
+    "constraints": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3 } },
+    "signature": { "oneOf": [{ "$ref": "#/$defs/function_signature" }, { "$ref": "#/$defs/class_signature" }] },
+    "tests": {
+      "type": "array", "minItems": 5,
+      "items": { "$ref": "#/$defs/test" }
+    },
+    "comparator": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "exact" } } },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "depth"],
+          "properties": {
+            "kind": { "const": "unordered" },
+            "depth": { "type": "integer", "minimum": 1, "maximum": 3, "description": "How many outer list levels ignore order." }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "tolerance"],
+          "properties": {
+            "kind": { "const": "float" },
+            "tolerance": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.01, "description": "Passes when either absolute or relative error is within tolerance." }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "name"],
+          "properties": {
+            "kind": { "const": "custom" },
+            "name": { "$ref": "#/$defs/slug", "description": "A checker registered in backend/internal/execution." }
+          }
+        }
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["time_ms", "memory_mb"],
+      "properties": {
+        "time_ms": { "type": "integer", "minimum": 100, "maximum": 10000, "description": "Per-test limit before the language multiplier." },
+        "memory_mb": { "type": "integer", "minimum": 64, "maximum": 512 },
+        "time_multiplier": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Overrides the per-language defaults in the driver protocol.",
+          "properties": {
+            "python": { "$ref": "#/$defs/multiplier" },
+            "java": { "$ref": "#/$defs/multiplier" },
+            "cpp": { "$ref": "#/$defs/multiplier" },
+            "javascript": { "$ref": "#/$defs/multiplier" },
+            "typescript": { "$ref": "#/$defs/multiplier" }
+          }
+        }
+      }
+    },
+    "tutor_notes": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Prose only. Sent to the model while the problem is unsolved, so it must not contain solution code.",
+      "required": ["key_insight", "common_mistakes", "hints"],
+      "properties": {
+        "key_insight": { "$ref": "#/$defs/prose" },
+        "common_mistakes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/prose" } },
+        "hints": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "$ref": "#/$defs/prose" } }
+      }
+    },
+    "solutions": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "explanation", "time_complexity", "space_complexity", "trade_offs", "code"],
+        "properties": {
+          "name": { "type": "string", "minLength": 3 },
+          "explanation": { "type": "string", "minLength": 40 },
+          "time_complexity": { "type": "string", "pattern": "^O\\(.+\\)", "description": "Starts with O(...). Class problems can name the operation, as in O(s) for heldCount." },
+          "space_complexity": { "type": "string", "pattern": "^O\\(.+\\)", "description": "Starts with O(...). Class problems can name the operation, as in O(s) for heldCount." },
+          "trade_offs": { "type": "string", "minLength": 20 },
+          "expected_verdict": {
+            "enum": ["accepted", "time_limit_exceeded"],
+            "default": "accepted",
+            "description": "Set to time_limit_exceeded for a brute force that must fail on time."
+          },
+          "code": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["python"],
+            "properties": {
+              "python": { "type": "string" },
+              "java": { "type": "string" },
+              "cpp": { "type": "string" },
+              "typescript": { "type": "string", "description": "Also used for JavaScript, with types stripped." }
+            }
+          }
+        }
+      }
+    }
+  },
+  "if": { "properties": { "source": { "properties": { "bank": { "const": "core" } } } } },
+  "then": {
+    "properties": {
+      "id": { "pattern": "^core-" },
+      "tests": { "minItems": 15 },
+      "solutions": { "items": { "properties": { "code": { "required": ["python", "java", "cpp", "typescript"] } } } }
+    }
+  },
+  "else": { "properties": { "id": { "pattern": "^community-" } } },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 80 },
+    "identifier": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$", "maxLength": 40, "description": "camelCase. Python drivers convert it to snake_case." },
+    "test_id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 40 },
+    "multiplier": { "type": "number", "minimum": 1, "maximum": 20 },
+    "prose": { "type": "string", "minLength": 15, "not": { "pattern": "```" } },
+    "topic": {
+      "enum": [
+        "arrays-hashing", "two-pointers", "sliding-window", "stacks", "binary-search", "linked-lists", "trees", "tries",
+        "heaps", "intervals", "greedy", "backtracking", "graphs", "advanced-graphs", "dp-1d", "dp-2d",
+        "bit-manipulation", "math-geometry", "class-design"
+      ]
+    },
+    "type": {
+      "description": "A language-neutral type.",
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind"],
+          "properties": { "kind": { "enum": ["int", "long", "float", "bool", "string", "linked_list", "binary_tree", "graph"] } }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "of"],
+          "properties": { "kind": { "enum": ["list", "nullable"] }, "of": { "$ref": "#/$defs/type" } }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "key", "value"],
+          "properties": {
+            "kind": { "const": "map" },
+            "key": {
+              "type": "object", "additionalProperties": false, "required": ["kind"],
+              "properties": { "kind": { "enum": ["int", "long", "string"] } }
+            },
+            "value": { "$ref": "#/$defs/type" }
+          }
+        }
+      ]
+    },
+    "return_type": {
+      "oneOf": [
+        { "$ref": "#/$defs/type" },
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "void" } } }
+      ]
+    },
+    "params": {
+      "type": "array", "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "type"],
+        "properties": { "name": { "$ref": "#/$defs/identifier" }, "type": { "$ref": "#/$defs/type" } }
+      }
+    },
+    "function_signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "name", "params", "returns"],
+      "properties": {
+        "kind": { "const": "function" },
+        "name": { "$ref": "#/$defs/identifier" },
+        "params": { "$ref": "#/$defs/params" },
+        "returns": { "$ref": "#/$defs/type" }
+      }
+    },
+    "class_signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "name", "constructor", "methods"],
+      "properties": {
+        "kind": { "const": "class" },
+        "name": { "type": "string", "pattern": "^[A-Z][a-zA-Z0-9]*$", "maxLength": 40 },
+        "constructor": { "$ref": "#/$defs/params" },
+        "methods": {
+          "type": "array", "minItems": 1, "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "params", "returns"],
+            "properties": {
+              "name": { "$ref": "#/$defs/identifier" },
+              "params": { "$ref": "#/$defs/params" },
+              "returns": { "$ref": "#/$defs/return_type" }
+            }
+          }
+        }
+      }
+    },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "visibility"],
+      "properties": {
+        "id": { "$ref": "#/$defs/test_id" },
+        "visibility": { "enum": ["sample", "hidden"] },
+        "purpose": { "type": "string", "description": "What this test catches." },
+        "args": { "type": "array", "description": "Function problems: one value per parameter." },
+        "expected": { "description": "Function problems: the return value." },
+        "constructor_args": { "type": "array", "description": "Class problems." },
+        "calls": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["method", "args", "expected"],
+            "properties": {
+              "method": { "$ref": "#/$defs/identifier" },
+              "args": { "type": "array" },
+              "expected": { "description": "Null for void methods." }
+            }
+          }
+        },
+        "generator": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Large input built by tools/content-check, so the repository does not store megabytes of literals.",
+          "required": ["name", "params"],
+          "properties": { "name": { "$ref": "#/$defs/slug" }, "params": { "type": "object" } }
+        }
+      },
+      "oneOf": [
+        { "required": ["args", "expected"] },
+        { "required": ["constructor_args", "calls"] },
+        { "required": ["generator", "expected"] }
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+extends: [recommended]
+rules:
+  # Every operation documents errors through the `default` response.
+  operation-4xx-response: off
+  # The API listens on loopback and has no accounts. Host and Origin checks replace authentication.
+  security-defined: off

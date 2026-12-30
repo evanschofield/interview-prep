@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interview-prep.local/schemas/rapid-fire.schema.json",
+  "title": "RapidFireFile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["topic", "questions"],
+  "properties": {
+    "topic": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "questions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/question" } }
+  },
+  "$defs": {
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "format", "difficulty", "prompt", "answer", "explanation", "lesson"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^rf-[0-9]{4}$" },
+        "format": { "enum": ["flashcard", "multiple_choice", "true_false", "complexity", "which_structure"] },
+        "difficulty": { "enum": ["easy", "medium", "hard"] },
+        "prompt": { "type": "string", "minLength": 10 },
+        "answer": { "type": "string", "minLength": 1, "description": "For true_false, 'true' or 'false'." },
+        "distractors": { "type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "explanation": { "type": "string", "minLength": 20, "maxLength": 600 },
+        "lesson": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "format": { "enum": ["multiple_choice", "complexity", "which_structure"] } } },
+          "then": { "required": ["distractors"] },
+          "else": { "not": { "required": ["distractors"] } }
+        },
+        {
+          "if": { "properties": { "format": { "const": "true_false" } } },
+          "then": { "properties": { "answer": { "enum": ["true", "false"] } } }
+        }
+      ]
+    }
+  }
+}

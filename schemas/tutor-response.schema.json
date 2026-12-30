@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interview-prep.local/schemas/tutor-response.schema.json",
+  "title": "HelpMeModelOutput",
+  "description": "Raw model output for Help Me. The backend validates it, resolves highlight positions from quotes, and returns HelpResponse from the API contract. Never forward this object to the browser.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["message", "question", "hint_level", "highlights"],
+  "properties": {
+    "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+    "question": { "type": "string", "minLength": 1, "maxLength": 240 },
+    "hint_level": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "highlights": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target", "quote", "line", "category", "note"],
+        "properties": {
+          "target": { "enum": ["problem", "code"] },
+          "quote": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "line": { "type": ["integer", "null"], "minimum": 1, "description": "A tie-breaker when the quote occurs more than once. Null for problem highlights." },
+          "category": { "enum": ["clue", "mistake", "consider"] },
+          "note": { "type": "string", "minLength": 1, "maxLength": 240 }
+        }
+      }
+    }
+  }
+}
