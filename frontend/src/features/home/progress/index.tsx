@@ -7,11 +7,12 @@ import { unwrap } from "../../../shell/api";
 import { labelOf } from "../../../shell/format";
 import { Page } from "../../../shell/Page";
 import { QueryView } from "../../../shell/QueryView";
+import { topicName } from "../../coding/topics";
 
 type Row = Schemas["ProgressRow"];
 
-const columns = (name: string): Column<Row>[] => [
-  { id: "name", header: name, cell: (row) => labelOf(row.name), sortValue: (row) => row.name },
+const columns = (name: string, label: (value: string) => string): Column<Row>[] => [
+  { id: "name", header: name, cell: (row) => label(row.name), sortValue: (row) => label(row.name) },
   ...(
     [
       ["solved", "Solved"],
@@ -28,8 +29,8 @@ const columns = (name: string): Column<Row>[] => [
     width: "9rem",
   })),
 ];
-const TOPIC_COLUMNS = columns("Topic");
-const DIFFICULTY_COLUMNS = columns("Difficulty").map(
+const TOPIC_COLUMNS = columns("Topic", topicName);
+const DIFFICULTY_COLUMNS = columns("Difficulty", labelOf).map(
   ({ id, header, cell, align = "left", width = "auto" }) => ({ id, header, cell, align, width }),
 );
 

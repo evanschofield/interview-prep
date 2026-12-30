@@ -10,7 +10,7 @@ default:
 
 # Run every check that CI runs
 [parallel]
-check: check-go check-content check-api check-frontend check-secrets
+check: check-go check-content check-api check-frontend check-scripts check-secrets
 
 # Vet, lint and test the Go code
 check-go:
@@ -27,6 +27,36 @@ check-api:
 # Lint, type-check, test and build the frontend
 check-frontend:
     cd frontend && npm run -s lint && npm test && npm run -s build
+
+# Test the setup scripts of this system
+[unix]
+check-scripts:
+    bash scripts/tests/run.sh
+
+# Test the setup scripts of this system
+[windows]
+check-scripts:
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/run.ps1
+
+# Build the sandbox images
+build-sandbox:
+    bash sandbox/dev.sh build
+
+# Attack the sandbox, and run every value type in every language. Needs Docker and the images from build-sandbox
+[parallel]
+check-sandbox: check-sandbox-attacks check-sandbox-execution
+
+[private]
+check-sandbox-attacks:
+    {{env}} go vet -tags sandbox ./sandbox/... && go test -count=1 -tags sandbox ./sandbox/...
+
+[private]
+check-sandbox-execution:
+    {{env}} go vet -tags sandbox ./backend/internal/execution && go test -count=1 -tags sandbox ./backend/internal/execution
+
+# Run every solution and lesson example in the sandbox
+check-solutions:
+    {{env}} trap 'bash sandbox/dev.sh down solutions' EXIT && eval "$(bash sandbox/dev.sh up 8097 solutions)" && go run ./backend/internal/execution/check-solutions
 
 # Scan the Git history for secrets
 check-secrets:
@@ -47,4 +77,4 @@ dev-mock:
 
 # Format all code
 format:
-    {{env}} gofmt -w backend internal tools schemas && cd frontend && npm run -s format
+    {{env}} gofmt -w backend internal sandbox tools schemas && cd frontend && npm run -s format

@@ -20,4 +20,6 @@ Model weights are downloaded by the user and aren't distributed with the app. `c
 
 ## Fonts and libraries
 
-IBM Plex Sans and IBM Plex Mono, copyright IBM Corp., are bundled under the SIL Open Font License 1.1. Licenses of code dependencies are recorded in `frontend/package-lock.json` and the Go module files.
+IBM Plex Sans and IBM Plex Mono, copyright IBM Corp., are bundled under the SIL Open Font License 1.1. The sandbox images contain the compilers and runtimes of Python, OpenJDK (Eclipse Temurin), GCC, Node.js and TypeScript, and the type definitions `@types/node`. They are built on the user's computer from pinned base images and aren't distributed with the app.
+
+Licenses of code dependencies, such as `golang.org/x/sys`, are recorded in `frontend/package-lock.json` and the Go module files.

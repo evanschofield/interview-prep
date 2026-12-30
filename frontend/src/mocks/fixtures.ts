@@ -48,6 +48,24 @@ export const problems: Schemas["ProblemSummary"][] = [
     status: "solved",
     solutions_viewed: true,
   },
+  {
+    slug: "longest-steady-run",
+    title: "Longest steady run",
+    difficulty: "easy",
+    topics: ["sliding-window", "arrays-hashing"],
+    bank: "community",
+    status: "not_started",
+    solutions_viewed: false,
+  },
+  {
+    slug: "count-stair-routes",
+    title: "Count stair routes",
+    difficulty: "medium",
+    topics: ["dp-1d", "math-geometry"],
+    bank: "community",
+    status: "attempted",
+    solutions_viewed: true,
+  },
 ];
 
 export const problem: Schemas["Problem"] = {
@@ -92,6 +110,42 @@ export const problem: Schemas["Problem"] = {
   hint_level: 0,
 };
 
+/** A class-design problem. It has no parameters, and its input is a list of calls. */
+export const classProblem: Schemas["Problem"] = {
+  slug: "seat-holds",
+  title: "Seat holds",
+  difficulty: "medium",
+  topics: ["class-design", "arrays-hashing"],
+  bank: "core",
+  status: "solved",
+  solutions_viewed: true,
+  statement:
+    "A theater lets a visitor hold a seat for a short time while they pay. Design the class `SeatHolds` that tracks these holds.\n\n- `SeatHolds(seatCount, holdSeconds)` creates a theater with seats `0` to `seatCount - 1`, none of them held.\n- `hold(seat, time)` holds the seat and returns `true`. If the seat is already held at `time`, it changes nothing and returns `false`.\n- `release(seat, time)` ends the hold and returns `true`. If the seat is not held at `time`, it returns `false`.\n- `heldCount(time)` returns the number of seats held at `time`.\n\nA hold made at time `t` covers every moment from `t` up to, but not including, `t + holdSeconds`.",
+  examples: [
+    {
+      test_id: "hold-and-expire",
+      input: "SeatHolds(2, 10)\nhold(0, 1)\nhold(0, 5)\nheldCount(10)\nheldCount(11)",
+      output: "true\nfalse\n1\n0",
+      explanation: "Seat 0 is held from 1 up to, but not including, 11.",
+    },
+  ],
+  constraints: ["`1 <= seatCount <= 1000`", "At most 1000 calls are made."],
+  params: [],
+  starter_code: {
+    python:
+      "class SeatHolds:\n    def __init__(self, seat_count: int, hold_seconds: int):\n        \n\n    def hold(self, seat: int, time: int) -> bool:\n        \n\n    def release(self, seat: int, time: int) -> bool:\n        \n\n    def held_count(self, time: int) -> int:\n        \n",
+    java: "class SeatHolds {\n    public SeatHolds(int seatCount, int holdSeconds) {\n        \n    }\n}\n",
+    cpp: "class SeatHolds {\npublic:\n    SeatHolds(int seatCount, int holdSeconds) {\n        \n    }\n};\n",
+    javascript:
+      "export class SeatHolds {\n  /**\n   * @param {number} seatCount\n   * @param {number} holdSeconds\n   */\n  constructor(seatCount, holdSeconds) {\n    \n  }\n}\n",
+    typescript:
+      "export class SeatHolds {\n  constructor(seatCount: number, holdSeconds: number) {\n    \n  }\n}\n",
+  },
+  drafts: {},
+  solution_languages: ["python", "java", "cpp", "javascript", "typescript"],
+  hint_level: 0,
+};
+
 export const passed: Schemas["RunResult"] = {
   verdict: "accepted",
   passed_count: 2,
@@ -121,10 +175,7 @@ export const passed: Schemas["RunResult"] = {
 };
 
 /** One result per failure kind, so the results panel can be built against all of them. */
-export const failures: Record<
-  "wrong_answer" | "compile_error" | "runtime_error" | "time_limit_exceeded",
-  Schemas["RunResult"]
-> = {
+export const failures: Record<Exclude<Schemas["Verdict"], "accepted">, Schemas["RunResult"]> = {
   wrong_answer: {
     verdict: "wrong_answer",
     passed_count: 1,
@@ -171,9 +222,11 @@ export const failures: Record<
         input: 'plates = ["KX1", "LM2", "KX1", "LM2", "LM2"]',
         error: {
           message: "IndexError: list index out of range",
-          line: 4,
-          trace: "line 4, in shortest_return",
+          line: 3,
+          trace: "line 3, in shortest_return\nline 9, in find_previous",
         },
+        stdout: "checking KX1\n",
+        stdout_truncated: true,
       },
       { id: "no-returns", kind: "sample", verdict: "not_run" },
     ],
@@ -192,6 +245,51 @@ export const failures: Record<
       },
       { id: "no-returns", kind: "sample", verdict: "not_run" },
     ],
+  },
+  memory_limit_exceeded: {
+    verdict: "memory_limit_exceeded",
+    passed_count: 1,
+    total_count: 2,
+    tests: [
+      {
+        id: "two-plates-return",
+        kind: "sample",
+        verdict: "accepted",
+        time_ms: 0.4,
+        input: 'plates = ["KX1", "LM2", "KX1", "LM2", "LM2"]',
+        expected: "1",
+        actual: "1",
+        stdout: "",
+      },
+      {
+        id: "no-returns",
+        kind: "sample",
+        verdict: "memory_limit_exceeded",
+        input: 'plates = ["A1", "B2", "C3"]',
+      },
+    ],
+  },
+  output_limit_exceeded: {
+    verdict: "output_limit_exceeded",
+    passed_count: 0,
+    total_count: 2,
+    tests: [
+      {
+        id: "two-plates-return",
+        kind: "sample",
+        verdict: "output_limit_exceeded",
+        input: 'plates = ["KX1", "LM2", "KX1", "LM2", "LM2"]',
+        stdout: "checking KX1\n".repeat(200),
+        stdout_truncated: true,
+      },
+      { id: "no-returns", kind: "sample", verdict: "not_run" },
+    ],
+  },
+  internal_error: {
+    verdict: "internal_error",
+    passed_count: 0,
+    total_count: 2,
+    tests: [],
   },
 };
 
@@ -218,6 +316,23 @@ export const solutions: Schemas["Solution"][] = [
     code: {
       python:
         "class Solution:\n    def shortest_return(self, plates: list[str]) -> int:\n        last_seen: dict[str, int] = {}\n        best = -1\n        for i, plate in enumerate(plates):\n            if plate in last_seen:\n                distance = i - last_seen[plate]\n                if best == -1 or distance < best:\n                    best = distance\n            last_seen[plate] = i\n        return best\n",
+      java: "class Solution {\n    public int shortestReturn(List<String> plates) {\n        Map<String, Integer> lastSeen = new HashMap<>();\n        int best = -1;\n        for (int i = 0; i < plates.size(); i++) {\n            Integer previous = lastSeen.put(plates.get(i), i);\n            if (previous != null && (best == -1 || i - previous < best)) best = i - previous;\n        }\n        return best;\n    }\n}\n",
+      cpp: "class Solution {\npublic:\n    int shortestReturn(std::vector<std::string>& plates) {\n        std::unordered_map<std::string, int> lastSeen;\n        int best = -1;\n        for (int i = 0; i < static_cast<int>(plates.size()); i++) {\n            auto found = lastSeen.find(plates[i]);\n            if (found != lastSeen.end() && (best == -1 || i - found->second < best)) best = i - found->second;\n            lastSeen[plates[i]] = i;\n        }\n        return best;\n    }\n};\n",
+      javascript:
+        "export function shortestReturn(plates) {\n  const lastSeen = new Map();\n  let best = -1;\n  plates.forEach((plate, i) => {\n    const previous = lastSeen.get(plate);\n    if (previous !== undefined && (best === -1 || i - previous < best)) best = i - previous;\n    lastSeen.set(plate, i);\n  });\n  return best;\n}\n",
+      typescript:
+        "export function shortestReturn(plates: string[]): number {\n  const lastSeen = new Map<string, number>();\n  let best = -1;\n  plates.forEach((plate, i) => {\n    const previous = lastSeen.get(plate);\n    if (previous !== undefined && (best === -1 || i - previous < best)) best = i - previous;\n    lastSeen.set(plate, i);\n  });\n  return best;\n}\n",
+    },
+  },
+  {
+    name: "Compare every pair",
+    explanation: "For each position, look at every later position until the same plate appears.",
+    time_complexity: "O(n^2)",
+    space_complexity: "O(1)",
+    trade_offs: "It needs no extra memory, but it is too slow for the longest records.",
+    code: {
+      python:
+        "class Solution:\n    def shortest_return(self, plates: list[str]) -> int:\n        best = -1\n        for i in range(len(plates)):\n            for j in range(i + 1, len(plates)):\n                if plates[i] == plates[j]:\n                    if best == -1 or j - i < best:\n                        best = j - i\n                    break\n        return best\n",
     },
   },
 ];
@@ -230,21 +345,57 @@ export const hints = [
   "Take the record A, B, A, A. Walk through it by hand and write down what you would need to remember about A after each step.",
 ] as const;
 
-export const conversation: Schemas["ChatMessage"][] = [
-  {
-    id: 1,
-    role: "user",
-    content: "Does the order of the plates matter?",
-    created_at: NOW - 60_000,
-  },
-  {
-    id: 2,
-    role: "assistant",
-    content:
-      "Yes. The distance depends on the positions. Which two positions matter for a plate that appears three times?",
-    created_at: NOW - 55_000,
-  },
+const exchange = (id: number, question: string, answer: string): Schemas["ChatMessage"][] => [
+  { id, role: "user", content: question, created_at: NOW - 60_000 },
+  { id: id + 1, role: "assistant", content: answer, created_at: NOW - 55_000 },
 ];
+
+/** Saved conversations by page. Other pages start empty, such as the problem `seat-holds`. */
+export const conversations: Record<string, Schemas["ChatMessage"][]> = {
+  "problem/shortest-return": exchange(
+    1,
+    "Does the order of the plates matter?",
+    "Yes. The distance depends on the positions. Which two positions matter for a plate that appears three times?",
+  ),
+  "lesson/hash-tables": exchange(
+    3,
+    "Why does the table grow before it is full?",
+    "Collisions become common long before the last slot is taken. Growing early keeps each lookup short.",
+  ),
+  "design/clinic-reminders": exchange(
+    5,
+    "Where should I start?",
+    "Start with the requirements. How late may a reminder arrive and still be useful?",
+  ),
+  "app/app": exchange(
+    7,
+    "What should I study first?",
+    "Read the lesson on **hash tables**, then try *Shortest return*. It uses the same idea.",
+  ),
+};
+
+/** What the tutor answers on each kind of page. */
+export const replies: Partial<Record<Schemas["PageType"], string>> = {
+  problem: "Start with the smallest input. What does your code do when there is **one** plate?",
+  lesson:
+    "A hash table turns a key into a slot number:\n\n```python\nslot = hash(key) % len(slots)\n```\n\nTwo keys can get the same slot. That is a *collision*.",
+  design: "What is the peak number of reminders per minute, and how did you estimate it?",
+  rapid_fire: "The question asks about the average case, not the worst case.",
+  app: "Open **Learn** and read *Hash tables*. Then solve one problem on the same topic.",
+};
+
+/** Long enough to scroll, with every kind of block. */
+export const longReply = [
+  "## Two ways to handle collisions",
+  "Each choice trades memory for speed.",
+  "| Method | Memory | Worst lookup |\n|---|---|---|\n| Chaining | Extra list per slot | O(n) |\n| Open addressing | None | O(n) |",
+  "```python\ndef find(slots, key):\n    index = hash(key) % len(slots)\n    while slots[index] is not None and slots[index][0] != key:\n        index = (index + 1) % len(slots)\n    return slots[index]\n```",
+  ...Array.from(
+    { length: 12 },
+    (_, i) =>
+      `${String(i + 1)}. When the table has ${String((i + 1) * 100)} keys, compare the length of each chain with the load factor and decide whether to grow.`,
+  ),
+].join("\n\n");
 
 export const tiers: Schemas["ModelTier"][] = [
   {

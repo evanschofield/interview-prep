@@ -126,5 +126,19 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
             anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77 \
             "docker:$image" --only-fixed --fail-on high
-  # Add the sandbox attack tests, and end-to-end tests against the real backend, here. Such a job can build and start
+  sandbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      - run: sandbox/dev.sh build
+      - run: go test -count=1 -tags sandbox ./sandbox/...
+      - run: go test -count=1 -tags sandbox ./backend/internal/execution
+      - name: Run every solution and lesson example
+        run: |
+          eval "$(sandbox/dev.sh up)"
+          go run ./backend/internal/execution/check-solutions
+  # Add end-to-end tests against the real backend here. Such a job can build and start
   # the app with `scripts/setup.sh --no-tutor --yes`.

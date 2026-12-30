@@ -5,12 +5,18 @@
 | Agent | State |
 |---|---|
 | `design-system` | Merged. 40 browser tests pass. Entry JS is 150 KB gzipped. |
-| `backend-core` | Merged. All operations work against fakes. `backend/cmd/server/wire.go` still has to connect the sandbox and tutor. |
-| `sandbox-engineer`, `llm-engineer`, `platform-engineer` | Running |
-| `coding-ui` | Running, from the merged design system |
-| `tutor-ui` | Running |
+| `backend-core` | Merged. All operations work against fakes. `backend/cmd/server/wire.go` still has to connect the tutor. |
+| `platform-engineer` | Merged. The hardened app image serves the frontend with 30 MB of memory. Setup ran on Windows and WSL with stand-in services only. |
+| `sandbox-engineer` | Merged and connected. All 24 reference solutions get the expected verdict through the real API. Fixing one bug: a container near its memory limit can run up to 71 s past the 3 s limit (6 of 40 runs). |
+| `llm-engineer` | Running |
+| `coding-ui` | Merged. Run and Submit work in a browser with the real backend and sandbox in Python, Java, C++ and TypeScript. |
+| `tutor-ui` | Merged. Tested against the mock API only. |
 
-Open items: the editor's style element needs a CSP nonce from the backend, bundled library license texts aren't in the build yet, and no screen reader has been tested, repeated headings can still get the same ID in rare cases (`markdownPlugins.ts` and `backend/internal/content/markdown.go` must change together), exports over 64 MB can't be imported again, and Windows idle memory without Docker was 130 MB.
+Before Phase 2: change `PUT /settings` to `PATCH`, because two pages that save at the same time can overwrite each other.
+
+Before Checkpoint B: run setup with the real services, pass `TUTOR_TIER` from `.env` to the app as the first tier, add the macOS `llama-server` build to `config/models.json`, and check what CI's image scan reports.
+
+Open items: gVisor is untested, the text that a lesson question quotes and the note on a withdrawn reply are lost on reload, bundled library license texts aren't in the build yet, and no screen reader has been tested, repeated headings can still get the same ID in rare cases (`markdownPlugins.ts` and `backend/internal/content/markdown.go` must change together), exports over 64 MB can't be imported again, and Windows idle memory without Docker was 130 MB.
 
 ## Done
 

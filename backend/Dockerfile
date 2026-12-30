@@ -21,7 +21,7 @@ COPY config/ config/
 COPY schemas/ schemas/
 COPY internal/ internal/
 COPY backend/ backend/
-COPY --from=frontend /src/frontend/dist/ backend/internal/web/dist/
+COPY --from=frontend /src/frontend/dist/ backend/internal/web/static/
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go build -trimpath -ldflags="-s -w" -o /out/server ./backend/cmd/server
 # The final image has no shell, curl or chown, so the health check and setup need their own program.

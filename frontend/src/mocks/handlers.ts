@@ -2,16 +2,16 @@ import { delay, http, HttpResponse } from "msw";
 
 import lessonSource from "../../../content/lessons/data-structures/hash-tables.md?raw";
 import type { Schemas } from "../api/client";
+import { emptyCodingState, helpFor, problemFor, runFor, submitFor } from "./coding";
 import * as fx from "./fixtures";
 
 const BASE = "*/api/v1";
 
 const initial = () => ({
   settings: fx.settings,
-  revealed: false,
-  hintLevel: 0,
-  messages: [...fx.conversation],
-  submissions: [...fx.submissions],
+  coding: emptyCodingState(),
+  conversations: { ...fx.conversations },
+  tutor: "ready" as Schemas["TutorStatus"]["state"],
   attempt: null as Schemas["DesignAttempt"] | null,
   marks: {} as Schemas["RubricMarks"],
   reviewed: false,
@@ -30,26 +30,85 @@ const error = (status: number, code: string, message: string) =>
 const noContent = () => new HttpResponse(null, { status: 204 });
 const notFound = () => error(404, "not_found", "Nothing has that name.");
 
-/** Put one of these words in the code, for example in a comment, to get that failure. */
-function runResult(code: string): Schemas["RunResult"] {
-  for (const [name, result] of Object.entries(fx.failures)) {
-    if (code.includes(`mock:${name}`)) return result;
-  }
-  return fx.passed;
+/** Real servers take a moment. Put `mock:slow` in the code to wait long enough to see the slow states. */
+const work = (code: string) =>
+  import.meta.env.MODE === "mock" ? delay(code.includes("mock:slow") ? 6_000 : 250) : undefined;
+
+/** Put one of these words in the code to make the request itself fail. */
+function requestFailure(code: string) {
+  if (code.includes("mock:sandbox_unavailable"))
+    return error(
+      503,
+      "sandbox_unavailable",
+      "The sandbox isn't running. Check that Docker is running.",
+    );
+  if (code.includes("mock:offline")) return new HttpResponse(null, { status: 502 });
+  return undefined;
 }
 
-function eventStream(text: string, messageId: number) {
+/**
+ * Put these words in a message to the tutor. They can be combined, such as "mock:queued mock:slow".
+ *
+ * | Word | Does |
+ * |---|---|
+ * | `mock:queued` | Waits in the queue at position 2, then 1 |
+ * | `mock:slow` | Sends a word every 300 ms |
+ * | `mock:long` | Sends a long reply with code and a table as fast as possible |
+ * | `mock:replace` | Withdraws the first text and sends another |
+ * | `mock:error` | Ends with an `error` event after some text |
+ * | `mock:dropped` | Closes the connection after some text, without `done` |
+ * | `mock:busy` | Refuses the message with 429, and doesn't save it |
+ * | `mock:loading`, `mock:unloaded`, `mock:unavailable` | Answers, and changes the status until a reload |
+ * | `mock:off` | Turns the tutor off in the settings and refuses the message |
+ */
+const has = (message: string, word: string) => message.includes(`mock:${word}`);
+
+const conversationKey = (params: Record<string, unknown>) =>
+  `${String(params["page_type"])}/${String(params["page_id"])}`;
+
+function saveMessage(key: string, role: Schemas["ChatMessage"]["role"], content: string): number {
+  const all = Object.values(state.conversations).flat();
+  const id = Math.max(10, ...all.map((message) => message.id)) + 1;
+  const message = { id, role, content, created_at: Date.now() };
+  state.conversations[key] = [...(state.conversations[key] ?? []), message];
+  return id;
+}
+
+/** Streams a reply. `save` runs only when the whole reply was sent, like in the backend. */
+function eventStream(text: string, save: () => number, message = "") {
   const encoder = new TextEncoder();
-  const send = (event: string, data: unknown) =>
-    encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  const pace = import.meta.env.MODE === "mock" ? 40 : 0;
+  let canceled = false;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      for (const word of text.split(/(?<= )/)) {
-        controller.enqueue(send("delta", { text: word }));
-        await delay(import.meta.env.MODE === "mock" ? 40 : 0);
+      const send = async (event: string, data: unknown, wait = pace) => {
+        if (canceled) return;
+        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+        await delay(wait);
+      };
+      const sendWords = async (words: string) => {
+        const wait = has(message, "long") ? 1 : has(message, "slow") ? 300 : pace;
+        for (const word of words.split(/(?<= )/)) await send("delta", { text: word }, wait);
+      };
+      if (has(message, "queued"))
+        for (const position of [2, 1]) await send("queued", { position }, pace * 40);
+      if (has(message, "replace")) {
+        await sendWords("Store each plate in a map and");
+        await send("replace", { text: "" }, 0);
       }
-      controller.enqueue(send("done", { message_id: messageId }));
+      const cut = has(message, "error") || has(message, "dropped");
+      await sendWords(cut ? text.slice(0, 40) : text);
+      if (canceled) return;
+      if (has(message, "error"))
+        await send("error", {
+          code: "tutor_unavailable",
+          message: "The tutor can't answer right now.",
+        });
+      else if (!cut) await send("done", { message_id: save() }, 0);
       controller.close();
+    },
+    cancel() {
+      canceled = true;
     },
   });
   return new HttpResponse(stream, { headers: { "Content-Type": "text/event-stream" } });
@@ -82,46 +141,63 @@ export const handlers = [
     return noContent();
   }),
 
-  http.get(`${BASE}/problems`, () => HttpResponse.json(fx.problems)),
-  http.get(`${BASE}/problems/:slug`, ({ params }) => {
-    const summary = fx.problems.find((p) => p.slug === params["slug"]);
-    return summary
-      ? HttpResponse.json<Schemas["Problem"]>({
-          ...fx.problem,
-          ...summary,
-          hint_level: state.hintLevel,
-        })
-      : notFound();
-  }),
-  http.put(`${BASE}/problems/:slug/drafts/:language`, noContent),
-  http.delete(`${BASE}/problems/:slug/drafts/:language`, noContent),
-  http.post(`${BASE}/problems/:slug/run`, async ({ request }) => {
-    const body = (await request.json()) as Schemas["RunRequest"];
-    return HttpResponse.json(runResult(body.code));
-  }),
-  http.get(`${BASE}/problems/:slug/submissions`, () => HttpResponse.json(state.submissions)),
-  http.post(`${BASE}/problems/:slug/submissions`, async ({ request }) => {
-    const { code, language } = (await request.json()) as Schemas["CodeRequest"];
-    const result = runResult(code);
-    const submission: Schemas["Submission"] = {
-      id: state.submissions.length + 1,
-      language,
-      code,
-      verdict: result.verdict,
-      passed_count: result.passed_count,
-      total_count: result.total_count,
-      created_at: Date.now(),
-    };
-    state.submissions.unshift(submission);
-    return HttpResponse.json({ submission, result });
-  }),
-  http.get(`${BASE}/problems/:slug/solutions`, () =>
-    state.revealed
-      ? HttpResponse.json(fx.solutions)
-      : error(403, "solutions_locked", "Confirm that you want to view the solutions first."),
+  http.get(`${BASE}/problems`, () =>
+    HttpResponse.json(
+      fx.problems.map((summary) => ({ ...summary, ...state.coding.progress[summary.slug] })),
+    ),
   ),
-  http.post(`${BASE}/problems/:slug/solutions/reveal`, () => {
-    state.revealed = true;
+  http.get(`${BASE}/problems/:slug`, ({ params }) => {
+    const problem = problemFor(state.coding, String(params["slug"]));
+    return problem ? HttpResponse.json(problem) : notFound();
+  }),
+  http.put(`${BASE}/problems/:slug/drafts/:language`, async ({ params, request }) => {
+    const { code } = (await request.json()) as { code: string };
+    if (code.includes("mock:save_error")) return error(500, "internal", "The disk is full.");
+    const slug = String(params["slug"]);
+    state.coding.drafts[slug] = {
+      ...state.coding.drafts[slug],
+      [params["language"] as Schemas["Language"]]: code,
+    };
+    return noContent();
+  }),
+  http.delete(`${BASE}/problems/:slug/drafts/:language`, ({ params }) => {
+    const drafts = state.coding.drafts[String(params["slug"])];
+    if (drafts) Reflect.deleteProperty(drafts, String(params["language"]));
+    return noContent();
+  }),
+  http.post(`${BASE}/problems/:slug/run`, async ({ request }) => {
+    const { code, custom_inputs } = (await request.json()) as Schemas["RunRequest"];
+    await work(code);
+    return requestFailure(code) ?? HttpResponse.json(runFor(code, custom_inputs));
+  }),
+  http.get(`${BASE}/problems/:slug/submissions`, ({ params }) =>
+    HttpResponse.json(state.coding.submissions[String(params["slug"])] ?? []),
+  ),
+  http.post(`${BASE}/problems/:slug/submissions`, async ({ params, request }) => {
+    const body = (await request.json()) as Schemas["CodeRequest"];
+    await work(body.code);
+    return (
+      requestFailure(body.code) ??
+      HttpResponse.json(submitFor(state.coding, String(params["slug"]), body))
+    );
+  }),
+  http.get(`${BASE}/problems/:slug/solutions`, ({ params }) => {
+    const problem = problemFor(state.coding, String(params["slug"]));
+    if (!problem) return notFound();
+    if (!problem.solutions_viewed)
+      return error(403, "solutions_locked", "Confirm that you want to view the solutions first.");
+    return HttpResponse.json(
+      problem.bank === "core"
+        ? fx.solutions
+        : fx.solutions.map(({ code, ...rest }) => ({
+            ...rest,
+            code: code.python ? { python: code.python } : {},
+          })),
+    );
+  }),
+  http.post(`${BASE}/problems/:slug/solutions/reveal`, ({ params }) => {
+    const slug = String(params["slug"]);
+    state.coding.progress[slug] = { ...state.coding.progress[slug], solutions_viewed: true };
     return noContent();
   }),
   http.post(`${BASE}/snippets/run`, () =>
@@ -133,53 +209,55 @@ export const handlers = [
     }),
   ),
 
-  http.post(`${BASE}/problems/:slug/help`, async ({ request }) => {
-    const body = (await request.json()) as { more_help: boolean };
-    state.hintLevel = Math.min(5, Math.max(1, state.hintLevel + (body.more_help ? 1 : 0)));
-    const quote = "If no plate appears twice, return `-1`.";
-    const start = fx.problem.statement.indexOf(quote);
-    return HttpResponse.json<Schemas["HelpResponse"]>({
-      source: "model",
-      message: fx.hints[state.hintLevel - 1] ?? fx.hints[0],
-      question: "What should your code return when every plate is different?",
-      hint_level: state.hintLevel,
-      max_level: 5,
-      highlights: [
-        {
-          target: "problem",
-          start,
-          end: start + quote.length,
-          quote,
-          category: "clue",
-          note: "This case needs its own result.",
-        },
-      ],
-    });
+  http.post(`${BASE}/problems/:slug/help`, async ({ params, request }) => {
+    const body = (await request.json()) as { code: string; more_help: boolean };
+    await work(body.code);
+    return (
+      requestFailure(body.code) ??
+      HttpResponse.json(helpFor(state.coding, String(params["slug"]), body))
+    );
   }),
   http.get(`${BASE}/tutor/status`, () =>
-    HttpResponse.json<Schemas["TutorStatus"]>({
-      state: "ready",
-      model_name: "Gemma 4 12B",
-      queue_length: 0,
-    }),
+    HttpResponse.json<Schemas["TutorStatus"]>(
+      state.settings.tutor_enabled
+        ? { state: state.tutor, model_name: "Gemma 4 12B", queue_length: 0 }
+        : { state: "off", queue_length: 0 },
+    ),
   ),
   http.post(`${BASE}/tutor/warm`, () => new HttpResponse(null, { status: 202 })),
   http.post(`${BASE}/tutor/chat`, async ({ request }) => {
-    const { message } = (await request.json()) as Schemas["ChatRequest"];
-    const reply =
-      "Start with the smallest input. What does your code do when there is **one** plate?";
-    const id = state.messages.length + 2;
-    state.messages.push(
-      { id: id - 1, role: "user", content: message, created_at: Date.now() },
-      { id, role: "assistant", content: reply, created_at: Date.now() },
+    const body = (await request.json()) as Schemas["ChatRequest"];
+    const key = conversationKey(body.page);
+    const saved = state.conversations[key] ?? [];
+    const lastQuestion = saved.findLast(({ role }) => role === "user");
+    const retry = body.retry && lastQuestion !== undefined;
+    const message = retry ? lastQuestion.content : body.message;
+    if (has(message, "off")) state.settings = { ...state.settings, tutor_enabled: false };
+    if (!state.settings.tutor_enabled)
+      return error(503, "tutor_off", "The tutor is turned off. You can turn it on in Settings.");
+    if (has(message, "busy"))
+      return error(429, "tutor_busy", "The tutor has too many questions waiting. Try again soon.");
+    for (const status of ["loading", "unloaded", "unavailable"] as const)
+      if (has(message, status)) state.tutor = status;
+    if (!retry) saveMessage(key, "user", message);
+    const reply = has(message, "long") ? fx.longReply : (fx.replies[body.page.page_type] ?? "");
+    return eventStream(
+      reply,
+      () => {
+        if (retry)
+          state.conversations[key] = (state.conversations[key] ?? []).filter(
+            ({ id }) => id <= lastQuestion.id,
+          );
+        return saveMessage(key, "assistant", reply);
+      },
+      message,
     );
-    return eventStream(reply, id);
   }),
-  http.get(`${BASE}/tutor/conversations/:page_type/:page_id`, () =>
-    HttpResponse.json(state.messages),
+  http.get(`${BASE}/tutor/conversations/:page_type/:page_id`, ({ params }) =>
+    HttpResponse.json(state.conversations[conversationKey(params)] ?? []),
   ),
-  http.delete(`${BASE}/tutor/conversations/:page_type/:page_id`, () => {
-    state.messages = [];
+  http.delete(`${BASE}/tutor/conversations/:page_type/:page_id`, ({ params }) => {
+    state.conversations[conversationKey(params)] = [];
     return noContent();
   }),
   http.get(`${BASE}/models`, () =>
@@ -264,7 +342,7 @@ export const handlers = [
   http.post(`${BASE}/design-prompts/:slug/review/feedback`, () =>
     eventStream(
       "Your notes cover the average rate. They don't mention the peak. What happens at the start of each hour?",
-      1,
+      () => 1,
     ),
   ),
 

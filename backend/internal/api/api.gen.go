@@ -942,10 +942,16 @@ type RunResult struct {
 		Line    *int   `json:"line"`
 		Message string `json:"message"`
 	} `json:"diagnostics,omitempty"`
-	PassedCount int          `json:"passed_count"`
-	Tests       []TestResult `json:"tests"`
-	TotalCount  int          `json:"total_count"`
-	Verdict     Verdict      `json:"verdict"`
+
+	// PassedCount Custom inputs aren't counted.
+	PassedCount int `json:"passed_count"`
+
+	// Tests Every test of the run in order, including those that didn't run. Empty after a compile error.
+	Tests []TestResult `json:"tests"`
+
+	// TotalCount Custom inputs aren't counted.
+	TotalCount int     `json:"total_count"`
+	Verdict    Verdict `json:"verdict"`
 }
 
 // SearchResult defines model for SearchResult.
