@@ -19,6 +19,22 @@ Cover these in order: what it is and why interviewers ask, intuition with a conc
 - Link only to lessons and problems that exist or are in the same batch.
 - For a topic without code, replace the complexity section with the cost that matters, such as messages, latency or money.
 
+### Accuracy
+
+- Before you write "can't", "never", "only", "must" or "no way to", look for a counterexample.
+- For a theorem, state its model and read its corollaries, not only the headline.
+- In a space claim, count every allocation, including copies, the output and the call stack. State the base case with any recursion count.
+- Write each language's code as that language's users would. Explain the differences, such as an overflow check that Python doesn't need.
+
+### Coverage and length
+
+- First list the three to five questions that interviewers ask most often on the topic. Cover each in the text, the code or the complexity table.
+- Explain in the body, with its complexity, anything that the self-check tests.
+- Define abbreviations and search terms at first use, such as CAS or CRDT.
+- Say each point once. "Common mistakes" adds something new.
+- Keep the body under about 1,300 words without code. `minutes` is the words without code divided by 200, plus 3 if there is code, rounded up.
+- In the report, list every claim that you couldn't check against a source.
+
 ## Validate
 
 1. Run `just check-content`. It must report 0 errors.
