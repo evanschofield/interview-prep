@@ -32,6 +32,8 @@ Use the `compose` generator for inputs that are too large to write out. The same
 
 One test holds at most 1,000,000 values. A `left` or `right` tree is one long path, which is a good test for recursion depth. Keep it under 1,000 nodes unless the statement warns about depth.
 
+Two useful combinations: `intervals` with `max_length: 1` and `distinct: true` gives a chain of edges `[i, i + 1]`, and `concat` of two `ints` parts with one item each gives a pair with a different range for each side. Maps have no generator.
+
 ## Expected answers
 
 Print the input, and work out the answer with a different method from the solution under test:

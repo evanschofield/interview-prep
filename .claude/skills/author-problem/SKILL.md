@@ -26,5 +26,7 @@ Use `content/problems/core/shortest-return.yaml` (function) or `seat-holds.yaml`
 ## Validate
 
 1. Run `just check-content`. It must report 0 errors.
-2. Run your files in the sandbox: `just check-solutions <port> <name> <files>`, with the port and name from your brief. Every solution must give its expected verdict in every language. A solution that should pass must need less than a third of the time limit.
-3. Read the statement again as someone who has never seen it. Could it be understood in two ways?
+2. Run your files in the sandbox: `just check-solutions <port> <name> <files>`, with the port and name from your brief. Every solution must give its expected verdict in every language. A solution that should pass must need less than a third of the time limit. The checker gives a solution that should be too slow twice the time, so it must exceed even that.
+3. Write a separate, obvious program from the statement alone, and compare it with every literal test and with a few hundred small random inputs. Hand-worked answers are often wrong.
+4. For each `purpose`, write the wrong solution that it should catch, and check that it fails.
+5. Read the statement again as someone who has never seen it. Could it be understood in two ways?

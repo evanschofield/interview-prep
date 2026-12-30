@@ -179,6 +179,12 @@ func problemJobs(client *execution.Client, p *problem.Problem) []job {
 }
 
 func checkSolution(ctx context.Context, client *execution.Client, p *problem.Problem, language, code string, want execution.Verdict) (string, error) {
+	if want == execution.VerdictTimeLimitExceeded {
+		// It must also be too slow with twice the time, or a faster computer would accept it.
+		relaxed := *p
+		relaxed.Limits.TimeMS *= 2
+		p = &relaxed
+	}
 	r, err := client.RunTests(ctx, p, language, code, p.Tests)
 	if err != nil {
 		return "", err
