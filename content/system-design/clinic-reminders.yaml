@@ -2,7 +2,7 @@ id: sd-001
 slug: clinic-reminders
 title: Clinic appointment reminders
 difficulty: medium
-categories: [notifications, scheduling, queues]
+categories: [notifications, scheduling]
 prompt: |
   A company runs booking software for clinics. Patients often forget their appointments, so the company wants to send reminders by text message or email.
 
