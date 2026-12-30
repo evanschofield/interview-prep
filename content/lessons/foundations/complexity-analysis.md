@@ -5,7 +5,7 @@ title: Complexity analysis
 section: foundations
 order: 1
 summary: Describe how time and memory grow with input size, and say which inputs and which kind of bound you mean.
-minutes: 18
+minutes: 10
 has_code: true
 related_lessons: [hash-tables, binary-search]
 related_problems: [shortest-return]
@@ -71,9 +71,9 @@ A linear search has a best case of Θ(1) and a worst case of Θ(n). An average n
 
 - **Sequence.** Add the costs. O(n) followed by O(n^2) is O(n^2).
 - **Nested loops.** Add up the inner cost over all outer iterations. An inner loop from `i + 1` to n runs `(n - 1) + (n - 2) + ... + 0 = n(n - 1) / 2` times in total, which is Θ(n^2).
-- **Halving.** A loop that halves the remaining range runs Θ(log n) times. The base of the logarithm only changes a constant factor.
+- **Halving.** A loop that halves the remaining range, or doubles a counter up to n, runs Θ(log n) times. The base of the logarithm only changes a constant factor.
 - **Hidden loops.** In Python, `x in some_list` and slicing are not constant time. Copying, comparing and joining strings cost time in proportion to their length.
-- **Recursion.** Add up the work of all calls. Merge sort makes two calls on halves and then merges in O(n). Each level of the recursion does O(n) work in total and there are about log n levels, so it is O(n log n). A function that calls itself twice on `n - 1` makes 2^n - 1 calls for n >= 1, which is Θ(2^n).
+- **Recursion.** Add up the work of all calls. Merge sort makes two calls on halves and then merges in O(n). Each level of the recursion does O(n) work in total and there are about log n levels, so it is O(n log n). A function that calls itself twice on `n - 1` and stops at `n = 1` makes 2^n - 1 calls in total for n >= 1, which is Θ(2^n).
 
 ### What the growth rates mean
 
@@ -81,19 +81,17 @@ Approximate step counts for n = 1,000,000:
 
 | Growth | Steps |
 |---|---|
-| O(1) | 1 |
-| O(log n) | 20 |
-| O(n) | 1,000,000 |
-| O(n log n) | 20,000,000 |
-| O(n^2) | 1,000,000,000,000 |
+| 1 | 1 |
+| log n | 20 |
+| n | 1,000,000 |
+| n log n | 20,000,000 |
+| n^2 | 1,000,000,000,000 |
 
 Use the input limits in a problem to choose a target. As a rough guide, a compiled program does hundreds of millions of simple steps per second and Python does far fewer, so a quadratic solution for a million items is too slow in any language. Exponential algorithms only finish for a few dozen items.
 
 ### Space
 
 **Auxiliary space** is the memory an algorithm uses beyond its input. Say whether you count the output. The call stack counts: a recursion that goes n calls deep uses O(n) space even if it creates no data structure.
-
-Time and space often trade against each other. The set in the guest list example spends O(n) memory to save time.
 
 ## Code
 
@@ -248,15 +246,13 @@ The pair method makes n(n - 1) / 2 comparisons when no two values match. It need
 
 The set method makes n lookups and at most n insertions. Each costs O(1) on average if the hash function spreads the values well, and insertion is amortized because the table sometimes resizes. If many values collide, one operation can cost O(n). The counter in the program counts lookups, not the work inside each lookup, so it can't show that case.
 
-Sorting a copy first is a third choice: O(n log n) time with a comparison sort, then one pass over neighbors. Its extra memory depends on the sort.
+Sorting first is a third choice: O(n log n) time with a comparison sort, then one pass over neighbors. Sorting a copy takes O(n) extra memory for the copy, plus whatever the sort uses. Sorting in place takes only what the sort uses, but changes the input.
 
 ## Common mistakes
 
-- **Ignoring library costs.** `list.insert(0, x)` in Python shifts every element, so calling it n times is O(n^2).
+- **Missing a shift.** `list.insert(0, x)` in Python moves every element, so calling it n times is O(n^2).
 - **Multiplying loops by reflex.** Two nested loops aren't always quadratic. If the inner loop only moves a pointer forward and never resets, it runs at most n times in total.
 - **Using one n for two sizes.** Comparing every word in one list with every word in another is O(n × m) comparisons, and each comparison also depends on the word length.
-- **Forgetting the call stack** when you claim O(1) space for a recursive solution.
-- **Calling an expected bound a guarantee.** Hash table operations are fast on average, not in the worst case.
 - **Treating numbers as constant size.** Arithmetic on very large integers, such as Python's unbounded `int`, costs more as the number of digits grows.
 
 ## When to use it
