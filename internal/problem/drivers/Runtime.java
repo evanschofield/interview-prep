@@ -281,6 +281,7 @@ final class Driver__ {
 
     public static void main(String[] args) throws Exception {
         OutputStream results = new FileOutputStream("/dev/fd/3");
+        // Enough for deep recursion. Overflowing it takes the JVM about five times as much memory, which must fit the limit.
         Thread thread = new Thread(null, () -> {
             try {
                 loop(results);
@@ -288,7 +289,7 @@ final class Driver__ {
             } catch (Throwable e) {
                 Runtime.getRuntime().halt(70);
             }
-        }, "main", 64L << 20);
+        }, "main", 32L << 20);
         thread.start();
         thread.join();
     }

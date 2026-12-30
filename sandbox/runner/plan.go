@@ -103,7 +103,7 @@ func (p *plan) java(h protocol.Header, snippet bool) {
 
 // node returns the interpreter with a deep stack, which stays below the 64 MiB that the launcher allows.
 func node(memoryMB int) []string {
-	return []string{"node", fmt.Sprintf("--max-old-space-size=%d", memoryMB), "--stack-size=60000"}
+	return []string{"node", fmt.Sprintf("--max-old-space-size=%d", memoryMB), "--stack-size=60000", "--require=/opt/sandbox/stdio.cjs"}
 }
 
 func pick(condition bool, yes, no string) string {

@@ -25,6 +25,7 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /opt/tsc /opt/tsc
 COPY --from=node /opt/sandbox/node_modules /opt/sandbox/node_modules
 RUN ldconfig && ln -s /opt/tsc/tsc /usr/local/bin/tsc && node --version && tsc --version
+COPY sandbox/images/typescript/stdio.cjs /opt/sandbox/stdio.cjs
 COPY --from=runner /runner /usr/local/bin/runner
 USER 65532:65532
 WORKDIR /work

@@ -26,7 +26,9 @@ const (
 	maxResponseBytes = 256 << 20
 )
 
-// timeMultipliers are the defaults from docs/reference/driver-protocol.md.
+// timeMultipliers are the defaults from docs/reference/driver-protocol.md. Four typical loops took 1.6 to 5.6 times as
+// long as C++ in Java, 2.2 to 5.3 times in JavaScript and 8 to 60 times in Python. The factors are smaller on purpose:
+// a limit leaves far more room than that for the intended solution, and larger factors would let slow algorithms pass.
 var timeMultipliers = map[string]float64{"python": 4, "java": 2, "cpp": 1, "javascript": 2, "typescript": 2}
 
 // Client runs code through sandbox-manager. It implements Runner and is safe for concurrent use.

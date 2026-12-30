@@ -209,7 +209,7 @@ var outcomes = []outcome{
 
 	{"endless recursion", "python", py + "        return self.pick_item(day_rates)", VerdictRuntimeError, 3, "RecursionError", "at pick_item (line 3)", ""},
 	{"endless recursion", "java", java + "        return pickItem(dayRates);\n    }\n}", VerdictRuntimeError, 3, "StackOverflowError", "at Solution.pickItem (line 3)", ""},
-	{"endless recursion", "cpp", cpp + "        volatile int local[8] = {dayRates[0]};\n        int rest = pickItem(dayRates);\n        return rest + local[0];\n    }\n};", VerdictRuntimeError, 5, "Stack overflow", "at Solution::pickItem (line 5)", ""},
+	{"endless recursion", "cpp", cpp + "        // One line, because the stack can run out at any point of the call.\n        volatile int local[8] = {}; int rest = pickItem(dayRates); return rest + local[0];\n    }\n};", VerdictRuntimeError, 5, "Stack overflow", "at Solution::pickItem (line 5)", ""},
 	{"endless recursion", "javascript", js + "  return pickItem(dayRates) + 1;\n}", VerdictRuntimeError, 2, "RangeError: Maximum call stack size exceeded", "at pickItem (line 2)", ""},
 
 	{"exit", "python", "import sys\n" + py + "        sys.exit(0)", VerdictRuntimeError, 4, "called exit()", "", ""},
@@ -233,6 +233,8 @@ var outcomes = []outcome{
 	{"output", "cpp", cpp + "while (true) std::cout << std::string(1000, 'x'); } };", VerdictOutputLimitExceeded, 0, "", "", "xxx"},
 	{"output", "typescript", ts + "while (true) console.log('x'.repeat(1000)); }", VerdictOutputLimitExceeded, 0, "", "", "xxx"},
 
+	// More than a pipe holds, followed by a loop that never lets Node's event loop run.
+	{"late output", "javascript", js + "for (let i = 0; i < 300; i++) console.log('y'.repeat(1000)); console.log('z'.repeat(4 << 20)); while (true) {} }", VerdictOutputLimitExceeded, 0, "", "", "yyy"},
 	{"no result", "python", py + "        day_rates[1]", VerdictRuntimeError, 0, "Expected a return value of type int, but got None", "", ""},
 	{"no result", "javascript", js + "}", VerdictRuntimeError, 0, "Expected a return value of type number, but got undefined", "", ""},
 	{"missing method", "python", "class Solution:\n    pass", VerdictRuntimeError, 0, "must define a method named pick_item", "", ""},
@@ -313,6 +315,36 @@ func TestSeveralTests(t *testing.T) {
 			}
 			if got := r.Tests[4]; got.Actual != "1" || got.Input != "dayRates = [10]" || got.Expected != "" {
 				t.Errorf("custom input: %+v", got)
+			}
+		})
+	}
+}
+
+// TestLargeOutputStaysWithItsTest prints more than a pipe holds in each of three tests of one run.
+func TestLargeOutputStaysWithItsTest(t *testing.T) {
+	programs := map[string]string{
+		"python":     py + "        for i in range(300): print(str(day_rates[0]) * 1000)\n        return 5",
+		"java":       java + "for (int i = 0; i < 300; i++) System.out.println(String.valueOf(dayRates[0]).repeat(1000)); return 5; } }",
+		"cpp":        cpp + "for (int i = 0; i < 300; i++) std::cout << std::string(1000, char('0' + dayRates[0])) << '\\n'; return 5; } };",
+		"javascript": js + "for (let i = 0; i < 300; i++) console.log(String(dayRates[0]).repeat(1000)); return 5; }",
+		"typescript": ts + "for (let i = 0; i < 300; i++) console.log(String(dayRates[0]).repeat(1000)); return 5; }",
+	}
+	var tests []problem.Test
+	for i := 1; i <= 3; i++ {
+		tests = append(tests, problem.Test{ID: fmt.Sprint(i), Visibility: "sample", Args: raw(fmt.Sprintf("[%d]", i)), Expected: json.RawMessage("5")})
+	}
+	for language, code := range programs {
+		t.Run(language, func(t *testing.T) {
+			t.Parallel()
+			r, err := client().RunTests(t.Context(), listProblem(), language, code, tests)
+			if err != nil || r.Verdict != VerdictAccepted {
+				t.Fatalf("got %s, %v", r.Verdict, err)
+			}
+			for i, got := range r.Tests {
+				want := strings.Repeat(fmt.Sprint(i+1), 1000)
+				if !got.StdoutTruncated || !strings.HasPrefix(got.Stdout, want) || strings.ContainsAny(got.Stdout, strings.ReplaceAll("123", fmt.Sprint(i+1), "")) {
+					t.Errorf("test %d has the wrong output: %.80q", i+1, got.Stdout)
+				}
 			}
 		})
 	}

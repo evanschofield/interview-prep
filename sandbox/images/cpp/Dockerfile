@@ -12,9 +12,9 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -ldflags="-s 
 # see what was copied.
 FROM gcc:15-trixie@sha256:3a120d6c620cdd4d7d7a1e431383f78b33ceba3750b181343309219504f12bab AS gcc
 RUN set -eu; mkdir /root-fs; cd /; \
-    { dpkg-query -W -f '${binary:Package}\n' 'binutils*' 'libbinutils*' 'libctf*' 'libgprofng*' 'libsframe*' 'libjansson4*' \
+    { dpkg-query -W -f '${db:Status-Abbrev} ${binary:Package}\n' 'binutils*' 'libbinutils*' 'libctf*' 'libgprofng*' 'libsframe*' 'libjansson4*' \
         'zlib1g' 'libzstd1' 'libc6' 'libc6-dev' 'libc-dev-bin' 'linux-libc-dev' 'libcrypt-dev' 'libgmp10' 'libmpfr6' 'libmpc3' \
-        'libisl23' 2>/dev/null || true; } > /tmp/packages; \
+        'libisl23' 2>/dev/null || true; } | awk '/^ii/ { print $2 }' > /tmp/packages; test -s /tmp/packages; \
     mkdir -p /root-fs/var/lib/dpkg/status.d; \
     while read -r p; do dpkg -s "$p" > "/root-fs/var/lib/dpkg/status.d/${p%%:*}"; done < /tmp/packages; \
     xargs dpkg -L < /tmp/packages \
