@@ -36,7 +36,7 @@ Interviewers watch the method as much as the result. A candidate who asks about 
 
 ## The problem
 
-A tram ticket starts when a rider taps without a valid ticket, and lasts 90 minutes. A ticket bought at minute `t` covers taps from `t` up to, but not including, `t + 90`. You get the minutes of one rider's taps for a day. Return how many tickets the rider pays for.
+A tram ticket starts when a rider taps without a valid ticket, and lasts 90 minutes. A ticket bought at minute `t` covers taps from `t` up to, but not including, `t + 90`. You get the times of one rider's taps, in minutes since the card was issued. Return how many tickets the rider pays for.
 
 ### Restate and ask
 
@@ -267,7 +267,7 @@ If the taps already arrive in order, skip the sort: the method runs in O(n) time
 ## When you're stuck
 
 - Solve a smaller case by hand and watch what you do.
-- State the brute force and its cost, then find the repeated work.
+- State the brute force (the direct method that checks every possibility) and its cost, then find the repeated work.
 - Sort the input, or ask what a map of earlier values would give you.
 - Think about which structure makes the slow step fast.
 
