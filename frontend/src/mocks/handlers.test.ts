@@ -25,7 +25,7 @@ test("solutions stay locked until they are revealed", async () => {
   expect(locked.error?.code).toBe("solutions_locked");
   await api.POST("/problems/{slug}/solutions/reveal", { params });
   const open = await api.GET("/problems/{slug}/solutions", { params });
-  expect(open.data).toHaveLength(1);
+  expect(open.data).toHaveLength(2);
 });
 
 test("chat streams server-sent events", async () => {
