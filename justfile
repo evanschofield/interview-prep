@@ -10,7 +10,7 @@ default:
 
 # Run every check that CI runs
 [parallel]
-check: check-go check-content check-api check-frontend check-secrets
+check: check-go check-content check-api check-frontend check-scripts check-secrets
 
 # Vet, lint and test the Go code
 check-go:
@@ -27,6 +27,10 @@ check-api:
 # Lint, type-check, test and build the frontend
 check-frontend:
     cd frontend && npm run -s lint && npm test && npm run -s build
+
+# Test the setup scripts
+check-scripts:
+    bash scripts/tests/run.sh
 
 # Scan the Git history for secrets
 check-secrets:
