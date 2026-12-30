@@ -101,7 +101,7 @@ sample_answer:
 
       The app calls `PUT /flights/{id}/subscriptions/{device}` with its push token and gets the current flight state back; repeating it is harmless. A signed-in passenger can subscribe only to a booked flight, and signing out deletes the subscription.
 
-      The booking system sends each passenger's full list of flights with a rising number. In one transaction, the service applies a newer list and makes the subscriptions of the passenger's phones match it. A phone added to a flight is marked "unknown", and that flight gets pending work, so a rebooked passenger is alerted without opening the app.
+      The booking system sends each passenger's full list of flights with a rising number. In one transaction, the service applies a newer list and makes the subscriptions of the passenger's phones match it. For each phone added to a flight, it marks the subscription "unknown", raises the flight's revision and then ensures a work row. A sender that is just finishing that flight therefore can't miss the phone, and a rebooked passenger is alerted without opening the app.
 
       `GET /flights/{id}` returns current state and its time. The app calls it on every opening, including from a notification, and shows the age of any stored copy when offline.
     data_model: |
