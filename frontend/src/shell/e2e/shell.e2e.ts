@@ -278,7 +278,7 @@ test("every component is accessible", async ({ page }) => {
 
 test("dialogs keep focus, close with Escape and return it", async ({ page }) => {
   await page.goto(GALLERY);
-  const opener = page.getByRole("button", { name: "View solutions" });
+  const opener = page.getByRole("button", { name: "View solutions" }).first();
   await opener.press("Enter");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.screenshot({ path: `${SHOTS}/confirm-1440.png` });

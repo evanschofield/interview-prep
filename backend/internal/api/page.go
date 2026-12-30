@@ -87,6 +87,7 @@ func (s *Server) fillProblem(ctx context.Context, p *tutorPage, in pageInput) er
 	notes := c.TutorNotes
 	p.contentID, p.Title, p.Notes = c.ID, c.Title, &notes
 	p.Body = c.Statement // Exactly the statement, because highlight offsets count from its start.
+	p.Constraints = c.Constraints
 	p.LastResult = s.runs.get(c.ID, p.Language)
 	p.references = c.Solutions
 	if in.code != nil {

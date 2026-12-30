@@ -451,12 +451,19 @@ export const home: Schemas["Home"] = {
 
 export const progress: Schemas["Progress"] = {
   by_topic: [
-    { name: "arrays-hashing", solved: 1, attempted: 2, solutions_viewed: 1, total: 2 },
-    { name: "trees", solved: 0, attempted: 0, solutions_viewed: 0, total: 1 },
+    {
+      bank: "core",
+      name: "arrays-hashing",
+      solved: 1,
+      attempted: 2,
+      solutions_viewed: 1,
+      total: 2,
+    },
+    { bank: "core", name: "trees", solved: 0, attempted: 0, solutions_viewed: 0, total: 1 },
   ],
   by_difficulty: [
-    { name: "easy", solved: 0, attempted: 1, solutions_viewed: 0, total: 1 },
-    { name: "medium", solved: 1, attempted: 1, solutions_viewed: 1, total: 2 },
+    { bank: "core", name: "easy", solved: 0, attempted: 1, solutions_viewed: 0, total: 1 },
+    { bank: "core", name: "medium", solved: 1, attempted: 1, solutions_viewed: 1, total: 2 },
   ],
   lessons_completed: 0,
   lessons_total: 1,

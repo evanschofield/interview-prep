@@ -803,7 +803,10 @@ export interface components {
         RunRequest: {
             language: components["schemas"]["Language"];
             code: components["schemas"]["Code"];
-            /** @description JSON text for the argument list of each custom test. */
+            /**
+             * @description JSON text for each custom test. For a function problem, the argument list, such as `[["A1", "B2"]]`.
+             *     For a class problem, `{"constructor_args": [2, 10], "calls": [{"method": "hold", "args": [0, 1]}]}`.
+             */
             custom_inputs: string[];
         };
         RunResult: {
@@ -994,7 +997,7 @@ export interface components {
             topic: string;
             difficulty: components["schemas"]["Difficulty"];
             prompt: string;
-            /** @description Shuffled by the backend */
+            /** @description Shuffled by the backend, except for `true_false`, which always gets `True` and `False` in that order. Absent for flashcards. */
             options?: string[];
         };
         DesignSummary: {
@@ -1077,6 +1080,8 @@ export interface components {
             lessons_total: number;
         };
         ProgressRow: {
+            /** @description Banks are counted separately, core first. */
+            bank: components["schemas"]["Bank"];
             name: string;
             solved: number;
             attempted: number;

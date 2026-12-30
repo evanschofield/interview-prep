@@ -896,7 +896,10 @@ type Progress struct {
 
 // ProgressRow defines model for ProgressRow.
 type ProgressRow struct {
-	Attempted       int    `json:"attempted"`
+	Attempted int `json:"attempted"`
+
+	// Bank Banks are counted separately, core first.
+	Bank            Bank   `json:"bank"`
 	Name            string `json:"name"`
 	SolutionsViewed int    `json:"solutions_viewed"`
 	Solved          int    `json:"solved"`
@@ -909,7 +912,7 @@ type RapidFireItem struct {
 	Format     RapidFireItemFormat `json:"format"`
 	ItemId     int                 `json:"item_id"`
 
-	// Options Shuffled by the backend
+	// Options Shuffled by the backend, except for `true_false`, which always gets `True` and `False` in that order. Absent for flashcards.
 	Options *[]string `json:"options,omitempty"`
 	Prompt  string    `json:"prompt"`
 	Topic   string    `json:"topic"`
@@ -925,7 +928,8 @@ type RubricMarks map[string]string
 type RunRequest struct {
 	Code Code `json:"code"`
 
-	// CustomInputs JSON text for the argument list of each custom test.
+	// CustomInputs JSON text for each custom test. For a function problem, the argument list, such as `[["A1", "B2"]]`.
+	// For a class problem, `{"constructor_args": [2, 10], "calls": [{"method": "hold", "args": [0, 1]}]}`.
 	CustomInputs []string `json:"custom_inputs"`
 	Language     Language `json:"language"`
 }

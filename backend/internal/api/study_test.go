@@ -278,11 +278,11 @@ func TestHomeAndProgress(t *testing.T) {
 	}
 	ok[any](a, 204, "POST", "/problems/seat-holds/solutions/reveal", nil)
 	p := ok[Progress](a, 200, "GET", "/progress", nil)
-	if p.LessonsCompleted != 1 || p.LessonsTotal != 1 || p.ByDifficulty[0] != (ProgressRow{Name: "easy", Solved: 1, Attempted: 1, Total: 1}) {
+	if p.LessonsCompleted != 1 || p.LessonsTotal != 1 || p.ByDifficulty[0] != (ProgressRow{Bank: Core, Name: "easy", Solved: 1, Attempted: 1, Total: 1}) {
 		t.Errorf("progress = %+v", p)
 	}
 	for _, row := range p.ByTopic {
-		if row.Name == "arrays-hashing" && row != (ProgressRow{Name: row.Name, Solved: 1, Attempted: 1, SolutionsViewed: 1, Total: 2}) {
+		if row.Name == "arrays-hashing" && row != (ProgressRow{Bank: Core, Name: row.Name, Solved: 1, Attempted: 1, SolutionsViewed: 1, Total: 2}) {
 			t.Errorf("topic = %+v", row)
 		}
 	}

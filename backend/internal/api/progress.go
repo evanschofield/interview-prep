@@ -142,12 +142,13 @@ func (s *Server) progress(ctx context.Context) (*Progress, error) {
 	if err != nil {
 		return nil, err
 	}
-	topics, levels := map[string]*ProgressRow{}, map[string]*ProgressRow{}
-	count := func(rows map[string]*ProgressRow, name string, p *problem.Problem) {
-		row := rows[name]
+	topics, levels := map[progressKey]*ProgressRow{}, map[progressKey]*ProgressRow{}
+	count := func(rows map[progressKey]*ProgressRow, name string, p *problem.Problem) {
+		key := progressKey{p.Source.Bank, name}
+		row := rows[key]
 		if row == nil {
-			row = &ProgressRow{Name: name}
-			rows[name] = row
+			row = &ProgressRow{Bank: Bank(key.bank), Name: name}
+			rows[key] = row
 		}
 		st := states.status(p.ID)
 		row.Total++
@@ -176,11 +177,15 @@ func (s *Server) progress(ctx context.Context) (*Progress, error) {
 	return out, nil
 }
 
-func rows(byName map[string]*ProgressRow, order []string) []ProgressRow {
+type progressKey struct{ bank, name string }
+
+func rows(byKey map[progressKey]*ProgressRow, order []string) []ProgressRow {
 	out := []ProgressRow{}
-	for _, name := range order {
-		if row := byName[name]; row != nil {
-			out = append(out, *row)
+	for _, bank := range []Bank{Core, Community} {
+		for _, name := range order {
+			if row := byKey[progressKey{string(bank), name}]; row != nil {
+				out = append(out, *row)
+			}
 		}
 	}
 	return out

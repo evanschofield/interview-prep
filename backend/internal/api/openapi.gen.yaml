@@ -662,7 +662,9 @@ components:
         custom_inputs:
           type: array
           maxItems: 10
-          description: JSON text for the argument list of each custom test.
+          description: |
+            JSON text for each custom test. For a function problem, the argument list, such as `[["A1", "B2"]]`.
+            For a class problem, `{"constructor_args": [2, 10], "calls": [{"method": "hold", "args": [0, 1]}]}`.
           items: { type: string, maxLength: 65536 }
     RunResult:
       type: object
@@ -878,7 +880,7 @@ components:
         topic: { type: string }
         difficulty: { $ref: "#/components/schemas/Difficulty" }
         prompt: { type: string }
-        options: { type: array, items: { type: string }, description: Shuffled by the backend }
+        options: { type: array, items: { type: string }, description: "Shuffled by the backend, except for `true_false`, which always gets `True` and `False` in that order. Absent for flashcards." }
     DesignSummary:
       type: object
       additionalProperties: false
@@ -983,8 +985,9 @@ components:
     ProgressRow:
       type: object
       additionalProperties: false
-      required: [name, solved, attempted, solutions_viewed, total]
+      required: [bank, name, solved, attempted, solutions_viewed, total]
       properties:
+        bank: { $ref: "#/components/schemas/Bank", description: "Banks are counted separately, core first." }
         name: { type: string }
         solved: { type: integer }
         attempted: { type: integer }

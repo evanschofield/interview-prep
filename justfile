@@ -35,6 +35,11 @@ check-secrets:
 # Regenerate code from the API contract
 generate:
     cd frontend && npm run -s generate
+    {{env}} go generate ./backend/internal/api
+
+# Regenerate the database code from the SQL queries
+generate-db:
+    {{env}} go generate ./backend/internal/store
 
 # Start the frontend with mock data
 dev-mock:
@@ -42,4 +47,4 @@ dev-mock:
 
 # Format all code
 format:
-    {{env}} gofmt -w internal tools schemas && cd frontend && npm run -s format
+    {{env}} gofmt -w backend internal tools schemas && cd frontend && npm run -s format

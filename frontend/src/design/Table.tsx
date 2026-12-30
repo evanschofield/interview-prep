@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cx } from "./cx";
 import { SortAscendingIcon, SortDescendingIcon } from "./icons";
-import { useResize } from "./useResize";
+import { useResize, useScrollFocus } from "./useResize";
 
 export interface Column<Row> {
   id: string;
@@ -101,6 +101,8 @@ export function Table<Row>({
     if (virtual && element.clientHeight > 0) setHeight(element.clientHeight);
   });
 
+  const focus = useScrollFocus(scroller, label);
+
   const sortBy = (column: string) => {
     const next: Sort = {
       column,
@@ -123,6 +125,7 @@ export function Table<Row>({
   return (
     <div
       ref={scroller}
+      {...focus}
       onScroll={virtual ? measure : undefined}
       className={cx("w-full overflow-auto", virtual && "h-full")}
     >
