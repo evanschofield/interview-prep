@@ -345,21 +345,57 @@ export const hints = [
   "Take the record A, B, A, A. Walk through it by hand and write down what you would need to remember about A after each step.",
 ] as const;
 
-export const conversation: Schemas["ChatMessage"][] = [
-  {
-    id: 1,
-    role: "user",
-    content: "Does the order of the plates matter?",
-    created_at: NOW - 60_000,
-  },
-  {
-    id: 2,
-    role: "assistant",
-    content:
-      "Yes. The distance depends on the positions. Which two positions matter for a plate that appears three times?",
-    created_at: NOW - 55_000,
-  },
+const exchange = (id: number, question: string, answer: string): Schemas["ChatMessage"][] => [
+  { id, role: "user", content: question, created_at: NOW - 60_000 },
+  { id: id + 1, role: "assistant", content: answer, created_at: NOW - 55_000 },
 ];
+
+/** Saved conversations by page. Other pages start empty, such as the problem `seat-holds`. */
+export const conversations: Record<string, Schemas["ChatMessage"][]> = {
+  "problem/shortest-return": exchange(
+    1,
+    "Does the order of the plates matter?",
+    "Yes. The distance depends on the positions. Which two positions matter for a plate that appears three times?",
+  ),
+  "lesson/hash-tables": exchange(
+    3,
+    "Why does the table grow before it is full?",
+    "Collisions become common long before the last slot is taken. Growing early keeps each lookup short.",
+  ),
+  "design/clinic-reminders": exchange(
+    5,
+    "Where should I start?",
+    "Start with the requirements. How late may a reminder arrive and still be useful?",
+  ),
+  "app/app": exchange(
+    7,
+    "What should I study first?",
+    "Read the lesson on **hash tables**, then try *Shortest return*. It uses the same idea.",
+  ),
+};
+
+/** What the tutor answers on each kind of page. */
+export const replies: Partial<Record<Schemas["PageType"], string>> = {
+  problem: "Start with the smallest input. What does your code do when there is **one** plate?",
+  lesson:
+    "A hash table turns a key into a slot number:\n\n```python\nslot = hash(key) % len(slots)\n```\n\nTwo keys can get the same slot. That is a *collision*.",
+  design: "What is the peak number of reminders per minute, and how did you estimate it?",
+  rapid_fire: "The question asks about the average case, not the worst case.",
+  app: "Open **Learn** and read *Hash tables*. Then solve one problem on the same topic.",
+};
+
+/** Long enough to scroll, with every kind of block. */
+export const longReply = [
+  "## Two ways to handle collisions",
+  "Each choice trades memory for speed.",
+  "| Method | Memory | Worst lookup |\n|---|---|---|\n| Chaining | Extra list per slot | O(n) |\n| Open addressing | None | O(n) |",
+  "```python\ndef find(slots, key):\n    index = hash(key) % len(slots)\n    while slots[index] is not None and slots[index][0] != key:\n        index = (index + 1) % len(slots)\n    return slots[index]\n```",
+  ...Array.from(
+    { length: 12 },
+    (_, i) =>
+      `${String(i + 1)}. When the table has ${String((i + 1) * 100)} keys, compare the length of each chain with the load factor and decide whether to grow.`,
+  ),
+].join("\n\n");
 
 export const tiers: Schemas["ModelTier"][] = [
   {

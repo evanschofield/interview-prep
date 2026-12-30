@@ -34,6 +34,7 @@ import { TutorSlotContext, type TutorPage } from "./tutor";
 const SearchDialog = lazy(() => import("./SearchDialog"));
 const NavMenu = lazy(() => import("./NavMenu"));
 const TutorPanel = lazy(() => import("../features/tutor"));
+const AskAboutSelection = lazy(() => import("../features/tutor/AskAboutSelection"));
 
 const TUTOR_OPEN = "tutor-open";
 const DETAIL_PAGES = { problems: "problem", learn: "lesson", "system-design": "design" } as const;
@@ -215,6 +216,11 @@ export function Shell() {
               <Outlet />
             </Suspense>
           </main>
+          {slot.page.page_type === "lesson" && (
+            <Suspense>
+              <AskAboutSelection key={slot.page.page_id} />
+            </Suspense>
+          )}
           <aside
             id="tutor-panel"
             aria-label="Tutor"

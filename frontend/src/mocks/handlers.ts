@@ -10,7 +10,8 @@ const BASE = "*/api/v1";
 const initial = () => ({
   settings: fx.settings,
   coding: emptyCodingState(),
-  messages: [...fx.conversation],
+  conversations: { ...fx.conversations },
+  tutor: "ready" as Schemas["TutorStatus"]["state"],
   attempt: null as Schemas["DesignAttempt"] | null,
   marks: {} as Schemas["RubricMarks"],
   reviewed: false,
@@ -45,18 +46,69 @@ function requestFailure(code: string) {
   return undefined;
 }
 
-function eventStream(text: string, messageId: number) {
+/**
+ * Put these words in a message to the tutor. They can be combined, such as "mock:queued mock:slow".
+ *
+ * | Word | Does |
+ * |---|---|
+ * | `mock:queued` | Waits in the queue at position 2, then 1 |
+ * | `mock:slow` | Sends a word every 300 ms |
+ * | `mock:long` | Sends a long reply with code and a table as fast as possible |
+ * | `mock:replace` | Withdraws the first text and sends another |
+ * | `mock:error` | Ends with an `error` event after some text |
+ * | `mock:dropped` | Closes the connection after some text, without `done` |
+ * | `mock:busy` | Refuses the message with 429, and doesn't save it |
+ * | `mock:loading`, `mock:unloaded`, `mock:unavailable` | Answers, and changes the status until a reload |
+ * | `mock:off` | Turns the tutor off in the settings and refuses the message |
+ */
+const has = (message: string, word: string) => message.includes(`mock:${word}`);
+
+const conversationKey = (params: Record<string, unknown>) =>
+  `${String(params["page_type"])}/${String(params["page_id"])}`;
+
+function saveMessage(key: string, role: Schemas["ChatMessage"]["role"], content: string): number {
+  const all = Object.values(state.conversations).flat();
+  const id = Math.max(10, ...all.map((message) => message.id)) + 1;
+  const message = { id, role, content, created_at: Date.now() };
+  state.conversations[key] = [...(state.conversations[key] ?? []), message];
+  return id;
+}
+
+/** Streams a reply. `save` runs only when the whole reply was sent, like in the backend. */
+function eventStream(text: string, save: () => number, message = "") {
   const encoder = new TextEncoder();
-  const send = (event: string, data: unknown) =>
-    encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  const pace = import.meta.env.MODE === "mock" ? 40 : 0;
+  let canceled = false;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      for (const word of text.split(/(?<= )/)) {
-        controller.enqueue(send("delta", { text: word }));
-        await delay(import.meta.env.MODE === "mock" ? 40 : 0);
+      const send = async (event: string, data: unknown, wait = pace) => {
+        if (canceled) return;
+        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+        await delay(wait);
+      };
+      const sendWords = async (words: string) => {
+        const wait = has(message, "long") ? 1 : has(message, "slow") ? 300 : pace;
+        for (const word of words.split(/(?<= )/)) await send("delta", { text: word }, wait);
+      };
+      if (has(message, "queued"))
+        for (const position of [2, 1]) await send("queued", { position }, pace * 40);
+      if (has(message, "replace")) {
+        await sendWords("Store each plate in a map and");
+        await send("replace", { text: "" }, 0);
       }
-      controller.enqueue(send("done", { message_id: messageId }));
+      const cut = has(message, "error") || has(message, "dropped");
+      await sendWords(cut ? text.slice(0, 40) : text);
+      if (canceled) return;
+      if (has(message, "error"))
+        await send("error", {
+          code: "tutor_unavailable",
+          message: "The tutor can't answer right now.",
+        });
+      else if (!cut) await send("done", { message_id: save() }, 0);
       controller.close();
+    },
+    cancel() {
+      canceled = true;
     },
   });
   return new HttpResponse(stream, { headers: { "Content-Type": "text/event-stream" } });
@@ -166,29 +218,46 @@ export const handlers = [
     );
   }),
   http.get(`${BASE}/tutor/status`, () =>
-    HttpResponse.json<Schemas["TutorStatus"]>({
-      state: "ready",
-      model_name: "Gemma 4 12B",
-      queue_length: 0,
-    }),
+    HttpResponse.json<Schemas["TutorStatus"]>(
+      state.settings.tutor_enabled
+        ? { state: state.tutor, model_name: "Gemma 4 12B", queue_length: 0 }
+        : { state: "off", queue_length: 0 },
+    ),
   ),
   http.post(`${BASE}/tutor/warm`, () => new HttpResponse(null, { status: 202 })),
   http.post(`${BASE}/tutor/chat`, async ({ request }) => {
-    const { message } = (await request.json()) as Schemas["ChatRequest"];
-    const reply =
-      "Start with the smallest input. What does your code do when there is **one** plate?";
-    const id = state.messages.length + 2;
-    state.messages.push(
-      { id: id - 1, role: "user", content: message, created_at: Date.now() },
-      { id, role: "assistant", content: reply, created_at: Date.now() },
+    const body = (await request.json()) as Schemas["ChatRequest"];
+    const key = conversationKey(body.page);
+    const saved = state.conversations[key] ?? [];
+    const lastQuestion = saved.findLast(({ role }) => role === "user");
+    const retry = body.retry && lastQuestion !== undefined;
+    const message = retry ? lastQuestion.content : body.message;
+    if (has(message, "off")) state.settings = { ...state.settings, tutor_enabled: false };
+    if (!state.settings.tutor_enabled)
+      return error(503, "tutor_off", "The tutor is turned off. You can turn it on in Settings.");
+    if (has(message, "busy"))
+      return error(429, "tutor_busy", "The tutor has too many questions waiting. Try again soon.");
+    for (const status of ["loading", "unloaded", "unavailable"] as const)
+      if (has(message, status)) state.tutor = status;
+    if (!retry) saveMessage(key, "user", message);
+    const reply = has(message, "long") ? fx.longReply : (fx.replies[body.page.page_type] ?? "");
+    return eventStream(
+      reply,
+      () => {
+        if (retry)
+          state.conversations[key] = (state.conversations[key] ?? []).filter(
+            ({ id }) => id <= lastQuestion.id,
+          );
+        return saveMessage(key, "assistant", reply);
+      },
+      message,
     );
-    return eventStream(reply, id);
   }),
-  http.get(`${BASE}/tutor/conversations/:page_type/:page_id`, () =>
-    HttpResponse.json(state.messages),
+  http.get(`${BASE}/tutor/conversations/:page_type/:page_id`, ({ params }) =>
+    HttpResponse.json(state.conversations[conversationKey(params)] ?? []),
   ),
-  http.delete(`${BASE}/tutor/conversations/:page_type/:page_id`, () => {
-    state.messages = [];
+  http.delete(`${BASE}/tutor/conversations/:page_type/:page_id`, ({ params }) => {
+    state.conversations[conversationKey(params)] = [];
     return noContent();
   }),
   http.get(`${BASE}/models`, () =>
@@ -273,7 +342,7 @@ export const handlers = [
   http.post(`${BASE}/design-prompts/:slug/review/feedback`, () =>
     eventStream(
       "Your notes cover the average rate. They don't mention the peak. What happens at the start of each hour?",
-      1,
+      () => 1,
     ),
   ),
 
