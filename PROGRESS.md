@@ -4,10 +4,13 @@
 
 ## Phase 2
 
-- Running: `study-ui`, `dataset-importer`, the pilot batch of core problems, lessons batch 1 (3 foundations, 5 data structures) and design prompts batch 1 (`sd-003` to `sd-009`, `sd-011`).
+- In review: the pilot batch of 8 core problems, and lessons batch 1 (3 foundations, 5 data structures).
+- Running: `study-ui`, `dataset-importer` and design prompts batch 1 (`sd-003` to `sd-009`, `sd-011`).
 - Merged after review: 5 pilot lessons, 3 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
-- Originality isn't established yet: search engines blocked the reviewers. Search distinctive phrases in a browser before the release.
+- Originality is partly checked by web search: the 8 pilot problems, 3 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1. The rest still needs a search before the release. Open points:
+  - `bead-ring-inheritance` needs a new setting, because Kattis "Cutting the Necklace" also splits a ring of gold beads fairly. The task itself differs.
+  - `parcel-tracking-links` must be compared by hand with "System Design Drill Day 14" on c-sharpcorner.com, which also uses short links in order messages. The site refuses automated requests.
 - When all lessons are merged, add the missing links between lessons, problems, prompts and questions.
 - The other model tiers can't be evaluated until the user approves their downloads.
 
