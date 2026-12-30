@@ -30,7 +30,7 @@ clarifications:
     answer: In one region, across several data centers.
 stage_guidance:
   requirements: List what the system must guarantee, what it may give up and which calls matter most. Ask about anything the description leaves open.
-  estimates: Compare the demand with what the limit allows, over a day and in one second.
+  estimates: Estimate the demand for each kind of call and compare it with what is allowed.
   api: Describe the operations that the application servers use, with their inputs, outputs and error cases.
   data_model: Decide what has to be stored and what may be lost.
   high_level: Name the main components and follow one price request and one label.
@@ -42,7 +42,7 @@ rubric:
     criterion: Treats the limit as something never to cross
     look_for: "Required: prefers not sending over risking a block, including when a component fails. Extra: says the network prevents an absolute guarantee."
   - id: window
-    stage: requirements
+    stage: estimates
     criterion: Understands a limit over any one second
     look_for: "Required: shows that saved-up bursts or counters that reset each second can exceed it. Extra: notes that arrival time at the carrier is what counts."
   - id: capacity
@@ -115,11 +115,11 @@ sample_answer:
 
       `sender_lease`: one row with owner, expiry and, after a block, the time until which nothing may be sent.
 
-      The database has two standbys, and a commit waits for one of them, so a queued label isn't lost and two gateways can't both hold a lease after a database failover. The cost is a round trip on each commit. If neither standby answers, all sending stops.
+      The database has two standbys, a commit waits for one of them and failover promotes the one with the newest log. A queued label then isn't lost, and two gateways can't both hold a lease. The cost is a round trip on each commit. If neither standby answers, all sending stops.
     high_level: |
       There is an active **gateway** and a standby. Application servers send their calls to the active one, which calls the carrier itself. It doesn't hand out permission for servers to send later, because then server pauses and network delays would add to the spread.
 
-      The gateway has one pacer. A missed slot is skipped, never made up later. Connections are kept open, a request that isn't written within 20 ms of its slot waits for another, and automatic retries in the HTTP library are off. At each slot it takes the oldest price request that can still meet its deadline. If there is none, it takes a label job. The job is marked `sending` and committed before the call. Jobs are fetched and marked slightly ahead so that the pacer never waits for the database.
+      The gateway has one pacer. A missed slot is skipped, never made up later. Connections are kept open and carry one request at a time, so a lost packet can't hold back others that then arrive together. A request that isn't written within 20 ms of its slot waits for another, and automatic retries in the HTTP library are off. At each slot it takes the oldest price request that can still meet its deadline. If there is none, it takes a label job. The job is marked `sending` and committed before the call. Jobs are fetched and marked slightly ahead so that the pacer never waits for the database.
 
       The standby refuses calls. 80 requests a second is tiny for one process. Redundancy, not throughput, is the reason for two.
     deep_dives: |
@@ -127,9 +127,9 @@ sample_answer:
 
       If the gateway can't reach the database, it stops sending.
 
-      A process can freeze between checking the time and writing to the network, and send late after the standby started. The check sits next to the write, and one request is written at a time, which leaves at most a few stray requests, covered by the margin. The carrier can't check a lease number, so nothing closes this completely.
+      A process can freeze between checking the time and writing to the network, and send late after the standby started. The check sits next to the write, and one request is written at a time, which leaves at most one stray request, covered by the margin. The carrier can't check a lease number, so nothing closes this completely.
 
-      **Labels without an answer.** A job in `sending` for longer than the call timeout is sent again with the same reference, at a new slot. After repeated failures it goes to a person. A cancel of a `pending` job takes it to `canceled`. A cancel of a `sending` or `done` job sets `void_pending`: the gateway repeats the label call if needed, then voids the label, and both calls take slots. Cancel and send change the same row conditionally, so a late reply can't turn `void_pending` into `done`.
+      **Labels without an answer.** A job in `sending` for longer than the call timeout is sent again with the same reference, at a new slot. After repeated failures it goes to a person. After a database restore, the order system queues the day's orders again, and the same references return the same labels. A cancel of a `pending` job takes it to `canceled`. A cancel of a `sending` or `done` job sets `void_pending`: the gateway repeats the label call if needed, then voids the label, and both calls take slots. Cancel and send change the same row conditionally, so a late reply can't turn `void_pending` into `done`.
 
       **Being blocked.** On a block response, store the end of the block in the lease row, so a standby that takes over respects it. Stop all sends for 15 minutes, answer prices with a refusal at once and alert. Then resume at a lower rate until the cause is known. Retrying during the block only adds rejected requests.
     trade_offs: |
