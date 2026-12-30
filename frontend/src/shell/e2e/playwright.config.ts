@@ -4,8 +4,8 @@ const frontend = new URL("../../../", import.meta.url).pathname.replace(/^\/([A-
 
 // Two servers: one with the mock API, and one without a backend to test the offline states.
 export default defineConfig({
-  testDir: ".",
-  testMatch: "*.e2e.ts",
+  testDir: "../..",
+  testMatch: "**/e2e/*.e2e.ts",
   outputDir: "../../../../test-results/e2e",
   fullyParallel: true,
   workers: 4,
