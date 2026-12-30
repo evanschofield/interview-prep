@@ -20,6 +20,7 @@ COPY api/ api/
 COPY config/ config/
 COPY schemas/ schemas/
 COPY internal/ internal/
+COPY sandbox/protocol/ sandbox/protocol/
 COPY backend/ backend/
 COPY --from=frontend /src/frontend/dist/ backend/internal/web/static/
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
