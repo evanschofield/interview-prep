@@ -99,9 +99,7 @@ export function Composer({ draftKey, busy, enabled, onSend, onStop }: ComposerPr
         }}
       />
       <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 text-sm text-text-secondary">
-          The tutor can be wrong. Check what it says.
-        </p>
+        <p className="min-w-0 flex-1 text-sm text-text-secondary">The tutor can be wrong.</p>
         {busy && (
           <Button
             onClick={() => {

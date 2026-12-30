@@ -96,6 +96,31 @@ for (const [name, path, scope] of PAGES)
     await capture(page, `${name}-reply`);
   });
 
+test("a chat after a Help Me hint sends the code from the editor", async ({ page }) => {
+  await page.goto("/problems/shortest-return");
+  const editor = page.locator(".cm-content");
+  await expect(editor).toBeVisible();
+  await editor.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("# my own note");
+  await page.getByRole("button", { name: "Help Me" }).click();
+  await expect(page.getByRole("heading", { name: /Hint level 1/ })).toBeVisible();
+  await page.getByRole("button", { name: "Tutor", exact: true }).click();
+  const panel = page.locator("#tutor-panel");
+  const request = page.waitForRequest("**/tutor/chat");
+  await panel.getByRole("textbox", { name: "Message" }).fill("What does that hint mean?");
+  await page.keyboard.press("Enter");
+  const body = (await request).postDataJSON() as Record<string, unknown>;
+  expect(Object.keys(body).toSorted()).toEqual(["code", "language", "message", "page", "retry"]);
+  expect(body["language"]).toBe("python");
+  expect(body["code"]).toContain("# my own note");
+  await expect(panel.getByRole("button", { name: "Stop" })).toBeHidden();
+  await expect(panel.getByRole("listitem")).toHaveCount(4);
+  // The hint and its highlights stay while the user talks to the tutor.
+  await expect(page.getByRole("heading", { name: /Hint level 1/ })).toBeVisible();
+  await capture(page, "help-me-chat");
+});
+
 test("a page without messages says what to ask", async ({ page }) => {
   const { panel } = await open(page, "/problems/larger-than-parent");
   await expect(panel.getByText("No messages on this page yet")).toBeVisible();
@@ -274,6 +299,7 @@ test("asks about a selection with the keyboard, while the panel is closed", asyn
 test("a mouse selection offers the button next to the text", async ({ page }) => {
   await page.goto("/learn/hash-tables");
   const paragraph = page.locator("main p").first();
+  await expect(paragraph).toBeVisible();
   const box = await paragraph.boundingBox();
   if (!box) throw new Error("The paragraph has no box.");
   await page.mouse.move(box.x + 2, box.y + 8);
@@ -329,7 +355,7 @@ for (const [state, text] of [
   ["loading", "is loading"],
   ["unloaded", "isn't loaded"],
   ["unavailable", "The tutor isn't available"],
-  ["off", "The tutor is turned off"],
+  ["off", "Turn it on in Settings to ask questions"],
 ] as const)
   test(`explains the state ${state}`, async ({ page, log }) => {
     const { panel, box } = await open(page, "/problems/shortest-return");

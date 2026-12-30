@@ -82,6 +82,8 @@ export default function AskAboutSelection() {
       pressed = false;
       schedule();
     };
+    // The user may have selected text before this code was loaded.
+    schedule();
     const listeners = new AbortController();
     const { signal } = listeners;
     document.addEventListener("selectionchange", schedule, { signal });

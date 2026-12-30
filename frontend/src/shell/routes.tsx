@@ -17,7 +17,8 @@ export interface ProblemSearch {
   topic?: string;
   difficulty?: "easy" | "medium" | "hard";
   status?: "not_started" | "attempted" | "solved";
-  bank?: "core" | "community";
+  /** Without a value, the list shows the core problems. */
+  bank?: "core" | "community" | "all";
   /** A column ID, with a leading `-` for descending. */
   sort?: string;
 }
@@ -40,7 +41,7 @@ export function parseProblemSearch(search: Record<string, unknown>): ProblemSear
     topic: text(search["topic"]),
     difficulty: oneOf(search["difficulty"], ["easy", "medium", "hard"]),
     status: oneOf(search["status"], ["not_started", "attempted", "solved"]),
-    bank: oneOf(search["bank"], ["core", "community"]),
+    bank: oneOf(search["bank"], ["core", "community", "all"]),
     sort: text(search["sort"]),
   };
   return Object.fromEntries(Object.entries(parsed).filter(([, value]) => value !== undefined));

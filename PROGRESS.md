@@ -8,8 +8,10 @@
 | `backend-core` | Merged. All operations work against fakes. `backend/cmd/server/wire.go` still has to connect the sandbox and tutor. |
 | `platform-engineer` | Merged. The hardened app image serves the frontend with 30 MB of memory. Setup ran on Windows and WSL with stand-in services only. |
 | `sandbox-engineer`, `llm-engineer` | Running |
-| `coding-ui` | Running, from the merged design system |
+| `coding-ui` | Merged. Tested against the mock API only, not yet with the real backend and sandbox. |
 | `tutor-ui` | Running |
+
+Before Phase 2: change `PUT /settings` to `PATCH`, because two pages that save at the same time can overwrite each other.
 
 Before Checkpoint B: run setup with the real services, pass `TUTOR_TIER` from `.env` to the app as the first tier, add the macOS `llama-server` build to `config/models.json`, and check what CI's image scan reports.
 

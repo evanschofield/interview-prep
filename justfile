@@ -28,9 +28,15 @@ check-api:
 check-frontend:
     cd frontend && npm run -s lint && npm test && npm run -s build
 
-# Test the setup scripts
+# Test the setup scripts of this system
+[unix]
 check-scripts:
     bash scripts/tests/run.sh
+
+# Test the setup scripts of this system
+[windows]
+check-scripts:
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/run.ps1
 
 # Scan the Git history for secrets
 check-secrets:
