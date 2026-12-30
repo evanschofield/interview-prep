@@ -5,7 +5,7 @@ title: Concurrency
 section: core-cs
 order: 2
 summary: Coordinate tasks that share data, and know what Python, Java, C++ and JavaScript promise when they overlap.
-minutes: 22
+minutes: 10
 has_code: true
 related_lessons: [consistency-and-cap, hash-tables]
 related_problems: []
@@ -21,21 +21,17 @@ self_check:
     answer: Each can hold one lock and wait forever for the other, which is a deadlock. Make every thread take the locks in the same order, or take both together with a facility such as std::scoped_lock.
 ---
 
-**Concurrency** means that several tasks are in progress during the same period. **Parallelism** means that they execute at the same instant, on different processor cores. A single core can run concurrent tasks by switching between them.
+**Concurrency** means that several tasks are in progress during the same period. **Parallelism** means that they execute at the same instant, on different processor cores. One core can run concurrent tasks by switching between them.
 
 Interviewers ask about it because concurrent bugs hide. A program can pass every test and fail in production, so they want to hear you reason about what may happen instead of what usually happens.
 
 ## Intuition
 
-Two cashiers share one stock sheet that says 10 jackets. Each sells one. Both look at the sheet and see 10. Both cross it out and write 9. Two jackets left the shop, but the sheet records one sale.
-
-Neither cashier did anything wrong alone. The fault is that "read, subtract, write" can interleave. If the sheet may only be held by one cashier at a time, the second one reads 9.
+Two cashiers share a stock sheet that says 10 jackets. Each sells one. Both read 10, and both write 9. Two jackets left the shop, but the sheet records one sale. Neither did anything wrong alone: "read, subtract, write" interleaved. If only one cashier can hold the sheet at a time, the second reads 9.
 
 ## How it works
 
-### Threads and shared memory
-
-A **thread** is one sequence of execution. Threads of a process share memory, which makes communication cheap and mistakes easy. The scheduler can switch threads between almost any two steps, so never assume an order that you didn't enforce.
+A **thread** is one sequence of execution. Threads of a process share memory, which makes communication cheap and mistakes easy. The scheduler can switch between them almost anywhere.
 
 ```text
 time   thread 1          thread 2          count
@@ -47,49 +43,71 @@ time   thread 1          thread 2          count
 
 ### Two different bugs
 
-- A **race condition** is a result that depends on the timing of tasks. The lost update above is one.
-- A **data race** is a narrower, technical term: two threads access the same memory location, at least one writes, and nothing orders the two accesses. Languages define their own exact rules and exceptions for atomic operations.
+- A **race condition** is a result that depends on the timing of tasks.
+- A **data race** is narrower: two threads access the same memory location, at least one writes, and nothing orders the accesses. Each language adds exact rules, for example for atomic operations.
 
-A program can have a race condition without any data race, for example when each read and write is safe but the pair isn't.
+You can have a race condition without a data race, when each read and write is safe but the pair isn't.
 
-### Three things that synchronization gives you
+### What synchronization gives you
 
-- **Atomicity.** A group of steps happens as one, with no other thread seeing the middle.
-- **Visibility.** One thread's writes become visible to another. Without synchronization there may be no guarantee of this.
-- **Ordering.** Compilers and processors reorder operations. Synchronization limits how.
+- **Atomicity:** a group of steps happens as one.
+- **Visibility:** one thread's writes reach another.
+- **Ordering:** limits on how compilers and processors reorder operations.
 
-The formal relation behind the last two is **happens-before**. If action X happens before action Y, then Y sees the effects of X. Releasing a lock happens before the next acquisition of it, and everything a thread does happens before another thread returns from joining it.
+The last two are defined by **happens-before**: if X happens before Y, then Y sees the effects of X. Releasing a lock happens before the next acquisition of it, and all of a thread's actions happen before another thread returns from joining it.
 
 ### Tools
 
 | Tool | Use it for |
 |---|---|
-| Lock (mutex) | Letting one thread at a time run a **critical section**, the code that touches shared data |
-| Atomic operation | One indivisible update of one value, such as an add or a compare-and-swap |
-| Condition variable | Sleeping until another thread changes some state |
-| Semaphore | Limiting how many threads use a resource at once |
-| Barrier | Making a group of threads wait for each other |
-| Message queue | Passing data between tasks instead of sharing it |
+| Lock (mutex) | One thread at a time in a **critical section**, the code that touches shared data |
+| Read-write lock | Many readers at once, or one writer |
+| Atomic operation | One indivisible update of one value |
+| Condition variable | Sleeping until shared state changes |
+| Semaphore | Limiting how many threads use a resource |
+| Barrier | Making threads wait for each other |
 
-Wait on a condition variable inside a loop that rechecks the condition. A wait can return without a notification (a **spurious wakeup**), and another thread can change the state first.
+**Compare-and-swap** (CAS) is an atomic operation that writes a new value only if the current one still equals the value you expect. To update without a lock, read, compute, then CAS, and retry if it fails. For a counter, a single atomic add such as `fetch_add` is simpler.
 
-### Deadlock
+The classic use of a condition variable is a **producer-consumer queue**. Consumers sleep while the queue is empty, producers sleep while a bounded queue is full, and each change notifies the other side. Recheck the condition in a loop: a wait can return without a notification (a **spurious wakeup**), and another thread can get there first. Python and Java provide this queue ready-made, as `queue.Queue` and `BlockingQueue`.
 
-A **deadlock** is a set of tasks that wait for each other forever. It needs all four of these conditions, described by Coffman and others: exclusive resources, holding one while waiting for another, no forced release, and a cycle of waiting. Break any one. The usual way is a fixed order for taking locks.
+### When tasks stop making progress
+
+- **Deadlock:** tasks wait for each other forever. It needs all of Coffman's four conditions: exclusive resources, holding one while waiting for another, no forced release, and a cycle of waiting. The usual fix breaks the cycle with one order for taking locks.
+- **Livelock:** tasks keep reacting to each other, for example by backing off and retrying in step, and none advances. Random delays help.
+- **Starvation:** one task rarely or never gets a resource because others keep taking it.
 
 ### What each language promises
 
-**Python.** The standard CPython build has a **global interpreter lock** (GIL), so only one thread executes Python bytecode at a time. Threads still help with blocking input and output, because the lock is released during it, but not with CPU-bound Python code. The GIL doesn't make your operations atomic: `count += 1` is several steps, and a switch can fall between them. CPython also offers a **free-threaded** build without the GIL, introduced in 3.13 and officially supported from 3.14, but not the default. There, threads run Python code in parallel. Built-in containers use internal locks, but Python's documentation recommends explicit locks over relying on them. Use `threading.Lock` in both builds, and processes for CPU-bound work on the standard build.
+**Python**
 
-**Java.** The **Java memory model** defines happens-before. A program with no data races behaves as if the threads' steps were interleaved in one order (**sequential consistency**). A program with a data race still has defined, but often surprising, behavior: a thread may keep seeing an old value. A `volatile` field gives visibility and ordering, but `count++` on it is still not atomic. Use `synchronized`, a `Lock`, or classes such as `AtomicInteger`. Accesses to a `long` or `double` that isn't `volatile` may even be split into two halves.
+- The standard CPython build has a **global interpreter lock** (GIL), one per interpreter, so one thread at a time runs Python bytecode in an interpreter.
+- Blocking input and output releases it. `count += 1` is still several steps.
+- For CPU-bound work, use processes, or separate interpreters in one process with `concurrent.interpreters` (3.14). Each has its own GIL.
+- The **free-threaded** build, officially supported from 3.14 but not the default, runs threads in parallel without a GIL. Lock shared data in both builds.
 
-**C++.** A data race is **undefined behavior**: the standard places no requirement on the program at all, not just on the racing value. `volatile` doesn't help. Protect shared data with `std::mutex` or use `std::atomic`. `std::jthread` joins automatically when it is destroyed, and `std::scoped_lock` takes several mutexes without deadlock.
+**Java**
 
-**JavaScript.** Each thread of JavaScript runs an **event loop**: it takes one job from a queue and runs it to completion before the next. Promise reactions go to the **microtask** queue, which is emptied before the loop handles the next timer or input event. An `async` function therefore runs without interruption until it reaches `await`, and other code can run there. **Workers** run in parallel with separate memory and exchange messages. They can share a `SharedArrayBuffer`, and then you need `Atomics`.
+- The **Java memory model** defines happens-before. Without data races, a program behaves as if all threads' steps ran in one interleaved order.
+- With a data race, behavior is still defined but can surprise you: a thread may keep seeing an old value.
+- `volatile` gives visibility and ordering, but `count++` on it isn't atomic. Use `synchronized`, a `Lock` or `AtomicInteger`.
+- A non-volatile `long` or `double` write may be split in two halves.
+
+**C++**
+
+- A data race is **undefined behavior**: the standard places no requirement on the whole program.
+- `volatile` doesn't help. Use `std::mutex` or `std::atomic`.
+- `std::jthread` joins when destroyed, and `std::scoped_lock` takes several mutexes without deadlock.
+
+**JavaScript**
+
+- An **event loop** runs one job to completion before the next, so an `async` function is interrupted only at `await`.
+- The loop empties the **microtask** queue, which holds promise reactions, before it handles the next timer or input event.
+- **Workers** run in parallel and exchange messages. Memory is shared only through `SharedArrayBuffer`, coordinated with `Atomics`.
 
 ## Code
 
-The first part of each program forces the lost update: both tasks read before either writes. A barrier, or an `await` in TypeScript, makes the bad interleaving happen on every run. In real code it happens rarely and unpredictably. The second part has four tasks add 10,000 each, holding a lock around the read and the write.
+The first part of each program forces the lost update: both tasks read before either writes. A barrier, or an `await` in TypeScript, makes the bad interleaving happen on every run. The second part has four tasks add 10,000 each, holding a lock around the read and the write.
 
 ```python
 import threading
@@ -144,7 +162,10 @@ public class Main {
     static void await(CyclicBarrier barrier) {
         try {
             barrier.await();
-        } catch (InterruptedException | BrokenBarrierException e) {
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt(); // Keep the interrupt visible to callers.
+            throw new IllegalStateException(e);
+        } catch (BrokenBarrierException e) {
             throw new IllegalStateException(e);
         }
     }
@@ -269,24 +290,24 @@ The TypeScript lock coordinates async tasks inside one thread. It does nothing b
 
 ## Complexity
 
-The locked part does k increments in each of t tasks, so the total work is O(tk). Every increment holds the same lock, so they run one after another: more cores don't reduce the O(tk) time, and handing the lock between cores can make it slower than one thread. The extra memory is O(t) for the tasks. In the TypeScript version the queue holds at most one waiting step per task, because each task waits before it asks again.
+With t tasks that each do k increments, the total work is O(tk). One lock guards every increment, so they run one after another: more cores don't reduce the time, and moving the lock between cores can make it slower than one thread. Extra memory is O(t). The TypeScript lock queues at most one step per task.
 
 **Amdahl's law** gives the general limit. If a fraction s of a job must run serially, p processors speed it up by at most `1 / (s + (1 - s) / p)`. With s = 0.1, two processors give at most about 1.8 times, and no number of processors gives more than 10.
 
-To scale better, share less. Let each thread sum its own part and combine the results at the end.
+To scale, share less. Let each thread sum its own part and combine the results at the end.
 
 ## Common mistakes
 
-- **Locking the write but not the read.** A check such as "if stock is above zero, subtract one" must hold the lock for both steps.
-- **Using different locks** for the same data. A lock protects only the code that uses it.
-- **Holding a lock during slow work** such as a network call, so that everyone waits.
-- **Testing to prove safety.** A thousand clean runs don't show that a bad interleaving is impossible.
-- **Using sleeps to order threads.** A sleep makes an order likely, not certain. Join, or wait for a signal.
-- **Assuming that a thread-safe container makes a sequence of calls safe.** "Check, then insert" needs one atomic operation or a lock.
-- **Blocking the event loop.** A long synchronous computation in JavaScript stops every other task on that thread.
+- **Locking the write but not the check.** "If stock is above zero, subtract one" needs the lock for both.
+- **Using different locks** for the same data.
+- **Holding a lock during slow work** such as a network call.
+- **Testing to prove safety.** A thousand clean runs don't rule out a bad interleaving.
+- **Using sleeps to order threads.** Join, or wait for a signal.
+- **Chaining thread-safe calls.** "Check, then insert" on a safe container still needs one atomic operation or a lock.
+- **Blocking the event loop** with a long synchronous computation.
 
 ## When to use it
 
 Use concurrency when tasks spend time waiting for disks, networks or users, or when you must stay responsive during long work. Use parallelism when CPU-bound work splits into independent parts.
 
-Avoid it when the job is short, when each step depends on the previous one, or when the coordination costs more than the work. When you need it, prefer the simplest form that works: independent tasks with no shared data, then message passing, then locks, and only then hand-written lock-free code.
+Avoid both when the job is short, each step depends on the previous one, or coordination costs more than the work. Prefer the simplest form that works: independent tasks, then message passing, then locks, and only then lock-free code.
