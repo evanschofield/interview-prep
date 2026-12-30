@@ -1,0 +1,30 @@
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+import app from "../config/app.json" with { type: "json" };
+
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: "product-name",
+      transformIndexHtml: (html) => html.replaceAll("%PRODUCT_NAME%", app.product_name),
+    },
+  ],
+  // The mock service worker is served only in mock mode, so it can never ship in a build.
+  publicDir: mode === "mock" ? "public-mock" : "public",
+  server: {
+    host: "127.0.0.1",
+    port: 5173,
+    strictPort: true,
+    fs: { allow: [".."] },
+    ...(mode === "mock" ? {} : { proxy: { "/api": "http://127.0.0.1:8080" } }),
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["src/test-setup.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
+}));

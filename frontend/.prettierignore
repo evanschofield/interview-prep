@@ -1,0 +1,4 @@
+dist
+public-mock
+package-lock.json
+src/api/schema.gen.ts

@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* Starting values from the interface design brief. The design-system agent owns this file from Phase 1. */
+@theme {
+  --color-*: initial;
+  --color-background: #131416;
+  --color-surface: #1a1c1f;
+  --color-raised: #212429;
+  --color-border: #2e3238;
+  --color-text: #e4e6e9;
+  --color-text-secondary: #9ba1aa;
+  --color-accent: #7fa3c7;
+  --color-success: #7fb08a;
+  --color-warning: #cda862;
+  --color-error: #cf7f7a;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text);
+}
