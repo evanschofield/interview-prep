@@ -859,9 +859,13 @@ components:
       additionalProperties: false
       required: [kind, slug, title, snippet]
       properties:
-        kind: { type: string, enum: [lesson, problem, design, term] }
-        slug: { type: string }
-        anchor: { type: string }
+        kind: { type: string, enum: [lesson, problem, design, term], description: "A `term` is a lesson heading. It opens the lesson at `anchor`." }
+        slug: { type: string, description: "For `term`, the slug of its lesson." }
+        anchor:
+          type: string
+          description: |
+            Heading ID in the lesson, for `lesson` and `term`. Lowercase the heading text, remove everything except
+            letters, digits, spaces and hyphens, and replace spaces with hyphens. Repeats in one lesson get `-1`, `-2` and so on.
         title: { type: string }
         snippet: { type: string, description: Plain text }
     RapidFireItem:
