@@ -990,6 +990,18 @@ type Settings struct {
 	VimMode          bool    `json:"vim_mode"`
 }
 
+// SettingsChange defines model for SettingsChange.
+type SettingsChange struct {
+	DefaultLanguage  *Language `json:"default_language,omitempty"`
+	EditorFontSize   *int      `json:"editor_font_size,omitempty"`
+	ShowTimer        *bool     `json:"show_timer,omitempty"`
+	TutorEnabled     *bool     `json:"tutor_enabled,omitempty"`
+	TutorEndpoint    *string   `json:"tutor_endpoint"`
+	TutorIdleMinutes *int      `json:"tutor_idle_minutes,omitempty"`
+	TutorTier        *string   `json:"tutor_tier"`
+	VimMode          *bool     `json:"vim_mode,omitempty"`
+}
+
 // SnippetResult defines model for SnippetResult.
 type SnippetResult struct {
 	Status SnippetResultStatus `json:"status"`
@@ -1151,7 +1163,7 @@ type AnswerQuestionJSONRequestBody AnswerQuestionJSONBody
 type NextQuestionJSONRequestBody NextQuestionJSONBody
 
 // UpdateSettingsJSONRequestBody defines body for UpdateSettings for application/json ContentType.
-type UpdateSettingsJSONRequestBody = Settings
+type UpdateSettingsJSONRequestBody = SettingsChange
 
 // RunSnippetJSONRequestBody defines body for RunSnippet for application/json ContentType.
 type RunSnippetJSONRequestBody = CodeRequest
@@ -1266,8 +1278,8 @@ type ServerInterface interface {
 	// GetSettings Read settings
 	// (GET /settings)
 	GetSettings(w http.ResponseWriter, r *http.Request)
-	// UpdateSettings Replace settings
-	// (PUT /settings)
+	// UpdateSettings Change some settings
+	// (PATCH /settings)
 	UpdateSettings(w http.ResponseWriter, r *http.Request)
 	// RunSnippet Run a lesson example
 	// (POST /snippets/run)
@@ -2326,7 +2338,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.GetHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/settings", wrapper.GetSettings)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/settings", wrapper.UpdateSettings)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/settings", wrapper.UpdateSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/data/export", wrapper.ExportData)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/data/import", wrapper.ImportData)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/data/erase", wrapper.EraseData)

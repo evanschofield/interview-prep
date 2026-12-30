@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/evanschofield/interview-prep/backend/internal/content"
@@ -23,7 +24,7 @@ func TestSettings(t *testing.T) {
 		t.Errorf("got %+v, applied %d times", s, len(a.applied))
 	}
 	s.VimMode, s.TutorEndpoint, s.TutorTier, s.EditorFontSize = true, ptr("http://127.0.0.1:11434/v1"), ptr("12gb"), 18
-	ok[Settings](a, 200, "PUT", "/settings", s)
+	ok[Settings](a, 200, "PATCH", "/settings", s)
 	got := ok[Settings](a, 200, "GET", "/settings", nil)
 	if !got.VimMode || *got.TutorEndpoint != *s.TutorEndpoint || *got.TutorTier != "12gb" || got.EditorFontSize != 18 {
 		t.Errorf("got %+v", got)
@@ -32,13 +33,42 @@ func TestSettings(t *testing.T) {
 		t.Errorf("the tutor wasn't told: %+v", a.applied)
 	}
 	s.TutorEndpoint = ptr("https://api.example.com/v1")
-	a.fails(400, "invalid_endpoint", "PUT", "/settings", s)
+	a.fails(400, "invalid_endpoint", "PATCH", "/settings", s)
 	s.TutorEndpoint, s.TutorTier = nil, ptr("../../etc")
-	a.fails(400, "invalid_tier", "PUT", "/settings", s)
+	a.fails(400, "invalid_tier", "PATCH", "/settings", s)
 	s.TutorTier, s.EditorFontSize = nil, 100
-	a.fails(400, "invalid_request", "PUT", "/settings", s)
+	a.fails(400, "invalid_request", "PATCH", "/settings", s)
 	if after := ok[Settings](a, 200, "GET", "/settings", nil); *after.TutorEndpoint != "http://127.0.0.1:11434/v1" {
 		t.Errorf("a rejected change was saved: %+v", after)
+	}
+}
+
+func TestSettingsChangeKeepsOtherFields(t *testing.T) {
+	a := newApp(t)
+	ok[Settings](a, 200, "PATCH", "/settings", obj{"tutor_tier": "12gb", "editor_font_size": 18})
+	got := ok[Settings](a, 200, "PATCH", "/settings", obj{"vim_mode": true})
+	if !got.VimMode || got.EditorFontSize != 18 || got.TutorTier == nil || *got.TutorTier != "12gb" {
+		t.Errorf("got %+v", got)
+	}
+	if got := ok[Settings](a, 200, "PATCH", "/settings", obj{"tutor_tier": nil}); got.TutorTier != nil || !got.VimMode {
+		t.Errorf("null doesn't reset only its own field: %+v", got)
+	}
+	a.fails(400, "invalid_request", "PATCH", "/settings", obj{})
+	a.fails(400, "invalid_request", "PATCH", "/settings", obj{"unknown": 1})
+	a.fails(400, "invalid_request", "PATCH", "/settings", obj{"vim_mode": nil})
+
+	// Pages that save at the same time keep each other's changes, and the tutor ends up with all of them.
+	var wg sync.WaitGroup
+	for _, change := range []obj{{"show_timer": true}, {"tutor_idle_minutes": 5}, {"default_language": "java"}, {"editor_font_size": 20}} {
+		wg.Go(func() { a.do("PATCH", "/settings", change) })
+	}
+	wg.Wait()
+	got = ok[Settings](a, 200, "GET", "/settings", nil)
+	if !got.ShowTimer || got.TutorIdleMinutes != 5 || got.DefaultLanguage != "java" || got.EditorFontSize != 20 {
+		t.Errorf("a change was lost: %+v", got)
+	}
+	if last := a.applied[len(a.applied)-1]; last != got {
+		t.Errorf("the tutor has %+v, want %+v", last, got)
 	}
 }
 
@@ -62,7 +92,7 @@ func TestExportEraseImport(t *testing.T) {
 	a.chat(chatBody("lesson", "hash-tables", "Hi"))
 	set := ok[Settings](a, 200, "GET", "/settings", nil)
 	set.VimMode = true
-	ok[Settings](a, 200, "PUT", "/settings", set)
+	ok[Settings](a, 200, "PATCH", "/settings", set)
 	item := ok[RapidFireItem](a, 200, "POST", "/rapid-fire/next", obj{"session_id": session, "difficulties": []string{"easy"}})
 	a.answer(item, obj{"option": 0})
 
@@ -161,7 +191,7 @@ func TestEveryOperation(t *testing.T) {
 		method, path string
 		body         any
 	}{
-		{"GET", "/health", nil}, {"GET", "/settings", nil}, {"PUT", "/settings", defaultSettings()},
+		{"GET", "/health", nil}, {"GET", "/settings", nil}, {"PATCH", "/settings", defaultSettings()},
 		{"GET", "/problems", nil}, {"GET", p, nil}, {"PUT", p + "/drafts/python", obj{"code": "x"}}, {"DELETE", p + "/drafts/python", nil},
 		{"POST", p + "/run", obj{"language": "python", "code": "x", "custom_inputs": []string{}}}, {"POST", p + "/submissions", code},
 		{"GET", p + "/submissions", nil}, {"POST", p + "/solutions/reveal", nil}, {"GET", p + "/solutions", nil}, {"POST", "/snippets/run", code},

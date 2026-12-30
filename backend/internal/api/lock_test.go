@@ -358,7 +358,7 @@ func TestHelpWithoutHelpers(t *testing.T) {
 	// The tutor is turned off.
 	set := ok[Settings](a, 200, "GET", "/settings", nil)
 	set.TutorEnabled = false
-	ok[Settings](a, 200, "PUT", "/settings", set)
+	ok[Settings](a, 200, "PATCH", "/settings", set)
 	calls := len(a.tutor.helps)
 	if got := press(); got.Source != Authored || got.Message != c.TutorNotes.Hints[2] || len(a.tutor.helps) != calls {
 		t.Errorf("tutor off: %+v", got)

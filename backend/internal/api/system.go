@@ -130,24 +130,20 @@ func (s *Server) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	s.reply(w, r, out, err)
 }
 
-func (s *Server) saveSettings(r *http.Request) (*Settings, error) {
-	body, err := decode[Settings](r)
+func (s *Server) saveSettings(r *http.Request) (Settings, error) {
+	// A map keeps the difference between a field that is null and one that is left out.
+	change, err := decode[map[string]json.RawMessage](r)
 	if err != nil {
-		return nil, err
+		return Settings{}, err
 	}
-	if err := checkSettings(body); err != nil {
-		return nil, err
+	if _, err := s.mergeSettings(change); err != nil {
+		return Settings{}, err
 	}
-	js, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	var values map[string]json.RawMessage
-	if err := json.Unmarshal(js, &values); err != nil {
-		return nil, err
-	}
+	// Without the lock, two changes at once could give the tutor the older settings last.
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
 	err = s.Store.Tx(r.Context(), func(q *store.Queries) error {
-		for key, value := range values {
+		for key, value := range change {
 			if err := q.SaveSetting(r.Context(), store.SaveSettingParams{Key: key, Value: string(value), UpdatedAt: s.now()}); err != nil {
 				return err
 			}
@@ -155,9 +151,12 @@ func (s *Server) saveSettings(r *http.Request) (*Settings, error) {
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return Settings{}, err
 	}
-	return &body, s.applySettings(r.Context())
+	if err := s.applySettings(r.Context()); err != nil {
+		return Settings{}, err
+	}
+	return s.loadSettings(r.Context())
 }
 
 // ExportData implements ServerInterface.

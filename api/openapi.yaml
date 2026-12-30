@@ -35,13 +35,14 @@ paths:
       responses:
         "200": { description: Settings, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
         default: { $ref: "#/components/responses/Error" }
-    put:
+    patch:
       tags: [system]
       operationId: updateSettings
-      summary: Replace settings
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+      summary: Change some settings
+      description: Fields that are left out keep their value, so pages that save at the same time don't overwrite each other.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SettingsChange" } } } }
       responses:
-        "200": { description: Saved settings, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+        "200": { description: All settings after the change, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
         default: { $ref: "#/components/responses/Error" }
   /data/export:
     get:
@@ -583,6 +584,19 @@ components:
         tutor_tier: { type: [string, "null"] }
         tutor_idle_minutes: { type: integer, minimum: 0, maximum: 240, description: 0 keeps the model loaded. }
         tutor_endpoint: { type: [string, "null"], format: uri, description: An OpenAI-compatible server on this machine. Null uses the bundled server. }
+    SettingsChange:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        default_language: { $ref: "#/components/schemas/Language" }
+        editor_font_size: { type: integer, minimum: 10, maximum: 28 }
+        vim_mode: { type: boolean }
+        show_timer: { type: boolean }
+        tutor_enabled: { type: boolean }
+        tutor_tier: { type: [string, "null"] }
+        tutor_idle_minutes: { type: integer, minimum: 0, maximum: 240 }
+        tutor_endpoint: { type: [string, "null"], format: uri }
     DataExport:
       type: object
       additionalProperties: false

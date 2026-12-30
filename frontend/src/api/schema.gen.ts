@@ -30,13 +30,16 @@ export interface paths {
         };
         /** Read settings */
         get: operations["getSettings"];
-        /** Replace settings */
-        put: operations["updateSettings"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change some settings
+         * @description Fields that are left out keep their value, so pages that save at the same time don't overwrite each other.
+         */
+        patch: operations["updateSettings"];
         trace?: never;
     };
     "/data/export": {
@@ -744,6 +747,17 @@ export interface components {
              */
             tutor_endpoint: string | null;
         };
+        SettingsChange: {
+            default_language?: components["schemas"]["Language"];
+            editor_font_size?: number;
+            vim_mode?: boolean;
+            show_timer?: boolean;
+            tutor_enabled?: boolean;
+            tutor_tier?: string | null;
+            tutor_idle_minutes?: number;
+            /** Format: uri */
+            tutor_endpoint?: string | null;
+        };
         DataExport: {
             /** @constant */
             format_version: 1;
@@ -1164,11 +1178,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Settings"];
+                "application/json": components["schemas"]["SettingsChange"];
             };
         };
         responses: {
-            /** @description Saved settings */
+            /** @description All settings after the change */
             200: {
                 headers: {
                     [name: string]: unknown;

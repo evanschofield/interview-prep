@@ -92,6 +92,8 @@ type Server struct {
 	// dataMu and epoch keep work that started before an import or erase from writing its result afterwards.
 	dataMu sync.RWMutex
 	epoch  int
+
+	settingsMu sync.Mutex
 }
 
 type schemaChecker func(value any) error

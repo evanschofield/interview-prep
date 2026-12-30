@@ -124,8 +124,9 @@ const review = (): Schemas["DesignReview"] => ({
 export const handlers = [
   http.get(`${BASE}/health`, () => HttpResponse.json(fx.health)),
   http.get(`${BASE}/settings`, () => HttpResponse.json(state.settings)),
-  http.put(`${BASE}/settings`, async ({ request }) => {
-    state.settings = (await request.json()) as Schemas["Settings"];
+  http.patch(`${BASE}/settings`, async ({ request }) => {
+    const change = (await request.json()) as Schemas["SettingsChange"];
+    state.settings = { ...state.settings, ...change };
     return HttpResponse.json(state.settings);
   }),
   http.get(`${BASE}/data/export`, () =>

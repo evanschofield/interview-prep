@@ -29,12 +29,10 @@ export function useSettings(): [EditorSettings, (change: Partial<EditorSettings>
   const client = useQueryClient();
   const settings = useQuery(settingsQuery);
   const update = useMutation({
-    // One at a time, because each request replaces all settings.
+    // One at a time, so that the last of several quick changes to a setting wins.
     scope: { id: "settings" },
-    mutationFn: async (change: Partial<EditorSettings>) => {
-      const current = await unwrap(api.GET("/settings"));
-      return unwrap(api.PUT("/settings", { body: { ...current, ...change } }));
-    },
+    mutationFn: (change: Partial<EditorSettings>) =>
+      unwrap(api.PATCH("/settings", { body: change })),
     onMutate: (change) => {
       client.setQueryData<Settings>(["settings"], (old) => old && { ...old, ...change });
     },

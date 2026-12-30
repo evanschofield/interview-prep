@@ -120,7 +120,7 @@ func TestSecurityHeaders(t *testing.T) {
 		t.Error("an API response can be cached")
 	}
 	a.fails(404, "not_found", "GET", "/nope", nil)
-	a.fails(404, "not_found", "PATCH", "/settings", nil)
+	a.fails(404, "not_found", "DELETE", "/settings", nil)
 }
 
 func TestBodies(t *testing.T) {
@@ -155,7 +155,7 @@ func TestBodies(t *testing.T) {
 		}
 	}
 	// An error describes the position and doesn't repeat what was sent.
-	res := a.do("PUT", "/settings", obj{"default_language": "SECRET-VALUE"})
+	res := a.do("PATCH", "/settings", obj{"default_language": "SECRET-VALUE"})
 	if res.status != 400 || strings.Contains(res.body, "SECRET-VALUE") {
 		t.Errorf("got %d %s", res.status, res.body)
 	}
