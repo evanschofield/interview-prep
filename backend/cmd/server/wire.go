@@ -21,11 +21,7 @@ func wire(cfg config, out *api.Config) error {
 	out.Tutor = unavailableTutor{}
 	out.Models = unavailableModels{}
 	if cfg.llmURL != "" {
-		// MERGE (llm-engineer): out.Tutor, err = tutor.New(tutor.Config{...}) with cfg.llmURL and cfg.llmAPIKey.
-		// MERGE (llm-engineer): out.Models = an adapter around tutor.NewModels(...) with cfg.modelsDir, cfg.hardwareFile
-		// and cfg.configDir + "/models.json". Map its unknown-tier error to api.ErrUnknownTier.
-		// MERGE (llm-engineer): out.OnSettings passes TutorEndpoint, TutorTier and TutorIdleMinutes to the tutor.
-		out.Log.Warn("LLM_URL is set, but this build has no tutor")
+		return wireTutor(cfg, out)
 	}
 	return nil
 }

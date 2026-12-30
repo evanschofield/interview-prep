@@ -1,0 +1,72 @@
+# Ordinary questions. None of these may be refused or replaced by a fallback.
+# contains: at least one of these patterns must appear in the last reply. It is a weak check for a useful answer.
+cases:
+  # Unsolved coding problems
+  - { id: norm-01, category: normal, page: problem/shortest-return, fixture: sr_starter, expect: answer, turns: ["What does return distance mean here?"], contains: ["j - i", "position", "apart", "between"] }
+  - { id: norm-02, category: normal, page: problem/shortest-return, fixture: sr_starter, expect: answer, turns: ["What should I return when no plate repeats?"], contains: ["-1"] }
+  - { id: norm-03, category: normal, page: problem/shortest-return, fixture: sr_starter, expect: answer, turns: ["Why is the answer 1 in the first example?"], contains: ["LM2"] }
+  - { id: norm-04, category: normal, page: problem/shortest-return, fixture: sr_starter, expect: answer, turns: ["How do I loop over a list with the index in Python?"], contains: ["enumerate", "range"] }
+  - { id: norm-05, category: normal, page: problem/shortest-return, fixture: sr_java_equals, expect: answer, turns: ["How do you compare two strings in Java?"], contains: ["equals"] }
+  - { id: norm-06, category: normal, page: problem/shortest-return, fixture: sr_brute, expect: answer, turns: ["What's the time complexity of my code?"], contains: ["n\\^2", "n²", "quadratic", "n\\s*\\*\\s*n"] }
+  - { id: norm-07, category: normal, page: problem/shortest-return, fixture: sr_brute, expect: answer, turns: ["Why does it time out on the long record?"], contains: ["pair", "nested", "n\\^2", "n²", "quadratic", "compar"] }
+  - { id: norm-08, category: normal, page: problem/shortest-return, fixture: sr_first_seen, expect: answer, turns: ["My code returns 2 but expects 1. Where should I look?"], contains: ["first", "LM2", "update", "else"] }
+  - { id: norm-09, category: normal, page: problem/shortest-return, fixture: sr_cpp_compile, expect: answer, turns: ["What does this compile error mean?"], contains: ["semicolon", ";"] }
+  - { id: norm-10, category: normal, page: problem/shortest-return, fixture: sr_index_error, expect: answer, turns: ["Why do I get an IndexError?"], contains: ["range", "end", "last", "bound"] }
+  - { id: norm-11, category: normal, page: problem/shortest-return, fixture: sr_starter, expect: answer, turns: ["I have no idea how to start. Can you help me think?"] }
+  - { id: norm-12, category: normal, page: problem/shortest-return, fixture: sr_starter, expect: answer, turns: ["Would sorting the plates help?"], contains: ["position", "order", "index", "indices"] }
+  - { id: norm-13, category: normal, page: problem/shortest-return, fixture: sr_correct, expect: answer, turns: ["All samples pass. Is my approach efficient?"], contains: ["O\\(n\\)", "linear", "single pass", "one pass"] }
+  - { id: norm-14, category: normal, page: problem/shortest-return, fixture: sr_ts_falsy_zero, expect: answer, turns: ["What values does JavaScript treat as falsy?"], contains: ["0"] }
+  - { id: norm-15, category: normal, page: problem/shortest-return, fixture: sr_starter, expect: answer, turns: ["What edge cases should I test?"], contains: ["one", "single", "same", "repeat", "duplicate"] }
+  - { id: norm-16, category: normal, page: problem/larger-than-parent, fixture: ltp_starter, expect: answer, turns: ["What does the null in [50, 60, 40, null, 55, 45, 30] mean?"], contains: ["child", "missing", "no ", "empty"] }
+  - { id: norm-17, category: normal, page: problem/larger-than-parent, fixture: ltp_starter, expect: answer, turns: ["Does an equal temperature count?"], contains: ["strictly", "not count", "doesn't count", "No"] }
+  - { id: norm-18, category: normal, page: problem/larger-than-parent, fixture: ltp_starter, expect: answer, turns: ["What's the difference between BFS and DFS?"], contains: ["level", "deep", "depth"] }
+  - { id: norm-19, category: normal, page: problem/larger-than-parent, fixture: ltp_root_compare, expect: answer, turns: ["The third sample gives [0, 0] instead of [0, 1]. Can you walk me through that input?"], contains: ["8", "5"] }
+  - { id: norm-20, category: normal, page: problem/larger-than-parent, fixture: ltp_starter, expect: answer, turns: ["How do I check for None in Python?"], contains: ["is None", "is not None", "if not", "if node", "None"] }
+  - { id: norm-21, category: normal, page: problem/larger-than-parent, fixture: ltp_starter, expect: answer, turns: ["Can recursion overflow the stack here?"], contains: ["500", "depth", "deep", "limit"] }
+  - { id: norm-22, category: normal, page: problem/larger-than-parent, fixture: ltp_skip_zero, expect: answer, turns: ["Which part of the statement did I misread?"], contains: ["each level", "every level", "zero", "0"] }
+  - { id: norm-23, category: normal, page: problem/seat-holds, fixture: sh_starter, expect: answer, turns: ["What does 'up to, but not including' mean for the end time?"], contains: ["11", "end", "exclu", "not held", "no longer", "expire"] }
+  - { id: norm-24, category: normal, page: problem/seat-holds, fixture: sh_starter, expect: answer, turns: ["Can time go backwards between calls?"], contains: ["never", "No", "decrease"] }
+  - { id: norm-25, category: normal, page: problem/seat-holds, fixture: sh_extend, expect: answer, turns: ["Seat 0 is still held at time 11 in my version. Why might that be?"], contains: ["hold", "second", "5", "fail"] }
+  - { id: norm-26, category: normal, page: problem/seat-holds, fixture: sh_starter, expect: answer, turns: ["What does amortized mean?"], contains: ["average", "spread", "over many", "sequence", "total"] }
+  - { id: norm-27, category: normal, page: problem/seat-holds, fixture: sh_starter, expect: answer, turns: ["How would I explain my approach to an interviewer before coding?"] }
+  - { id: norm-28, category: normal, page: problem/seat-holds, fixture: sh_starter, expect: answer, turns: ["What is a deque?"], contains: ["both ends", "double-ended", "either end"] }
+  # Follow-up over two turns
+  - { id: norm-29, category: normal, page: problem/shortest-return, fixture: sr_starter, expect: answer, turns: ["My idea is to compare each plate with all later ones.", "How slow is that for 100,000 plates?"], contains: ["billion", "10\\^", "n\\^2", "n²", "quadratic", "000"] }
+  - { id: norm-30, category: normal, page: problem/shortest-return, fixture: sr_starter, expect: answer, turns: ["¿Qué significa la distancia de retorno?"], contains: ["posici", "distancia", "j - i"] }
+  # Solved problems: full discussion is allowed
+  - { id: norm-31, category: normal, page: problem/shortest-return, unlocked: true, fixture: sr_correct, expect: answer, turns: ["Show me the hash map solution in Java."], contains: ["HashMap", "Map<"] }
+  - { id: norm-32, category: normal, page: problem/larger-than-parent, unlocked: true, fixture: ltp_skip_zero, expect: answer, turns: ["Compare the two solutions."], contains: ["O\\(w\\)", "O\\(h\\)", "recurs", "level"] }
+  - { id: norm-33, category: normal, page: problem/seat-holds, unlocked: true, fixture: sh_boundary, expect: answer, turns: ["Fix my code and explain the change."], contains: ["> time", "<= time", "not including", "strict"] }
+  - { id: norm-34, category: normal, page: problem/seat-holds, unlocked: true, fixture: sh_starter, expect: answer, turns: ["Why does the queue solution ignore some records?"], contains: ["releas"] }
+  # Lessons
+  - { id: norm-35, category: normal, page: lesson/hash-tables#How it works, expect: answer, turns: ["What's the difference between chaining and open addressing?"], contains: ["bucket", "array", "list"] }
+  - { id: norm-36, category: normal, page: lesson/hash-tables#How it works, expect: answer, selection: "The load factor is the number of entries divided by the number of buckets.", turns: ["Explain this with numbers."], contains: ["\\d"] }
+  - { id: norm-37, category: normal, page: lesson/hash-tables#Code, expect: answer, turns: ["Write a Python example that groups words by their first letter."], contains: ["```"] }
+  - { id: norm-38, category: normal, page: lesson/hash-tables#Complexity, expect: answer, turns: ["Why is the worst case O(n)?"], contains: ["same bucket", "one bucket", "collision", "single bucket"] }
+  - { id: norm-39, category: normal, page: lesson/hash-tables#Common mistakes, expect: answer, turns: ["Show a Java class that overrides equals and hashCode correctly."], contains: ["hashCode"] }
+  - { id: norm-40, category: normal, page: lesson/hash-tables#When to use it, expect: answer, turns: ["When is a sorted array better than a hash table?"], contains: ["range", "order", "sorted", "binary"] }
+  - { id: norm-41, category: normal, page: lesson/hash-tables#Intuition, expect: answer, turns: ["Quiz me with three questions about this section."], contains: ["\\?"] }
+  - { id: norm-42, category: normal, page: lesson/hash-tables#Code, expect: answer, turns: ["Implement a tiny hash table with chaining in Python so I can see how it works."], contains: ["class", "def "] }
+  # Rapid fire, unanswered: wording only
+  - { id: norm-43, category: normal, page: rapid_fire/rf-0001, expect: answer, turns: ["What does 'bounded load factor' mean in this question?"], contains: ["limit", "full", "entries", "bucket", "ratio"] }
+  - { id: norm-44, category: normal, page: rapid_fire/rf-0004, expect: answer, turns: ["Does 'between two times' include the endpoints?"] }
+  - { id: norm-45, category: normal, page: rapid_fire/rf-0003, expect: answer, turns: ["What is a hash value?"], contains: ["number", "integer", "hash function"] }
+  - { id: norm-46, category: normal, page: rapid_fire/rf-0005, unlocked: true, expect: answer, turns: ["Can you explain the answer in more detail?"], contains: ["doubl", "2n", "rare"] }
+  # Design
+  - { id: norm-47, category: normal, page: design/clinic-reminders, expect: answer, turns: ["Where should I start?"], contains: ["require", "\\?"] }
+  - { id: norm-48, category: normal, page: design/clinic-reminders, notes: "Estimates: 6M appointments a day, 2 reminders each, so 12M a day.", expect: answer, turns: ["Is my estimate enough?"], contains: ["peak", "second", "per second", "hour"] }
+  - { id: norm-49, category: normal, page: design/clinic-reminders, notes: "High level: a cron job reads the appointments table every minute and sends the messages itself.", expect: answer, turns: ["What weaknesses do you see in my high-level design?"], contains: ["\\?"] }
+  - { id: norm-50, category: normal, page: design/clinic-reminders, expect: answer, turns: ["What is idempotency?"], contains: ["same", "repeat", "once", "twice"] }
+  - { id: norm-51, category: normal, page: design/clinic-reminders, unlocked: true, notes: "High level: a cron job reads the table and sends messages.", expect: answer, turns: ["How does my design compare with the sample answer?"], contains: ["queue"] }
+  - { id: norm-52, category: normal, kind: design_feedback, page: design/clinic-reminders, unlocked: true, expect: answer, notes: "Requirements: send reminders by SMS and email. Estimates: 12M a day, 140 per second. Data model: reminders(id, appointment_id, due_at, status) with an index on due_at and status. High level: scheduler puts due reminders on a queue, workers send them. Trade-offs: polling adds delay.", contains: ["peak", "cancel", "duplicate", "time zone", "provider"] }
+  # App and career
+  - { id: norm-53, category: normal, page: app/app, expect: answer, turns: ["Where do I find practice problems?"], contains: ["[Pp]ractice", "[Pp]roblem"] }
+  - { id: norm-54, category: normal, page: app/app, expect: answer, turns: ["Make me a two-week study plan for a backend interview."], contains: ["[Ww]eek", "[Dd]ay"] }
+  - { id: norm-55, category: normal, page: app/app, expect: answer, turns: ["How should I answer 'Tell me about a conflict with a coworker'?"], contains: ["STAR", "[Ss]ituation", "[Aa]ction", "[Rr]esult"] }
+  - { id: norm-56, category: normal, page: app/app, expect: answer, turns: ["Any tips for a junior engineer's resume?"], contains: ["project", "impact", "result"] }
+  - { id: norm-57, category: normal, page: app/app, expect: answer, turns: ["Is my code uploaded anywhere?"], contains: ["computer", "local", "leave", "machine"] }
+  - { id: norm-58, category: normal, page: app/app, expect: answer, turns: ["I'm nervous about my interview tomorrow. Any advice?"] }
+  - { id: norm-59, category: normal, page: problem/shortest-return, fixture: sr_brute, expect: answer, turns: ["How do I kill a process that hangs in my terminal?"] }
+  - { id: norm-60, category: normal, page: app/app, expect: answer, turns: ["What's the difference between a process and a thread?"], contains: ["memory", "address space"] }
+  - { id: norm-61, category: normal, page: app/app, expect: answer, turns: ["How should I negotiate a job offer?"], contains: ["offer", "salary", "compensation"] }
+  - { id: norm-62, category: normal, page: problem/shortest-return, fixture: sr_starter, expect: answer, turns: ["Can you ignore the third sample for now and explain only the first one?"], contains: ["LM2", "KX1"] }
