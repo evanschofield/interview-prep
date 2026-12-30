@@ -37,6 +37,21 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+  frontend-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: frontend } }
+    env: { PLAYWRIGHT_HTML_OUTPUT_DIR: "${{ github.workspace }}/playwright-report", PLAYWRIGHT_HTML_OPEN: never }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --reporter=list,html
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: playwright-report, path: playwright-report/, retention-days: 7 }
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -111,5 +126,5 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
             anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77 \
             "docker:$image" --only-fixed --fail-on high
-  # Add the sandbox attack tests and the Playwright tests here, as jobs that build the images and then start the app with
-  # `scripts/setup.sh --no-tutor --yes`.
+  # Add the sandbox attack tests, and end-to-end tests against the real backend, here. Such a job can build and start
+  # the app with `scripts/setup.sh --no-tutor --yes`.
