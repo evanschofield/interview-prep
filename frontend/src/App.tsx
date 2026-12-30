@@ -1,36 +1,23 @@
-import { useQuery } from "@tanstack/react-query";
+import { CSPProvider } from "@base-ui/react/csp-provider";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider } from "@tanstack/react-router";
+import { useState } from "react";
 
-import { api } from "./api/client";
+import { createQueryClient } from "./shell/api";
+import { createAppRouter } from "./shell/routes";
 
-/** Shows whether the backend, sandbox and tutor are reachable. */
-export function App() {
-  const health = useQuery({
-    queryKey: ["health"],
-    queryFn: async () => {
-      const { data } = await api.GET("/health");
-      if (!data) throw new Error("The backend returned an error.");
-      return data;
-    },
-    retry: false,
-  });
-
+/** The whole app. Tests pass a router with a memory history. */
+export function App({ router }: { router?: ReturnType<typeof createAppRouter> }) {
+  const [state] = useState(() => ({
+    client: createQueryClient(),
+    router: router ?? createAppRouter(),
+  }));
   return (
-    <main className="p-6">
-      {health.isPending && <p role="status">Connecting to the backend</p>}
-      {health.isError && (
-        <p role="alert">Can&apos;t reach the backend. Check that it is running.</p>
-      )}
-      {health.data && (
-        <>
-          <h1 className="text-lg">{health.data.product_name}</h1>
-          <dl className="mt-4 grid w-64 grid-cols-2 gap-1">
-            <dt className="text-text-secondary">Code sandbox</dt>
-            <dd>{health.data.sandbox}</dd>
-            <dt className="text-text-secondary">Tutor</dt>
-            <dd>{health.data.tutor}</dd>
-          </dl>
-        </>
-      )}
-    </main>
+    <QueryClientProvider client={state.client}>
+      {/* A strict Content Security Policy blocks style elements, and our components don't need the ones from Base UI. */}
+      <CSPProvider disableStyleElements>
+        <RouterProvider router={state.router} />
+      </CSPProvider>
+    </QueryClientProvider>
   );
 }

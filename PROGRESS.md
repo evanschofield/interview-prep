@@ -2,7 +2,14 @@
 
 **Phase 1 is in progress.** Checkpoint A was approved on 2026-12-30. Integration branch: `phase-0-foundation`.
 
-Wave 1 (running): `design-system`, `backend-core`, `sandbox-engineer`, `llm-engineer`, `platform-engineer`. Wave 2, after the tokens and shell are merged: `coding-ui`, `tutor-ui`.
+| Agent | State |
+|---|---|
+| `design-system` | Merged. 40 browser tests pass. Entry JS is 150 KB gzipped. |
+| `backend-core`, `sandbox-engineer`, `llm-engineer`, `platform-engineer` | Running |
+| `coding-ui` | Running, from the merged design system |
+| `tutor-ui` | Starts when one of the others finishes (at most five at once) |
+
+Open items: the editor's style element needs a CSP nonce from the backend, bundled library license texts aren't in the build yet, and no screen reader has been tested.
 
 ## Done
 
