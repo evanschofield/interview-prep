@@ -1,0 +1,130 @@
+id: sd-001
+slug: clinic-reminders
+title: Clinic appointment reminders
+difficulty: medium
+categories: [notifications, scheduling]
+prompt: |
+  A company runs booking software for clinics. Patients often forget their appointments, so the company wants to send reminders by text message or email.
+
+  Clinics choose how long before an appointment each reminder goes out. Appointments are often moved or canceled, sometimes shortly before they start. Messages are sent through outside providers that can be slow or unavailable.
+
+  Design the service that schedules and sends these reminders.
+clarifications:
+  - question: How many appointments are there?
+    answer: About 40,000 clinics have a total of 6 million appointments a day.
+  - question: How many reminders does each appointment have?
+    answer: Two on average. Most clinics use 24 hours and 2 hours before.
+  - question: How exact must the timing be?
+    answer: A reminder should leave within 5 minutes of its planned time.
+  - question: Is a duplicate reminder worse than a missing one?
+    answer: A missing reminder is worse. An occasional duplicate is acceptable, but a reminder for a canceled appointment is a serious complaint.
+  - question: Do clinics operate in several time zones?
+    answer: Yes. Each clinic has one time zone, and some of them observe daylight saving time.
+stage_guidance:
+  requirements: List what the service must do and what it may leave out. Ask about timing, volume and which kinds of failure matter most.
+  estimates: Work out the average rate first. Then think about when appointments tend to start and what that does to the peak.
+  api: Describe how the booking system tells this service about new, moved and canceled appointments, and how clinics change their settings.
+  data_model: Decide what you store for each reminder and which questions you need to answer quickly.
+  high_level: Name the main components and follow one reminder from booking to delivery.
+  deep_dives: Pick the two parts most likely to fail or fall behind, and explain them in detail.
+  trade_offs: Say what you gave up, what breaks first as volume grows, and how you would notice.
+rubric:
+  - id: scope
+    stage: requirements
+    criterion: Separates functional and non-functional requirements
+    look_for: "Scheduling, changes, cancellations and channels on one side; timeliness, durability and volume on the other."
+  - id: failure-priority
+    stage: requirements
+    criterion: Establishes which failures matter most
+    look_for: "Asks about or states the relative cost of missing, duplicate and outdated reminders."
+  - id: average-rate
+    stage: estimates
+    criterion: Calculates the average send rate
+    look_for: "About 12 million reminders a day, or roughly 140 a second."
+  - id: peak-rate
+    stage: estimates
+    criterion: Recognizes that load is concentrated
+    look_for: "Appointments start on the hour and half hour, so the peak is many times the average. The 5 minute allowance can spread it out."
+  - id: change-events
+    stage: api
+    criterion: Handles create, move and cancel safely
+    look_for: "Requests or events that can be repeated without harm, with a version or time that rejects outdated updates."
+  - id: due-query
+    stage: data_model
+    criterion: Finds due reminders efficiently
+    look_for: "An index or partition based on due time and status, instead of a scan of all appointments."
+  - id: time-zones
+    stage: data_model
+    criterion: Stores time correctly
+    look_for: "Due times in UTC together with the clinic's named time zone, with daylight saving changes considered."
+  - id: decoupling
+    stage: high_level
+    criterion: Separates scheduling from sending
+    look_for: "A durable queue between the component that finds due reminders and the workers that call providers."
+  - id: claiming
+    stage: deep_dives
+    criterion: Prevents two schedulers from taking the same reminder
+    look_for: "Row claiming, leases or partition ownership, including recovery when a worker stops halfway."
+  - id: stale-check
+    stage: deep_dives
+    criterion: Avoids reminders for canceled or moved appointments
+    look_for: "Checks the current status or version immediately before sending and names the small remaining gap."
+  - id: provider-failure
+    stage: deep_dives
+    criterion: Handles slow or failing providers
+    look_for: "Retries with increasing delays, a time after which a reminder is dropped, and a second provider or channel."
+  - id: observability
+    stage: trade_offs
+    criterion: Explains how problems are noticed
+    look_for: "Lateness of the oldest due reminder, delivery results per provider, and alerts on both."
+follow_ups:
+  - A provider accepts a message but the connection drops before you get the reply. What does the patient receive?
+  - One provider is down for 40 minutes at the busiest time. What happens to the reminders that become due?
+  - A clinic imports 200,000 appointments at once. How do you protect the other clinics?
+sample_answer:
+  stages:
+    requirements: |
+      The service creates reminders when appointments are booked, updates them when appointments move, stops them on cancellation, and sends them by text or email. Clinics set the lead times. Replies, marketing messages and the booking system itself are out of scope.
+
+      Reminders should leave within 5 minutes of their due time. An accepted reminder must survive a crash. Missing one is worse than sending a duplicate, so sending is *at least once*, with measures to make duplicates rare. A reminder for a canceled appointment should be extremely rare.
+    estimates: |
+      There are 6 million appointments a day with 2 reminders each, so 12 million a day, or about 140 a second on average.
+
+      The peak is what matters. If appointments spread over 10 hours and most start on the hour or half hour, about 300,000 start at the same moment. With two lead times that overlap, up to 600,000 reminders can become due together. Sent over 5 minutes, that is 2,000 a second.
+
+      At about 500 bytes each, reminders take 6 GB a day before indexes. Keeping 90 days needs roughly 540 GB, which one partitioned relational database can hold.
+    api: |
+      The booking system publishes an event for each change: `appointment_id`, `version`, `clinic_id`, `patient_contact_id`, `starts_at` and `status`. The version increases with every change. The service ignores an event whose version isn't newer than the stored one, so repeated and reordered events do no harm.
+
+      Clinics use `GET` and `PUT /clinics/{id}/reminder-settings` for lead times and channels. Support staff use `GET /appointments/{id}/reminders` to see what was sent and when.
+    data_model: |
+      `appointments` keeps the latest version, start time in UTC and status. `reminders` has `id`, `appointment_id`, `appointment_version`, `due_at`, `channel`, `status`, `lease_until` and `attempts`, with a unique key on the appointment, lead time and version.
+
+      The main query asks for pending reminders with `due_at` in the past, so there is an index on `(status, due_at)`. The table is partitioned by day of `due_at`, which keeps the active part small and makes deleting old data cheap.
+
+      Clinic settings include a named time zone. "24 hours before" is calculated from the UTC start time. If a clinic wants "9:00 the day before", the service uses the named zone, so daylight saving changes come out right.
+    high_level: |
+      1. An **event consumer** reads appointment changes, updates `appointments` and creates or cancels rows in `reminders` in one transaction.
+      2. A **scheduler** looks every few seconds for due reminders, claims a batch and puts their IDs on a durable queue.
+      3. **Sender workers** take an ID, check that the appointment is still valid, call the provider and record the result.
+      4. A **status receiver** handles delivery reports from the providers.
+
+      The queue absorbs the peak and lets the sender workers grow independently of the scheduler.
+    deep_dives: |
+      **Claiming due work.** Several schedulers run for availability. Each claims rows with `SELECT ... FOR UPDATE SKIP LOCKED` and sets `lease_until` a few minutes ahead. If a scheduler or worker stops, the lease runs out and the reminder is claimed again. This can cause a duplicate but doesn't lose a reminder.
+
+      **Avoiding outdated messages.** The worker reads the appointment immediately before sending and stops if it is canceled or has a newer version. A cancellation can still arrive in the short time between the check and the provider call. No design closes this gap completely, because the message can't be recalled.
+
+      **Provider failures.** Workers retry with increasing, randomized delays and send a stable key with each request where the provider supports it, so that a retry isn't sent twice. A circuit breaker moves traffic to a second provider when errors rise. A 2 hour reminder that is still unsent when the appointment starts is dropped and reported.
+    trade_offs: |
+      Polling the database is simple and easy to inspect, but adds a few seconds of delay and constant load. That is fine with a 5 minute allowance.
+
+      The first limits are the provider's rate limit and then writes to `reminders`. A higher limit or more providers solve the first. Splitting the table by clinic solves the second. Limits per clinic stop one large import from delaying everyone else.
+
+      The most useful measurement is the age of the oldest due reminder that hasn't been sent. An alert at 3 minutes leaves time to act before the target is missed.
+  alternatives:
+    - choice: A delay queue that releases each reminder at its due time, instead of polling a table
+      when_better: Lead times are short and changes are rare. With long lead times, many queued messages become outdated before they are released.
+    - choice: An in-memory timer wheel in each scheduler, with the database as a backup
+      when_better: Timing must be exact to the second, and the extra work of rebuilding timers after a crash is worth it.
+related_lessons: []
