@@ -4,8 +4,15 @@
 
 ## Phase 2
 
-- Wave 1: `study-ui`, `dataset-importer`, and one pilot batch each of problems, lessons and questions.
-- `content-reviewer` checks the pilot batches before more content is written.
+- In review: design prompts batch 1 (`sd-003` to `sd-009`, `sd-011`).
+- Reviewed, author is fixing the findings: the pilot batch of 8 core problems.
+- Running: `study-ui` and `dataset-importer`.
+- Merged after review: 13 lessons (5 pilot, 3 foundations, 5 data structures), 3 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
+- Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
+- Originality is partly checked by web search: the 8 pilot problems, 11 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1. The rest still needs a search before the release. Open points:
+  - `bead-ring-inheritance` needs a new setting, because Kattis "Cutting the Necklace" also splits a ring of gold beads fairly. The task itself differs.
+  - `parcel-tracking-links` must be compared by hand with "System Design Drill Day 14" on c-sharpcorner.com, which also uses short links in order messages. The site refuses automated requests.
+- When all lessons are merged, add the missing links between lessons, problems, prompts and questions.
 - The other model tiers can't be evaluated until the user approves their downloads.
 
 ## Phase 1
@@ -53,4 +60,4 @@ Open items: on a lesson or app page a learner can paste a problem and ask for it
 
 ## Next
 
-Merge the wave 1 branches one at a time, run `just check` after each, and review the pilot batches.
+Review and merge the running batches one at a time, and run `just check` and `just check-solutions` after each. Then assign the next rows of the content plan.

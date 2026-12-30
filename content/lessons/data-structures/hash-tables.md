@@ -113,7 +113,13 @@ for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
 console.log(words.find((word) => counts.get(word) === 1));
 ```
 
-All four print `sugar`. The second loop goes over the words rather than the table, because not every language keeps a hash table in insertion order.
+All four print:
+
+```text
+sugar
+```
+
+The second loop goes over the words rather than the table, because not every language keeps a hash table in insertion order.
 
 ## Complexity
 

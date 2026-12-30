@@ -1,0 +1,229 @@
+schema_version: 1
+id: core-0002
+slug: larger-than-parent
+title: Larger than parent
+difficulty: medium
+topics: [trees]
+patterns: [level-order-traversal]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A factory tests parts in a binary tree of stations. Each station reports a temperature, and every station except the first receives its parts from its parent.
+
+  You are given `root`, the first station. For each level below the root, count the stations that report a temperature strictly higher than their parent's.
+
+  Return the counts from the level just below the root down to the deepest level. If the tree has no level below the root, return an empty list.
+examples:
+  - test_id: two-levels
+    explanation: On the first level below the root, only 60 is higher than 50. On the next level, 55 is not higher than 60, 45 is higher than 40, and 30 is not.
+  - test_id: only-root
+    explanation: There is no level below the root.
+constraints:
+  - The tree has 0 to 500 stations.
+  - "`-1000000000 <= temperature <= 1000000000`"
+signature:
+  kind: function
+  name: largerThanParent
+  params:
+    - { name: root, type: { kind: binary_tree } }
+  returns: { kind: list, of: { kind: int } }
+tests:
+  - { id: two-levels, visibility: sample, args: [[50, 60, 40, null, 55, 45, 30]], expected: [1, 1] }
+  - { id: only-root, visibility: sample, args: [[7]], expected: [] }
+  - { id: level-without-any, visibility: sample, args: [[9, 5, 6, 8]], expected: [0, 1] }
+  - { id: empty-tree, visibility: hidden, purpose: No root at all, args: [[]], expected: [] }
+  - { id: equal-values, visibility: hidden, purpose: Strictly higher excludes equal, args: [[3, 3, 3]], expected: [0] }
+  - { id: left-chain-up, visibility: hidden, args: [[1, 2, null, 3, null, 4]], expected: [1, 1, 1] }
+  - { id: right-chain-down, visibility: hidden, args: [[4, null, 3, null, 2, null, 1]], expected: [0, 0, 0] }
+  - { id: both-children, visibility: hidden, args: [[1, 2, 3]], expected: [2] }
+  - { id: compare-with-parent-not-root, visibility: hidden, purpose: Fails code that compares with the root, args: [[10, 2, 20, 5, 1, 15, 30]], expected: [1, 2] }
+  - { id: compare-with-parent-not-sibling, visibility: hidden, args: [[10, 9, 8, 9, 10, 8, 9]], expected: [0, 2] }
+  - { id: negative-values, visibility: hidden, args: [[-5, -4, -6, -10, null, null, -1]], expected: [1, 1] }
+  - { id: extreme-values, visibility: hidden, args: [[1000000000, -1000000000, 1000000000, 1000000000]], expected: [0, 1] }
+  - { id: missing-children, visibility: hidden, args: [[5, 6, null, null, 7, 8, 9]], expected: [1, 1, 2] }
+  - { id: zero-in-the-middle, visibility: hidden, purpose: A level with no matches still counts, args: [[1, 2, 2, 1, 1, 1, 1, 5]], expected: [2, 0, 1] }
+  - { id: uneven-depth, visibility: hidden, args: [[8, 9, 1, null, null, 2, null, 3, 1]], expected: [1, 1, 1] }
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Each station needs only two facts besides its own value, which are its parent's value and its level.
+  common_mistakes:
+    - Comparing with the root or with a sibling instead of the parent.
+    - Leaving out levels where no station qualifies.
+    - Counting equal temperatures, although the statement asks for strictly higher.
+    - Reading the root before checking that the tree is not empty.
+  hints:
+    - The result has one number for every level below the root, including levels where the count is zero. What should it be for a tree with one station?
+    - You could collect the stations of each level separately by walking down from the root each time. Which stations would you visit again and again?
+    - When you reach a station, think about what you must already know in order to judge it. Where was that information available?
+    - Visiting the tree in groups, one level at a time, or carrying the depth along with you would both keep the counts apart.
+    - "Draw a root of 5 with children 6 and 4, and give 4 a child of 9. Go through it by hand and note the parent's value and level for each station."
+solutions:
+  - name: Level by level
+    explanation: Keep the stations of the current level in a list. Go through their children, compare each child with the station it came from, and collect the children as the next level. Add one count for each level that has at least one station.
+    time_complexity: O(n)
+    space_complexity: O(w)
+    trade_offs: Memory depends on w, the widest level. It has no recursion, so a very deep tree can't overflow the call stack.
+    code:
+      python: |
+        class Solution:
+            def larger_than_parent(self, root: TreeNode | None) -> list[int]:
+                counts = []
+                level = [root] if root else []
+                while level:
+                    below = []
+                    count = 0
+                    for node in level:
+                        for child in (node.left, node.right):
+                            if child:
+                                below.append(child)
+                                count += child.val > node.val
+                    if below:
+                        counts.append(count)
+                    level = below
+                return counts
+      java: |
+        class Solution {
+            public int[] largerThanParent(TreeNode root) {
+                List<Integer> counts = new ArrayList<>();
+                List<TreeNode> level = new ArrayList<>();
+                if (root != null) level.add(root);
+                while (!level.isEmpty()) {
+                    List<TreeNode> below = new ArrayList<>();
+                    int count = 0;
+                    for (TreeNode node : level) {
+                        for (TreeNode child : new TreeNode[] {node.left, node.right}) {
+                            if (child == null) continue;
+                            below.add(child);
+                            if (child.val > node.val) count++;
+                        }
+                    }
+                    if (!below.isEmpty()) counts.add(count);
+                    level = below;
+                }
+                return counts.stream().mapToInt(Integer::intValue).toArray();
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> largerThanParent(TreeNode* root) {
+                std::vector<int> counts;
+                std::vector<TreeNode*> level;
+                if (root) level.push_back(root);
+                while (!level.empty()) {
+                    std::vector<TreeNode*> below;
+                    int count = 0;
+                    for (TreeNode* node : level) {
+                        for (TreeNode* child : {node->left, node->right}) {
+                            if (!child) continue;
+                            below.push_back(child);
+                            if (child->val > node->val) count++;
+                        }
+                    }
+                    if (!below.empty()) counts.push_back(count);
+                    level = std::move(below);
+                }
+                return counts;
+            }
+        };
+      typescript: |
+        export function largerThanParent(root: TreeNode | null): number[] {
+          const counts: number[] = [];
+          let level: TreeNode[] = root ? [root] : [];
+          while (level.length > 0) {
+            const below: TreeNode[] = [];
+            let count = 0;
+            for (const node of level) {
+              for (const child of [node.left, node.right]) {
+                if (!child) continue;
+                below.push(child);
+                if (child.val > node.val) count++;
+              }
+            }
+            if (below.length > 0) counts.push(count);
+            level = below;
+          }
+          return counts;
+        }
+  - name: Depth-first with a level index
+    explanation: Visit each child with its parent's value and its level. The first time a level is reached, add a zero for it. Then add one to that level's count when the child's value is higher.
+    time_complexity: O(n)
+    space_complexity: O(h)
+    trade_offs: Memory depends on h, the height, which is small for a balanced tree. For a chain, the recursion is as deep as the number of stations.
+    code:
+      python: |
+        class Solution:
+            def larger_than_parent(self, root: TreeNode | None) -> list[int]:
+                counts: list[int] = []
+
+                def visit(node: TreeNode | None, parent_value: int, level: int) -> None:
+                    if not node:
+                        return
+                    if level == len(counts):
+                        counts.append(0)
+                    counts[level] += node.val > parent_value
+                    visit(node.left, node.val, level + 1)
+                    visit(node.right, node.val, level + 1)
+
+                if root:
+                    visit(root.left, root.val, 0)
+                    visit(root.right, root.val, 0)
+                return counts
+      java: |
+        class Solution {
+            private final List<Integer> counts = new ArrayList<>();
+
+            public int[] largerThanParent(TreeNode root) {
+                if (root != null) {
+                    visit(root.left, root.val, 0);
+                    visit(root.right, root.val, 0);
+                }
+                return counts.stream().mapToInt(Integer::intValue).toArray();
+            }
+
+            private void visit(TreeNode node, int parentValue, int level) {
+                if (node == null) return;
+                if (level == counts.size()) counts.add(0);
+                if (node.val > parentValue) counts.set(level, counts.get(level) + 1);
+                visit(node.left, node.val, level + 1);
+                visit(node.right, node.val, level + 1);
+            }
+        }
+      cpp: |
+        class Solution {
+            std::vector<int> counts;
+
+            void visit(TreeNode* node, int parentValue, int level) {
+                if (!node) return;
+                if (level == static_cast<int>(counts.size())) counts.push_back(0);
+                if (node->val > parentValue) counts[level]++;
+                visit(node->left, node->val, level + 1);
+                visit(node->right, node->val, level + 1);
+            }
+
+        public:
+            std::vector<int> largerThanParent(TreeNode* root) {
+                if (root) {
+                    visit(root->left, root->val, 0);
+                    visit(root->right, root->val, 0);
+                }
+                return counts;
+            }
+        };
+      typescript: |
+        export function largerThanParent(root: TreeNode | null): number[] {
+          const counts: number[] = [];
+          const visit = (node: TreeNode | null, parentValue: number, level: number): void => {
+            if (!node) return;
+            if (level === counts.length) counts.push(0);
+            if (node.val > parentValue) counts[level] = (counts[level] ?? 0) + 1;
+            visit(node.left, node.val, level + 1);
+            visit(node.right, node.val, level + 1);
+          };
+          if (root) {
+            visit(root.left, root.val, 0);
+            visit(root.right, root.val, 0);
+          }
+          return counts;
+        }

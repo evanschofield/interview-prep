@@ -1,0 +1,43 @@
+topic: hash-tables
+questions:
+  - id: rf-0001
+    format: complexity
+    difficulty: easy
+    prompt: What is the average time to look up a key in a hash table with n entries, assuming a good hash function and a bounded load factor?
+    answer: O(1)
+    distractors: [O(log n), O(n), O(n log n)]
+    explanation: An even spread leaves a constant expected number of entries per bucket, so a lookup does a constant expected number of comparisons.
+    lesson: hash-tables
+  - id: rf-0002
+    format: multiple_choice
+    difficulty: easy
+    prompt: What is the load factor of a hash table?
+    answer: The number of entries divided by the number of buckets
+    distractors:
+      - The number of collisions divided by the number of entries
+      - The number of buckets divided by the number of empty buckets
+      - The length of the longest chain divided by the number of buckets
+    explanation: It measures how full the table is. Tables grow when it passes a limit, which keeps the expected bucket size constant.
+    lesson: hash-tables
+  - id: rf-0003
+    format: true_false
+    difficulty: medium
+    prompt: If two keys have the same hash value, a correct hash table may treat them as the same key. Give a reason.
+    answer: "false"
+    explanation: Different keys can share a hash value. The table must compare the keys themselves before it decides that they match.
+    lesson: hash-tables
+  - id: rf-0004
+    format: which_structure
+    difficulty: medium
+    prompt: You store timestamps with readings and must often list every reading between two times, while new readings keep arriving in any order. Which structure fits best?
+    answer: A balanced binary search tree
+    distractors: [A hash table with chaining, A queue backed by an array, A hash table with open addressing]
+    explanation: A balanced tree keeps keys sorted, so it finds the start of a range in O(log n) and walks from there. A hash table has no useful key order.
+    lesson: hash-tables
+  - id: rf-0005
+    format: flashcard
+    difficulty: medium
+    prompt: Why is inserting into a hash table O(1) amortized even though growing the table moves every entry?
+    answer: The table grows by a constant factor, so growth is rare. With doubling, all the moves over n insertions total less than 2n.
+    explanation: Spread over n insertions, fewer than 2n moves is a constant cost each. A single insertion can still take O(n).
+    lesson: hash-tables

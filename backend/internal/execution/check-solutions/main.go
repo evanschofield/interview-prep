@@ -1,6 +1,7 @@
 // Command check-solutions runs every solution and lesson example through the real sandbox.
 //
-// It fails when a solution doesn't get its expected verdict in any language, or when a lesson example doesn't run.
+// It fails when a solution doesn't get its expected verdict in any language, or when a lesson example doesn't
+// print what the lesson states after "All four print:".
 // TypeScript code is also run as JavaScript with its types removed. It needs a running sandbox-manager, which
 // sandbox/dev.sh starts:
 //
@@ -178,6 +179,12 @@ func problemJobs(client *execution.Client, p *problem.Problem) []job {
 }
 
 func checkSolution(ctx context.Context, client *execution.Client, p *problem.Problem, language, code string, want execution.Verdict) (string, error) {
+	if want == execution.VerdictTimeLimitExceeded {
+		// It must also be too slow with twice the time, or a faster computer would accept it.
+		relaxed := *p
+		relaxed.Limits.TimeMS *= 2
+		p = &relaxed
+	}
 	r, err := client.RunTests(ctx, p, language, code, p.Tests)
 	if err != nil {
 		return "", err
@@ -206,37 +213,66 @@ func checkSolution(ctx context.Context, client *execution.Client, p *problem.Pro
 
 var fence = regexp.MustCompile("(?ms)^```([a-z]+)[^\n]*\n(.*?)^```")
 
+// outputMarker introduces the text block with the output of the programs above it.
+const outputMarker = "All four print:"
+
+// example is one program of a lesson and the output that the lesson states for it.
+type example struct {
+	language, code, output string
+	stated                 bool
+}
+
+func examples(text string) []example {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	var found []example
+	first := 0 // the first program without a stated output
+	for _, m := range fence.FindAllStringSubmatchIndex(text, -1) {
+		language, code := text[m[2]:m[3]], text[m[4]:m[5]]
+		if slices.Contains(problem.Languages, language) {
+			found = append(found, example{language: language, code: code})
+		} else if strings.HasSuffix(strings.TrimSpace(text[:m[0]]), outputMarker) {
+			for i := first; i < len(found); i++ {
+				found[i].output, found[i].stated = code, true
+			}
+			first = len(found)
+		}
+	}
+	return found
+}
+
 func lessonJobs(client *execution.Client, name, text string) []job {
 	var jobs []job
-	for _, m := range fence.FindAllStringSubmatch(strings.ReplaceAll(text, "\r\n", "\n"), -1) {
-		language, code := m[1], m[2]
-		if !slices.Contains(problem.Languages, language) {
-			continue
-		}
-		label := fmt.Sprintf("%s / example %d / ", name, len(jobs)+1)
-		jobs = append(jobs, job{label + language, func(ctx context.Context) (string, error) {
-			return checkSnippet(ctx, client, language, code)
+	for i, e := range examples(text) {
+		label := fmt.Sprintf("%s / example %d / ", name, i+1)
+		jobs = append(jobs, job{label + e.language, func(ctx context.Context) (string, error) {
+			return checkSnippet(ctx, client, e)
 		}})
-		if language == "typescript" {
+		if e.language == "typescript" {
 			jobs = append(jobs, job{label + "javascript", func(ctx context.Context) (string, error) {
-				stripped, err := stripTypes(ctx, client, code)
+				stripped, err := stripTypes(ctx, client, e.code)
 				if err != nil {
 					return "", err
 				}
-				return checkSnippet(ctx, client, "javascript", stripped)
+				return checkSnippet(ctx, client, example{"javascript", stripped, e.output, e.stated})
 			}})
 		}
 	}
 	return jobs
 }
 
-func checkSnippet(ctx context.Context, client *execution.Client, language, code string) (string, error) {
-	r, err := client.RunSnippet(ctx, language, code)
+func checkSnippet(ctx context.Context, client *execution.Client, e example) (string, error) {
+	if !e.stated {
+		return "", fmt.Errorf("the lesson doesn't state the output in a text block after %q", outputMarker)
+	}
+	r, err := client.RunSnippet(ctx, e.language, e.code)
 	if err != nil {
 		return "", err
 	}
 	if r.Status != "ok" {
 		return "", fmt.Errorf("got %s\n%s", r.Status, r.Stderr)
+	}
+	if strings.TrimSpace(r.Stdout) != strings.TrimSpace(e.output) {
+		return "", fmt.Errorf("the output differs from the lesson\n  stated: %q\n  actual: %q", e.output, r.Stdout)
 	}
 	return fmt.Sprintf("printed %.60q in %.1f ms", r.Stdout, r.TimeMS), nil
 }

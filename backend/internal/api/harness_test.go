@@ -207,11 +207,12 @@ func (l *lockedBuffer) String() string {
 	return l.b.String()
 }
 
-var realContent = sync.OnceValues(func() (*content.Library, error) { return content.Load(os.DirFS("../../../content")) })
+// testContent is a fixed copy of the sample content, so that tests can rely on its details while content/ grows.
+var testContent = sync.OnceValues(func() (*content.Library, error) { return content.Load(os.DirFS("testdata/content")) })
 
 func newApp(t *testing.T) *app {
 	t.Helper()
-	lib, err := realContent()
+	lib, err := testContent()
 	if err != nil {
 		t.Fatal(err)
 	}
