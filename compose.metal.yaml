@@ -1,0 +1,6 @@
+# Runs the tutor outside Docker, because containers on macOS can't use the GPU. The start script runs llama-server on
+# the loopback interface, and Docker Desktop forwards host.docker.internal to it.
+services:
+  app:
+    environment:
+      LLM_URL: http://host.docker.internal:8081
