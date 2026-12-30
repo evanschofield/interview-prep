@@ -1,0 +1,8 @@
+{
+  "name": "interview-prep-sandbox-typescript",
+  "private": true,
+  "dependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2"
+  }
+}
