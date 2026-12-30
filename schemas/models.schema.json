@@ -8,12 +8,22 @@
   "properties": {
     "$schema": { "type": "string" },
     "server": {
-      "type": "object", "additionalProperties": false, "required": ["version", "images", "common_flags"],
+      "type": "object", "additionalProperties": false, "required": ["version", "images", "macos_arm64", "common_flags"],
       "properties": {
         "version": { "type": "string" },
         "images": {
           "type": "object", "additionalProperties": false, "required": ["cpu", "cuda", "vulkan"],
           "patternProperties": { "^(cpu|cuda|vulkan)$": { "type": "string", "pattern": "@sha256:[0-9a-f]{64}$" } }
+        },
+        "macos_arm64": {
+          "description": "The native build for Macs, where containers can't use the GPU. Take it from the same build as the images.",
+          "type": "object", "additionalProperties": false, "required": ["build", "url", "size_bytes", "sha256"],
+          "properties": {
+            "build": { "type": "string", "pattern": "^b[0-9]+$" },
+            "url": { "type": "string", "pattern": "^https://github\\.com/ggml-org/llama\\.cpp/releases/download/b[0-9]+/[\\w.-]+\\.tar\\.gz$" },
+            "size_bytes": { "type": "integer", "minimum": 1 },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
         },
         "common_flags": { "type": "array", "items": { "type": "string" } }
       }

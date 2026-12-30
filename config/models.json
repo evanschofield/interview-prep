@@ -7,6 +7,12 @@
       "cuda": "ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:a59de71babca99f2f7c315d003e62ec13eb9627de139196e6837ebafe3c5fa92",
       "vulkan": "ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:d2fc2f189752a4d8c6f3d2d83dc5ba0f951763e4b5abcdaa390bb8158d39725d"
     },
+    "macos_arm64": {
+      "build": "b13810",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13810/llama-b13810-bin-macos-arm64.tar.gz",
+      "size_bytes": 17971837,
+      "sha256": "cd053a6d0989273f9527c96f09f9de423dabf3940d7a9f6f1572f6f0f812c192"
+    },
     "common_flags": ["--offline", "--no-ui", "--no-slots", "--parallel", "1", "--cache-ram", "1024", "--flash-attn", "auto", "--reasoning", "off"]
   },
   "tiers": [

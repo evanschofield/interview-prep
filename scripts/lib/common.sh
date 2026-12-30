@@ -11,13 +11,6 @@ HOST_DIR="$ROOT/data/host"     # mounted into the app
 PRESETS_DIR="$ROOT/data/llm"   # mounted into llama-server
 NATIVE_DIR="$ROOT/data/native" # process ID and log of the native llama-server
 
-# llama-server for macOS, from the same build as the images in config/models.json.
-METAL_BUILD=b13810
-METAL_URL="https://github.com/ggml-org/llama.cpp/releases/download/$METAL_BUILD/llama-$METAL_BUILD-bin-macos-arm64.tar.gz"
-METAL_SIZE=17971837
-METAL_SHA256=cd053a6d0989273f9527c96f09f9de423dabf3940d7a9f6f1572f6f0f812c192
-METAL_DIR="$ROOT/.tools/llama-$METAL_BUILD"
-
 # With pipefail, "grep -q" can fail a pipeline because it stops reading early. Pipes here use grep >/dev/null.
 MIN_COMPOSE=2.24
 
@@ -253,6 +246,11 @@ models_flat() {
   printf '%s\n' "$MODELS_FLAT"
 }
 
+# llama-server for macOS
+metal_field() { models_flat | awk -F'\t' -v key="server.macos_arm64.$1" '$1 == key { print $2 }'; }
+METAL_BUILD="$(metal_field build)"
+METAL_DIR="$ROOT/.tools/llama-$METAL_BUILD"
+
 tier_ids() { models_flat | awk -F'\t' '$1 ~ /^tiers\.[0-9]+\.id$/ { print $2 }'; }
 
 # tier_field ID FIELD
@@ -445,7 +443,7 @@ native_pid() {
 install_metal_server() {
   [ -x "$METAL_DIR/llama-server" ] && return 0
   local archive="$ROOT/.tools/dl/llama-$METAL_BUILD.tar.gz"
-  download_verified "$METAL_URL" "$archive" "$METAL_SIZE" "$METAL_SHA256" || return 1
+  download_verified "$(metal_field url)" "$archive" "$(metal_field size_bytes)" "$(metal_field sha256)" || return 1
   rm -rf "$METAL_DIR.tmp"
   mkdir -p "$METAL_DIR.tmp"
   tar -xzf "$archive" -C "$METAL_DIR.tmp" --strip-components 1
