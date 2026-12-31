@@ -1,0 +1,198 @@
+topic: complexity
+questions:
+  - id: rf-0040
+    format: complexity
+    difficulty: easy
+    prompt: |
+      How many times does the loop body run, in terms of n?
+
+      ```python
+      while n > 1:
+          n = n // 3
+      ```
+    answer: Θ(log n)
+    distractors: [Θ(n), Θ(√n), Θ(1)]
+    explanation: Each pass divides n by 3, so about log₃ n passes reach 1. Dividing by 3 instead of subtracting 3 is what matters. The base of the logarithm is only a constant factor.
+    lesson: complexity-analysis
+  - id: rf-0041
+    format: complexity
+    difficulty: medium
+    prompt: |
+      What is the total running time, if `work()` takes constant time?
+
+      ```python
+      i = 1
+      while i < n:
+          for j in range(i):
+              work()
+          i *= 2
+      ```
+    answer: Θ(n)
+    distractors: [Θ(log n), Θ(n log n), Θ(n²)]
+    explanation: The inner loop runs 1, 2, 4 and so on up to less than n times, and such a doubling sum is below 2n. Multiplying the outer count, log n, by the largest inner count, n, overstates it.
+    lesson: complexity-analysis
+  - id: rf-0042
+    format: complexity
+    difficulty: medium
+    prompt: |
+      What is the total running time, if `work()` takes constant time?
+
+      ```python
+      for step in range(1, n + 1):
+          for x in range(step, n + 1, step):
+              work()
+      ```
+    answer: Θ(n log n)
+    distractors: [Θ(n²), Θ(n√n), Θ(n)]
+    explanation: The inner loop runs about n / step times. The sum n/1 + n/2 + ... + n/n is n times the harmonic series, which grows as log n. Two nested loops don't by themselves mean quadratic time.
+    lesson: complexity-analysis
+  - id: rf-0043
+    format: multiple_choice
+    difficulty: medium
+    prompt: Which pair of claims about the worst-case running time of one algorithm can't both be true?
+    answer: It is O(n log n), and it is Ω(n²)
+    distractors:
+      - It is O(n²), and it is Θ(n)
+      - It is Ω(n), and it is O(n³)
+      - It is Ω(log n), and it is Θ(n²)
+    explanation: O is an upper bound and Ω a lower bound, so a lower bound of n² can't sit above an upper bound of n log n. An O(n²) bound may be loose, so a Θ(n) function satisfies it too.
+    lesson: complexity-analysis
+  - id: rf-0044
+    format: true_false
+    difficulty: easy
+    prompt: An algorithm with Θ(n²) worst-case time must be slower than one with Θ(n log n) worst-case time on every input of more than 1,000 items. Give a reason.
+    answer: "false"
+    explanation: The bounds hide constant factors, so the size at which one wins can be far above 1,000. They also describe the worst inputs only. Insertion sort, for example, finishes sorted input in linear time.
+    lesson: complexity-analysis
+  - id: rf-0045
+    format: true_false
+    difficulty: medium
+    prompt: A dynamic array that multiplies its capacity by 1.1 when full (rounding up) takes Θ(n log n) total time for n appends. Give a reason.
+    answer: "false"
+    explanation: Any constant factor above 1 makes the copy sizes a geometric series, whose sum is proportional to n. A factor near 1 gives a larger constant, here about 10 copies per element, not a higher growth rate.
+    lesson: amortized-analysis
+  - id: rf-0046
+    format: multiple_choice
+    difficulty: easy
+    prompt: A library says that adding to one of its containers takes O(1) amortized time. What does this promise?
+    answer: Any k additions, starting from empty, cost O(k) in total
+    distractors:
+      - Each addition finishes within a fixed number of steps
+      - Additions of random values cost O(1) on average
+      - Most additions cost O(1), but the total has no bound
+    explanation: Amortized is a worst-case bound on the total of a sequence, with no probability in it. One addition may still take O(n), for example when storage is copied.
+    lesson: amortized-analysis
+  - id: rf-0047
+    format: complexity
+    difficulty: medium
+    prompt: What is the solution of T(n) = 2T(n/2) + n², with T(1) = 1?
+    answer: Θ(n²)
+    distractors: [Θ(n² log n), Θ(n log n), Θ(n³)]
+    explanation: The levels cost n², n²/2, n²/4 and so on, so the top level dominates and the sum is below 2n². The extra log n factor appears only when every level costs about the same.
+    lesson: divide-and-conquer
+  - id: rf-0048
+    format: complexity
+    difficulty: hard
+    prompt: What is the solution of T(n) = 2T(n/2) + n log n, with T(1) = 1?
+    answer: Θ(n log² n)
+    distractors: [Θ(n log n), Θ(n²), Θ(n log n log log n)]
+    explanation: Level i of the recursion tree costs n(log n − i), and there are log n levels. These terms add up to about n log² n / 2. The simple master theorem doesn't cover this case, because n log n isn't a power of n.
+    lesson: divide-and-conquer
+  - id: rf-0049
+    format: complexity
+    difficulty: medium
+    prompt: |
+      How does the total number of calls made by `f(n)` grow?
+
+      ```python
+      def f(n):
+          if n <= 1:
+              return 1
+          return f(n // 2) + f(n // 2)
+      ```
+    answer: Θ(n)
+    distractors: [Θ(log n), Θ(n log n), Θ(2ⁿ)]
+    explanation: The depth is about log₂ n and the number of calls doubles at each level, so the last level has about n calls and the whole tree fewer than 2n. Writing `2 * f(n // 2)` would make it Θ(log n).
+    lesson: recursion
+  - id: rf-0050
+    format: complexity
+    difficulty: medium
+    prompt: |
+      In Python, what is the running time for a list of n small integers? Ignore the recursion limit.
+
+      ```python
+      def total(a):
+          if not a:
+              return 0
+          return a[0] + total(a[1:])
+      ```
+    answer: Θ(n²)
+    distractors: [Θ(n), Θ(n log n), Θ(n³)]
+    explanation: There are n calls, but `a[1:]` copies the rest of the list each time. The copies hold n − 1, n − 2 and so on down to 0 items. Passing a start index instead makes the function linear.
+    lesson: recursion
+  - id: rf-0051
+    format: complexity
+    difficulty: easy
+    prompt: |
+      A function takes about 2 seconds for n = 10,000, 8 seconds for n = 20,000 and 32 seconds for n = 40,000. Which growth rate fits these measurements best?
+    answer: Θ(n²)
+    distractors: [Θ(n), Θ(n log n), Θ(n³)]
+    explanation: Each doubling of n multiplies the time by 4, which is 2². Linear time would double, n log n would slightly more than double, and cubic time would multiply by 8.
+    lesson: complexity-analysis
+  - id: rf-0052
+    format: complexity
+    difficulty: easy
+    prompt: For each of n query strings, you scan a list of m stored strings and compare until one matches. Each string has at most L characters. What is the worst-case time?
+    answer: "Θ(n · m · L)"
+    distractors: ["Θ((n + m) · L)", "Θ(n · m)", "Θ(n · m + L)"]
+    explanation: There can be n · m comparisons, and one string comparison can read up to L characters. Counting a comparison as constant time hides the factor L.
+    lesson: complexity-analysis
+  - id: rf-0053
+    format: complexity
+    difficulty: medium
+    prompt: What is log₂(n!) in Θ notation?
+    answer: Θ(n log n)
+    distractors: [Θ(n), Θ(log² n), Θ(n²)]
+    explanation: log(n!) is the sum of log k for k from 1 to n. It is at most n log n, and the larger half of the terms alone give at least (n/2) log(n/2). This is why comparison sorting needs Ω(n log n) comparisons.
+    lesson: complexity-analysis
+  - id: rf-0054
+    format: complexity
+    difficulty: hard
+    prompt: A primality test tries every divisor from 2 to the square root of n. Treat each division as one step. For a prime n written with b bits, how does the number of steps grow with b?
+    answer: Θ(2^(b/2))
+    distractors: [Θ(√b), Θ(b²), Θ(2^b)]
+    explanation: A b-bit number is about 2^b, so its square root is about 2^(b/2). The loop looks cheap in the value of n, but is exponential in the length of the input.
+    lesson: complexity-analysis
+  - id: rf-0055
+    format: multiple_choice
+    difficulty: medium
+    prompt: Which of these functions grows fastest as n increases?
+    answer: n!
+    distractors: [3ⁿ, 2ⁿ · n¹⁰⁰, n^(log n)]
+    explanation: n! gains a factor of n at each step, which passes any fixed base. So it beats 3ⁿ, and 3ⁿ beats 2ⁿ · n¹⁰⁰ because 1.5ⁿ outgrows every power of n. n^(log n) is below any exponential.
+    lesson: complexity-analysis
+  - id: rf-0056
+    format: multiple_choice
+    difficulty: hard
+    prompt: A Python loop multiplies the integers from 1 to n one at a time to get n! exactly. It does n − 1 multiplications, but its running time grows much faster than linearly. Why?
+    answer: The product gets longer, so later multiplications cost more
+    distractors:
+      - Each new product is stored next to all the earlier ones
+      - Python switches to floating point and repairs the error
+      - The loop counter itself becomes slower to add to
+    explanation: Python integers have no fixed width. The product has about n log₂ n bits by the end, and multiplying it by a small number takes time in proportion to its length.
+    lesson: complexity-analysis
+  - id: rf-0057
+    format: flashcard
+    difficulty: medium
+    prompt: Why can you leave out the base of a logarithm inside O(...), but not the base of an exponential?
+    answer: Logarithms of different bases differ by a constant factor. Exponentials such as 2ⁿ and 3ⁿ differ by a factor that grows with n.
+    explanation: log_a n equals log_b n divided by log_b a, a constant. But 3ⁿ / 2ⁿ is 1.5ⁿ, which has no upper limit, so 3ⁿ isn't O(2ⁿ).
+    lesson: complexity-analysis
+  - id: rf-0058
+    format: flashcard
+    difficulty: medium
+    prompt: Someone says "O means the worst case and Ω means the best case". What is wrong with this?
+    answer: O and Ω are upper and lower bounds on a function. The worst case and best case choose which function you bound, so either bound can describe either case.
+    explanation: For linear search, the worst case is Θ(n) and the best case is Θ(1). Both can also be bounded loosely, for example the best case is O(n).
+    lesson: complexity-analysis

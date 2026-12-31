@@ -1,0 +1,164 @@
+topic: tries
+questions:
+  - id: rf-0320
+    format: multiple_choice
+    difficulty: medium
+    prompt: "How many nodes, counting the root, does a plain trie have after you insert `pin`, `pine`, `pit`, `so` and `sob`?"
+    answer: "9"
+    distractors: ["8", "11", "16"]
+    explanation: "Each distinct non-empty prefix is one node: `p`, `pi`, `pin`, `pine`, `pit`, `s`, `so` and `sob`. Add the root. Shared prefixes are stored once, so the 15 letters don't each need a node."
+    lesson: tries
+  - id: rf-0321
+    format: multiple_choice
+    difficulty: easy
+    prompt: A trie holds only the words `card` and `care`. What do an exact search for `car` and a prefix test for `car` return?
+    answer: Search is false, prefix test is true
+    distractors:
+      - Search is true, prefix test is true
+      - Search is true, prefix test is false
+      - Search is false, prefix test is false
+    explanation: The path for `c`, `a`, `r` exists, which is all a prefix test needs. An exact search also needs the last node to be marked as the end of a word, and no one inserted `car`.
+    lesson: tries
+  - id: rf-0322
+    format: multiple_choice
+    difficulty: medium
+    prompt: A trie holds `tea`, `team` and `ten`, and deletion removes nodes that are no longer needed. What happens when you delete `tea`?
+    answer: Only the end mark on the `a` node is cleared
+    distractors:
+      - The `a` node and the `m` node are removed
+      - Only the `a` node is removed from the trie
+      - The `e`, `a` and `m` nodes are all removed
+    explanation: The `a` node still leads to `team`, so it must stay. A node may go only when it has no children and marks no word.
+    lesson: tries
+  - id: rf-0323
+    format: multiple_choice
+    difficulty: medium
+    prompt: A trie counts, at each node, the words that pass through it. A buggy `add` raises the counts even when the word is already stored. After `add` of `cat`, `cat` and `car`, what is the count for the prefix `ca`?
+    answer: "3"
+    distractors: ["2", "1", "4"]
+    explanation: All three calls pass through the `ca` node, but only two different words exist. Check whether the word is already stored before you raise any count.
+    lesson: tries
+  - id: rf-0324
+    format: multiple_choice
+    difficulty: medium
+    prompt: A function lists the words of a trie by visiting a node, then its children in letter order. In which order does it list `ant`, `a`, `and` and `an`?
+    answer: "`a`, `an`, `and`, `ant`"
+    distractors:
+      - "`a`, `and`, `ant`, `an`"
+      - "`and`, `ant`, `an`, `a`"
+      - "`ant`, `a`, `and`, `an`"
+    explanation: A word is reported when its node is reached, before anything below it, so each prefix comes before its extensions. Among siblings `d` comes before `t`.
+    lesson: tries
+  - id: rf-0325
+    format: multiple_choice
+    difficulty: medium
+    prompt: A radix tree (compressed trie) holds only `test` and `team`. Which labels are on its edges?
+    answer: "`te`, `st` and `am`"
+    distractors:
+      - "`test` and `team`"
+      - "`t`, `e`, `st` and `am`"
+      - "`te`, `s`, `t`, `a` and `m`"
+    explanation: A radix tree merges every chain of single-child nodes into one edge. The shared part `te` ends where the words split, and each rest is one edge.
+    lesson: tries
+  - id: rf-0326
+    format: true_false
+    difficulty: medium
+    prompt: "A trie's delete only clears the end mark and keeps every node. Searches for whole words and prefix tests both stay correct afterward. Give a reason."
+    answer: "false"
+    explanation: "Whole-word searches stay correct, because they check the mark. A prefix test only checks that the path exists, so a leftover branch still reports a prefix that no stored word has."
+    lesson: tries
+  - id: rf-0327
+    format: true_false
+    difficulty: medium
+    prompt: The same set of words, inserted into an empty plain trie in a different order, gives a trie with the same nodes. Give a reason.
+    answer: "true"
+    explanation: There is exactly one node for each distinct prefix, whatever came first. A binary search tree is different, because its shape depends on the insertion order.
+    lesson: tries
+  - id: rf-0328
+    format: true_false
+    difficulty: medium
+    prompt: For exact lookup of a stored word of length L, a trie has a better average time complexity than a hash set. Give a reason.
+    answer: "false"
+    explanation: Both take O(L) on average, since a hash set must hash and compare the characters. A trie's advantage is in questions about prefixes.
+    lesson: tries
+  - id: rf-0329
+    format: true_false
+    difficulty: medium
+    prompt: A Java trie that makes one node for each `char` of a word uses two nodes below the root for the single emoji `🙂`. Give a reason.
+    answer: "true"
+    explanation: A Java `char` is a UTF-16 code unit, and this code point lies above U+FFFF, so it takes a surrogate pair of two. Walk code points if one character must be one node.
+    lesson: tries
+  - id: rf-0330
+    format: complexity
+    difficulty: easy
+    prompt: You insert words with T characters in total into an empty trie over a fixed alphabet, with O(1) child lookup. What is the total time?
+    answer: "Θ(T)"
+    distractors: ["Θ(T log T)", "Θ(T²)", "Θ(T log n) for n words"]
+    explanation: Each character costs one child lookup and at most one new node. The number of words already stored doesn't change the cost of an insert.
+    lesson: tries
+  - id: rf-0331
+    format: complexity
+    difficulty: medium
+    prompt: A trie stores lowercase English words. You search for a pattern of length L that starts with one `.`, which matches any letter, followed by ordinary letters. What is the worst-case time?
+    answer: "Θ(L)"
+    distractors: ["Θ(L²)", "Θ(26^L)", "Θ(n · L) for n words"]
+    explanation: The dot splits the search into at most 26 paths, and each ordinary letter follows at most one child. That is at most 26 · L steps, and 26 is a constant. Every further dot could multiply the paths by 26 again.
+    lesson: tries
+  - id: rf-0332
+    format: which_structure
+    difficulty: easy
+    prompt: A router must choose, for each address, the stored network prefix that matches the most leading bits. Which structure fits best?
+    answer: A binary trie of the prefixes
+    distractors:
+      - A hash set of the full addresses
+      - A min-heap ordered by prefix size
+      - A queue of prefixes in insert order
+    explanation: Walking the trie bit by bit, you remember the last marked node passed, which is the longest match. It takes at most one step per address bit, whatever the number of prefixes.
+    lesson: tries
+  - id: rf-0333
+    format: which_structure
+    difficulty: medium
+    prompt: A device has very little memory and a fixed list of words that never changes. Now and then it must find the words with a given prefix. Which fits best?
+    answer: A sorted array with binary search
+    distractors:
+      - A trie with a 26-slot array per node
+      - A hash set of all the whole words
+      - A hash map from each prefix to words
+    explanation: Words with one prefix sit next to each other in sorted order, so binary search finds them with no extra structure. A trie or a prefix map uses far more memory, and a hash set can't search by prefix.
+    lesson: tries
+  - id: rf-0334
+    format: which_structure
+    difficulty: hard
+    prompt: You hold many 32-bit unsigned integers that keep changing. For a given x, you must quickly find the stored y with the largest `x ^ y`. Which fits best?
+    answer: A trie over the bits, highest first
+    distractors:
+      - A trie over the bits, lowest first
+      - A hash set of the stored integers
+      - A max-heap of the stored integers
+    explanation: Higher bits outweigh all lower ones together, so at each level you take the branch opposite to the bit of x if it exists. That is 32 steps. Lowest first would decide the least important bit first.
+    lesson: tries
+  - id: rf-0335
+    format: flashcard
+    difficulty: medium
+    prompt: You must find which of many words appear in a letter grid. Why put the words in a trie instead of searching the grid once for each word?
+    answer: One search from each cell follows all words together. It does shared prefixes once and stops as soon as the letters match no word's prefix.
+    explanation: The trie node tells you in one step whether any word can still be completed. Searching per word repeats the same walks for words that start alike.
+    lesson: tries
+  - id: rf-0336
+    format: flashcard
+    difficulty: medium
+    prompt: An autocomplete service stores the ten most popular completions at every trie node. What does this gain, and what does it cost?
+    answer: A query only walks the prefix and reads the stored list. The cost is more memory, and a change in popularity must update the lists of all ancestors.
+    explanation: Without the lists, a query must visit the whole subtree, which is largest for short prefixes. Precomputing moves that work to updates.
+    lesson: tries
+  - id: rf-0337
+    format: multiple_choice
+    difficulty: hard
+    prompt: "An Aho-Corasick trie holds `ring`, `string` and `rings`. Each node has a fallback link to the longest proper suffix of its string that is also a path in the trie. Where does the link of the node `string` point?"
+    answer: "To the node for `ring`"
+    distractors:
+      - "To the node for `rings`"
+      - "To the node for `r`"
+      - "To the root node"
+    explanation: "The proper suffixes of `string` are `tring`, `ring`, `ing`, `ng` and `g`, and `ring` is the longest one in the trie. So after reading `string`, the match of `ring` is found too, and an `s` can continue to `rings`."
+    lesson: string-matching
