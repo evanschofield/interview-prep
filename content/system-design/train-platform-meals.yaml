@@ -1,0 +1,133 @@
+id: sd-020
+slug: train-platform-meals
+title: Hot meals handed to train passengers
+difficulty: medium
+categories: [tracking]
+prompt: |
+  A catering company lets passengers on long-distance trains order a hot meal from a kitchen at a station further along the line. A runner takes the meal onto the platform and hands it over at the coach door during a stop of a few minutes.
+
+  Trains run late, and they also make up time. A meal cooked too early is cold, and a meal cooked too late misses the train. Passengers want to follow their order.
+
+  Design the service.
+clarifications:
+  - question: How many orders, kitchens and trains are there?
+    answer: 200,000 orders a day, with a tenth of them due in the busiest hour. 400 kitchens at 150 stations serve 2,000 trains a day.
+  - question: How long do the steps take?
+    answer: Cooking takes 20 minutes and the walk to the platform 5. A meal is good for 30 minutes after it is cooked.
+  - question: How is a train's position known?
+    answer: The railway sends a report each time a train passes a reporting point, every 2 to 15 minutes. It holds the time observed, a number that rises for each train and day, the predicted arrival and platform at later stations, and when the train is due at its next point. A train that is held sends nothing.
+  - question: How reliable is that feed?
+    answer: Reports can be late, repeated or out of order, and now and then the whole feed stops for a while.
+  - question: How good are the predictions?
+    answer: For a train 30 to 45 minutes away, 95 in 100 arrive no more than 10 minutes before the predicted time and no more than 15 after it.
+  - question: Until when can a passenger order or cancel?
+    answer: Order until 60 minutes before the predicted arrival. Cancel free of charge until the kitchen starts cooking.
+  - question: How does payment work?
+    answer: An existing payment service charges the passenger for an order reference. It can be asked what happened to a reference, cancel one that isn't paid and refund one that is, and repeating a request is safe.
+  - question: What if the meal can't be handed over?
+    answer: The passenger is refunded the same day.
+  - question: What do kitchens and runners use?
+    answer: Each kitchen has a screen with a connection that sometimes drops for a few minutes. Runners have phones, and platform coverage has gaps.
+stage_guidance:
+  requirements: List what passengers, kitchens and runners need, and which failures matter most. Ask about anything the description leaves open.
+  estimates: Estimate the rates of the busiest hour and the amount of data.
+  api: Describe the operations and incoming messages, including what can go wrong with each.
+  data_model: Decide what you keep about a train and about an order, and which states an order goes through.
+  high_level: Name the main components and follow one order from purchase to handover.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: irreversible
+    stage: requirements
+    criterion: Sees that cooking is the step that can't be undone
+    look_for: "Required: when to start cooking is the main decision, and it balances a train that is early against one that is late. Extra: says which failure costs the passenger more."
+  - id: load
+    stage: estimates
+    criterion: Shows that the load is modest
+    look_for: "Required: a few orders a second and reports in the tens, so simple storage suffices. Extra: screens that poll."
+  - id: feed
+    stage: api
+    criterion: Accepts repeated and reordered train reports
+    look_for: "Required: an older report never replaces a newer one. Extra: keeps the time of the last report and shows its age."
+  - id: states
+    stage: data_model
+    criterion: Models the order so that money and food stay accounted for
+    look_for: "Required: states that separate unpaid, waiting, cooking, handed over, canceled and missed, with a record of refunds owed. Extra: a limit on how long each may last."
+  - id: timing
+    stage: high_level
+    criterion: Derives the start time from the latest prediction
+    look_for: "Required: the start time moves when the prediction moves, computed from the durations given, with no stale timer left behind. Extra: states how early and how late a train may then be."
+  - id: silence
+    stage: deep_dives
+    criterion: Handles a train or a feed that goes quiet
+    look_for: "Required: notices that no news is not the same as on time, and says what the kitchen does when a train is overdue at a point or the feed stops. Extra: tells the two apart."
+  - id: late-change
+    stage: deep_dives
+    criterion: Handles a change after cooking has started
+    look_for: "Required: a much later train leads to another meal or a refund, decided by a stated rule, and a skipped stop refunds the order. Extra: an earlier train warns the runner."
+  - id: cancel-race
+    stage: deep_dives
+    criterion: Settles cancel against start of cooking
+    look_for: "Required: both are conditional changes to the same order, so one wins. Extra: says what happens when the kitchen is offline."
+  - id: refund
+    stage: deep_dives
+    criterion: Refunds every missed meal once
+    look_for: "Required: the refund owed is stored and retried until the payment service confirms, using the order reference. Extra: waits for late handover records before deciding a meal was missed."
+  - id: cost
+    stage: trade_offs
+    criterion: Names what the timing rule costs
+    look_for: "Required: some meals will be wasted or missed whatever the start time, and a measure to tune it by, such as missed and recooked meals by station. Extra: kitchens with limited capacity."
+follow_ups:
+  - A train stops between two reporting points for 40 minutes. What happens to its meals?
+  - A kitchen loses its connection for 10 minutes in the busy hour. What keeps working, and what can go wrong?
+  - A train makes up 20 minutes after the meals were started. What do the kitchen, the runner and the passenger see?
+  - A kitchen can cook only 30 meals at a time, and two delayed trains now arrive together. What changes?
+sample_answer:
+  stages:
+    requirements: |
+      Passengers order, cancel and follow a meal. Kitchens see what to cook now. Runners see where to be and confirm handovers. Menus and train tickets are out of scope.
+
+      A paid order ends handed over, canceled or refunded. Cooking can't be undone, so its start time matters most. A missed meal is worse than a slightly cooler one.
+    estimates: |
+      20,000 meals in the busiest hour are under 6 a second. 2,000 trains reporting every 2 minutes are at most 17 reports a second. 400 kitchen screens polling every 10 seconds add 40 requests a second, and 10,000 passengers watching every 30 seconds about 330. At 1.5 KB an order with its history, a year is about 110 GB. One relational database with a synchronous standby handles all of it.
+    api: |
+      `POST /orders` with a request key stores the order as unpaid and asks the payment service to charge it. `POST /orders/{id}/cancel` answers `canceled` or `already cooking`. `GET /orders/{id}` returns state, predicted arrival, platform and the age of the last report.
+
+      The kitchen screen reads `GET /kitchens/{id}/orders`, with each order's start time, and sends `start {order, attempt}`. The runner sends `handed over {order, code, time}`.
+
+      A feed consumer applies a report only if its number is above the stored one for that train and day, updating the run and its later stops in one transaction.
+    data_model: |
+      `run(train, date, report_no, observed_at, next_point_due)` and `stop(train, date, station, predicted_arrival, platform, skipped, departed_at)`.
+
+      `order(id, run, station, kitchen, items, code, state, attempt, started_at, refund_due, refunded_at)`, with every change also in `order_event`. States: unpaid, waiting, cooking, handed over, canceled and missed.
+
+      An unpaid order older than a few minutes is checked with the payment service. If paid and there is still time to cook, it becomes waiting. If paid too late, it is refunded. Otherwise its reference is canceled first, so it can't be paid afterward, and then the order expires.
+    high_level: |
+      1. The passenger orders and pays. The order waits.
+      2. Reports keep the train's stops current.
+      3. When the kitchen screen asks, the server joins waiting orders with their stops and returns **start = predicted arrival − 35 minutes**. Nothing is scheduled ahead, so a changed prediction needs no timer to be moved.
+      4. A cook presses start. The runner collects the meal, checks the platform and scans the passenger's code.
+
+      Starting at 35 minutes before means cooked at 15 before and leaving at 5 before. The meal works for an arrival from 10 minutes early to 15 late, which is the stated 95 in 100.
+    deep_dives: |
+      **Silence.** A held train sends nothing, so its prediction goes stale and looks good. If a train is more than 5 minutes overdue at its next point while other trains are still reporting, add that excess to its arrival when computing start times. Its meals then wait if the hold began well before their start time. A single lost report can cause the same delay, and a late meal, until the next one. If the whole feed is quiet, don't add anything: cook on the last predictions, stop taking orders for affected trains and alert staff.
+
+      **After cooking starts.** If the new predicted arrival is more than 30 minutes after the meal is cooked, the screen lists it again as "cook again" at the new start time. The tap increases `attempt` only from the number the screen saw, so two taps make one meal. If the train comes early, the runner is told to hurry. A skipped or canceled stop sets unstarted orders to canceled and cooking ones to missed, both owing a refund.
+
+      **Races and outages.** Start and cancel are both `UPDATE ... WHERE id = :id AND state = 'waiting'`, so only one succeeds. An offline screen keeps showing its last list and sends taps later with their time. A cancel can then succeed for a meal already on the stove. The passenger isn't charged, and the waste is counted.
+
+      **Missed meals.** Two hours after the train departed, an order not handed over becomes missed. The wait lets a runner's phone upload. A job asks for the refund until it is confirmed. A handover that arrives afterward goes to staff, and the company bears it.
+    trade_offs: |
+      A fixed 35 minutes is simple and leaves some meals cold or missed. Tune it by station and train from recorded arrivals, and watch missed meals, second cooks and the age of each train's last report.
+
+      **Limited kitchens.** If only 30 meals fit at once, limit orders per kitchen and quarter hour, list meals by how soon their train arrives, and start some early when trains bunch, using up the margin for late trains.
+
+      **Recovery.** Only the synchronous standby is promoted, after cutting off the old primary. After a restore from backup, hold the refund job until screens and phones have resent their taps and the payment service's references are matched to orders. Otherwise delivered meals are refunded and paid orders are lost.
+  alternatives:
+    - choice: A stored start job for each order in a delay queue, replaced on every change
+      when_better: Predictions change rarely and no screen asks for a list. Each job must then check the order and the latest prediction when it runs.
+    - choice: Start cooking when the train passes a chosen reporting point
+      when_better: The point is about the right time away and the line has few delays between it and the station. It needs no prediction, but the distance differs at every station.
+    - choice: Cold or packaged food prepared hours ahead
+      when_better: The menu allows it. The timing problem disappears, and only the handover is left.
+related_lessons: []
