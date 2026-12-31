@@ -537,3 +537,95 @@ sum unique elements
 fair candy swap
 can place flowers
 max sum rectangle
+k most frequent elements
+k most frequent words
+top k frequent phrases
+longest harmonious subsequence
+sum left leaves
+count battleships
+battleships board
+battleships in a board
+longest palindrome length
+longest buildable palindrome
+check permutation
+employee importance
+goal parser
+truncate sentence
+valid square
+valid triangle number
+largest perimeter triangle
+matrix diagonal sum
+lucky numbers matrix
+flipping image
+flip and invert image
+find town judge
+find center star graph
+all paths source target
+number closed islands
+minimum genetic mutation
+knight dialer
+minimum knight moves
+knight probability chessboard
+champagne tower
+super ugly number
+self dividing numbers
+three equal parts
+find common characters
+high five
+fibonacci sequence longest
+longest turbulent subarray
+longest mountain array
+max turbulence size
+peak index mountain array
+peak mountain
+subarray product less than k
+num subarray product less than k
+bitwise ors subarrays
+maximum xor two numbers array
+total hamming distance
+binary gap
+number complement
+find complement
+minimum moves equal array elements
+smallest range covering elements
+find median data stream
+running median
+sliding window median
+minimum absolute difference
+second minimum node
+leaf similar trees
+increasing order search tree
+range sum bst
+trim binary search tree
+two sum bst
+average levels binary tree
+average of levels
+n ary tree level order
+cousins binary tree
+univalued binary tree
+house robber three
+binary tree tilt
+largest values tree row
+largest values
+bottom left value
+find bottom left tree value
+count good nodes
+count complete tree nodes
+count nodes
+time needed inform employees
+shortest path alternating colors
+minimum number refueling stops
+minimum domino rotations
+stone game two
+longest valid subsequence
+crossing river
+frog jump
+ones and zeroes
+last stone weight two
+maximum length repeated subarray
+maximum length pair chain
+number longest increasing subsequence
+uncrossed lines
+delete and earn
+minimum falling path sum
+knapsack target

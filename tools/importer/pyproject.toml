@@ -17,9 +17,18 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
+# Nested conditions follow the order in which the rules read a syntax tree. Word lists read better as one text.
+ignore = ["SIM102", "SIM905"]
+
+[tool.ruff.lint.pycodestyle]
+# The formatter keeps code within 120. Only patterns, which it can't split, may be longer.
+max-line-length = 160
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
+# Long patterns and word lists
+"src/importer/known.py" = ["E501"]
+"src/importer/statement.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -29,3 +38,6 @@ dev = [
     "pytest==9.2.0",
     "ruff==0.17.8",
 ]
+
+[project.scripts]
+importer = "importer.cli:main"

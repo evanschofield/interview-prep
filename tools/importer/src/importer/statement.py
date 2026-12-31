@@ -33,7 +33,8 @@ SECTIONS = [
     (r"constraint|limits", "constraints"),
     (r"^(input|parameter|argument)", "input"),
     (r"^(output|return)", "output"),
-    (r"edge|note|requirement|detail|information|assumption|rule|definition|condition|specification|clarification|"
+    (r"edge", "edge"),
+    (r"note|requirement|detail|information|assumption|rule|definition|condition|specification|clarification|"
      r"special", "notes"),
 ]  # fmt: skip
 
@@ -74,7 +75,9 @@ ABOUT_CODE = re.compile(
     r"\b(good|best) (coding )?practice|\bdata structures? and algorithm|\bedge cases?\b[^.:]*(gracefully|properly|"
     r"correctly|appropriately|effectively)\W*$|\bhandle (all |various |any )?(possible |potential )?edge cases? (such|like|where|when|including)"
     r"(?!.*\breturn)|\bbe mindful|\byou are encouraged|\bproficien|\bthe implementation process|\bin a timely|"
-    r"\bimplementation challenges|\binput and output formats?|\binteger overflow|\bshould handle edge cases|"
+    r"\bfunction name\b|\b(rigorous|thorough)(ly)? test|\bensure handling of|\byou are expected to implement|"
+    r"\bimplementation challenges|\bgood luck\b|\bthis (task|problem|exercise|question) (will|is designed|tests|aims)|"
+    r"\bcoding interviews?\b|\binput and output formats?|\binteger overflow|\bshould handle edge cases|"
     r"\bhandle (all |various |any |potential )?(possible )?edge cases\W*$",
     re.I,
 )
@@ -216,6 +219,7 @@ class _Cleaner:
         text = re.sub(r"\bTrue\b", "true", re.sub(r"\bFalse\b", "false", text))
         if self.nullable:
             text = re.sub(r"\bNone\b", "null", text)
+        text = _lists(text)
         return self.rename(_other_names(text))
 
     def rename(self, text: str) -> str:
@@ -227,7 +231,7 @@ class _Cleaner:
     def prose(self, text: str) -> str:
         """Translates text outside code spans."""
         text = self.call.sub(lambda m: f"`{self.renames[self.function]}`" + (" " if m[0].endswith(" ") else ""), text)
-        text = re.sub(r"\blen\(\s*(\w+)\s*\)", r"the length of `\1`", text)
+        text = re.sub(r"\blen\(\s*(\w+(?:\[\w+\])*)\s*\)", r"the length of `\1`", text)
         text = re.sub(r"\bTrue\b", "`true`", re.sub(r"\bFalse\b", "`false`", text))
         if self.nullable:
             text = re.sub(r"\bNone\b(?! of)", "`null`", text)
@@ -251,7 +255,9 @@ class _Cleaner:
                       lambda m: NUMBER_WORDS[m[1]] if m[1] else m[2] + NUMBER_WORDS[m[3]], text)  # fmt: skip
 
     def line(self, text: str) -> str:
-        text = re.sub(r"`(\w+) ?(\([^`()]*\))`", r"`\1` \2", _math(text))
+        text = _math(text)
+        text = re.sub(r"`(\w+) ?(\([^`()]*\))`", lambda m: m[0] if m[1] == self.function else f"`{m[1]}` {m[2]}", text)
+        text = re.sub(r"\[\(.*?\)\]", lambda m: _lists(m[0]), text)
         # Lists of the driver have no other form, so a pair such as (-1, -1) is a list too.
         text = re.sub(r"(?<=`)\((-?\d+(?:, ?-?\d+)+)\)(?=`)|(?<=return )\((-?\d+(?:, ?-?\d+)+)\)",
                       lambda m: f"[{m[1] or m[2]}]", text)  # fmt: skip
@@ -398,6 +404,11 @@ def _renumber(lines: list[str]) -> list[str]:
     return out
 
 
+def _lists(text: str) -> str:
+    """Writes pairs such as ``(1, 5)`` as lists, because the driver has no other form for them."""
+    return re.sub(r"(?<![\w)\]])\(([^()<>=]*,[^()<>=]*)\)", r"[\1]", text)
+
+
 def _other_names(text: str) -> str:
     """Converts names that only the text uses, such as ``max_length``, unless they are in quotes."""
 
@@ -410,7 +421,7 @@ def _other_names(text: str) -> str:
 def _tidy(line: str, params: set[str]) -> str:
     """Marks a parameter that starts a list item as code, and keeps its type outside the marks."""
     line = re.sub(r"`(\w+) ?(\([^`()]*\))`", r"`\1` \2", line)
-    m = re.match(r"^(\s*(?:[-*+]|\d+[.)])?\s*)(\*\*)?(\w+)(\*\*)?(?=\s*(?:[:(–-]|is\b))", line)
+    m = re.match(r"^(\s*(?:[-*+]|\d+[.)])?\s*)(\*\*)?(\w+)(\*\*)?(?=\s*(?:[:(–-]|is\b))", line)  # noqa: RUF001
     if m and m[3] in params:
         return f"{m[1]}`{m[3]}`" + line[m.end() :]
     return line
@@ -442,6 +453,10 @@ def build(question: str, function: str, params: list[str], nullable: bool) -> St
         if section.kind in ("drop", "example", "late"):
             continue
         lines = _clean_lines(section, cleaner)
+        if section.kind == "edge":
+            # Lists of edge cases often only name inputs. Without a result, they read like rules.
+            lines = [x for x in lines if re.search(r"\breturn|\bresult|\boutput", x, re.I)]
+            section.kind = "notes"
         if not lines:
             continue
         if section.kind == "constraints":
@@ -462,6 +477,12 @@ def build(question: str, function: str, params: list[str], nullable: bool) -> St
         if parts[key]:
             text += f"\n\n**{title}**\n\n" + "\n".join(parts[key])
     text = re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
+    if m := re.match(r"(Specifically|Additionally|Therefore|Thus|Hence|In particular), (.)", text):
+        text = m[2].upper() + text[m.end() :]
+    if re.match(r"(They|It|These|Those|This (function|will|is|can|should|includes|would|requires|means)|Such|However|One such|"
+                r"One (important|common|key|specific|particular) \w+|Each|The (function|system|goal|output|result) (should|must|is|will)|"
+                r"Additional|Moreover|Also|Instead|Your function|Note)\b", text):  # fmt: skip
+        raise Unsupported("statement refers to a removed part")
     constraints = list(dict.fromkeys(c for c in constraints if not ABOUT_CODE.search(c)))
     _check(text, constraints, cleaner)
     return Statement(text, constraints)
@@ -476,6 +497,9 @@ def _check(text: str, constraints: list[str], cleaner: _Cleaner):
         raise Unsupported("statement refers to something missing")
     if re.search(r"</?[a-zA-Z][^>\n]*>|[\\$]|[^\x00-\x7f–—‘’“”≤≥≠×→°€£é²³]", everything):  # noqa: RUF001
         raise Unsupported("statement has HTML, formulas or unusual symbols")
+    plain = re.sub(r"`[^`\n]*`|\*\*|^\s*\* | \* ", "", everything, flags=re.M)
+    if any(line.count("*") % 2 for line in plain.split("\n")):
+        raise Unsupported("statement has broken formatting")
     if everything.count("`") % 2 or everything.count("**") % 2 or "__" in everything:
         raise Unsupported("statement has broken formatting")
     if re.search(r"^\W*(input|output|example|explanation)s?\W*\d*\W*:|^\s*`[^`<>≤]*`\s*$", everything, re.I | re.M):

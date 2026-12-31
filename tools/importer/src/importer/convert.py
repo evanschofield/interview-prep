@@ -89,6 +89,8 @@ def convert(row: dict) -> Candidate:
 
     _check_sizes(checked, text, shown, returns)
     if _names_large_numbers(text):
+        if re.search(r"10\^(19|[2-9]\d|\d{3,})", (text.text + " ".join(text.constraints)).replace(",", "")):
+            raise Rejected("Types", "integer above 64 bits")
         types, returns = [_widen(t) for t in types], _widen(returns)
 
     fixed = complexity.fixed_lengths(checked.params, types, [c.args for c in cases])
@@ -119,6 +121,9 @@ def convert(row: dict) -> Candidate:
         code = solutions.rewrite(checked, types, returns)
     except Unsupported as e:
         raise Rejected("Reference solution", str(e)) from e
+
+    if known.copies_example(tests):
+        raise Rejected("Known problem", "has a test with the example of a known problem")
 
     title = _title(checked.main.name)
     level = patterns.difficulty(technique, code, row["gpt_difficulty"], passed)
@@ -175,7 +180,8 @@ def _widen(t: dict) -> dict:
 
 
 # Beyond this argument, the result doesn't fit 64 bits.
-_FAST = [(r"fibonacci|lucas", 90), (r"factorial|permutation", 20), (r"catalan", 35)]
+_FAST = [(r"fibonacci|lucas", 90), (r"factorial|permutation", 20), (r"catalan", 35), (r"\bpaths\b", 33),
+         (r"\bways\b", 90)]  # fmt: skip
 
 
 def _check_sizes(checked, text, shown, returns):
@@ -444,8 +450,11 @@ _FIXED = {"bfs": "BFS", "dfs": "DFS", "gcd": "GCD", "lcm": "LCM", "bst": "BST", 
 
 def _title(function: str) -> str:
     parts = words(function)
-    kept = [w for w in parts if w not in _FILLER] or parts
-    if len(kept) == 1 and kept != parts:
+    kept = list(parts)
+    # "calculate_and_format" needs both of its verbs.
+    while len(kept) > 1 and kept[0] in _FILLER and kept[1] not in ("and", "or"):
+        kept.pop(0)
+    if len(kept) == 1 and len(kept[0]) < 7:
         kept = parts
     if kept[0] == "num" and len(kept) > 1:
         kept = ["number", "of", *kept[1:]]

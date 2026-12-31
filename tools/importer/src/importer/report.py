@@ -1,0 +1,146 @@
+"""Writes docs/reference/import-report.md from the counts of a run."""
+
+import random
+from collections import Counter
+from importlib.resources import files
+
+import yaml
+
+from .config import DATASET, REPORT, REVISION
+
+ORDER = ("Reference solution", "Tests", "Types", "Statement", "Known problem", "Technique", "Results", "Review",
+         "Duplicates", "Sandbox", "Balance")  # fmt: skip
+LEVELS = ("easy", "medium", "hard")
+
+
+def review_sample(problems: list[dict], seed: int, size: int = 50) -> list[dict]:
+    """The problems of the random sample that a reviewer reads."""
+    order = sorted(problems, key=lambda p: p["source"]["question_id"])
+    return random.Random(seed).sample(order, min(size, len(order)))  # noqa: S311
+
+
+def _table(header: list[str], rows: list[list]) -> str:
+    # Only text columns are first, so all others align to the right.
+    lines = ["| " + " | ".join(header) + " |", "|---" + "|---:" * (len(header) - 1) + "|"]
+    return "\n".join([*lines, *("| " + " | ".join(str(c) for c in r) + " |" for r in rows)])
+
+
+def write(problems: list[dict], counts: dict, rejected: Counter, starters: tuple, size: int):
+    """Writes the report. All numbers come from this run, and the review from review.yaml."""
+    review = yaml.safe_load(files("importer").joinpath("review.yaml").read_text(encoding="utf-8"))
+    steps = Counter()
+    for (step, _), n in rejected.items():
+        steps[step] += n
+    left, funnel = counts["instruct"], []
+    for step in ORDER:
+        left -= steps[step]
+        funnel.append([step, f"{steps[step]:,}", f"{left:,}"])
+    if left != len(problems):
+        raise RuntimeError(f"the counts don't add up: {left} rows left, but {len(problems)} problems")
+    reasons = sorted(rejected.items(), key=lambda x: (ORDER.index(x[0][0]), -x[1]))
+
+    topics: dict[str, Counter] = {}
+    for p in problems:
+        topics.setdefault(p["topics"][0], Counter())[p["difficulty"]] += 1
+    rows = [
+        [t, *(c[x] for x in LEVELS), sum(c.values())] for t, c in sorted(topics.items(), key=lambda x: -x[1].total())
+    ]
+    levels = Counter(p["difficulty"] for p in problems)
+    rows.append(["**Total**", *(levels[x] for x in LEVELS), len(problems)])
+
+    total, statuses = starters
+    compiled = [[lang, total - c["compile_error"], c["compile_error"]] for lang, c in statuses.items()]
+    chosen = review_sample(problems, review["seed"])
+    notes, bad, lines = review["notes"], 0, []
+    for p in chosen:
+        verdict, note = notes.get(p["source"]["question_id"], ["not reviewed", ""])
+        bad += verdict != "ok"
+        lines.append(f"| {p['id']} | {p['title']} | {verdict} | {note} |")
+    text = f"""# KodCode import report
+
+The community bank has {len(problems):,} problems from [{DATASET}](https://huggingface.co/datasets/{DATASET}) at
+revision `{REVISION}`. This report is written by the importer, `tools/importer`. Don't edit it by hand.
+
+## Rows after each step
+
+The importer reads the four files of the `train` split that contain the subsets `Algorithm` and `Data_Structure`.
+It never reads the `use_with_caution` split.
+
+- {counts["files"]:,} rows are in the four files.
+- {counts["subsets"]:,} rows are in the two subsets.
+- {counts["instruct"]:,} of them have the style `instruct`. The others repeat the same questions as docstrings.
+
+{_table(["Step", "Rejected", "Left"], funnel)}
+
+A row counts at the first step that rejects it. Duplicates are counted before the sandbox runs, and if a problem fails
+in the sandbox, another one of its group takes its place.
+
+## Bank by topic and difficulty
+
+The table uses the first topic of each problem.
+
+{_table(["Topic", *LEVELS, "Total"], rows)}
+
+- The dataset has no useful difficulty. The importer combines its pass rate with the technique and the length of the
+  reference solution.
+- Most of the dataset asks for one pass over a list or a string, so `arrays-hashing` is the largest topic.
+- Hard problems are rare, because most hard questions of the dataset are copies of known problems, have several correct
+  results or use classes. The importer doesn't relabel others to fill the gap.
+
+## Checks
+
+- **Reference solutions:** each one ran twice in new containers against all tests of its problem. Both runs had to give
+  the expected results in less than a third of the time limit. The bank files contain {sum(len(p["tests"]) for p in problems):,} tests.
+- **Other languages:** the starter code and driver of {total} problems were compiled in each language. The sample covers
+  every type that a parameter or result of the bank uses. The dataset has only Python solutions, so correct solutions
+  in other languages weren't tested.
+
+{_table(["Language", "Compiled", "Failed"], compiled)}
+
+- **Tests:** expected values come from the dataset and from examples in its statements. They aren't checked by a second
+  solution.
+- **Tutor notes:** the dataset has none. The importer writes them from a text for each technique that it recognizes in the
+  reference solution, and from facts about the tests.
+- **Complexity:** the importer derives an upper bound from the reference solution. It rejects a problem if it can't.
+- **Known problems:** the importer compares names, phrases and examples with lists that were written from memory. A copy
+  that uses other words and examples can remain.
+
+## Review of a random sample
+
+An agent read {len(chosen)} problems, chosen with the seed {review["seed"]}. {bad} of them have a fault that breaks or
+confuses the problem.
+
+| ID | Title | Verdict | Note |
+|---|---|---|---|
+{chr(10).join(lines)}
+
+{review["history"].strip()}
+
+## Rejection reasons
+
+{_table(["Reason", "Rows"], [[f"{step}: {reason}", f"{n:,}"] for (step, reason), n in reasons])}
+
+## Size
+
+The bank has {size / 1e6:.1f} MB in {len(problems):,} files.
+
+## Repeat the import
+
+You need Docker, the sandbox images and about 1.5 GB of free space. All steps are cached in `tools/importer/.cache`.
+
+```bash
+. scripts/dev-env.sh
+eval "$(bash sandbox/dev.sh up 8120 importer)"
+cd tools/importer && uv run importer && cd ../..
+bash sandbox/dev.sh down importer
+just check-content
+```
+
+To run the bank through the same judge as the app, export it as YAML files and check them:
+
+```bash
+cd tools/importer && uv run importer --export .cache/check/problems && cd ../..
+just check-solutions 8120 importer tools/importer/.cache/check
+```
+"""
+    REPORT.write_text(text, encoding="utf-8", newline="\n")

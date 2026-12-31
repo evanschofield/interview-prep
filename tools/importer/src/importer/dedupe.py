@@ -11,7 +11,7 @@ from .config import CORE
 from .known import key, stem
 from .values import key as json_key
 
-TEXT_LIMIT = 0.55
+TEXT_LIMIT = 0.5
 _COMMON = frozenset(
     """the a an of in to and or with for by from at on is are be it that this you your given write function implement
     return returns input output should will where each which if as can must note list integer integers string number

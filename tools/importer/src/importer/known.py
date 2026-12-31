@@ -59,10 +59,48 @@ _PHRASES = re.compile(
     r"jump(s)? .{0,40}last (index|position)|decode ways|mapped to letters|edit distance|bulls|celebrity|"
     r"open brackets must be closed|closed (by|with) the same type|not (rob|secure|visit|select|pick|choose|take) (any )?two "
     r"(consecutive|adjacent)|first and last (position|occurrence)|starting and ending (position|index)|"
-    r"required to make .{1,40} the same|"
+    r"required to make .{1,40} (the same|identical|equal)|any two adjacent|non-?adjacent|distinct subsequences|warmer|"
+    r"or an empty string|permutation of (`\w+`|(the )?(first|one) string) is a substring|(largest|biggest|maximal) square|"
+    r"next greater|(rod|cutting) .{0,40}(revenue|profit)|minimum window|swapping .{0,30}adjacent stones|"
+    r"minimum number of coins|fewest (number of )?coins|coins? .{0,40}make up|bottom-right corner|lowest common ancestor|"
+    r"kth smallest|longest increasing (path|subsequence)|longest (common )?palindrom|longest common (prefix|subsequence)|"
+    r"product is maximum|subarray (with|that has) the (largest|maximum) (sum|product)|sum (to|equals) (`?k`?|`?target`?)\b|"
+    r"(two|pair of) (distinct )?(numbers|integers|elements|indices) .{0,60}(add up|sum) to|power set|"
+    r"flood ?fill|serializ|mirror (image )?of itself|"
     r"non-overlapping intervals|merge (all )?overlapping|meeting rooms?|palindromic substring|sliding window maximum",
     re.I,
 )
+
+
+# The examples of well-known problems. A test with one of these values was copied from there.
+_TEXTS = frozenset(
+    """rabbbit babgbag eidbaooo eidboaoo intention execution horse abcabcbb pwwkew bbbab cbbd babad leetcode loveleetcode
+    eceba adobecodebanc paypalishiring catsandog catsanddog applepenapple aabcccccaaa abccccdd cbaebabacd ababcbacadefegdehijhklij
+    barfoothefoobarman mississippi abcdebdde xyzzy ()()((*)()) (*)) lee(t(c)o)de) 3[a]2[bc] 3[a2[c]] tree
+    """.split()
+) - {"tree"}
+_LISTS = frozenset(
+    x.replace(" ", "")
+    for x in """[2, 7, 11, 15];[7, 1, 5, 3, 6, 4];[73, 74, 75, 71, 69, 72, 76, 73];[-2, 1, -3, 4, -1, 2, 1, -5, 4];
+    [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1];[1, 8, 6, 2, 5, 4, 8, 3, 7];[3, 2, 1, 5, 6, 4];[3, 2, 3, 1, 2, 4, 5, 5, 6];
+    [10, 9, 2, 5, 3, 7, 101, 18];[2, 3, 1, 1, 4];[3, 2, 1, 0, 4];[4, 2, 0, 3, 2, 5];[100, 4, 200, 1, 3, 2];[2, 3, -2, 4];
+    [[1, 3], [2, 6], [8, 10], [15, 18]];[1, 3, 5, 6];[5, 7, 7, 8, 8, 10];[4, 5, 6, 7, 0, 1, 2];[2, 1, 5, 6, 2, 3];
+    [2, 7, 9, 3, 1];[1, 2, 3, 1];[3, 4, 5, 1, 2];[1, 3, -1, -3, 5, 3, 6, 7];[-1, 0, 1, 2, -1, -4];[2, 0, 2, 1, 1, 0];
+    [[0, 30], [5, 10], [15, 20]];[2, 2, 1, 1, 1, 2, 2];[3, 0, 1];[9, 6, 4, 2, 3, 5, 7, 0, 1];[1, 5, 11, 5];[4, 3, 2, 7, 8, 2, 3, 1];
+    [[1, 1, 0], [1, 1, 0], [0, 0, 1]];[[1, 0, 0], [0, 1, 0], [0, 0, 1]];[0, 1, 0, 3, 12];[1, 0, 2, 3, 0, 4, 5, 0];[7, 7, 7, 7, 7, 7, 7]
+    """.replace("\n", "").split(";")
+)
+
+
+def copies_example(tests: list[dict]) -> bool:
+    """Whether at least one argument of a test is the example of a well-known problem."""
+    for t in tests:
+        for a in t["args"]:
+            if isinstance(a, str) and a.lower() in _TEXTS:
+                return True
+            if isinstance(a, list) and str(a).replace(" ", "") in _LISTS:
+                return True
+    return False
 
 
 def is_known(function: str, headings: list[str], text: str) -> str | None:

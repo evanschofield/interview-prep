@@ -215,12 +215,7 @@ def recognize(tree: ast.Module, main: ast.FunctionDef, types: list[dict], shown:
         found.append("greatest-common-divisor")
     if code.bits and re.search(r"\bbits?\b|binary|xor|power of (two|2)|bitwise|exactly once|twice|appears? once", text):
         found.append("bit-manipulation")
-    if (
-        numbers_only
-        and "sqrt" in result.time
-        or numbers_only
-        and re.search(r"\bprimes?\b|\bdivisors?\b|\bfactors?\b", text)
-    ):
+    if numbers_only and ("sqrt" in result.time or re.search(r"\bprimes?\b|\bdivisors?\b|\bfactors?\b", text)):
         found.append("divisors")
     if ("digits" in f and "bit-manipulation" not in found) or (
         re.search(r"\bdigits?\b", text) and _digit_strings(code)

@@ -183,7 +183,7 @@ class _Analyzer:
                         Cost([tuple((next(iter(total.symbols()), s) if s == symbol else s, p, q) for s, p, q in m)])
                     )
                     continue
-                p, q = powers.pop(symbol)
+                p, _ = powers.pop(symbol)
                 rest = Cost([tuple(sorted((s, *v) for s, v in powers.items()))])
                 for _ in range(int(p)):
                     rest = _divide(rest, outer) * total
@@ -402,9 +402,13 @@ class _Analyzer:
         return seq(size, shapes[-1], hashed, shapes[0] if len(shapes) > 1 else None)
 
     def _listcomp(self, e, m):
-        return self._comprehension(e, m, [e.elt], False)
+        out = self._comprehension(e, m, [e.elt], False)
+        if not _is_view(e.elt) and not isinstance(e.elt, (ast.Subscript, ast.Attribute)):
+            self.allocate(id(e), self.total(out))
+        return out
 
-    _generatorexp = _listcomp
+    def _generatorexp(self, e, m):
+        return self._comprehension(e, m, [e.elt], False)
 
     def _setcomp(self, e, m):
         return self._comprehension(e, m, [e.elt], True)
@@ -1457,6 +1461,8 @@ def _marked(body, mark) -> bool:
         if isinstance(n, ast.Assign):
             for t in n.targets:
                 if isinstance(t, ast.Subscript) and _root(t) == mark:
+                    if isinstance(n.value, ast.Constant) and n.value.value is False:
+                        return False
                     found = True
     return found
 
@@ -1914,7 +1920,11 @@ def _graph(name, neighbors, degrees, names, where, mapped) -> Shape:
     if "V" in names:
         raise Unknown("two graphs")
     names["V"], names["E"] = "V", "E"
-    where["V"], where["E"] = f"the number of nodes in `{name}`", "the number of edges"
+    if re.search(r"graph|adj|tree|network|edge|neighbo|connection|road|link|depend|route|friend", name.lower()):
+        where["V"], where["E"] = f"the number of nodes in `{name}`", "the number of edges"
+    else:
+        names["V"], names["E"] = "k", "n"
+        where["V"], where["E"] = f"the number of keys in `{name}`", "the number of values in all its entries together"
     symbol = f"neighbors in {name}"
     degrees[symbol] = (sym("V"), sym("E"))
     item = neighbors["value"] if mapped else neighbors["of"] if neighbors["kind"] == "list" else None
@@ -1972,6 +1982,12 @@ def analyze(
     except (AttributeError, IndexError, TypeError, ValueError, KeyError) as e:
         # Code of a form that the rules didn't foresee. It isn't understood, so there is no bound.
         raise Unknown("unexpected form") from e
+    if time + space != time:
+        # Every cell of memory has to be written once. The rest are texts of the input, which aren't copied.
+        unknown = space.symbols() - time.symbols()
+        space = Cost([tuple(x for x in m if x[0] not in unknown) for m in space.monos])
+        if time + space != time:
+            raise Unknown("more memory than time")
     order = list(names)
     used = [s for s in order if s in _bare(time) | _bare(space)]
     if any(s not in names for s in _bare(time) | _bare(space)):

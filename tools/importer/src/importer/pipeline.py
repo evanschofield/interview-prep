@@ -18,19 +18,17 @@ from .convert import Candidate, Rejected, convert
 
 LANGUAGES = ("python", "java", "cpp", "javascript", "typescript")
 RUNS = 2
+# Files that don't affect the conversion, so a change to them keeps the cached candidates.
+LATER = frozenset(
+    ["report", "review", "reviewed", "select", "cli", "pipeline", "dedupe", "bank", "sandbox", "dataset", "starters"]
+)
 
 
 def _code_version() -> str:
     """Changes with every file that decides how a row is converted."""
     digest = hashlib.sha256()
     for file in sorted(Path(__file__).parent.iterdir()):
-        if file.suffix in (".py", ".txt", ".yaml") and file.stem not in (
-            "report",
-            "select",
-            "cli",
-            "pipeline",
-            "dedupe",
-        ):
+        if file.suffix in (".py", ".txt", ".yaml") and file.stem not in LATER:
             digest.update(file.name.encode() + file.read_bytes())
     return digest.hexdigest()
 
@@ -101,7 +99,7 @@ def run_jobs(jobs: list[tuple[dict, int]], parallel: int) -> list[dict]:
 
 
 def verify(found: list[Candidate], parallel: int) -> tuple[list[Candidate], Counter]:
-    """Runs every reference solution twice in new containers. Returns those that pass, and the reasons for the others."""
+    """Runs every reference solution twice in new containers. Returns those that pass, and why the others fail."""
     jobs = [(sandbox.job("", c.problem), run) for c in found for run in range(RUNS)]
     results = run_jobs(jobs, parallel)
     passed, rejected = [], Counter()

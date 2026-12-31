@@ -34,7 +34,7 @@ def download() -> list[Path]:
                 print("downloading", path, flush=True)
                 url = f"https://huggingface.co/datasets/{DATASET}/resolve/{REVISION}/{path}"
                 partial = target.with_suffix(".part")
-                urllib.request.urlretrieve(url, partial)  # noqa: S310
+                urllib.request.urlretrieve(url, partial)
                 partial.replace(target)
             if _digest(target) != expected:
                 target.unlink()

@@ -154,10 +154,8 @@ class _File:
 
     def path(self, expr, env) -> Node:
         """Follows ``root.left.right`` to a node."""
-        if isinstance(expr, ast.Name):
-            value = env.get(expr.id)
-        else:
-            value = self.path(expr.value, env).links.get(expr.attr)
+        name = isinstance(expr, ast.Name)
+        value = env.get(expr.id) if name else self.path(expr.value, env).links.get(expr.attr)
         if not isinstance(value, Node):
             raise Unsupported("attribute of something that isn't a node")
         return value
