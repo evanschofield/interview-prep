@@ -29,7 +29,7 @@ func TestMistakesAreReported(t *testing.T) {
 		{"raw HTML", "lessons/foundations/x.md", front + "<script>x</script>", "raw HTML"},
 		{"wrong section", "lessons/algorithms/x.md", front, "must be in lessons/foundations"},
 		{"schema", "problems/core/x.yaml", "id: core-0001", "missing propert"},
-		{"answer among options", "rapid-fire/t.yaml", "topic: t\nquestions:\n  - {id: rf-9000, format: complexity, difficulty: easy, prompt: How slow is this, answer: O(n), distractors: [o(n), O(1), O(n^2)], explanation: Because it visits every item., lesson: gone}\n", "equals the answer"},
+		{"answer among options", "rapid-fire/trees.yaml", "topic: trees\nquestions:\n  - {id: rf-9000, format: complexity, difficulty: easy, prompt: How slow is this, answer: O(n), distractors: [o(n), O(1), O(n^2)], explanation: Because it visits every item., lesson: gone}\n", "equals the answer"},
 		{"stray file", "notes.txt", "", "unexpected file"},
 	}
 	for _, tt := range tests {

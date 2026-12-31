@@ -1,0 +1,151 @@
+id: sd-003
+slug: store-staff-bulletins
+title: News feed for retail store staff
+difficulty: medium
+categories: [feeds]
+prompt: |
+  A retail chain wants one news feed for the staff of all its stores. Head office, regional managers and store managers publish posts, such as price changes, product recalls and shift news. Each person sees the posts meant for the places and job they belong to.
+
+  Staff move between stores, change jobs and cover shifts elsewhere, and store posts often name colleagues. Posts are sometimes wrong and have to be corrected or withdrawn quickly. Some posts must be confirmed as read.
+
+  Design the service behind this feed.
+clarifications:
+  - question: How large is the chain?
+    answer: 2,000 stores in 20 regions, 300,000 staff and 15 job roles. A store has about 150 staff.
+  - question: Who can a post be addressed to?
+    answer: The whole company, one region or one store, and in each case either everyone there or one job role there.
+  - question: How many posts are there, and how often is the feed opened?
+    answer: About 4,000 store posts and 100 regional and company posts a day. A person opens the feed 4 times a day, and the busiest 15 minutes have 15 percent of the day's openings.
+  - question: How often do people change store or role?
+    answer: About 36,000 people a month change one of them for good. Another 5,000 a day cover a shift at a second store. Both facts come from the HR and rota systems.
+  - question: What should a person see after a move or a cover shift?
+    answer: The last 30 days of posts for where they are now, including posts published before they arrived. They must stop seeing the posts of a store they have left or are no longer covering.
+  - question: How quickly must a correction or withdrawal take effect?
+    answer: Within 1 minute for anyone who is connected and opens or is looking at the feed.
+  - question: Which posts need confirmation?
+    answer: About 800 store posts, 10 regional posts and 1 company post a day. Managers need to see who in the audience hasn't confirmed.
+  - question: Does a correction need a new confirmation?
+    answer: Only if the author marks the change as important.
+  - question: Is the feed ranked?
+    answer: No. It shows pinned posts first and then the newest.
+stage_guidance:
+  requirements: List what the service must do, what it may leave out, and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the rates of the main operations, both on average and at the busiest time, and the amount of data you keep.
+  api: Describe the operations that staff, authors and other company systems use, with their inputs, outputs and error cases.
+  data_model: Decide what you store, how each item is identified and how it changes over time.
+  high_level: Name the main components and follow one post from its author to a reader.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: scope
+    stage: requirements
+    criterion: Separates functional and non-functional requirements
+    look_for: "Required: publishing, reading, withdrawing and confirming on one side, and correct visibility and speed on the other. Extra: says what is out of scope."
+  - id: visibility
+    stage: requirements
+    criterion: Says whose posts a person sees after a move
+    look_for: "Required: visibility follows where the person belongs now, not when the post was published. Extra: treats seeing a former store's posts as a privacy fault."
+  - id: rates
+    stage: estimates
+    criterion: Calculates the feed reading rate
+    look_for: "Required: about 14 openings a second on average and 200 at the peak. Extra: notes that confirmations add more rows than posts do."
+  - id: fanout-cost
+    stage: estimates
+    criterion: Estimates the cost of copying posts to each reader
+    look_for: "Required: compares the number of audiences one reader belongs to with the number of people one post reaches. Extra: roughly 8 million copies a day if every post is copied."
+  - id: publish-api
+    stage: api
+    criterion: Makes publishing and confirming safe to repeat
+    look_for: "Required: a key for each new post and one confirmation for each person and version. Extra: a correction states the version it replaces."
+  - id: audience-model
+    stage: data_model
+    criterion: Stores the audience on the post and membership on the person
+    look_for: "Required: a post records who it is for, and a move changes only that person's records. Extra: membership has start and end times."
+  - id: versions
+    stage: data_model
+    criterion: Keeps corrections and confirmations consistent
+    look_for: "Required: a confirmation names the version that was read, so an important correction makes an earlier one stale."
+  - id: read-path
+    stage: high_level
+    criterion: Chooses how a feed is assembled and justifies it
+    look_for: "Required: a method that handles moves and withdrawals, with its cost at the peak. Extra: pages with a cursor."
+  - id: withdrawal
+    stage: deep_dives
+    criterion: Removes a withdrawn post within a minute everywhere
+    look_for: "Required: covers server caches or lagging copies and the app on the device. Extra: says what can't be done for a disconnected device."
+  - id: membership-feed
+    stage: deep_dives
+    criterion: Handles late, repeated and missing membership changes
+    look_for: "Required: repeats and old changes are harmless, and a cover shift ends without a further message. Extra: compares with the source system to find lost changes."
+  - id: access
+    stage: deep_dives
+    criterion: Checks access on every route to a post
+    look_for: "Required: opening a post or attachment by its ID checks the audience too. Extra: keeps post text out of notifications and logs."
+  - id: who-is-missing
+    stage: trade_offs
+    criterion: Says what the confirmation report means
+    look_for: "Required: states whether the audience is today's or that of the publication date. Extra: names what the other choice needs."
+follow_ups:
+  - A store employee moves to another store at noon. What does their feed show at 12:01, and what had to happen?
+  - A recall notice names the wrong product and is corrected. Who must confirm again, and who still sees the old text?
+  - The HR system sends no changes for two days. What goes wrong, and how do you notice?
+  - The chain adds posts for any hand-picked list of people. What changes in your design?
+sample_answer:
+  stages:
+    requirements: |
+      Managers publish, correct and withdraw posts and see who hasn't confirmed. Staff read and confirm them. Chat, comments, ranking and push alerts are out of scope.
+
+      Showing the right posts matters more than speed: nobody sees a store they have left, and a withdrawn post disappears within a minute for connected readers. A feed loads within about a second at shift changes.
+    estimates: |
+      **Reading.** 300,000 × 4 is 1.2 million openings a day, about 14 a second. The busiest 15 minutes have 180,000, or 200 a second.
+
+      **Copying.** Take 80 of the 100 wider posts as regional and 20 as company posts. If each post were copied to each reader's feed: 4,000 store posts × 150 is 600,000 copies, 80 regional posts × 15,000 is 1.2 million, and 20 company posts × 300,000 is 6 million, assuming each goes to everyone. That is about 8 million a day. The volume is manageable, but about 1,200 permanent changes and 5,000 cover shifts a day each require a feed to be rebuilt and cleaned.
+
+      **Audiences.** A person belongs to their company, region and store, each with and without their role: 6 audiences. A second store adds at most 5 more.
+
+      **Confirmations.** 800 store posts × 150, 10 regional × 15,000 and 1 company × 300,000 are 570,000 rows a day, more than any other data. At 150 bytes with indexes, that is about 31 GB a year. Posts are about 4,100 × 3 kB, or 4.5 GB a year.
+    api: |
+      `POST /posts` takes an audience, text, a confirmation flag and an `Idempotency-Key`. The server checks that the author may publish to that audience. `PUT /posts/{id}` sends a new version with `expected_version` and `needs_reconfirm`, and `POST /posts/{id}/withdraw` withdraws it. A stale version is refused, so two editors don't overwrite each other.
+
+      `GET /feed?cursor=` returns 20 posts. The server takes the person's identity from the sign-in and works out the audiences itself. `GET /posts/{id}` and attachment downloads run the same audience check.
+
+      `PUT /posts/{id}/confirmations/{version}` records that the caller confirmed the version they saw. A repeat does nothing. It is refused if the post is withdrawn or the caller isn't in the audience.
+
+      HR and rota systems send assignments with an ID, a version, a store, a role, a start and an end. The service applies one only if its version is newer than the stored one.
+    data_model: |
+      A `post` has its ID, author, audience (place type, place ID and role or "all"), publication time, current version, the lowest version that still counts as confirmed, pinned flag and state. `post_version` holds the text and attachment references of each version. An index on audience and publication time serves the feed.
+
+      An `assignment` has the person, store, role, start, end and source version. The region comes from the store. A cover shift is a second assignment with an end time, so it stops by itself.
+
+      A `confirmation` is unique on post, person and version. An important correction raises the post's lowest accepted version in the same transaction that adds the new text. A withdrawn post can't be corrected.
+
+      One relational database holds all of this. It has a synchronous standby, so an accepted confirmation or withdrawal survives the loss of the primary, at the cost of a round trip on each commit.
+    high_level: |
+      1. An author publishes. One transaction stores the post. Nothing is copied to readers.
+      2. A reader opens the app. The **feed service** turns their current assignments into up to 11 audience keys.
+      3. In the same query, it fetches the newest 20 live posts for each key from the index, merges them by publication time and ID, and returns 20. The cursor holds the last time and ID. Pinned posts come from a separate, short query with the same keys.
+      4. It adds which of those posts the person has confirmed.
+
+      The peak has 200 openings a second. If a feed stays visible for 3 minutes, its refreshes every 45 seconds add 800 requests a second. That is 1,000 requests and at most 11,000 small index reads a second. A load test must confirm that one database serves it. There is no feed copy and no cache, so a move, a new starter or a withdrawal needs no repair work. The cost is several reads for each opening.
+    deep_dives: |
+      **Withdrawal and correction.** The service reads from the primary, so the next request after the commit sees the change. The app may keep posts on the device for slow connections, but it refreshes when it comes to the front and every 45 seconds while visible. A refresh replaces the stored feed, so posts from a former store go too. If the last successful refresh is more than a minute old, the app hides stored posts and says it is offline. A screenshot is beyond reach, so an urgent recall also needs a process outside the feed.
+
+      A confirmation checks that the post is live and inserts a row for the version the reader saw. It needs no lock on the post. If a withdrawal commits at the same moment, the post is hidden anyway, and after an important correction the older version no longer counts. A database restore can bring back a withdrawn post, so check recent withdrawals after one.
+
+      **Membership changes.** Changes carry versions, so repeats and late copies do nothing. A future move is stored ahead with its start time. A lost end of employment is the dangerous case, so sign-in is also disabled by the identity system, and a nightly job compares all current assignments with the HR and rota systems. If the source sends nothing for longer than usual, the service raises an alert. Until it is repaired, visibility is only as current as the last change.
+    trade_offs: |
+      The report of missing confirmations lists people who are in the audience today and have no confirmation of an accepted version. A new starter therefore appears, which is right for a recall, and a person who left the store disappears. Proving who was required on a past date needs the assignment history, which the end times preserve.
+
+      Assembling feeds on read spends more work on each opening to avoid repairing copies. If openings grew 20 times, cache the post list of each audience for a few seconds, which still meets the minute.
+
+      A hand-picked list of people is a new kind of audience: store the list members and add each list that contains the reader to their keys. If one person can be in hundreds of lists, this read method gets expensive, and copying those posts becomes attractive.
+
+      Watch feed latency at shift changes, the age of the last HR and rota change, mismatches found each night and denied requests for posts.
+  alternatives:
+    - choice: Copy each post into a feed for every reader when it is published, and check access again on read
+      when_better: Readers belong to many audiences, or the feed is ranked for each person. Moves then need a job that adds and removes entries.
+    - choice: Cache the recent posts of each audience in memory and merge them on read
+      when_better: Database reads become the limit. Entries need a short lifetime or reliable invalidation so that withdrawals stay within a minute.
+    - choice: Record the required readers of a post at the moment of publication
+      when_better: An auditor asks who was required to read a notice at that time. New starters then need their own onboarding list.
+related_lessons: []

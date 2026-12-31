@@ -41,3 +41,138 @@ questions:
     answer: The table grows by a constant factor, so growth is rare. With doubling, all the moves over n insertions total less than 2n.
     explanation: Spread over n insertions, fewer than 2n moves is a constant cost each. A single insertion can still take O(n).
     lesson: hash-tables
+  - id: rf-0120
+    format: multiple_choice
+    difficulty: easy
+    prompt: What is a collision in a hash table?
+    answer: Two different keys land in the same bucket
+    distractors:
+      - The same key is inserted into the table twice
+      - Two different keys are stored with equal values
+      - The table holds more entries than it has buckets
+    explanation: A collision is about where keys go, not what they store. There are more possible keys than buckets, so a table needs a way to hold both.
+    lesson: hash-tables
+  - id: rf-0121
+    format: true_false
+    difficulty: easy
+    prompt: In Python, you can use a tuple of integers as a dictionary key. Give a reason.
+    answer: "true"
+    explanation: A tuple is hashable when everything inside it is, and integers are. A list is mutable and has no hash value, so using one as a key raises `TypeError`.
+    lesson: hash-tables
+  - id: rf-0122
+    format: complexity
+    difficulty: easy
+    prompt: You count how often each of n short words appears by using a hash map. What is the expected total time, assuming a good hash function and a bounded word length?
+    answer: O(n)
+    distractors: [O(n√n), O(n log n), O(n²)]
+    explanation: Each word needs one lookup and one update, both constant time on average. n words therefore take O(n).
+    lesson: hash-tables
+  - id: rf-0123
+    format: which_structure
+    difficulty: easy
+    prompt: A sign-up form must check quickly whether a username is already taken. Only exact matches matter, order doesn't, and all names fit in memory. Which structure fits best?
+    answer: A hash set
+    distractors: [A sorted array, A linked list, A binary heap]
+    explanation: A hash set answers membership in constant time on average and takes new names just as fast. The others need a search of O(log n) or O(n), or slow insertion.
+    lesson: hash-tables
+  - id: rf-0124
+    format: flashcard
+    difficulty: easy
+    prompt: Two keys compare as equal. What must be true of their hash values, and why?
+    answer: They must be the same. Otherwise the table could search a different bucket and miss the stored key.
+    explanation: The hash chooses where to look, and equality is checked only there. The reverse isn't required, so unequal keys may share a hash value.
+    lesson: hash-tables
+  - id: rf-0125
+    format: which_structure
+    difficulty: easy
+    prompt: You have a list of words and must group together those that are anagrams of each other. Which structure fits best?
+    answer: A hash map keyed by each word's sorted letters
+    distractors:
+      - A hash map keyed by each word's first and last letter
+      - A hash map keyed by the length of each word
+      - A hash map keyed by each word itself
+    explanation: Anagrams, and only anagrams, give the same string when their letters are sorted. Length also groups unrelated words, end letters can separate anagrams, and the word itself always does.
+    lesson: hash-tables
+  - id: rf-0126
+    format: true_false
+    difficulty: medium
+    prompt: In Java, iterating over a `HashMap` takes longer if the map has many empty buckets, even with the same entries. Give a reason.
+    answer: "true"
+    explanation: Iteration walks the bucket array as well as the entries, so its time is proportional to the capacity plus the size. A very large initial capacity slows it down.
+    lesson: hash-tables
+  - id: rf-0127
+    format: multiple_choice
+    difficulty: medium
+    prompt: With open addressing and linear probing, why is it wrong to delete a key by just marking its slot as never used?
+    answer: A later search may stop there and miss keys stored further on
+    distractors:
+      - A later insert may skip that slot and leave it wasted for good
+      - The load factor may fall and force the table to rehash at once
+      - The keys stored further on may get a different hash value
+    explanation: A search stops at the first never-used slot. A deleted marker, often called a tombstone, or shifting later entries back keeps probe sequences unbroken.
+    lesson: hash-tables
+  - id: rf-0128
+    format: complexity
+    difficulty: medium
+    prompt: A hash table uses chaining with plain linked lists. You insert n distinct keys that all have the same hash value, and each insert first checks for a duplicate. What is the total time?
+    answer: O(n²)
+    distractors: [O(n), O(n log n), O(n³)]
+    explanation: All keys share one chain, and growing the table can't separate equal hash values. The inserts compare 0, 1, and so on up to n − 1 keys, which totals O(n²).
+    lesson: hash-tables
+  - id: rf-0129
+    format: which_structure
+    difficulty: medium
+    prompt: A cache must get and put by key in constant time on average and, when full, evict the entry used least recently. Which combination fits best?
+    answer: A hash map and a doubly linked list
+    distractors:
+      - A hash map and a min-heap of access times
+      - A hash map and an array sorted by access time
+      - A balanced tree ordered by access time alone
+    explanation: The map finds an entry's list node, and a doubly linked list moves or removes that node in O(1). A heap or sorted array costs more on each access.
+    lesson: hash-tables
+  - id: rf-0130
+    format: flashcard
+    difficulty: medium
+    prompt: In Java, what can go wrong if you change a field used by `hashCode` and `equals` while the object is a key in a `HashMap`?
+    answer: The entry stays filed under the old hash, so lookups can fail to find it even though it is still in the map.
+    explanation: "`HashMap` doesn't notice the change or move the entry. The `Map` documentation leaves the behavior unspecified, so use immutable keys."
+    lesson: hash-tables
+  - id: rf-0131
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      In Python 3.7 or later, what does this print?
+
+      ```python
+      d = {"a": 1, "b": 2, "c": 3}
+      d["a"] = 4
+      del d["b"]
+      d["b"] = 5
+      print(list(d))
+      ```
+    answer: "`['a', 'c', 'b']`"
+    distractors: ["`['c', 'a', 'b']`", "`['a', 'b', 'c']`", "`['c', 'b', 'a']`"]
+    explanation: A `dict` keeps insertion order. Updating a key leaves it where it is, while a key that was deleted and added again goes to the end.
+    lesson: hash-tables
+  - id: rf-0132
+    format: true_false
+    difficulty: hard
+    prompt: In OpenJDK's `HashMap` (Java 8 and later), a chain is converted to a tree as soon as it passes the treeify threshold, whatever the table size. Give a reason.
+    answer: "false"
+    explanation: If the table has fewer than 64 buckets, `HashMap` resizes it instead of building a tree, because spreading the entries out may shorten the chain.
+    lesson: hash-tables
+  - id: rf-0133
+    format: complexity
+    difficulty: hard
+    prompt: An open-addressing table has load factor α < 1. Assuming uniform hashing (not linear probing) and no deletions, how does the expected number of probes of an unsuccessful search grow?
+    answer: O(1/(1 − α))
+    distractors: [O(1 + α), O(1/α), O(log(1/(1 − α)))]
+    explanation: Probe i + 1 happens only if the first i slots probed are full, which has a chance of at most α^i. Adding these chances for i = 0, 1, 2 and so on gives at most 1/(1 − α).
+    lesson: hash-tables
+  - id: rf-0134
+    format: flashcard
+    difficulty: hard
+    prompt: By default, Python's `hash()` of the same string differs from one run of a program to the next. Why, and what should your code avoid?
+    answer: A random salt stops attackers from choosing colliding keys in advance. Don't store these hashes or use them to split data between separate programs.
+    explanation: Without the salt, crafted input could make `dict` operations quadratic in total. For a stable value, use a function such as one from `hashlib`.
+    lesson: hash-tables

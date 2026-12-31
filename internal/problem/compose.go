@@ -28,14 +28,17 @@ type part struct {
 	MaxLength int64 `json:"max_length"`
 	Nodes     int   `json:"nodes"`
 	Connected bool  `json:"connected"`
-	// Acyclic points every edge from a lower to a higher node.
+	// Acyclic points every edge from a lower to a higher node, before any renumbering.
 	Acyclic bool `json:"acyclic"`
 	// Directed gives a graph one-way edges.
 	Directed bool `json:"directed"`
 	// MaxWeight adds a weight from MinWeight to MaxWeight to each edge.
 	MinWeight int64 `json:"min_weight"`
 	MaxWeight int64 `json:"max_weight"`
-	// Shape is random, complete, left or right.
+	// Renumber gives the nodes of a graph random numbers, except the first and the last one.
+	// Without it, a sweep in number order solves an acyclic graph at once.
+	Renumber bool `json:"renumber"`
+	// Shape is random, complete, left or right for a tree, and random or path for a graph.
 	Shape string `json:"shape"`
 }
 
@@ -276,12 +279,16 @@ func (c *composer) edges(p part) ([][]int64, error) {
 	if err := errors.Join(c.spend(p.Nodes), c.spend(p.Count), checkRange(p.MinWeight, max(p.MaxWeight, p.MinWeight))); err != nil {
 		return nil, err
 	}
+	if p.Shape != "" && p.Shape != "random" && p.Shape != "path" {
+		return nil, fmt.Errorf("unknown shape %q", p.Shape)
+	}
+	path := p.Shape == "path"
 	n := int64(p.Nodes)
 	// Half of all pairs, so that drawing a new pair stays fast. A tree needs them all when it is tiny.
 	if p.Count > 0 && (n < 2 || int64(p.Count) > max(n*(n-1)/4, n-1)) {
 		return nil, errors.New("too many edges for the number of nodes")
 	}
-	if p.Connected && int64(p.Count) < n-1 {
+	if (p.Connected || path) && int64(p.Count) < n-1 {
 		return nil, errors.New("a connected graph needs at least nodes - 1 edges")
 	}
 	seen := make(map[[2]int64]bool, p.Count)
@@ -301,13 +308,27 @@ func (c *composer) edges(p part) ([][]int64, error) {
 		}
 		out = append(out, edge)
 	}
-	if p.Connected {
+	if path {
+		for b := int64(1); b < n; b++ {
+			add(b-1, b)
+		}
+	} else if p.Connected {
 		for b := int64(1); b < n; b++ {
 			add(c.between(0, b-1), b)
 		}
 	}
 	for len(out) < p.Count {
 		add(c.between(0, n-1), c.between(0, n-1))
+	}
+	if p.Renumber && n > 2 {
+		names := make([]int64, n)
+		for i := range names {
+			names[i] = int64(i)
+		}
+		shuffle(c, names[1:n-1])
+		for _, e := range out {
+			e[0], e[1] = names[e[0]], names[e[1]]
+		}
 	}
 	shuffle(c, out)
 	return out, nil
