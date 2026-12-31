@@ -5,7 +5,7 @@ title: Reliability
 section: system-design
 order: 14
 summary: Keep a service useful when parts of it fail, with timeouts, careful retries, load limits and tested backups.
-minutes: 7
+minutes: 6
 has_code: false
 related_lessons: [load-balancing, replication, api-design, message-queues, rate-limiting, observability]
 related_problems: []

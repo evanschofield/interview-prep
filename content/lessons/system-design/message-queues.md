@@ -289,7 +289,7 @@ Use an outbox, described in [choosing a database](/learn/choosing-a-database): c
 
 ### Order
 
-Kafka keeps order within a partition, not across a topic. A queue with several consumers can finish messages out of order, and a redelivery can too. So "cycle started" may be processed after "cycle finished". Choose the machine as the partition key, or give each event a per-machine sequence number and ignore older ones. The latter works for events that replace state, not for events that must all be applied.
+Kafka keeps order within a partition, not across a topic. A queue with several consumers can finish messages out of order, and a redelivery can too. So "cycle started" may be processed after "cycle finished". Choose the machine as the partition key, or give each event a per-machine sequence number and ignore older ones. The latter works for events that replace state, not for events that must all be applied, and only if the number never restarts, for example when a controller is replaced.
 
 ### The poison message
 

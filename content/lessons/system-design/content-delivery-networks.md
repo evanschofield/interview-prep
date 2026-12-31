@@ -63,7 +63,7 @@ The last two are extensions from RFC 5861, so check that your CDN supports them.
 
 ### Versioned names
 
-Name a static file after its content, for example `programme.3f9c1a.pdf`, and let it be cached for a year. A change produces a new name, so nothing needs to be removed. The page that links to it gets a short lifetime.
+Name a static file after its content, for example `programme.3f9c1a.pdf`, and let it be cached for a year. A change produces a new name, so nothing needs to be purged. Keep the old file while some cached page may still link to it. The page that links to it gets a short lifetime.
 
 ### Private files
 
