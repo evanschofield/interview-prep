@@ -47,7 +47,7 @@ A useful test can fail. Run it against the bug, or break the code on purpose, an
 
 ### Levels
 
-A **unit test** checks a small part on its own. An **integration test** checks that parts work together, such as your code and a real database. An **end-to-end test** drives the whole system. Larger tests find wiring mistakes but are slower and harder to diagnose, so most suites have many small ones and fewer large ones.
+A **unit test** checks a small part on its own. An **integration test** checks that parts work together, such as your code and a real database. An **end-to-end test** drives the whole system. Larger tests find wiring mistakes but are slower and harder to diagnose, so most suites have many small ones and fewer large ones. Common frameworks for unit tests are pytest (Python), JUnit (Java), GoogleTest (C++) and Vitest (TypeScript).
 
 ### Test doubles
 
@@ -69,7 +69,7 @@ Don't double everything. A test that only repeats which calls the code makes bre
 
 An **example test** states one input and its output. A **property-based test** states a rule that holds for all inputs, and a tool generates many of them. Here: if start and end differ, each minute lies in exactly one of the window from start to end and the window from end to start.
 
-Libraries such as Hypothesis (Python), fast-check (TypeScript), jqwik (Java) and RapidCheck (C++) generate inputs and **shrink** a failure to a smaller one. The program below needs no library, because it can try every combination of whole-hour limits and minutes.
+Libraries such as Hypothesis (Python), fast-check (TypeScript), jqwik (Java; in maintenance mode as of December 2026) and RapidCheck (C++) generate inputs and **shrink** a failure to a smaller one. The program below needs no library, because it can try every combination of whole-hour limits and minutes.
 
 ## Code
 
@@ -395,7 +395,7 @@ The property has a blind spot. A rule that includes the end and excludes the sta
 
 ## Cost
 
-One call takes O(1). The property test makes at most s(s - 1)n pairs of calls, for s start and end values and n minutes: 24 × 23 × 1440 = 794,880 here. Stepping every minute instead of every hour would make about 3 billion pairs, so you would sample random cases, print the random seed and keep any failure as an example test.
+One call takes O(1). The property test makes at most s(s - 1)n pairs of calls, for s start and end values and n minutes: 24 × 23 × 1440 = 794,880 here. Stepping every minute instead of every hour would make about 3 billion pairs, so you would sample random cases and print the random seed. When a case fails, replay it with the seed, fix the bug, and keep that case as an example test.
 
 For a whole suite, the cost is time and trust. Slow tests get run less often, and tests that fail at random get ignored.
 

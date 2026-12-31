@@ -103,7 +103,7 @@ B waits at the first `SELECT` until A commits, then sums 480 and refuses. Every 
 
 The same code fails at Repeatable Read. In our run, B got the lock and still summed 400, because its snapshot dated from before it waited. There, `UPDATE` the roof row instead of only locking it: B then gets an error.
 
-**Use Serializable.** Both transactions run their plain sums and inserts, and one fails with SQLSTATE `40001`. In our run the error came at `COMMIT`. Every transaction that can affect the rule must be serializable.
+**Use Serializable.** Both transactions run their plain sums and inserts, and one fails with SQLSTATE `40001`. Here the error came at `COMMIT`, but it can come earlier: in the lost update above, Serializable raised `40001` at B's `UPDATE`. A retry must catch it at any statement and at the commit. Every transaction that can affect the rule must be serializable.
 
 **Optimistic control** takes no lock while you think. Read a version number, and write only if it is unchanged:
 

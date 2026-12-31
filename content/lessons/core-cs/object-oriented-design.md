@@ -67,10 +67,19 @@ A class earns its cost when it has state with a rule, a lifecycle (open, then se
 
 ## Code
 
-`add` returns the reason for a refusal, because a full shelf is an ordinary answer and not a failure of the program. It compares `area` with the space left, not `used + area` with the capacity, so that a huge area can't overflow in Java or C++.
+`add` returns a result from a fixed set, an enum or a union of literals, because a full shelf is an ordinary answer and not a failure of the program. The member discount rounds down to a whole cent. It compares `area` with the space left, not `used + area` with the capacity, so that a huge area can't overflow in Java or C++.
 
 ```python
 from dataclasses import dataclass
+from enum import Enum
+
+
+class AddResult(Enum):
+    ADDED = "added"
+    SEALED = "sealed"
+    BAD_SIZE = "bad size"
+    WOULD_MELT = "clay would melt"
+    NO_ROOM = "no room"
 
 
 @dataclass(frozen=True)
@@ -90,18 +99,18 @@ class Firing:
         self._sealed = False
         self._pieces: list[Piece] = []
 
-    def add(self, piece: Piece) -> str:
+    def add(self, piece: Piece) -> AddResult:
         if self._sealed:
-            return "sealed"
-        if piece.area < 1:
-            return "bad size"
-        if piece.max_temp < self._peak:
-            return "clay would melt"
+            return AddResult.SEALED
+        if not isinstance(piece.area, int) or piece.area < 1:
+            return AddResult.BAD_SIZE
+        if not piece.max_temp >= self._peak:  # also refuses NaN
+            return AddResult.WOULD_MELT
         if piece.area > self._capacity - self._used:
-            return "no room"
+            return AddResult.NO_ROOM
         self._used += piece.area
         self._pieces.append(piece)
-        return "added"
+        return AddResult.ADDED
 
     def seal(self) -> None:
         self._sealed = True
@@ -111,7 +120,7 @@ class Firing:
 
 
 def price_cents(piece: Piece, member: bool) -> int:
-    """For areas from 1 to 1,000,000."""
+    """For areas from 1 to 1,000,000. The discount rounds down."""
     full = piece.area * 2
     return full * 80 // 100 if member else full
 
@@ -123,9 +132,9 @@ for piece in (
     Piece("bowl", "Cy", 900, 1280),
     Piece("platter", "Di", 1200, 1280),
 ):
-    print(f"{piece.name}: {firing.add(piece)}")
+    print(f"{piece.name}: {firing.add(piece).value}")
 firing.seal()
-print(f"cup: {firing.add(Piece('cup', 'Ed', 80, 1280))}")
+print(f"cup: {firing.add(Piece('cup', 'Ed', 80, 1280)).value}")
 members = {"Ada"}
 for piece in firing.pieces():
     print(f"{piece.owner} owes {price_cents(piece, piece.owner in members)}")
@@ -140,6 +149,16 @@ public class Main {
     // area: square centimeters, at least 1. maxTemp: degrees Celsius that the clay survives.
     record Piece(String name, String owner, int area, int maxTemp) {}
 
+    enum AddResult {
+        ADDED("added"), SEALED("sealed"), BAD_SIZE("bad size"), WOULD_MELT("clay would melt"), NO_ROOM("no room");
+
+        final String text;
+
+        AddResult(String text) {
+            this.text = text;
+        }
+    }
+
     static final class Firing {
         private final int peak;
         private final int capacity;
@@ -153,14 +172,14 @@ public class Main {
             this.capacity = capacity;
         }
 
-        String add(Piece piece) {
-            if (sealed) return "sealed";
-            if (piece.area() < 1) return "bad size";
-            if (piece.maxTemp() < peak) return "clay would melt";
-            if (piece.area() > capacity - used) return "no room";
+        AddResult add(Piece piece) {
+            if (sealed) return AddResult.SEALED;
+            if (piece.area() < 1) return AddResult.BAD_SIZE;
+            if (piece.maxTemp() < peak) return AddResult.WOULD_MELT;
+            if (piece.area() > capacity - used) return AddResult.NO_ROOM;
             used += piece.area();
             pieces.add(piece);
-            return "added";
+            return AddResult.ADDED;
         }
 
         void seal() {
@@ -172,7 +191,7 @@ public class Main {
         }
     }
 
-    /** For areas from 1 to 1,000,000. */
+    /** For areas from 1 to 1,000,000. The discount rounds down. */
     static int priceCents(Piece piece, boolean member) {
         int full = piece.area() * 2;
         return member ? full * 80 / 100 : full;
@@ -185,9 +204,9 @@ public class Main {
                 new Piece("vase", "Ben", 1500, 1060),
                 new Piece("bowl", "Cy", 900, 1280),
                 new Piece("platter", "Di", 1200, 1280));
-        for (Piece piece : requests) System.out.println(piece.name() + ": " + firing.add(piece));
+        for (Piece piece : requests) System.out.println(piece.name() + ": " + firing.add(piece).text);
         firing.seal();
-        System.out.println("cup: " + firing.add(new Piece("cup", "Ed", 80, 1280)));
+        System.out.println("cup: " + firing.add(new Piece("cup", "Ed", 80, 1280)).text);
         Set<String> members = Set.of("Ada");
         for (Piece piece : firing.pieces()) {
             System.out.println(piece.owner() + " owes " + priceCents(piece, members.contains(piece.owner())));
@@ -209,19 +228,32 @@ struct Piece {
     int max_temp;  // degrees Celsius that the clay survives
 };
 
+enum class AddResult { added, sealed, bad_size, would_melt, no_room };
+
+std::string text(AddResult result) {
+    switch (result) {
+        case AddResult::added: return "added";
+        case AddResult::sealed: return "sealed";
+        case AddResult::bad_size: return "bad size";
+        case AddResult::would_melt: return "clay would melt";
+        case AddResult::no_room: return "no room";
+    }
+    return "unknown";
+}
+
 class Firing {
 public:
     // capacity is shelf area in square centimeters, at least 0.
     Firing(int peak, int capacity) : peak_(peak), capacity_(capacity) {}
 
-    std::string add(const Piece& piece) {
-        if (sealed_) return "sealed";
-        if (piece.area < 1) return "bad size";
-        if (piece.max_temp < peak_) return "clay would melt";
-        if (piece.area > capacity_ - used_) return "no room";
+    AddResult add(const Piece& piece) {
+        if (sealed_) return AddResult::sealed;
+        if (piece.area < 1) return AddResult::bad_size;
+        if (piece.max_temp < peak_) return AddResult::would_melt;
+        if (piece.area > capacity_ - used_) return AddResult::no_room;
         used_ += piece.area;
         pieces_.push_back(piece);
-        return "added";
+        return AddResult::added;
     }
 
     void seal() { sealed_ = true; }
@@ -236,7 +268,7 @@ private:
     std::vector<Piece> pieces_;
 };
 
-// For areas from 1 to 1,000,000.
+// For areas from 1 to 1,000,000. The discount rounds down.
 int price_cents(const Piece& piece, bool member) {
     const int full = piece.area * 2;
     return member ? full * 80 / 100 : full;
@@ -250,9 +282,9 @@ int main() {
         {"bowl", "Cy", 900, 1280},
         {"platter", "Di", 1200, 1280},
     };
-    for (const Piece& piece : requests) std::cout << piece.name << ": " << firing.add(piece) << '\n';
+    for (const Piece& piece : requests) std::cout << piece.name << ": " << text(firing.add(piece)) << '\n';
     firing.seal();
-    std::cout << "cup: " << firing.add({"cup", "Ed", 80, 1280}) << '\n';
+    std::cout << "cup: " << text(firing.add({"cup", "Ed", 80, 1280})) << '\n';
     const std::set<std::string> members{"Ada"};
     for (const Piece& piece : firing.pieces()) {
         std::cout << piece.owner << " owes " << price_cents(piece, members.contains(piece.owner)) << '\n';
@@ -268,6 +300,8 @@ type Piece = Readonly<{
   maxTemp: number; // degrees Celsius that the clay survives
 }>;
 
+type AddResult = "added" | "sealed" | "bad size" | "clay would melt" | "no room";
+
 class Firing {
   #used = 0;
   #sealed = false;
@@ -281,13 +315,14 @@ class Firing {
     this.#capacity = capacity;
   }
 
-  add(piece: Piece): string {
+  add(piece: Piece): AddResult {
     if (this.#sealed) return "sealed";
-    if (piece.area < 1) return "bad size";
-    if (piece.maxTemp < this.#peak) return "clay would melt";
+    // NaN and fractions would pass a plain "area < 1" test.
+    if (!Number.isInteger(piece.area) || piece.area < 1) return "bad size";
+    if (!(piece.maxTemp >= this.#peak)) return "clay would melt"; // also refuses NaN
     if (piece.area > this.#capacity - this.#used) return "no room";
     this.#used += piece.area;
-    this.#pieces.push(piece);
+    this.#pieces.push(Object.freeze({ ...piece })); // the caller's object may change later
     return "added";
   }
 
@@ -300,7 +335,7 @@ class Firing {
   }
 }
 
-/** For areas from 1 to 1,000,000. */
+/** For areas from 1 to 1,000,000. The discount rounds down. */
 function priceCents(piece: Piece, member: boolean): number {
   const full = piece.area * 2;
   return member ? Math.floor((full * 80) / 100) : full;

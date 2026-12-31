@@ -54,7 +54,7 @@ BayBoats text ----> adapter ----/        |
 
 ## Code
 
-An adapter and a strategy are functions here, because neither needs state. An operator client with a connection and several methods would make a class adapter worth it.
+An adapter and a strategy are functions here, because neither needs state. An operator client with a connection and several methods would make a class adapter worth it. To unsubscribe, C++ returns a key, because two `std::function` objects can't be compared to find one in a list.
 
 Times are minutes after the start of the service day, 0 or more, and a delay adds 0 or more. A time after midnight prints as 24:10 and later. `delay` changes the first sailing that matches, and fails if none does.
 
@@ -249,6 +249,7 @@ public class Main {
 #include <regex>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 struct Sailing {

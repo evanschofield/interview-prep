@@ -5,7 +5,7 @@ title: SQL
 section: core-cs
 order: 7
 summary: Join, group and rank rows, handle NULL, and know the order in which a query is evaluated.
-minutes: 8
+minutes: 9
 has_code: false
 related_lessons: [database-indexes, transactions]
 related_problems: []
@@ -177,7 +177,16 @@ fixer_id | item    | minutes | place | so_far
 
 With ties, say which function you mean. For 9, 7, 7, 5 in descending order, `row_number` gives 1, 2, 3, 4, `rank` gives 1, 2, 2, 4, and `dense_rank` gives 1, 2, 2, 3.
 
-A running sum has a trap. With `ORDER BY` and no frame, the window runs up to the last row that ties with the current one. So `sum(job_id) OVER (ORDER BY fixer_id)` gives all three of fixer 1's rows the same 307. Add `ROWS UNBOUNDED PRECEDING` to add one row at a time, and order by a unique key to make the result repeatable.
+A running sum has a trap. With `ORDER BY` and no frame, the window runs up to the last row that ties with the current one:
+
+```sql
+SELECT job_id, sum(job_id) OVER (ORDER BY fixer_id) AS total
+FROM job
+WHERE fixer_id IS NOT NULL
+ORDER BY fixer_id, job_id;
+```
+
+All three of fixer 1's rows get the same 307. Add `ROWS UNBOUNDED PRECEDING` inside `OVER` to add one row at a time, and order by a unique key, here `fixer_id, job_id`, to make the result repeatable. The `WHERE` matters: without it, the chair's `NULL` sorts first in SQLite and its 106 joins every total, but sorts last in PostgreSQL.
 
 The top row per group is a frequent question. Rank in a `WITH` clause, then filter outside:
 
@@ -193,6 +202,31 @@ SELECT fixer_id, item, minutes FROM ranked WHERE place = 1 ORDER BY fixer_id;
 ```
 
 It returns the radio, the jeans and the kettle.
+
+For the **nth highest value**, say what ties mean. `dense_rank` counts distinct values:
+
+```sql
+WITH ranked AS (
+    SELECT item, minutes, dense_rank() OVER (ORDER BY minutes DESC) AS place
+    FROM job
+    WHERE minutes IS NOT NULL
+)
+SELECT item, minutes FROM ranked WHERE place = 2;
+```
+
+It returns the toaster with 40 minutes. With `n` as a parameter, filter on `place = n`.
+
+### UNION and UNION ALL
+
+`UNION` stacks two results with matching columns and removes duplicate rows. `UNION ALL` keeps every row and skips that work, so prefer it when duplicates are impossible or wanted.
+
+```sql
+SELECT fixer_id FROM job WHERE minutes >= 30
+UNION
+SELECT fixer_id FROM job WHERE outcome = 'fixed';
+```
+
+It returns fixers 1 and 2, one row each. With `UNION ALL` it returns seven rows.
 
 ## Cost
 

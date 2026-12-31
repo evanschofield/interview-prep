@@ -81,7 +81,16 @@ to this, with no separate sort:
 SEARCH parcel USING INDEX parcel_site_status_arrived (site=? AND status=?)
 ```
 
-Put columns that you compare with `=` first and the range or sort column after them. For one month of site 7, PostgreSQL read 4 index and visibility pages with an index on `(site, arrived)`, and 34 with `(arrived, site)`, which must pass every other site's March parcels.
+PostgreSQL 18.6 used the index too but still sorted: it chose a bitmap scan, explained below, which returns rows in table order.
+
+Put columns that you compare with `=` first and the range or sort column after them. As a test, PostgreSQL counted one month of site 7, with the primary key and only one of these two indexes present:
+
+| Index | `Index Searches` | Pages read |
+|---|---|---|
+| `(site, arrived)` | 1 | 4 |
+| `(arrived, site)` | 4 | 34 |
+
+The second index is sorted by date first, so every site's March entries lie between the ones you want. The 4 searches show that PostgreSQL jumped ahead a few times, but that saved little: counting all of March on the same index, with no condition on the site, read only 23 pages.
 
 A query without the first column is a weaker fit, but "the index can't be used" is wrong. PostgreSQL 18 can **skip scan**: it searches once per value of the missing column. For waiting parcels before February, its plan showed `Index Searches: 51` on the index above. SQLite does the same only after `ANALYZE` has gathered statistics, and writes it as `ANY(site)`. This pays off when the missing column has few distinct values.
 
@@ -109,13 +118,15 @@ CREATE INDEX parcel_waiting ON parcel (site, arrived)
     WHERE status = 'waiting';
 ```
 
-Here the full index took 285 pages of 8 KB and the partial one 14. A parcel that arrives already collected adds no entry to it.
+Here the index on `(site, status, arrived)` took 285 pages of 8 KB and the partial one 14. A parcel that arrives already collected adds no entry to it. More often, a waiting parcel is collected later: the update adds no entry here, but the old entry stays until vacuum removes it.
 
 The query must imply the index's condition. With a forced generic plan for a prepared statement, `status = $1` led PostgreSQL to a sequential scan, because the parameter could be any status.
 
 ### When the planner doesn't use an index
 
 The **planner** estimates the cost of several plans from statistics and picks the cheapest.
+
+Each plan was made with no other index on the column in the condition.
 
 | Query | PostgreSQL 18.6 plan here | Why |
 |---|---|---|
@@ -151,7 +162,7 @@ Updates have a shortcut. A **heap-only tuple** (HOT) update adds no index entrie
 - **One index per column** for a query that needs one composite index.
 - **Keeping both `(site)` and `(site, arrived)`** without a reason. The longer one serves most queries of the shorter one.
 - **Trusting a plan from a tiny development table.**
-- **Building an index on a busy table with plain `CREATE INDEX`** in PostgreSQL, which blocks writes. `CONCURRENTLY` avoids that, takes longer and can't run inside a transaction block.
+- **Building an index on a busy table with plain `CREATE INDEX`** in PostgreSQL, which blocks writes. `CONCURRENTLY` avoids that, takes longer and can't run inside a transaction block. If it fails, for example on a duplicate in a unique index, it leaves an invalid index that you must drop.
 
 ## When to use it
 
