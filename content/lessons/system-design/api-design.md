@@ -7,7 +7,7 @@ order: 12
 summary: Design requests and responses that stay correct when they are repeated, paged, changed and used by old clients.
 minutes: 9
 has_code: true
-related_lessons: [reliability, choosing-a-database]
+related_lessons: [reliability, choosing-a-database, rate-limiting, message-queues]
 related_problems: []
 rapid_fire_topics: [api-design]
 self_check:
@@ -312,7 +312,7 @@ A **synchronous** response is simplest. For work that takes long, such as a prin
 
 - **"How do you authenticate, and who may see what?"** Check on every request that this caller may act on this object, not only that they are signed in.
 - **"Why not GraphQL or gRPC?"** GraphQL lets clients pick fields, at the price of harder caching and cost limits. gRPC suits calls between your own services, with a schema and streaming; browsers need a proxy or a variant.
-- **"How do you protect it from overuse?"** Limit page sizes and body sizes, and rate limit callers.
+- **"How do you protect it from overuse?"** Limit page sizes and body sizes, and [rate limit](/learn/rate-limiting) callers.
 
 ## Common mistakes
 

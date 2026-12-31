@@ -7,7 +7,7 @@ order: 14
 summary: Keep a service useful when parts of it fail, with timeouts, careful retries, load limits and tested backups.
 minutes: 7
 has_code: false
-related_lessons: [load-balancing, replication]
+related_lessons: [load-balancing, replication, api-design, message-queues, rate-limiting, observability]
 related_problems: []
 rapid_fire_topics: [reliability]
 self_check:
@@ -58,7 +58,7 @@ A timeout means that you don't know the outcome. The charge may have succeeded. 
 
 ### Retries
 
-Retry only failures that can pass, such as a timeout or "unavailable", and only operations that are safe to repeat. An invalid card stays invalid.
+Retry only failures that can pass, such as a timeout or "unavailable", and only operations that are safe to repeat, for example with an [idempotency key](/learn/api-design). An invalid card stays invalid.
 
 - **Back off**: wait longer after each attempt, up to a cap.
 - **Add jitter**: randomize the wait, for example a random time between zero and the backoff. Otherwise clients that failed together retry together.
@@ -69,11 +69,11 @@ Retry only failures that can pass, such as a timeout or "unavailable", and only 
 
 A **circuit breaker** stops calling a dependency that keeps failing. It is *closed* in normal use, *opens* after too many failures and then fails at once, and later goes *half-open* to let a few trial calls decide. It saves the caller's resources and gives the dependency room to recover. Its thresholds are hard to test.
 
-A **bulkhead** gives each dependency its own limited pool of connections or threads, so one slow service can't use them all. **Load shedding** rejects work early when the system is full. A fast refusal is better than an answer after the driver has left.
+A **bulkhead** gives each dependency its own limited pool of connections or threads, so one slow service can't use them all. **Load shedding** rejects work early when the system is full. A fast refusal is better than an answer after the driver has left. [Rate limiting](/learn/rate-limiting) caps what each caller can send.
 
 ### Degrade on purpose
 
-Sort dependencies into required and optional. The wash needs payment and the bay controller. The stamp can be recorded and added later. When the account service is down, you might let known devices wash with a small spending limit. That is a business decision about risk, so say so.
+Sort dependencies into required and optional. The wash needs payment and the bay controller. The stamp can be recorded and added later through a [queue](/learn/message-queues). When the account service is down, you might let known devices wash with a small spending limit. That is a business decision about risk, so say so.
 
 ## How it fails
 
@@ -107,7 +107,7 @@ Redundancy at least doubles some hardware. A second region adds data replication
 - **"What are the single points of failure?"** Walk through each box, including DNS, the configuration system and the person with the only password.
 - **"What does the user see when this is down?"** Give the message and what still works.
 - **"How do you deploy safely?"** Release to a small share first, watch, and keep a fast way back. Database changes must work with both the old and new code.
-- **"How would you know?"** This is observability: measure what users experience.
+- **"How would you know?"** This is [observability](/learn/observability): measure what users experience.
 
 ## Common mistakes
 
