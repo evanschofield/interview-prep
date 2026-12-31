@@ -17,9 +17,11 @@ clarifications:
   - question: How precise must it be?
     answer: A connected device should switch within 10 seconds of the set time.
   - question: What if a device is offline at that time?
-    answer: When it reconnects, a missed "off" should still happen, however late, unless something newer replaces it. A missed "on" should happen only if it is at most 5 minutes late.
+    answer: When it reconnects, a missed "off" should still happen, however late, unless something newer replaces it. A missed "on" should happen only if it is at most 5 minutes late, and one that is too late to run doesn't replace an earlier "off".
   - question: Can an owner also press the button on the device?
-    answer: Yes. A press stays in effect until the next scheduled time. A device can report how long ago its button was last pressed, and starts switched off after a power cut.
+    answer: Yes. A press stays in effect until the next scheduled time. A device can report how long ago its button was last pressed.
+  - question: What happens to a device in a power cut?
+    answer: It starts switched off. It still knows the schedule version it last heard of and the time of the last command it applied, but not when its button was pressed.
   - question: What happens when an owner edits a schedule?
     answer: An edit doesn't switch anything by itself. A time that was removed or changed must not fire after the app has said that the change reached the device.
   - question: How do the devices connect?
@@ -89,44 +91,49 @@ sample_answer:
     estimates: |
       40 million entries firing about once a day average 460 commands a second. At 07:00, 1.5 million over 10 seconds is 150,000 a second.
 
-      A queue in one database would claim and mark each firing: 300,000 writes a second, against an assumed 20,000 for one primary. So firing has to happen from memory.
+      A queue in one database would claim and mark each firing: 300,000 row writes a second. Assume one primary does 20,000 one-row write transactions a second, or 100,000 rows a second in batches. That is still 3 times too few, and a failover of that one machine would make every device late by more than 10 seconds. So firing happens from memory on many machines.
 
       Schedules are small: 40 million × 100 bytes is 4 GB. Edits, perhaps 100 a second, are easy for one database. At an assumed 100,000 connections each, 100 connection servers hold the devices.
     api: |
-      The app uses `PUT /devices/{id}/schedule` with all entries and the version it edited; a stale version gets a conflict, and so do two entries that ask for different states at the same time. The reply says "on the device" or "saved, the device hasn't confirmed".
+      The app uses `PUT /devices/{id}/schedule` with all entries and the version it edited. A stale version gets a conflict, and so do two entries asking for different states at the same local time. The app shows "on the device" or "saved, the device hasn't confirmed".
 
-      A command is `{version, firesAt, state, age}`, where `age` is how long ago it was due. It sets a state and never toggles. The device applies it if the version is at least the one it knows, `firesAt` is later than that of the last command it applied, and the button wasn't pressed more recently than `age`. It replies applied, ignored or "my version is newer".
+      A command is `{version, firesAt, state, age}`. `age`, how long ago it was due, is filled in by the connection server as it writes. A command sets a state and never toggles. The device applies it if the version is at least the one it knows, `firesAt` is later than that of the last command it applied, and the button wasn't pressed more recently than `age`. It replies applied, ignored or "my version is newer".
     data_model: |
-      `device`: ID, one of 256 partitions, time zone, version and change number. `entry`: device, local time, weekdays, on or off, and when it was last changed. `partition`: last change number, and `coveredUntil`.
+      `device`: ID, one of 256 partitions, time zone, version, confirmed version and change number. `entry`: device, local time, weekdays, on or off, and when it was last changed. `partition`: last change number, and `coveredUntil`.
 
       An edit locks its partition row, takes the next change number and writes entries and version in one transaction. Changes therefore commit in number order, and a reader that asks for numbers above the last it saw misses none.
 
-      The device keeps the highest version it has heard of, the `firesAt` of its last applied command and the time since a press.
+      The device keeps the highest version it has heard of and the `firesAt` of its last applied command, both through a power cut, and the time since a press, which a cut erases.
 
-      The database has a synchronous standby, so an accepted edit survives failover.
+      The database has a synchronous standby, and the old primary is cut off before it is promoted.
     high_level: |
-      1. The app's edit commits. The service sends the device its new version and awaits the reply.
-      2. 16 **schedulers** share the partitions. Each partition has an active and a standby scheduler, which both hold its schedules in memory. Every 2 seconds they ask for devices with a newer change number and reload their entries.
-      3. The active one computes each entry's next instant from the local time and zone.
-      4. When due, it sends the command through the **connection server** that holds the device, found in a registry. It repeats every 10 seconds until a reply or until the next entry is due, and never sends an "on" older than 5 minutes.
+      1. The app's edit commits. The service sends the device its new version, and the reply is stored as the confirmed version.
+      2. 16 **schedulers** share the partitions. Each partition has an active and a standby scheduler, which both hold its schedules in memory. Every 2 seconds they ask for devices with a newer change number and reload them. The active one resends a version that a connected device hasn't confirmed.
+      3. It computes each entry's next instant from the local time and zone. A time skipped in spring becomes the instant of the jump; a repeated one fires the first time only. If entries then share an instant, only the one with the latest local time counts, so "on" at 02:15 and "off" at 02:45 end as off.
+      4. A device's **due command** is its latest instant that may still run: an "off" of any age, or an "on" at most 5 minutes old. Instants before an entry's last change don't count.
+      5. The scheduler sends it through the **connection server** that holds the device, found in a registry, every 3 seconds until a reply or another command takes its place.
 
       Nothing is written for a firing. 1.5 million commands over 16 machines is about 9,400 a second each.
     deep_dives: |
-      **Takeover.** The active scheduler renews a 5 second lease and with it saves `coveredUntil`: the time before which every due command has been answered or belongs to an offline device. A standby that takes the lease sends, for each device with something due after that time, only its latest due command, under the usual limits. The device ignores what it already applied. Two schedulers active at once send duplicates, which are equally harmless, so the lease needs no fencing. A takeover can exceed the 10 seconds by a little.
+      **Takeover.** The active scheduler renews a 5 second lease and with it saves `coveredUntil`: the time before which every due command has been answered or belongs to an offline device. A standby that takes the lease sends the due command of each device with something due after that time. The device ignores what it already applied. Two schedulers active at once send harmless duplicates, so the lease needs no fencing. A takeover can exceed the 10 seconds by a little.
 
-      **Edits.** Suppose a scheduler hasn't seen a deletion. The device has the new version and ignores the old command. If the device missed the version message, the app said "not confirmed". On reconnecting, a connection server first sends the current version, read from the primary, and only then are commands passed on. A device that knows a newer version than the scheduler says so, and the scheduler reloads it.
+      **Edits.** Suppose a scheduler hasn't seen a deletion. The device has the new version and ignores the old command. If the device missed the version, the app said "not confirmed". A device that knows a newer version than the scheduler says so, and the scheduler reloads it.
 
-      **Reconnecting.** The connection server repeats its notice of the reconnection until a scheduler answers. The scheduler finds the latest due instant among current entries, ignoring instants before an entry's last change. It sends it if it is "off", or if it is "on" and at most 5 minutes old. The device's own check rejects it if the button was pressed since.
+      **Reconnecting.** The connection server first sends the current version, read from the primary. It then repeats its notice to the scheduler until the device has replied to a command or the scheduler answers that nothing is due. So a scheduler that crashes before sending loses nothing.
 
-      Connection servers drop an expired "on" before writing it, and close connections that stop answering, so little can wait in a buffer.
+      After a power cut, an "on" applied before it isn't applied again: the device stays off until the next time. That errs on the safe side.
+
+      Connection servers drop an expired "on" and close connections that stop answering. A disconnect removes a registry entry only if it still names that server.
     trade_offs: |
       Every switch depends on the network and these servers. A heater left on because of an outage is not prevented by any schedule, so the hardware needs its own cut-off.
+
+      A button pressed while a delayed command is on its way can be overridden, because `age` was set before the press reached anyone.
 
       Holding all schedules twice in memory costs little and avoids loading during a failure.
 
       **Restore.** After restoring a backup, devices know higher versions than the database and would ignore everything. So a version starts with a generation number that is raised on restore, and schedulers reload from the start. Edits since the backup are lost and their owners should be told.
 
-      Watch the delay from due time to reply at round minutes, commands with no reply, "newer version" replies and time-zone data updates, which change instants and need a reload.
+      Watch the delay from due time to reply at round minutes, commands and versions with no reply, "newer version" replies and time-zone data updates, which change instants and need a reload.
   alternatives:
     - choice: One database polled by workers that claim due rows
       when_better: There are some thousands of devices or times are spread out. It is much simpler and records every firing.
