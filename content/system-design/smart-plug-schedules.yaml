@@ -1,0 +1,137 @@
+id: sd-018
+slug: smart-plug-schedules
+title: Timed commands for smart plugs
+difficulty: medium
+categories: [scheduling]
+prompt: |
+  A company sells smart plugs and heating switches. Owners set weekly schedules in an app, such as on at 06:30 and off at 08:00 on workdays. The devices have no clock and can't store schedules, so the company's servers send each command when it is due.
+
+  A command that arrives hours late can be worse than none, for example when it switches a heater on after everyone has left.
+
+  Design the service that carries out the schedules.
+clarifications:
+  - question: How many devices and schedule entries are there?
+    answer: 10 million devices with 4 entries each on average. An entry usually fires once on each day that it applies to.
+  - question: When are commands due?
+    answer: People choose round times. In the largest time zone, 1.5 million commands are due at 07:00.
+  - question: How precise must it be?
+    answer: A connected device should switch within 10 seconds of the set time.
+  - question: What if a device is offline at that time?
+    answer: When it reconnects, a missed "off" should still happen, however late, unless something newer replaces it. A missed "on" should happen only if it is at most 5 minutes late.
+  - question: Can an owner also press the button on the device?
+    answer: Yes. A press stays in effect until the next scheduled time. A device can report how long ago its button was last pressed, and starts switched off after a power cut.
+  - question: What happens when an owner edits a schedule?
+    answer: An edit doesn't switch anything by itself. A time that was removed or changed must not fire after the app has said that the change reached the device.
+  - question: How do the devices connect?
+    answer: Each keeps a connection open to the company's servers when it has a network. It can receive a command and reply to it.
+  - question: Which time do the schedules follow?
+    answer: The local time where the device is, including the changes for summer time. A time that is skipped happens when the clocks jump, and a time that occurs twice happens once.
+stage_guidance:
+  requirements: List what the service must do and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the command rates, both typical and at their highest, and the amount of data.
+  api: Describe the operations that the app and the devices use, with their inputs, outputs and error cases.
+  data_model: Decide what you store and how it is organized.
+  high_level: Name the main components and follow one schedule entry from the app to the device.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: late-meaning
+    stage: requirements
+    criterion: Defines what a late command should do
+    look_for: "Required: a late device gets the state that the schedule calls for now, not a replay of past commands, with different limits for on and off. Extra: manual presses and edits."
+  - id: peak
+    stage: estimates
+    criterion: Calculates the rate at round times
+    look_for: "Required: about 150,000 commands a second against an average of a few hundred. Extra: compares with a design that writes to the database for every firing."
+  - id: idempotent
+    stage: api
+    criterion: Makes a command safe to repeat and to reject
+    look_for: "Required: commands set a state, never toggle, and carry enough to recognize an old or repeated one. Extra: the device replies."
+  - id: edit-api
+    stage: api
+    criterion: Tells the owner honestly whether an edit has taken effect
+    look_for: "Required: distinguishes saved from received by the device. Extra: versions the schedule."
+  - id: local-time
+    stage: data_model
+    criterion: Stores local times and a time zone
+    look_for: "Required: stores the rule, not only a fixed UTC time. Extra: handles the skipped and the repeated hour."
+  - id: spread
+    stage: high_level
+    criterion: Spreads firing over several machines with a clear owner
+    look_for: "Required: splits schedules by device or similar, and prepares due commands before the minute. Extra: several connection servers and a way to find a device."
+  - id: takeover
+    stage: deep_dives
+    criterion: Takes over from a failed scheduler without missing commands
+    look_for: "Required: something stored says from when to resend, and resending is harmless. Extra: the takeover time fits the precision, and two active owners do no harm."
+  - id: stale
+    stage: deep_dives
+    criterion: Stops a removed or changed time from firing
+    look_for: "Required: a check that works even if a scheduler hasn't heard of the edit, such as a version the device compares. Extra: covers a device that reconnects."
+  - id: reconnect
+    stage: deep_dives
+    criterion: Handles reconnection
+    look_for: "Required: computes the current scheduled state and applies the on and off limits. Extra: a newer button press wins."
+  - id: limits
+    stage: trade_offs
+    criterion: Says what depends on the servers and network
+    look_for: "Required: nothing happens while a device can't be reached, and safety isn't guaranteed by the schedule alone. Extra: measures firing delay at the round minutes."
+follow_ups:
+  - An owner deletes the 07:00 entry one second before 07:00. What happens?
+  - A heater is offline from 07:55 to 09:00, its schedule says off at 08:00, and its owner pressed the button at 08:30. What state is it in afterward?
+  - The machine that handles a sixteenth of the devices stops at 06:59:58. What happens at 07:00?
+  - The next product can store a day of its schedule and keep time. What changes?
+sample_answer:
+  stages:
+    requirements: |
+      Store schedules, switch connected devices within 10 seconds, and bring a returning device to the state its schedule calls for, within the 5 minute limit for on. A newer button press wins. Remote switching and energy reports are out of scope.
+
+      A wrong command matters more than a missed one.
+    estimates: |
+      40 million entries firing about once a day average 460 commands a second. At 07:00, 1.5 million over 10 seconds is 150,000 a second.
+
+      A queue in one database would claim and mark each firing: 300,000 writes a second, against an assumed 20,000 for one primary. So firing has to happen from memory.
+
+      Schedules are small: 40 million × 100 bytes is 4 GB. Edits, perhaps 100 a second, are easy for one database. At an assumed 100,000 connections each, 100 connection servers hold the devices.
+    api: |
+      The app uses `PUT /devices/{id}/schedule` with all entries and the version it edited; a stale version gets a conflict, and so do two entries that ask for different states at the same time. The reply says "on the device" or "saved, the device hasn't confirmed".
+
+      A command is `{version, firesAt, state, age}`, where `age` is how long ago it was due. It sets a state and never toggles. The device applies it if the version is at least the one it knows, `firesAt` is later than that of the last command it applied, and the button wasn't pressed more recently than `age`. It replies applied, ignored or "my version is newer".
+    data_model: |
+      `device`: ID, one of 256 partitions, time zone, version and change number. `entry`: device, local time, weekdays, on or off, and when it was last changed. `partition`: last change number, and `coveredUntil`.
+
+      An edit locks its partition row, takes the next change number and writes entries and version in one transaction. Changes therefore commit in number order, and a reader that asks for numbers above the last it saw misses none.
+
+      The device keeps the highest version it has heard of, the `firesAt` of its last applied command and the time since a press.
+
+      The database has a synchronous standby, so an accepted edit survives failover.
+    high_level: |
+      1. The app's edit commits. The service sends the device its new version and awaits the reply.
+      2. 16 **schedulers** share the partitions. Each partition has an active and a standby scheduler, which both hold its schedules in memory. Every 2 seconds they ask for devices with a newer change number and reload their entries.
+      3. The active one computes each entry's next instant from the local time and zone.
+      4. When due, it sends the command through the **connection server** that holds the device, found in a registry. It repeats every 10 seconds until a reply or until the next entry is due, and never sends an "on" older than 5 minutes.
+
+      Nothing is written for a firing. 1.5 million commands over 16 machines is about 9,400 a second each.
+    deep_dives: |
+      **Takeover.** The active scheduler renews a 5 second lease and with it saves `coveredUntil`: the time before which every due command has been answered or belongs to an offline device. A standby that takes the lease sends, for each device with something due after that time, only its latest due command, under the usual limits. The device ignores what it already applied. Two schedulers active at once send duplicates, which are equally harmless, so the lease needs no fencing. A takeover can exceed the 10 seconds by a little.
+
+      **Edits.** Suppose a scheduler hasn't seen a deletion. The device has the new version and ignores the old command. If the device missed the version message, the app said "not confirmed". On reconnecting, a connection server first sends the current version, read from the primary, and only then are commands passed on. A device that knows a newer version than the scheduler says so, and the scheduler reloads it.
+
+      **Reconnecting.** The connection server repeats its notice of the reconnection until a scheduler answers. The scheduler finds the latest due instant among current entries, ignoring instants before an entry's last change. It sends it if it is "off", or if it is "on" and at most 5 minutes old. The device's own check rejects it if the button was pressed since.
+
+      Connection servers drop an expired "on" before writing it, and close connections that stop answering, so little can wait in a buffer.
+    trade_offs: |
+      Every switch depends on the network and these servers. A heater left on because of an outage is not prevented by any schedule, so the hardware needs its own cut-off.
+
+      Holding all schedules twice in memory costs little and avoids loading during a failure.
+
+      **Restore.** After restoring a backup, devices know higher versions than the database and would ignore everything. So a version starts with a generation number that is raised on restore, and schedulers reload from the start. Edits since the backup are lost and their owners should be told.
+
+      Watch the delay from due time to reply at round minutes, commands with no reply, "newer version" replies and time-zone data updates, which change instants and need a reload.
+  alternatives:
+    - choice: One database polled by workers that claim due rows
+      when_better: There are some thousands of devices or times are spread out. It is much simpler and records every firing.
+    - choice: A delay queue holding one message for each future firing
+      when_better: Jobs are one-off and seldom edited. Recurring entries that owners change leave stale messages to filter.
+    - choice: Store the schedule on the device
+      when_better: The hardware has a clock. Schedules then work through outages, and the server only synchronizes them.
+related_lessons: [concurrency]
