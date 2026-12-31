@@ -27,7 +27,7 @@ Interviewers bring it up in system design: how to skip a disk read or a network 
 
 ## Intuition
 
-A doorman doesn't keep a guest list. Instead, each guest's name is turned into a few numbers, and the doorman ticks those boxes on a sheet. For a visitor, he checks the same boxes. One empty box proves that the name was never registered. All boxes ticked only suggests it, because other guests may have ticked them.
+Write the alphabet on a card. For each food in your pantry, circle its first and last letters. Later, someone asks whether you have basil. If `b` or `l` has no circle, you certainly don't. If both do, you might, or the circles might come from beans and oil.
 
 ## How it works
 
@@ -72,11 +72,11 @@ You rarely compute k hashes separately. **Double hashing** takes two hashes, h1 
 
 ### Variants
 
-A **counting Bloom filter** replaces each bit with a small counter, so you can remove an item by decrementing. Only remove items that you know were added, or counters that others need reach zero and cause false negatives. A counter that overflows must not wrap around. A **cuckoo filter** is another structure that supports deletion.
+A **counting Bloom filter** replaces each bit with a small counter, so you can remove an item by decrementing. Only remove items that you know were added, or counters that others need reach zero and cause false negatives. A counter that overflows must not wrap around. Adding, removing and querying still take O(k), and 4-bit counters need four times the space of single bits. A **cuckoo filter** is another structure that supports deletion.
 
 ## Code
 
-The programs define the hash themselves, so that all four languages agree: **FNV-1a** over the UTF-8 bytes with 32-bit arithmetic, run with two starting values. The filter has 61 bits and 3 positions per item, far smaller than any real one, to make a false positive easy to see.
+The programs define the hash themselves, so that all four languages agree: **FNV-1a** over the UTF-8 bytes with 32-bit arithmetic, run with two starting values. The first is the standard FNV offset basis. The second, 84696351, is the FNV-1a hash of one zero byte, so it gives the hash of the key with a zero byte in front. The second hash becomes a step from 1 to m - 1, which is never 0 modulo m. With a prime m, the k positions of a key are then all different, for k up to m. The filter has 61 bits, a prime, and 3 positions per item, far smaller than any real one, to make a false positive easy to see.
 
 ```python
 MASK = 0xFFFFFFFF  # Python integers don't wrap, so keep 32 bits by hand
@@ -97,7 +97,8 @@ class BloomFilter:
     def _positions(self, key):
         data = key.encode("utf-8")
         first = fnv1a(data, 2166136261)
-        step = fnv1a(data, 84696351) | 1  # an odd step, so it is never 0
+        # 1 to size - 1, so never 0 modulo the size. The size must be at least 2.
+        step = 1 + fnv1a(data, 84696351) % (len(self.bits) - 1)
         for i in range(self.hash_count):
             yield (first + i * step) % len(self.bits)
 
@@ -143,7 +144,8 @@ public class Main {
         private int[] positions(String key) {
             byte[] data = key.getBytes(StandardCharsets.UTF_8);
             long first = Integer.toUnsignedLong(fnv1a(data, (int) 2166136261L));
-            long step = Integer.toUnsignedLong(fnv1a(data, 84696351) | 1); // odd, so never 0
+            // 1 to bitCount - 1, so never 0 modulo bitCount. bitCount must be at least 2.
+            long step = 1 + Integer.toUnsignedLong(fnv1a(data, 84696351)) % (bitCount - 1);
             var result = new int[hashCount];
             for (int i = 0; i < hashCount; i++) result[i] = (int) ((first + i * step) % bitCount);
             return result;
@@ -210,7 +212,8 @@ private:
 
     std::vector<std::size_t> positions(const std::string& key) const {
         std::uint64_t first = fnv1a(key, 2166136261u);
-        std::uint64_t step = fnv1a(key, 84696351u) | 1u;  // odd, so never 0
+        // 1 to size - 1, so never 0 modulo the size. The size must be at least 2.
+        std::uint64_t step = 1 + fnv1a(key, 84696351u) % (bits.size() - 1);
         std::vector<std::size_t> result;
         for (int i = 0; i < hash_count; ++i) result.push_back((first + i * step) % bits.size());
         return result;
@@ -247,7 +250,8 @@ class BloomFilter {
   private positions(key: string): number[] {
     const data = new TextEncoder().encode(key);
     const first = fnv1a(data, 2166136261);
-    const step = (fnv1a(data, 84696351) | 1) >>> 0; // odd, so never 0
+    // 1 to size - 1, so never 0 modulo the size. The size must be at least 2.
+    const step = 1 + (fnv1a(data, 84696351) % (this.bits.length - 1));
     return Array.from({ length: this.hashCount }, (_, i) => (first + i * step) % this.bits.length);
   }
 
@@ -271,7 +275,7 @@ for (const word of ["ant", "hen", "yak", "owl", "pig"]) {
 All four print:
 
 ```text
-bits set: 21
+bits set: 20
 ant maybe
 hen maybe
 yak maybe
@@ -296,13 +300,13 @@ The Python list of booleans and the TypeScript array use far more than one bit p
 ## Common mistakes
 
 - **Treating "maybe" as "yes".** Always confirm with the real data when it matters.
-- **Sizing for too few items.** The rate climbs as the filter fills. You can't grow it without the original items, so build a new one.
+- **Sizing for too few items.** The rate climbs as the filter fills. You can't resize it in place, so build a new one from the items. **Scalable Bloom filters** instead add further filters as items arrive, and a query checks each.
 - **Clearing bits to delete.**
 - **Using a language's randomized hash** for a filter that you save. Python's string hash differs between runs by default.
 - **Sharing without care.** Java's `BitSet` isn't safe for concurrent use without synchronization. Two unsynchronized writes to one word can lose a bit, which creates a false negative.
 
 ## When to use it
 
-Use it in front of an expensive lookup that often finds nothing. Apache Cassandra and RocksDB keep Bloom filters for their data files to skip files that don't hold a key.
+Use it in front of an expensive lookup that often finds nothing. Apache Cassandra keeps, and RocksDB can keep, Bloom filters for data files, to skip files that don't hold a key.
 
 Use a hash set when the items fit in memory or when a wrong "maybe" is unacceptable and no second check exists. A filter also can't list its items or count them exactly.
