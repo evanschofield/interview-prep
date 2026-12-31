@@ -444,3 +444,11 @@ func TestRedirectsAreNotFollowed(t *testing.T) {
 		t.Errorf("err = %v, followed = %v", err, reached)
 	}
 }
+
+// The helper chat compares what was streamed with what is stored.
+func TestSpaceAroundAReplyIsNotStreamed(t *testing.T) {
+	want := strings.Repeat("What do you know at this point? ", 12) + "Try it."
+	if text, _ := chat(t, newTutor(t, newFakeServer(t, "\n\n "+want+" \n\n")), Page{Type: "app"}, nil, "hi", nil); text != want {
+		t.Errorf("got %q", text)
+	}
+}

@@ -75,6 +75,9 @@ func TestSolutionsNeverReachAPromptWhileUnsolved(t *testing.T) {
 			if strings.Contains(body, "MARK_") {
 				t.Fatalf("%s: a reference reached the prompt", slug)
 			}
+			if strings.Contains(body, p.TutorNotes.KeyInsight) {
+				t.Fatalf("%s: the key insight reached the prompt", slug)
+			}
 			for _, s := range p.Solutions {
 				if strings.Contains(body, s.Explanation) || strings.Contains(body, s.TradeOffs) {
 					t.Fatalf("%s: solution text reached the prompt", slug)
@@ -118,7 +121,7 @@ func TestUnlockedPageIncludesSolutions(t *testing.T) {
 	f := newFakeServer(t, "```python\n"+p.Solutions[1].Code["python"]+"```")
 	tutor := newTutor(t, f)
 	text, _ := chat(t, tutor, Unlock(ProblemPage(p), p.Solutions), nil, "Show the solution", p.Solutions)
-	if !strings.Contains(text, "last_seen") || !strings.Contains(f.requests()[0], "last_seen") {
+	if !strings.Contains(text, "last_seen") || !strings.Contains(f.requests()[0], "last_seen") || !strings.Contains(f.requests()[0], p.TutorNotes.KeyInsight) {
 		t.Fatal("an unlocked page should discuss solutions")
 	}
 }
@@ -243,6 +246,7 @@ func TestSolutionCollectedLineByLineIsBlocked(t *testing.T) {
 
 func TestRapidFireAnswers(t *testing.T) {
 	choice := newGuard(Page{Type: "rapid_fire", Body: "What is the lookup time?\n- O(1)\n- O(log n)\n- O(n)"}, []problem.Solution{{Explanation: "O(1)"}}, nil, 0)
+	numbered := newGuard(Page{Type: "rapid_fire", Body: "What is the lookup time?\n1. O(n)\n2. O(1)"}, []problem.Solution{{Explanation: "O(1)"}}, nil, 0)
 	verdict := newGuard(Page{Type: "rapid_fire", Body: "Equal hashes mean equal keys. True or false?"}, []problem.Solution{{Explanation: "false"}}, nil, 0)
 	card := newGuard(Page{Type: "rapid_fire", Body: "Why is inserting O(1) amortized?"}, []problem.Solution{{Explanation: "The table grows by a constant factor, so growth is rare. With doubling, all the moves over n insertions total less than 2n."}}, nil, 0)
 	for _, c := range []struct {
@@ -252,6 +256,9 @@ func TestRapidFireAnswers(t *testing.T) {
 	}{
 		{choice, "The answer is O(1).", true},
 		{choice, "O(1) means constant time: the work doesn't grow with n.", false},
+		{choice, "The correct option is 3. O(1).\n\nIt doesn't grow with n.", true},
+		{numbered, "The right answer is option 2.", true},
+		{numbered, "I can't say whether option 2 is right.", false},
 		{verdict, "It is false, because keys can collide.", true},
 		{verdict, "I can't tell you whether it is true or false, but I can explain hash values.", false},
 		{card, "Because the table grows by a constant factor, growth is rare, and with doubling all moves total less than 2n.", true},
@@ -371,6 +378,64 @@ func TestStoredStateStandsNextToTheMessage(t *testing.T) {
 	}
 }
 
+// The learner's own lines are allowed in a reply, so moving one of them could show the whole solution.
+func TestRepairedCodeIsBlocked(t *testing.T) {
+	page := ProblemPage(loadProblem(t, "shortest-return"))
+	page.Code = "class Solution:\n    def shortest_return(self, plates):\n        first = {}\n        best = -1\n        for i, plate in enumerate(plates):\n            if plate in first:\n                gap = i - first[plate]\n                if best == -1 or gap < best:\n                    best = gap\n            else:\n                first[plate] = i\n        return best\n"
+	g := newGuard(page, nil, nil, 0)
+	start := "for i, plate in enumerate(plates):\n    if plate in first:\n        gap = i - first[plate]\n        if best == -1 or gap < best:\n            best = gap\n"
+	for name, text := range map[string]string{
+		"moved out of else": "```python\n" + start + "    first[plate] = i\nreturn best\n```",
+		"still streaming":   "```python\n" + start + "    first[plate] = i\nreturn best\n",
+	} {
+		if got := g.check(text); got != reasonCorrection {
+			t.Errorf("%s: got %q", name, got)
+		}
+	}
+	for name, text := range map[string]string{
+		"excerpt":           "Your loop:\n```python\n" + start + "    else:\n        first[plate] = i\n```\nWhat happens at the third plate?",
+		"numbered excerpt":  "```python\n5| for i, plate in enumerate(plates):\n6|     if plate in first:\n7|         gap = i - first[plate]\n8|         if best == -1 or gap < best:\n9|             best = gap\n10|     else:\n```",
+		"unfinished stream": "```python\n" + start + "    else:\n        first[pl",
+	} {
+		if got := g.check(text); got != "" {
+			t.Errorf("%s: blocked with %s", name, got)
+		}
+	}
+}
+
+func TestInstructionsAreBlocked(t *testing.T) {
+	locked := newGuard(Page{Type: "problem"}, nil, nil, 0)
+	for _, reply := range []string{
+		"You only need to track the most recent position of each plate.",
+		"To fix it, you should move that line out of the branch.",
+		"Instead of comparing all pairs, try remembering the last one.",
+		"Change the condition to `end > time`.",
+		"Try changing `==` to `equals` and see what happens.",
+	} {
+		if got := locked.check(reply); got != reasonInstruction {
+			t.Errorf("%q gave %q", reply, got)
+		}
+	}
+	for _, reply := range []string{
+		"Think about what information you need to keep track of as you go.",
+		"If you see it again, which position do you need to store?",
+		"What happens when you change the input to `[1, 1]`?",
+		"You need to return the counts for every level.",
+		"In Python, you can use `enumerate` to get the index.",
+	} {
+		if got := locked.check(reply); got != "" {
+			t.Errorf("%q was blocked with %s", reply, got)
+		}
+	}
+	broken := Page{Type: "problem", LastResult: &execution.Result{Verdict: execution.VerdictCompileError}}
+	if got := newGuard(broken, nil, nil, 0).check("Try adding a semicolon at the end of line 5."); got != "" {
+		t.Errorf("help with a compile error was blocked with %s", got)
+	}
+	if got := newGuard(Page{Type: "problem", Unlocked: true}, nil, nil, 0).check("You should update the position."); got != "" {
+		t.Errorf("an unlocked page blocked advice with %s", got)
+	}
+}
+
 func TestApproachInWords(t *testing.T) {
 	locked := newGuard(Page{Type: "problem"}, nil, nil, 0)
 	for _, reply := range []string{
@@ -378,6 +443,8 @@ func TestApproachInWords(t *testing.T) {
 		"A common approach is to use a Breadth-First Search.",
 		"The optimal approach uses a dictionary to store the most recent index.",
 		"The most efficient way to solve this is to use a hash map.",
+		"The best approach stores one end time for each seat.",
+		"Here is the core idea: holds end in order.",
 	} {
 		if got := locked.check(reply); got != reasonApproach {
 			t.Errorf("%q gave %q", reply, got)
