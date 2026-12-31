@@ -7,7 +7,7 @@ order: 1
 summary: Turn stated assumptions into rates, sizes and bandwidth, and use the result to make a design decision.
 minutes: 5
 has_code: false
-related_lessons: []
+related_lessons: [scaling, caching]
 related_problems: []
 rapid_fire_topics: [scaling]
 self_check:

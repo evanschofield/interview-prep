@@ -7,7 +7,7 @@ order: 5
 summary: Pick a data store from the questions you ask and the rules you must keep, starting with one relational database.
 minutes: 6
 has_code: false
-related_lessons: [estimation, caching]
+related_lessons: [estimation, caching, replication, sharding]
 related_problems: []
 rapid_fire_topics: [databases]
 self_check:
@@ -112,7 +112,7 @@ In a key-value table keyed by member, "who has tool 7?" reads everything unless 
 
 Count more than speed. Each extra store needs backups, upgrades, monitoring, access control and someone who understands it. A restore of two stores to the same moment is hard.
 
-A relational database on one server has a ceiling for writes and storage. Reaching past it means [caching](/learn/caching) reads, adding replicas, and finally splitting the data, which later lessons cover.
+A relational database on one server has a ceiling for writes and storage. Reaching past it means [caching](/learn/caching) reads, adding [replicas](/learn/replication), and finally [splitting the data](/learn/sharding).
 
 ## Questions that follow
 

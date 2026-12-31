@@ -7,7 +7,7 @@ order: 6
 summary: Keep copies of a database on several machines, and know what each commit and each failover can lose.
 minutes: 6
 has_code: false
-related_lessons: [consistency-and-cap, scaling, choosing-a-database]
+related_lessons: [consistency-and-cap, scaling, choosing-a-database, sharding]
 related_problems: []
 rapid_fire_topics: [distributed-systems, databases]
 self_check:

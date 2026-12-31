@@ -7,7 +7,7 @@ order: 3
 summary: Spread requests over several servers, detect the broken ones, and avoid turning one failure into many.
 minutes: 9
 has_code: true
-related_lessons: [scaling]
+related_lessons: [scaling, sharding]
 related_problems: []
 rapid_fire_topics: [scaling, reliability]
 self_check:
