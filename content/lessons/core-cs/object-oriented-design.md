@@ -7,7 +7,7 @@ order: 10
 summary: Turn loose requirements into objects and functions, give each rule one owner, and absorb changes without a rewrite.
 minutes: 8
 has_code: true
-related_lessons: [problem-solving-method, concurrency]
+related_lessons: [design-patterns, testing, problem-solving-method, concurrency]
 related_problems: []
 rapid_fire_topics: [object-oriented-design]
 self_check:

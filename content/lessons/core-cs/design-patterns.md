@@ -7,7 +7,7 @@ order: 11
 summary: Learn adapter, strategy and observer through changing requirements, and tell when a plain function does the job.
 minutes: 7
 has_code: true
-related_lessons: [object-oriented-design]
+related_lessons: [object-oriented-design, testing]
 related_problems: []
 rapid_fire_topics: [object-oriented-design]
 self_check:

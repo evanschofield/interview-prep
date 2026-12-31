@@ -7,7 +7,7 @@ order: 8
 summary: See how a B-tree index finds rows, choose column order, read a query plan, and count what each index costs.
 minutes: 9
 has_code: false
-related_lessons: [sql, binary-search, balanced-trees]
+related_lessons: [sql, transactions, binary-search, balanced-trees]
 related_problems: []
 rapid_fire_topics: [databases, sql-and-transactions]
 self_check:
@@ -125,7 +125,7 @@ The **planner** estimates the cost of several plans from statistics and picks th
 | The same, with an index on `substr(phone, 5)` | Bitmap index scan | The expression itself is indexed |
 | `phone LIKE '555-003%'` | Bitmap index scan | A fixed prefix is a range |
 
-The last row holds because the test database uses the C collation. With other collations, PostgreSQL needs an index with `text_pattern_ops`. SQLite, whose `LIKE` ignores ASCII case by default, scanned instead. A pattern that starts with `%` has no starting point in a B-tree.
+The last row holds because the test database uses the C collation. In a database with the `en_US.utf8` collation, the same query scanned the table until the index used `text_pattern_ops`. SQLite, whose `LIKE` ignores ASCII case by default, scanned instead. A pattern that starts with `%` has no starting point in a B-tree.
 
 A **bitmap** scan collects the matching row locations first and then reads the table pages in order.
 

@@ -7,7 +7,7 @@ order: 12
 summary: Choose test cases that can fail, replace slow or unpredictable parts with doubles, and explain your tests aloud.
 minutes: 8
 has_code: true
-related_lessons: [problem-solving-method, object-oriented-design, concurrency]
+related_lessons: [problem-solving-method, object-oriented-design, git, concurrency]
 related_problems: []
 rapid_fire_topics: [testing-and-git]
 self_check:

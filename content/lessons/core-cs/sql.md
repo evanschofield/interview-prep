@@ -7,7 +7,7 @@ order: 7
 summary: Join, group and rank rows, handle NULL, and know the order in which a query is evaluated.
 minutes: 8
 has_code: false
-related_lessons: []
+related_lessons: [database-indexes, transactions]
 related_problems: []
 rapid_fire_topics: [sql-and-transactions]
 self_check:
