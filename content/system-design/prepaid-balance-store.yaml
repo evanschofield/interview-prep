@@ -19,13 +19,13 @@ clarifications:
   - question: Which operations are needed?
     answer: Read, write and delete of one key. Nothing has to change two keys at once.
   - question: Can several billing servers change the same customer at once?
-    answer: Yes. A family plan is shared by up to 10 phones, and each running session is billed separately.
+    answer: Yes. A family plan is shared by up to 10 phones, and each running session is billed separately. A phone has one session at a time and starts at most 2 in any 10 minutes.
   - question: Can the store refuse requests during a failure?
     answer: A few seconds of refusals for some customers is acceptable. The billing system then lets the session continue on a small allowance and charges it later. A wrong balance is not acceptable.
   - question: What happens when a billing server gets no answer?
     answer: It doesn't know whether the write happened, and tries again, possibly from another server.
   - question: What can the billing system put in a value?
-    answer: Anything, within the size limit. Each charge has a session and a number, 1, 2, 3 and so on. The billing system settles one charge of a session before it sends the next, and settles late ones within a day. Top-ups are numbered the same way for each customer. It keeps its own record of every charge and top-up for 30 days.
+    answer: Anything, within the size limit. Each charge has a session and a number, 1, 2, 3 and so on. The billing system settles one charge of a session before it sends the next, and settles late ones within a day. Top-ups are numbered the same way for each customer. It keeps its own record of every charge and top-up for 30 days, including when each one was settled.
   - question: What failures should you expect?
     answer: Machines and disks fail, processes stall for several seconds, and links between data centers can break.
 stage_guidance:
@@ -59,20 +59,20 @@ rubric:
     look_for: "Required: a key that spreads load and three copies in three places. Extra: many more partitions than machines, so they can be moved."
   - id: routing
     stage: high_level
-    criterion: Sends each request to the one replica that orders it
-    look_for: "Required: clients or routers find the leader of a partition. Extra: a stale routing table can't cause a wrong write."
+    criterion: Gets every write to a key into one agreed order
+    look_for: "Required: clients or routers reach a replica that orders writes to the key, either a partition leader or one that runs a consensus round for that key. Extra: a stale routing table can't cause a wrong write."
   - id: replication
     stage: deep_dives
     criterion: Confirms a write only when it will survive
-    look_for: "Required: stored on a majority before the reply, with an elected leader and a way to reject an old one. Extra: flushing to disk and the latency it costs."
+    look_for: "Required: stored on a majority before the reply, with a way to reject an old proposer, such as leader terms or per-key ballots. Extra: flushing to disk and the latency it costs."
   - id: reads
     stage: deep_dives
-    criterion: Keeps an old leader from serving stale reads
-    look_for: "Required: the leader checks it is still the leader, or relies on a lease with a stated clock assumption. Extra: overlapping read and write quorums alone are not called enough."
+    criterion: Keeps reads from returning stale values
+    look_for: "Required: a read goes through a majority, by a leader check or a per-key consensus round, or relies on a lease with a stated clock assumption. Extra: overlapping read and write quorums alone are not called enough."
   - id: failure
     stage: deep_dives
     criterion: Explains the loss of a data center and the return of replicas
-    look_for: "Required: new leaders are elected, a majority remains and a returning replica catches up. Extra: a replica that lost its disk doesn't rejoin as before."
+    look_for: "Required: a majority remains and can go on, with new leaders if the design has leaders, and a returning replica catches up. Extra: a replica that lost its disk doesn't rejoin as before."
   - id: limits
     stage: trade_offs
     criterion: Names what the guarantee costs
@@ -89,17 +89,19 @@ sample_answer:
 
       When the store can't be certain, it refuses. That rules out the common design where any replica takes writes and conflicts are settled later: two writes could both spend the last credit.
     estimates: |
-      100 million values of about 1 KB plus key and overhead are 108 GB, or 323 GB in 3 copies. That is small. The write rate isn't: 200,000 durable writes a second is about 7 times an assumed 30,000 for one database primary with a synchronous standby. So keys are partitioned.
+      100 million values of about 1 KB plus key and overhead are 108 GB, or 324 GB in 3 copies. That is small. The write rate isn't: 200,000 durable writes a second is nearly 7 times an assumed 30,000 one-row update transactions a second for one primary with a synchronous standby, group commit included. So keys are partitioned.
 
-      Each write is stored 3 times, 600,000 replica writes a second. Assume a machine does 50,000 when it groups disk flushes. 30 machines, 10 in each center, give 20,000 each and leave room for failures. Replication sends about 400 MB a second between centers.
+      Each write is stored 3 times, 600,000 replica writes a second. Assume a machine does 50,000 such 1 KB log writes a second with grouped disk flushes. 30 machines, 10 in each center, give 20,000 each and leave room for failures. Replication sends about 400 MB a second between centers.
     api: |
       `get(key)` returns `{value, version}`, or not found.
 
-      `put(key, value, ifVersion)` returns the new version, `conflict` with the current value, or `unavailable`. `ifVersion: none` creates the key only if it is absent. `delete(key, ifVersion)` works the same way. A lost reply means the result is unknown.
+      `put(key, value, ifVersion)` returns the new version, `conflict` with the current value, or `unavailable`. `ifVersion: none` creates the key only if it is absent. `delete` is conditional too. A lost reply means the result is unknown.
 
-      The version is the position of the write in its partition's log. Positions only rise, so a key that is deleted and created again never gets an old version. A write conditional on a version can therefore apply at most once, even if a delayed copy arrives later. A repeated create after a delete could apply again, so the billing system marks closed accounts instead of deleting them.
+      The version is the position of the write in its partition's log. Positions only rise, so a recreated key never gets an old version, and a write conditional on a version applies at most once. A repeated create after a delete could apply again, so billing marks closed accounts instead of deleting them.
 
-      The billing value holds the balance, the last top-up number and, for each session, the last charge number. Balance and number change in one write. After a conflict or a lost reply, the billing server reads again. If the number has been reached, the charge is done. If not, it computes a new value and writes; should the first write still be on its way, only one of the two can match the version. An ended session's number is kept for a day.
+      The billing value holds the balance, the last top-up number and, for each session, its last charge number and reservation. Balance and number change in one write. After a conflict or a lost reply, the billing server **reads the value, then checks billing's record, then writes on that version**. The charge is done if either shows it.
+
+      An entry is about 20 bytes. A write removes it once billing recorded the session's final charge as settled more than 10 minutes earlier. Ten live sessions and 20 recently ended ones take 600 bytes. Keeping them a day would not fit in 1 KB.
     data_model: |
       A hash of the customer ID picks one of 1,024 partitions. The number never changes; partitions move between machines.
 
@@ -109,9 +111,9 @@ sample_answer:
     high_level: |
       Billing servers use a client library that caches the map and the leader of each partition. A replica that isn't the leader answers with a hint.
 
-      A write goes to the leader, which appends it to the log and sends it to the followers. Once a majority, itself included, has flushed it to disk, the leader applies it. **The version check happens then**, in log order, so two writers with the same version can't both succeed. Every replica reaches the same answer. Then the leader replies.
+      A write goes to the leader, which appends it to the log and sends it to the followers. Once a majority, itself included, has flushed it to disk, the leader applies it. **The version check happens then**, in log order, so two writers with the same version can't both succeed. Then the leader replies.
 
-      A read goes to the leader, which first confirms by a round of heartbeats that a majority still follows it, and that it has applied everything committed. Many waiting reads share one round.
+      A read goes to the leader, which answers only after a round of heartbeats, *started after the read arrived*, shows that a majority still follows it, and after applying everything committed. Reads waiting together share the next round.
 
       A write costs the trip to the leader, one round to the nearest follower and the disk flushes, about 10 ms. A read is about 6 ms.
     deep_dives: |
@@ -123,15 +125,17 @@ sample_answer:
 
       Moving a partition uses the same steps. A stale map only sends a client to the wrong machine, which can't commit.
     trade_offs: |
-      Every write waits for another data center, and a partition without a majority does nothing. Losing 2 centers stops the store; forcing a single replica to lead could drop confirmed writes and needs a deliberate decision.
+      Every write waits for another data center, and a partition without a majority does nothing. Losing 2 centers stops the store; forcing a single replica to lead could drop confirmed writes.
 
-      A family plan's 10 sessions conflict now and then and retry. If one key became much busier, the store would need a server-side "subtract if enough" command applied in log order.
+      A family plan's sessions conflict now and then and retry. A much busier key would need a server-side "subtract if enough" command.
 
-      Moving credit between two customers in one step would need a transaction across partitions, such as two-phase commit between their leaders, with keys blocked while it runs. Two separately numbered writes are simpler but not one step.
+      Moving credit between two customers in one step would need two-phase commit across partition leaders, with keys blocked meanwhile. Two separately numbered writes are simpler but not one step.
 
-      **Restore.** Replication also copies bad writes, so keep snapshots and archived log. Restoring to an earlier point brings spent credit back and would reuse positions. So versions include a generation number raised on every restore. Restored partitions stay closed until billing has replayed its charges and top-ups since that point in order, skipping numbers already reached.
+      **Restore.** Replication also copies bad writes, so keep snapshots and archived log. Restoring to an earlier point brings spent credit back and would reuse positions, so versions include a generation raised on every restore. Partitions stay closed while billing replays, in order, every charge and top-up settled since 5 minutes before that point, skipping numbers already reached. The 10 minute retention covers this overlap. Running sessions then reserve again, reservations of ended ones are dropped, and the partitions open.
 
-      Watch leader changes, commit latency by percentile, replicas that lag, disk flush time and refused requests. Test by cutting links and stalling processes, and check the recorded history for stale reads.
+      The apply step only compares a version and writes. A change to it takes effect at a logged record, after all replicas run the new code.
+
+      Watch leader changes, commit latency, lagging replicas, flush time and refused requests. Test with cut links and stalled processes, and check the history for stale reads.
   alternatives:
     - choice: A relational database split into shards, each with synchronous standbys
       when_better: The team doesn't want to build consensus software and needs transactions. Failover then depends on an outside tool that must make sure only one primary exists.
