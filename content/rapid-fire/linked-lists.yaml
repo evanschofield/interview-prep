@@ -1,0 +1,202 @@
+topic: linked-lists
+questions:
+  - id: rf-0160
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      This function should reverse a singly linked list. What does it return for the list 1 → 2 → 3?
+
+      ```python
+      def reverse(head):
+          previous, current = None, head
+          while current:
+              current.next = previous
+              previous = current
+              current = current.next
+          return previous
+      ```
+    answer: A list that holds only 1
+    distractors: ["A list that holds only 3", "The list 3 → 2 → 1", "A list that loops forever"]
+    explanation: The first line in the loop overwrites `current.next` with `None`, so the last line reads `None` and the loop ends after one node. Save the next node before you change the link.
+    lesson: linked-lists
+  - id: rf-0161
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      To insert `node` after `before` in a singly linked list, someone runs these two lines. What is the result?
+
+      ```python
+      before.next = node
+      node.next = before.next
+      ```
+    answer: The new node points to itself, and the old tail part is lost
+    distractors:
+      - The new node is skipped, and the list stays as it was before
+      - The new node becomes the last node, and nothing points back
+      - The list is correct, because both links end up being set
+    explanation: After the first line, `before.next` is already `node`, so the second line makes `node` its own successor. Set `node.next` first, then `before.next`.
+    lesson: linked-lists
+  - id: rf-0162
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      A list holds the values 1, 2, 3, 4, 5, 6 in order. Which value does `slow` point to when this loop ends?
+
+      ```python
+      slow = fast = head
+      while fast and fast.next:
+          slow = slow.next
+          fast = fast.next.next
+      ```
+    answer: "4"
+    distractors: ["2", "3", "5"]
+    explanation: "`slow` takes three steps while `fast` goes to 3, 5 and then past the end. With an even length this loop stops at the second of the two middle nodes."
+    lesson: linked-lists
+  - id: rf-0163
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What is left of the list 1 → 4 → 4 → 2 after this code runs, where `dummy` is a node placed before the head?
+
+      ```python
+      before = dummy
+      while before.next:
+          if before.next.value == 4:
+              before.next = before.next.next
+          before = before.next
+      ```
+    answer: 1 → 4 → 2
+    distractors: ["1 → 2", "1 → 4 → 4 → 2", "4 → 4 → 2"]
+    explanation: After removing the first 4, `before` moves on to the second 4, which was never tested as `before.next`. After a removal, stay where you are and advance only in an `else` branch.
+    lesson: linked-lists
+  - id: rf-0164
+    format: multiple_choice
+    difficulty: hard
+    prompt: You delete node X from a singly linked list without its head, by copying the next node's value and link into X. A variable `p` referred to that next node. What is true afterward?
+    answer: "`p` refers to a node that is no longer in the list"
+    distractors:
+      - "`p` refers to X, which now holds the copied value"
+      - "`p` refers to the node that follows X in the list"
+      - "`p` becomes empty, because its node was unlinked"
+    explanation: Copying values doesn't move references. The node that leaves the list is the one after X, which `p` still holds. X keeps its identity and takes over the value.
+    lesson: linked-lists
+  - id: rf-0165
+    format: true_false
+    difficulty: easy
+    prompt: A singly linked list that keeps a tail reference can remove its last node in O(1) time. Give a reason.
+    answer: "false"
+    explanation: The new tail is the node before the old one, and a singly linked node has no link back to it. You walk from the head to find it, which takes O(n).
+    lesson: linked-lists
+  - id: rf-0166
+    format: true_false
+    difficulty: easy
+    prompt: Because both scans are O(n), summing a million integers in a linked list of separately allocated nodes runs about as fast as summing them in an `int` array. Give a reason.
+    answer: "false"
+    explanation: Array elements are side by side, so the processor cache loads many at once. Nodes can be scattered, and each link may wait for memory. Equal big O doesn't mean equal constants.
+    lesson: linked-lists
+  - id: rf-0167
+    format: true_false
+    difficulty: hard
+    prompt: A slow pointer moves one node per step and a fast pointer three, both starting at the head of a list with a cycle. They are certain to meet again. Give a reason.
+    answer: "true"
+    explanation: After k steps the fast pointer is 2k ahead. Once k is a multiple of the cycle length and the slow pointer is inside the cycle, both stand on the same node.
+    lesson: linked-lists
+  - id: rf-0168
+    format: true_false
+    difficulty: hard
+    prompt: In C++, after `a.splice(a.end(), b, it)` moves one element from `std::list` `b` to `a`, the iterator `it` still refers to that element. Give a reason.
+    answer: "true"
+    explanation: Splicing relinks the existing node and copies or destroys nothing. Iterators and references to the moved element stay valid and now belong to `a`.
+    lesson: linked-lists
+  - id: rf-0169
+    format: complexity
+    difficulty: easy
+    prompt: |
+      What is the running time of this Java loop for a `LinkedList` of n integers?
+
+      ```java
+      for (int i = 0; i < list.size(); i++) {
+          total += list.get(i);
+      }
+      ```
+    answer: Θ(n²)
+    distractors: [Θ(n), Θ(n log n), Θ(n³)]
+    explanation: "`get(i)` walks from the nearer end of the list, up to about n/2 links. Summed over all i this is quadratic. An iterator or a for-each loop visits every node in Θ(n)."
+    lesson: linked-lists
+  - id: rf-0170
+    format: complexity
+    difficulty: easy
+    prompt: You merge two sorted linked lists with m and n nodes into one sorted list by relinking the existing nodes in a loop. What are the time and extra space?
+    answer: O(m + n) time, O(1) space
+    distractors:
+      - O(m + n) time, O(m + n) space
+      - O(m · n) time, O(1) space
+      - O(log(m + n)) time, O(1) space
+    explanation: Each step compares the two front nodes and links the smaller one to the result. It needs a few references and no new nodes, unlike merging two arrays.
+    lesson: merge-sort
+  - id: rf-0171
+    format: which_structure
+    difficulty: easy
+    prompt: A playlist app keeps a reference to each song's entry. It must remove that entry, or insert next to it, in O(1) time, and play forward and backward. Which fits best?
+    answer: A doubly linked list
+    distractors: [A singly linked list, A dynamic array, A double-ended queue]
+    explanation: With links both ways, an entry you hold can be unlinked without searching for its predecessor. An array or array-based deque shifts items to remove one from the middle.
+    lesson: linked-lists
+  - id: rf-0172
+    format: which_structure
+    difficulty: medium
+    prompt: A program keeps many sequences. It often appends one whole sequence to another in O(1) worst case, then reads the result from front to back. It never reads by position. Which fits best?
+    answer: Linked lists with head and tail references
+    distractors:
+      - Dynamic arrays with spare capacity at the end
+      - Linked lists with only a head reference each
+      - Ring buffers with a head index and a size
+    explanation: Joining means setting one tail's `next` to the other head. Without a tail reference you must walk to the end first, and array-based structures copy the second sequence.
+    lesson: linked-lists
+  - id: rf-0173
+    format: flashcard
+    difficulty: medium
+    prompt: How can you find the k-th node from the end of a singly linked list in one pass with O(1) extra space, assuming it has at least k nodes?
+    answer: Move one pointer k nodes ahead, then move it and a pointer at the head together. When the first one passes the last node, the second is at the k-th from the end.
+    explanation: The two pointers stay k nodes apart. When the leader reaches the empty link after the tail, the follower has k nodes left, counting its own.
+    lesson: linked-lists
+  - id: rf-0174
+    format: flashcard
+    difficulty: medium
+    prompt: How can you check in O(n) time and O(1) extra space whether a singly linked list reads the same in both directions?
+    answer: Find the middle with slow and fast pointers, reverse the second half, compare it with the first half node by node, then reverse it back.
+    explanation: Reversing the half in place gives a way to read backward without copying the values. Restoring it keeps the function from changing its input.
+    lesson: linked-lists
+  - id: rf-0175
+    format: multiple_choice
+    difficulty: medium
+    prompt: Each node has `next` and a `random` link to any node or to nothing. You copy the list with a map from old node to new. Why is it simplest to create all new nodes in a first pass?
+    answer: A `random` link may point to a node that comes later
+    distractors:
+      - A `random` link may form a cycle that the first pass removes
+      - A map can't store entries while the list is being read
+      - A `next` link can't be set until all `random` links are
+    explanation: To set a copy's `random`, the copy of the target must exist. A first pass creates all of them, and a second pass sets both links by looking up the map.
+    lesson: linked-lists
+  - id: rf-0176
+    format: multiple_choice
+    difficulty: hard
+    prompt: Floyd's two pointers have just met inside a cycle. How can you find the number of nodes in the cycle with O(1) extra space?
+    answer: Keep one still and count the other's steps until it returns
+    distractors:
+      - Count the steps the slow pointer took before the two met
+      - Count the steps the fast pointer took before the two met
+      - Move one back to the head and count the steps until they meet
+    explanation: From a node on the cycle, one full lap returns to it. The steps taken before the meeting are only a multiple of the length. Restarting from the head finds the cycle's first node instead.
+    lesson: linked-lists
+  - id: rf-0177
+    format: multiple_choice
+    difficulty: hard
+    prompt: Two singly linked lists with no cycles join at some node. Pointers walk them one node per step, and each jumps to the other list's head on reaching the end. If the parts before the join differ in length, why do they still meet at the join?
+    answer: After switching, both have walked the same total distance to it
+    distractors:
+      - After switching, the faster pointer closes one node per step
+      - After switching, both lists have been cut to the same length
+      - After switching, one pointer waits while the other catches up
+    explanation: If the separate parts have a and b nodes and the shared part c, both reach the join after a + c + b steps in one order or the other. The lengths need not be known.
+    lesson: linked-lists
