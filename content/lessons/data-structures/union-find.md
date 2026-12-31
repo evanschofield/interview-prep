@@ -23,11 +23,11 @@ self_check:
 
 **Union-find**, or **disjoint set union** (DSU), maintains a collection of separate groups. `find(x)` returns a representative of the group that contains x, and `union(a, b)` merges two groups. Two items are in the same group exactly when `find` returns the same representative.
 
-Interviewers use it for counting connected components, detecting cycles, merging accounts, and Kruskal's minimum spanning tree algorithm. Expect to explain both optimizations and the running time.
+Interviewers use it for counting connected components, detecting cycles, merging accounts, and Kruskal's algorithm for a **minimum spanning tree**, the cheapest set of edges that connects all vertices. Expect to explain both optimizations and the running time.
 
 ## Intuition
 
-Companies merge. Each company names a parent after it is bought, and the company with no parent is the head of its group. To ask whether two companies belong to the same group, follow parents from each and compare the heads. A merge changes only one entry: one head gets the other as its parent.
+You sort a jigsaw puzzle into clumps of joined pieces. Each clump has one marker piece, and every other piece carries a note that names a piece of its clump that is closer to the marker. To ask whether two pieces are in the same clump, follow the notes from each and compare the markers you reach. To join two clumps, you write one note: on one marker, naming the other.
 
 ## How it works
 
@@ -63,9 +63,15 @@ before find(3)          after find(3)
 
 A shorter variant, **path halving**, makes every other node on the path point to its grandparent, in a single pass.
 
+### Merging accounts and building spanning trees
+
+Suppose accounts that share an email address belong to one person. Keep a hash map from each email to the first account that has it. When an email shows up again, union the two accounts. Then group the accounts by root. With A accounts and E email entries, this takes O((A + E) α(A)) time on average and O(A + E) space.
+
+Kruskal's algorithm builds a minimum spanning tree of a connected, weighted, undirected graph. Sort the edges by weight, and take each edge whose ends have different roots, then union them. The sort dominates at O(E log E).
+
 ### Counting components
 
-Start a counter at n and subtract 1 on each union that joins two different roots. For an undirected graph, the counter is then the number of connected components. A union that finds equal roots means that the edge closes a cycle.
+Start a counter at n and subtract 1 on each union that joins two different roots. For an undirected graph, the counter is then the number of connected components. A union that finds equal roots means that the edge closes a cycle. Both answers cost O((V + E) α(V)) time for V vertices and E edges.
 
 ## Code
 
