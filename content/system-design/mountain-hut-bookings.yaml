@@ -1,7 +1,7 @@
 id: sd-024
 slug: mountain-hut-bookings
 title: Bed bookings for mountain huts
-difficulty: easy
+difficulty: medium
 categories: [booking]
 prompt: |
   An alpine club runs 60 mountain huts along its walking routes. Walkers book a tour online as a chain of nights in different huts. Each hut has a warden, who also takes bookings by phone and gives beds to people who walk in.
@@ -93,11 +93,13 @@ sample_answer:
 
       `POST /tours` takes a key made by the app, the walker's name and contact, the party size and the list of hut nights. It returns a confirmation with a code, or says which nights are full. A repeat with the same key returns the same booking. `DELETE /tours/{secret}/nights/{date}` cancels one night. The secret is long and random, and arrives with the confirmation.
 
-      `POST /huts/{id}/sync` is used by the tablet, signed in for its hut. It sends the operations that haven't been answered, each with a random ID: a walk-in or phone sale or cancellation, beds `release`d to the website, or a request to `take` more. The reply answers each one and lists all moves of beds to the warden, the upcoming online guests and the server's time.
+      `POST /huts/{id}/sync` is used by the tablet, signed in for its hut. It sends the tablet's number and the operations that haven't been answered, each with a random ID: a walk-in or phone sale or cancellation, beds `release`d to the website, a request to `take` more, or beds of its share `remove`d as unusable. The server refuses a number older than the hut's current tablet. The reply answers each one and lists all moves of beds to the warden, the upcoming online guests and the server's time.
+
+      Club staff set beds and the split with `PUT /huts/{id}/nights/{date}`, which before the season sets both and afterward only adds online beds or removes unsold ones.
     data_model: |
       On the server:
 
-      - `night(hut, date, sellable, online_beds, online_sold, online_closed)`. The warden's share is `sellable − online_beds`.
+      - `night(hut, date, sellable, online_beds, online_sold, closes_at, online_closed)`. The warden's share is `sellable − online_beds`.
       - `tour` with its unique request key, and `tour_night` for each night with the party size and state.
       - `move(id, hut, date, beds, direction, outcome)`, a row for every transfer between the shares.
       - `warden_sale`, uploaded from the tablet, for guest lists and reports.
@@ -110,7 +112,7 @@ sample_answer:
 
       **A tour** is one transaction. For each night, ordered by hut and date:
 
-      `UPDATE night SET online_sold = online_sold + :n WHERE hut = :h AND date = :d AND NOT online_closed AND online_beds - online_sold >= :n`
+      `UPDATE night SET online_sold = online_sold + :n WHERE hut = :h AND date = :d AND NOT online_closed AND now() < closes_at AND online_beds - online_sold >= :n`
 
       If any update changes no row, roll everything back. **A phone booking** reduces the free beds in the tablet's share and is uploaded at the next sync.
 
@@ -123,7 +125,7 @@ sample_answer:
 
       A lost message leaves beds that neither side sells until the next sync, never beds that both sell. The server stores the outcome of each operation ID and returns it again. Each sync lists every move to the warden, and the tablet applies an ID once. The tablet never overwrites its share with a total from the server, which might not include its latest release.
 
-      At 18:00 on the day before, a job closes online sales for the night and moves the unsold beds to the warden, as one transaction for each night. It retries until no open night is overdue. An offline tablet simply doesn't get them yet. Closing and booking both change the same row, so a booking can't slip in after the close.
+      At 18:00 on the day before, a job closes online sales for the night and moves the unsold beds to the warden, as one transaction for each night. It retries until no open night is overdue. Its move has an ID made of hut, date and `close`, and the season's first split likewise, so the tablet applies each once even if a job creates it again. An offline tablet simply doesn't get them yet. Closing and booking both change the same row, so a booking can't slip in after the close.
 
       **Last beds.** Under read committed, a waiting update rereads the row and applies its condition again, so two tours can't both get the last bed. Taking rows in a fixed order prevents deadlocks. A popular night takes perhaps 100 attempts a second, which a row lock of a few milliseconds handles.
 
@@ -135,7 +137,7 @@ sample_answer:
 
       **Lost beds**, such as a flooded room, are removed from the tablet's share first and then from unsold online beds. If more are sold online than remain, staff contact walkers.
 
-      **Recovery.** A promoted standby must be the synchronous one, with the old primary cut off first. After a restore from backup, the server can lack bookings and moves that walkers and tablets know about. Keep online sales closed for a hut until its tablet has sent its season's operations, and rebuild missing bookings from the sent confirmations.
+      **Recovery.** A promoted standby must be the synchronous one, with the old primary cut off first. Every online booking and cancellation is also written to a journal outside the database before the walker gets the reply. After a restore from backup, a hut's online sales and close job stay stopped until the journal has been replayed and its tablet has resent its operations and applied moves with their outcomes, which the server records as they happened instead of deciding again.
 
       A deposit would add a held state: the tour takes the beds, and a payment deadline releases them unless the payment is recorded on the same rows first.
   alternatives:
