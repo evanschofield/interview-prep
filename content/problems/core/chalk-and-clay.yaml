@@ -1,0 +1,562 @@
+schema_version: 1
+id: core-0260
+slug: chalk-and-clay
+title: Chalk and clay
+difficulty: medium
+topics: [graphs]
+patterns: [bipartite-coloring, connected-components]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A gallery repaints its rooms. Each room gets either chalk paint or clay paint on all of its walls. Two rooms that share a door must get different paints, so that visitors notice when they enter another room.
+
+  The rooms are numbered from `0`, and `areas[i]` is the wall area of room `i` in square meters. Each item `[a, b]` of `doors` is a door between rooms `a` and `b`. The same two rooms can share several doors. Some rooms can't be reached from others, and some have no doors at all.
+
+  Clay paint is expensive. Return the smallest total area that must be painted with clay. If no choice of paints follows the rule, return no value (`null`, or `None` in Python).
+examples:
+  - test_id: rooms-in-a-row
+    explanation: "Either rooms 0 and 2 get clay, which is 20 + 10 = 30 square meters, or rooms 1 and 3 get it, which is 35 + 40 = 75."
+  - test_id: three-in-a-circle
+    explanation: Each room has a door to the two others, but there are only two paints.
+  - test_id: separate-parts
+    explanation: Clay goes into room 0 and room 2, which is 5 + 4 = 9 square meters. Room 4 has no doors, so it gets chalk.
+constraints:
+  - "`1 <= areas.length <= 100000`"
+  - "`1 <= areas[i] <= 1000000000`"
+  - "`0 <= doors.length <= 200000`"
+  - Every door connects two different rooms.
+  - The rooms can form one long path, so a recursive solution must handle a depth of 100000.
+signature:
+  kind: function
+  name: smallestClayArea
+  params:
+    - { name: areas, type: { kind: list, of: { kind: int } } }
+    - { name: doors, type: { kind: list, of: { kind: list, of: { kind: int } } } }
+  returns: { kind: nullable, of: { kind: long } }
+tests:
+  - { id: rooms-in-a-row, visibility: sample, args: [[20, 35, 10, 40], [[0, 1], [1, 2], [2, 3]]], expected: 30 }
+  - { id: three-in-a-circle, visibility: sample, args: [[7, 7, 7], [[0, 1], [1, 2], [2, 0]]], expected: null }
+  - { id: separate-parts, visibility: sample, args: [[5, 9, 4, 7, 100], [[0, 1], [2, 3]]], expected: 9 }
+  - { id: one-room, visibility: hidden, purpose: Zero is a valid answer and differs from no value, args: [[12], []], expected: 0 }
+  - { id: no-doors, visibility: hidden, args: [[3, 1, 2], []], expected: 0 }
+  - { id: two-rooms, visibility: hidden, args: [[3, 8], [[1, 0]]], expected: 3 }
+  - { id: equal-sides, visibility: hidden, args: [[4, 4], [[0, 1]]], expected: 4 }
+  - { id: four-in-a-circle, visibility: hidden, purpose: Fails code that rejects every circle, args: [[1, 2, 3, 4], [[0, 1], [1, 2], [2, 3], [3, 0]]], expected: 4 }
+  - { id: five-in-a-circle, visibility: hidden, args: [[1, 1, 1, 1, 1], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]]], expected: null }
+  - { id: choose-for-each-part, visibility: hidden, purpose: Fails code that makes one choice for the whole gallery, args: [[10, 1, 1, 10], [[0, 1], [2, 3]]], expected: 2 }
+  - { id: impossible-second-part, visibility: hidden, purpose: Fails code that only checks the part with room 0, args: [[1, 1, 1, 1, 1], [[0, 1], [2, 3], [3, 4], [4, 2]]], expected: null }
+  - { id: repeated-doors, visibility: hidden, purpose: Several doors between two rooms are not a conflict, args: [[6, 2], [[0, 1], [1, 0], [0, 1]]], expected: 2 }
+  - { id: more-rooms-less-area, visibility: hidden, purpose: Fails code that compares numbers of rooms instead of areas, args: [[100, 1, 1], [[0, 1], [0, 2]]], expected: 2 }
+  - { id: fewer-rooms-less-area, visibility: hidden, args: [[5, 10, 10, 10], [[1, 0], [2, 0], [3, 0]]], expected: 5 }
+  - { id: doors-out-of-order, visibility: hidden, purpose: Fails code that paints along the list of doors in one pass, args: [[1, 2, 3, 4, 5], [[3, 4], [0, 1], [2, 3], [1, 2]]], expected: 6 }
+  - { id: odd-circle-away-from-the-start, visibility: hidden, args: [[1, 2, 3, 4, 5], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 2]]], expected: null }
+  - { id: larger-than-32-bits, visibility: hidden, purpose: The answer needs 64 bits, args: [[1000000000, 1000000000, 1000000000, 1000000000, 1000000000, 1000000000], [[0, 1], [2, 3], [4, 5]]], expected: 3000000000 }
+  - id: large-row
+    visibility: hidden
+    purpose: Going through all doors for every room is too slow
+    generator:
+      name: compose
+      params:
+        seed: 260
+        args:
+          - { kind: repeat, count: 100000, value: 3 }
+          - { kind: edges, nodes: 100000, count: 99999, shape: path, renumber: true }
+    expected: 150000
+  - id: large-branching
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 261
+        args:
+          - { kind: ints, count: 100000, min: 1, max: 1000000000 }
+          - { kind: edges, nodes: 100000, count: 99999, connected: true, renumber: true }
+    expected: 24913035781608
+  - id: large-many-parts
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 262
+        args:
+          - { kind: ints, count: 100000, min: 1, max: 1000000000 }
+          - { kind: edges, nodes: 100000, count: 9000 }
+    expected: 2761813255568
+  - id: large-with-one-conflict
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 263
+        args:
+          - { kind: ints, count: 100000, min: 1, max: 1000000000 }
+          - { kind: concat, parts: [{ kind: edges, nodes: 100000, count: 99999, connected: true, renumber: true }, { kind: value, value: [[100, 200], [200, 300], [300, 100]] }] }
+    expected: null
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Once one room has its paint, every room that can be reached from it has no choice left. So each connected part of the gallery has at most two valid paintings, and they are mirror images.
+  common_mistakes:
+    - Making one choice for the whole gallery instead of one for each connected part.
+    - Leaving out rooms without doors, or giving them clay.
+    - Comparing the numbers of rooms instead of their areas.
+    - Returning zero instead of no value when the rule can't be followed.
+    - Adding up large areas in 32 bits.
+  hints:
+    - The goal is the smallest clay area, but first a valid painting must exist. Notice that some rooms may not be connected to each other at all.
+    - Trying both paints for every room doubles the work with each room. How many of those combinations break the rule right away?
+    - Suppose you decide on clay for one room. What does that say about its neighbors, and about their neighbors?
+    - Exploring the gallery room by room from a starting point fits this problem. Think about what to keep for each connected part and what a contradiction looks like.
+    - "Take four rooms with areas 5, 2, 9 and 1 and doors 0-1, 1-2 and 1-3. Give room 0 chalk, write down what follows for the others, and compare the two totals."
+solutions:
+  - name: Search the door list for every room
+    explanation: Start at a room that has no paint yet and give it one of the paints. For each painted room, go through the complete list of doors to find its neighbors, and give them the other paint. If a neighbor already has the same paint, the rule can't be followed. For each connected part, add the smaller of the two painted areas.
+    time_complexity: O(n * d)
+    space_complexity: O(n)
+    trade_offs: It works directly on the input and needs no other structure for the doors. All d doors are read again for each of the n rooms, which is too slow for a large gallery.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def smallest_clay_area(self, areas: list[int], doors: list[list[int]]) -> int | None:
+                paint: list[int | None] = [None] * len(areas)
+                clay = 0
+                for start in range(len(areas)):
+                    if paint[start] is not None:
+                        continue
+                    paint[start] = 0
+                    total = [0, 0]
+                    waiting = [start]
+                    while waiting:
+                        room = waiting.pop()
+                        total[paint[room]] += areas[room]
+                        for a, b in doors:
+                            if room not in (a, b):
+                                continue
+                            other = b if a == room else a
+                            if paint[other] is None:
+                                paint[other] = 1 - paint[room]
+                                waiting.append(other)
+                            elif paint[other] == paint[room]:
+                                return None
+                    clay += min(total)
+                return clay
+      java: |
+        class Solution {
+            public Long smallestClayArea(int[] areas, int[][] doors) {
+                int[] paint = new int[areas.length];
+                Arrays.fill(paint, -1);
+                long clay = 0;
+                for (int start = 0; start < areas.length; start++) {
+                    if (paint[start] != -1) continue;
+                    paint[start] = 0;
+                    long[] total = new long[2];
+                    Deque<Integer> waiting = new ArrayDeque<>(List.of(start));
+                    while (!waiting.isEmpty()) {
+                        int room = waiting.pop();
+                        total[paint[room]] += areas[room];
+                        for (int[] door : doors) {
+                            if (door[0] != room && door[1] != room) continue;
+                            int other = door[0] == room ? door[1] : door[0];
+                            if (paint[other] == -1) {
+                                paint[other] = 1 - paint[room];
+                                waiting.push(other);
+                            } else if (paint[other] == paint[room]) {
+                                return null;
+                            }
+                        }
+                    }
+                    clay += Math.min(total[0], total[1]);
+                }
+                return clay;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::optional<long long> smallestClayArea(std::vector<int>& areas, std::vector<std::vector<int>>& doors) {
+                std::vector<int> paint(areas.size(), -1);
+                long long clay = 0;
+                for (int start = 0; start < static_cast<int>(areas.size()); start++) {
+                    if (paint[start] != -1) continue;
+                    paint[start] = 0;
+                    std::array<long long, 2> total{};
+                    std::vector<int> waiting{start};
+                    while (!waiting.empty()) {
+                        int room = waiting.back();
+                        waiting.pop_back();
+                        total[paint[room]] += areas[room];
+                        for (const auto& door : doors) {
+                            if (door[0] != room && door[1] != room) continue;
+                            int other = door[0] == room ? door[1] : door[0];
+                            if (paint[other] == -1) {
+                                paint[other] = 1 - paint[room];
+                                waiting.push_back(other);
+                            } else if (paint[other] == paint[room]) {
+                                return std::nullopt;
+                            }
+                        }
+                    }
+                    clay += std::min(total[0], total[1]);
+                }
+                return clay;
+            }
+        };
+      typescript: |
+        export function smallestClayArea(areas: number[], doors: number[][]): bigint | null {
+          const paint = new Array<number>(areas.length).fill(-1);
+          let clay = 0;
+          for (let start = 0; start < areas.length; start++) {
+            if (paint[start] !== -1) continue;
+            paint[start] = 0;
+            const total: [number, number] = [0, 0];
+            const waiting = [start];
+            while (waiting.length > 0) {
+              const room = waiting.pop()!;
+              total[paint[room] as 0 | 1] += areas[room]!;
+              for (const [a, b] of doors as [number, number][]) {
+                if (a !== room && b !== room) continue;
+                const other = a === room ? b : a;
+                if (paint[other] === -1) {
+                  paint[other] = 1 - paint[room]!;
+                  waiting.push(other);
+                } else if (paint[other] === paint[room]) {
+                  return null;
+                }
+              }
+            }
+            clay += Math.min(...total);
+          }
+          return BigInt(clay);
+        }
+  - name: Paint each part with a search
+    explanation: Build a list of neighbors for every room first. Then search each connected part from an unpainted room, and give each neighbor the opposite paint. A neighbor that already has the same paint as the current room proves that no valid painting exists. Otherwise, the part can be painted in exactly two ways that swap the paints, so add the smaller of the two areas. A room without doors adds zero.
+    time_complexity: O(n + d)
+    space_complexity: O(n + d)
+    trade_offs: Each room and each door is handled a constant number of times. The neighbor lists need memory for both directions of every door.
+    code:
+      python: |
+        class Solution:
+            def smallest_clay_area(self, areas: list[int], doors: list[list[int]]) -> int | None:
+                neighbors: list[list[int]] = [[] for _ in areas]
+                for a, b in doors:
+                    neighbors[a].append(b)
+                    neighbors[b].append(a)
+
+                paint: list[int | None] = [None] * len(areas)
+                clay = 0
+                for start in range(len(areas)):
+                    if paint[start] is not None:
+                        continue
+                    paint[start] = 0
+                    total = [0, 0]
+                    waiting = [start]
+                    while waiting:
+                        room = waiting.pop()
+                        total[paint[room]] += areas[room]
+                        for other in neighbors[room]:
+                            if paint[other] is None:
+                                paint[other] = 1 - paint[room]
+                                waiting.append(other)
+                            elif paint[other] == paint[room]:
+                                return None
+                    clay += min(total)
+                return clay
+      java: |
+        class Solution {
+            public Long smallestClayArea(int[] areas, int[][] doors) {
+                List<List<Integer>> neighbors = new ArrayList<>();
+                for (int room = 0; room < areas.length; room++) neighbors.add(new ArrayList<>());
+                for (int[] door : doors) {
+                    neighbors.get(door[0]).add(door[1]);
+                    neighbors.get(door[1]).add(door[0]);
+                }
+
+                int[] paint = new int[areas.length];
+                Arrays.fill(paint, -1);
+                long clay = 0;
+                for (int start = 0; start < areas.length; start++) {
+                    if (paint[start] != -1) continue;
+                    paint[start] = 0;
+                    long[] total = new long[2];
+                    Deque<Integer> waiting = new ArrayDeque<>(List.of(start));
+                    while (!waiting.isEmpty()) {
+                        int room = waiting.pop();
+                        total[paint[room]] += areas[room];
+                        for (int other : neighbors.get(room)) {
+                            if (paint[other] == -1) {
+                                paint[other] = 1 - paint[room];
+                                waiting.push(other);
+                            } else if (paint[other] == paint[room]) {
+                                return null;
+                            }
+                        }
+                    }
+                    clay += Math.min(total[0], total[1]);
+                }
+                return clay;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::optional<long long> smallestClayArea(std::vector<int>& areas, std::vector<std::vector<int>>& doors) {
+                std::vector<std::vector<int>> neighbors(areas.size());
+                for (const auto& door : doors) {
+                    neighbors[door[0]].push_back(door[1]);
+                    neighbors[door[1]].push_back(door[0]);
+                }
+
+                std::vector<int> paint(areas.size(), -1);
+                long long clay = 0;
+                for (int start = 0; start < static_cast<int>(areas.size()); start++) {
+                    if (paint[start] != -1) continue;
+                    paint[start] = 0;
+                    std::array<long long, 2> total{};
+                    std::vector<int> waiting{start};
+                    while (!waiting.empty()) {
+                        int room = waiting.back();
+                        waiting.pop_back();
+                        total[paint[room]] += areas[room];
+                        for (int other : neighbors[room]) {
+                            if (paint[other] == -1) {
+                                paint[other] = 1 - paint[room];
+                                waiting.push_back(other);
+                            } else if (paint[other] == paint[room]) {
+                                return std::nullopt;
+                            }
+                        }
+                    }
+                    clay += std::min(total[0], total[1]);
+                }
+                return clay;
+            }
+        };
+      typescript: |
+        export function smallestClayArea(areas: number[], doors: number[][]): bigint | null {
+          const neighbors: number[][] = areas.map(() => []);
+          for (const [a, b] of doors as [number, number][]) {
+            neighbors[a]!.push(b);
+            neighbors[b]!.push(a);
+          }
+
+          const paint = new Array<number>(areas.length).fill(-1);
+          // All areas together stay below 2^53, so number is exact here.
+          let clay = 0;
+          for (let start = 0; start < areas.length; start++) {
+            if (paint[start] !== -1) continue;
+            paint[start] = 0;
+            const total: [number, number] = [0, 0];
+            const waiting = [start];
+            while (waiting.length > 0) {
+              const room = waiting.pop()!;
+              total[paint[room] as 0 | 1] += areas[room]!;
+              for (const other of neighbors[room]!) {
+                if (paint[other] === -1) {
+                  paint[other] = 1 - paint[room]!;
+                  waiting.push(other);
+                } else if (paint[other] === paint[room]) {
+                  return null;
+                }
+              }
+            }
+            clay += Math.min(...total);
+          }
+          return BigInt(clay);
+        }
+  - name: Union-find with two places per room
+    explanation: "Give every room two entries, one for the case that it gets clay and one for the case that it gets chalk. A door joins the clay entry of each room with the chalk entry of the other, because these cases always occur together. If both entries of a room end up in the same group, the rule can't be followed. Store in each group the area that gets clay if its cases are true. The two entries of a room then lead to the two paintings of its part, and the smaller one counts."
+    time_complexity: O((n + d) α(n))
+    space_complexity: O(n)
+    trade_offs: Here, α is the inverse Ackermann function, which grows so slowly that it stays below 5 for any realistic input. The solution reads the doors one at a time and keeps no neighbor lists, so it also works when doors are added later. The idea of two entries per room is harder to see than a search.
+    code:
+      python: |
+        class Solution:
+            def smallest_clay_area(self, areas: list[int], doors: list[list[int]]) -> int | None:
+                n = len(areas)
+                # Entry i means "room i gets clay", and entry i + n means "room i gets chalk".
+                leader = list(range(2 * n))
+                size = [1] * (2 * n)
+                clay = areas + [0] * n
+
+                def find(entry: int) -> int:
+                    while leader[entry] != entry:
+                        leader[entry] = leader[leader[entry]]
+                        entry = leader[entry]
+                    return entry
+
+                def join(first: int, second: int) -> None:
+                    a, b = find(first), find(second)
+                    if a == b:
+                        return
+                    if size[a] < size[b]:
+                        a, b = b, a
+                    leader[b] = a
+                    size[a] += size[b]
+                    clay[a] += clay[b]
+
+                for a, b in doors:
+                    join(a, b + n)
+                    join(a + n, b)
+
+                total = 0
+                counted = set()
+                for room in range(n):
+                    with_clay, with_chalk = find(room), find(room + n)
+                    if with_clay == with_chalk:
+                        return None
+                    if with_clay not in counted:
+                        counted.update((with_clay, with_chalk))
+                        total += min(clay[with_clay], clay[with_chalk])
+                return total
+      java: |
+        class Solution {
+            private int[] leader;
+            private int[] size;
+            private long[] clay;
+
+            public Long smallestClayArea(int[] areas, int[][] doors) {
+                int n = areas.length;
+                // Entry i means "room i gets clay", and entry i + n means "room i gets chalk".
+                leader = IntStream.range(0, 2 * n).toArray();
+                size = new int[2 * n];
+                Arrays.fill(size, 1);
+                clay = new long[2 * n];
+                for (int room = 0; room < n; room++) clay[room] = areas[room];
+
+                for (int[] door : doors) {
+                    join(door[0], door[1] + n);
+                    join(door[0] + n, door[1]);
+                }
+
+                long total = 0;
+                boolean[] counted = new boolean[2 * n];
+                for (int room = 0; room < n; room++) {
+                    int withClay = find(room);
+                    int withChalk = find(room + n);
+                    if (withClay == withChalk) return null;
+                    if (counted[withClay]) continue;
+                    counted[withClay] = true;
+                    counted[withChalk] = true;
+                    total += Math.min(clay[withClay], clay[withChalk]);
+                }
+                return total;
+            }
+
+            private int find(int entry) {
+                while (leader[entry] != entry) {
+                    leader[entry] = leader[leader[entry]];
+                    entry = leader[entry];
+                }
+                return entry;
+            }
+
+            private void join(int first, int second) {
+                int a = find(first);
+                int b = find(second);
+                if (a == b) return;
+                if (size[a] < size[b]) {
+                    int swap = a;
+                    a = b;
+                    b = swap;
+                }
+                leader[b] = a;
+                size[a] += size[b];
+                clay[a] += clay[b];
+            }
+        }
+      cpp: |
+        class Solution {
+            std::vector<int> leader;
+            std::vector<int> size;
+            std::vector<long long> clay;
+
+            int find(int entry) {
+                while (leader[entry] != entry) {
+                    leader[entry] = leader[leader[entry]];
+                    entry = leader[entry];
+                }
+                return entry;
+            }
+
+            void join(int first, int second) {
+                int a = find(first);
+                int b = find(second);
+                if (a == b) return;
+                if (size[a] < size[b]) std::swap(a, b);
+                leader[b] = a;
+                size[a] += size[b];
+                clay[a] += clay[b];
+            }
+
+        public:
+            std::optional<long long> smallestClayArea(std::vector<int>& areas, std::vector<std::vector<int>>& doors) {
+                int n = static_cast<int>(areas.size());
+                // Entry i means "room i gets clay", and entry i + n means "room i gets chalk".
+                leader.resize(2 * n);
+                std::iota(leader.begin(), leader.end(), 0);
+                size.assign(2 * n, 1);
+                clay.assign(areas.begin(), areas.end());
+                clay.resize(2 * n, 0);
+
+                for (const auto& door : doors) {
+                    join(door[0], door[1] + n);
+                    join(door[0] + n, door[1]);
+                }
+
+                long long total = 0;
+                std::vector<bool> counted(2 * n, false);
+                for (int room = 0; room < n; room++) {
+                    int withClay = find(room);
+                    int withChalk = find(room + n);
+                    if (withClay == withChalk) return std::nullopt;
+                    if (counted[withClay]) continue;
+                    counted[withClay] = counted[withChalk] = true;
+                    total += std::min(clay[withClay], clay[withChalk]);
+                }
+                return total;
+            }
+        };
+      typescript: |
+        export function smallestClayArea(areas: number[], doors: number[][]): bigint | null {
+          const n = areas.length;
+          // Entry i means "room i gets clay", and entry i + n means "room i gets chalk".
+          const leader = Array.from({ length: 2 * n }, (_, entry) => entry);
+          const size = new Array<number>(2 * n).fill(1);
+          const clay = [...areas, ...new Array<number>(n).fill(0)];
+
+          const find = (entry: number): number => {
+            while (leader[entry] !== entry) {
+              leader[entry] = leader[leader[entry]!]!;
+              entry = leader[entry]!;
+            }
+            return entry;
+          };
+
+          const join = (first: number, second: number): void => {
+            let a = find(first);
+            let b = find(second);
+            if (a === b) return;
+            if (size[a]! < size[b]!) [a, b] = [b, a];
+            leader[b] = a;
+            size[a]! += size[b]!;
+            clay[a]! += clay[b]!;
+          };
+
+          for (const [a, b] of doors as [number, number][]) {
+            join(a, b + n);
+            join(a + n, b);
+          }
+
+          let total = 0;
+          const counted = new Set<number>();
+          for (let room = 0; room < n; room++) {
+            const withClay = find(room);
+            const withChalk = find(room + n);
+            if (withClay === withChalk) return null;
+            if (counted.has(withClay)) continue;
+            counted.add(withClay).add(withChalk);
+            total += Math.min(clay[withClay]!, clay[withChalk]!);
+          }
+          return BigInt(total);
+        }

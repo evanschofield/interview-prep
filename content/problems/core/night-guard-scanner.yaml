@@ -1,0 +1,268 @@
+schema_version: 1
+id: core-0021
+slug: night-guard-scanner
+title: The night guard's scanner
+difficulty: medium
+topics: [arrays-hashing]
+patterns: [prefix-sum, circular-array]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A warehouse has `n` checkpoints on a closed loop, numbered from `0` to `n - 1`. A guard reads the tag at each checkpoint with a handheld scanner. Reading the tag at checkpoint `i` uses `drain[i]` units of battery, every time it is read.
+
+  Each shift is a pair `[start, visits]`. The guard reads the tag at checkpoint `start` first and then walks along the loop, reading every tag on the way, until the shift has the required number of readings:
+
+  - If `visits` is positive, the guard makes `visits` readings and walks toward higher numbers. Checkpoint `0` follows checkpoint `n - 1`.
+  - If `visits` is negative, the guard makes `-visits` readings and walks toward lower numbers. Checkpoint `n - 1` follows checkpoint `0`.
+
+  A shift can go around the loop many times. The scanner is fully charged before every shift and is never charged during one.
+
+  Return the smallest battery capacity, in units, that is enough for every single shift.
+examples:
+  - test_id: both-directions
+    explanation: "The first shift reads checkpoints 3, 0 and 1 and uses 2 + 5 + 1 = 8 units. The second reads 1, 0, 3 and 2 and uses 1 + 5 + 2 + 4 = 12 units. The capacity must cover the larger one."
+  - test_id: several-laps
+    explanation: The guard reads checkpoints 1, 2, 0, 1, 2, 0 and 1, which uses 1 + 4 + 3 + 1 + 4 + 3 + 1 = 17 units.
+constraints:
+  - "`1 <= n <= 100000`, where `n` is the length of `drain`"
+  - "`0 <= drain[i] <= 1000000000`"
+  - "`1 <= shifts.length <= 100000`"
+  - "`0 <= start < n`"
+  - "`-1000000000 <= visits <= 1000000000`, and `visits` is never `0`"
+signature:
+  kind: function
+  name: scannerCapacity
+  params:
+    - { name: drain, type: { kind: list, of: { kind: int } } }
+    - { name: shifts, type: { kind: list, of: { kind: list, of: { kind: int } } } }
+  returns: { kind: long }
+tests:
+  - { id: both-directions, visibility: sample, args: [[5, 1, 4, 2], [[3, 3], [1, -4]]], expected: 12 }
+  - { id: several-laps, visibility: sample, args: [[3, 1, 4], [[1, 7]]], expected: 17 }
+  - { id: one-checkpoint, visibility: hidden, purpose: Smallest loop, args: [[6], [[0, 1]]], expected: 6 }
+  - { id: one-checkpoint-many-laps, visibility: hidden, args: [[6], [[0, 5], [0, -7]]], expected: 42 }
+  - { id: single-reading-backward, visibility: hidden, purpose: The start is read in both directions, args: [[1, 9, 2], [[1, -1]]], expected: 9 }
+  - { id: forward-without-wrap, visibility: hidden, args: [[4, 8, 1, 7, 3], [[1, 3]]], expected: 16 }
+  - { id: forward-to-the-end, visibility: hidden, purpose: The last reading is at the last checkpoint, args: [[4, 8, 1, 7, 3], [[2, 3]]], expected: 11 }
+  - { id: backward-without-wrap, visibility: hidden, purpose: Fails code that walks backward from the wrong end, args: [[4, 8, 1, 7, 3], [[3, -2]]], expected: 8 }
+  - { id: backward-to-zero, visibility: hidden, args: [[4, 8, 1, 7, 3], [[2, -3]]], expected: 13 }
+  - { id: backward-with-wrap, visibility: hidden, purpose: Fails code whose remainder of a negative number is negative, args: [[4, 8, 1, 7, 3], [[0, -3]]], expected: 14 }
+  - { id: backward-several-laps, visibility: hidden, args: [[2, 7, 1, 5], [[1, -11]]], expected: 44 }
+  - { id: exactly-one-lap, visibility: hidden, purpose: A full lap has no remainder, args: [[2, 7, 1, 5], [[3, 4], [2, -4]]], expected: 15 }
+  - { id: exactly-two-laps, visibility: hidden, args: [[2, 7, 1], [[2, 6]]], expected: 20 }
+  - { id: no-drain, visibility: hidden, purpose: The answer can be zero, args: [[0, 0, 0], [[0, 2], [2, -9]]], expected: 0 }
+  - { id: capacity-is-not-the-sum, visibility: hidden, purpose: The battery is charged between shifts, args: [[10, 20, 30], [[0, 1], [1, 1], [2, 1], [0, 2]]], expected: 30 }
+  - { id: largest-shift-is-first, visibility: hidden, args: [[1, 2, 3, 4], [[2, 2], [0, 2], [3, -1]]], expected: 7 }
+  - { id: long-walk-can-be-cheaper, visibility: hidden, purpose: More readings don't always use more battery, args: [[0, 0, 0, 50, 0, 0], [[4, 5], [3, 1], [2, -5]]], expected: 50 }
+  - { id: largest-values, visibility: hidden, purpose: "The answer needs 64 bits, and walking each step is too slow", args: [[1000000000, 1000000000], [[0, 1000000000], [1, -1000000000]]], expected: "1000000000000000000" }
+  - { id: large-odd-answer, visibility: hidden, purpose: Fails code that loses digits in floating-point numbers, args: [[1000000000, 999999999, 1000000000], [[1, 1000000000]]], expected: "999999999666666666" }
+  - id: large-within-a-lap
+    visibility: hidden
+    purpose: Adding up the readings of each shift is too slow
+    generator:
+      name: compose
+      params:
+        seed: 22
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 1000000000 }
+          - kind: list
+            count: 100000
+            of: { kind: concat, parts: [{ kind: ints, count: 1, min: 0, max: 99999 }, { kind: ints, count: 1, min: -99999, max: -1 }] }
+    expected: 50123519833053
+  - id: large-many-laps
+    visibility: hidden
+    purpose: Walking the part of a lap that is left over is too slow
+    generator:
+      name: compose
+      params:
+        seed: 23
+        args:
+          - { kind: ints, count: 99991, min: 0, max: 1000000000 }
+          - kind: list
+            count: 100000
+            of: { kind: concat, parts: [{ kind: ints, count: 1, min: 0, max: 99990 }, { kind: ints, count: 1, min: 1, max: 1000000000 }] }
+    expected: "500508093402258850"
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Every full lap uses the same amount of battery, so only a part shorter than one lap depends on where a shift starts. Such a part is a stretch of the loop, and many shifts ask about overlapping stretches.
+  common_mistakes:
+    - Leaving out the starting checkpoint, or reading it twice, when walking toward lower numbers.
+    - Taking the remainder of a negative position, which is negative in several languages.
+    - Adding the shifts together, although the scanner is charged before each one.
+    - Using 32-bit numbers or floating-point numbers for totals that reach 10^18.
+  hints:
+    - The question asks for one capacity that covers the most demanding shift, not for a total. Notice also that the starting checkpoint is always read first, in both directions.
+    - Suppose you add up the readings of every shift one at a time. How many additions could one hundred thousand shifts need, and which sums would you compute again and again?
+    - Think about what a billion readings on a loop of four checkpoints look like. Which part of the total is the same no matter where the shift starts?
+    - Totals prepared once, before looking at any shift, can answer a question about a stretch of neighbors without visiting it. Think about how to handle a stretch that crosses the end of the list.
+    - Take drains 5, 1, 4, 2 and the shift that starts at 1 with -6 readings. List the six checkpoints in order, separate the full lap from the rest, and then name the stretch that the rest covers when read from left to right.
+solutions:
+  - name: Multiply the laps and walk the rest
+    explanation: Compute the battery use of one full lap. For each shift, multiply it by the number of full laps, and then walk the remaining readings one by one in the right direction. Keep the largest total.
+    time_complexity: O(n * s)
+    space_complexity: O(1)
+    trade_offs: Huge numbers of visits are no problem, and the walk follows the statement directly. Each of the s shifts can still need almost n steps, which is too slow when both are large.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def scanner_capacity(self, drain: list[int], shifts: list[list[int]]) -> int:
+                n = len(drain)
+                lap = sum(drain)
+                capacity = 0
+                for start, visits in shifts:
+                    laps, rest = divmod(abs(visits), n)
+                    step = 1 if visits > 0 else -1
+                    used = laps * lap
+                    at = start
+                    for _ in range(rest):
+                        used += drain[at]
+                        at = (at + step) % n
+                    capacity = max(capacity, used)
+                return capacity
+      java: |
+        class Solution {
+            public long scannerCapacity(int[] drain, int[][] shifts) {
+                int n = drain.length;
+                long lap = 0;
+                for (int units : drain) lap += units;
+                long capacity = 0;
+                for (int[] shift : shifts) {
+                    int readings = Math.abs(shift[1]);
+                    int step = shift[1] > 0 ? 1 : n - 1;
+                    long used = readings / n * lap;
+                    int at = shift[0];
+                    for (int i = 0; i < readings % n; i++) {
+                        used += drain[at];
+                        at = (at + step) % n;
+                    }
+                    capacity = Math.max(capacity, used);
+                }
+                return capacity;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long scannerCapacity(std::vector<int>& drain, std::vector<std::vector<int>>& shifts) {
+                int n = static_cast<int>(drain.size());
+                long long lap = std::accumulate(drain.begin(), drain.end(), 0LL);
+                long long capacity = 0;
+                for (const auto& shift : shifts) {
+                    int readings = std::abs(shift[1]);
+                    int step = shift[1] > 0 ? 1 : n - 1;
+                    long long used = readings / n * lap;
+                    int at = shift[0];
+                    for (int i = 0; i < readings % n; i++) {
+                        used += drain[at];
+                        at = (at + step) % n;
+                    }
+                    capacity = std::max(capacity, used);
+                }
+                return capacity;
+            }
+        };
+      typescript: |
+        export function scannerCapacity(drain: number[], shifts: number[][]): bigint {
+          const n = drain.length;
+          const lap = drain.reduce((sum, units) => sum + units, 0);
+          let capacity = 0n;
+          for (const [start, visits] of shifts as [number, number][]) {
+            const readings = Math.abs(visits);
+            const step = visits > 0 ? 1 : n - 1;
+            let rest = 0;
+            let at = start;
+            for (let i = 0; i < readings % n; i++) {
+              rest += drain[at]!;
+              at = (at + step) % n;
+            }
+            const used = BigInt(Math.floor(readings / n)) * BigInt(lap) + BigInt(rest);
+            if (used > capacity) capacity = used;
+          }
+          return capacity;
+        }
+  - name: Prefix sums on the loop
+    explanation: Store the total drain of the first i checkpoints for every i. The difference of two totals gives any stretch at once. For each shift, multiply the full laps by the drain of a lap. The rest is a stretch shorter than a lap. If the guard walks toward lower numbers, find its lowest end first, because the same checkpoints can be read in the other direction. A stretch that crosses the end of the list is the tail of the list plus its beginning.
+    time_complexity: O(n + s)
+    space_complexity: O(n)
+    trade_offs: Each of the s shifts takes constant time after one pass over the n checkpoints. It needs a second list, and the totals would have to be rebuilt if a drain value changed.
+    code:
+      python: |
+        class Solution:
+            def scanner_capacity(self, drain: list[int], shifts: list[list[int]]) -> int:
+                n = len(drain)
+                before = [0]
+                for units in drain:
+                    before.append(before[-1] + units)
+                capacity = 0
+                for start, visits in shifts:
+                    laps, rest = divmod(abs(visits), n)
+                    first = start if visits > 0 else (start - rest + 1) % n
+                    end = first + rest
+                    if end <= n:
+                        stretch = before[end] - before[first]
+                    else:
+                        stretch = before[n] - before[first] + before[end - n]
+                    capacity = max(capacity, laps * before[n] + stretch)
+                return capacity
+      java: |
+        class Solution {
+            public long scannerCapacity(int[] drain, int[][] shifts) {
+                int n = drain.length;
+                long[] before = new long[n + 1];
+                for (int i = 0; i < n; i++) before[i + 1] = before[i] + drain[i];
+                long capacity = 0;
+                for (int[] shift : shifts) {
+                    int readings = Math.abs(shift[1]);
+                    int rest = readings % n;
+                    int first = shift[1] > 0 ? shift[0] : Math.floorMod(shift[0] - rest + 1, n);
+                    int end = first + rest;
+                    long stretch = end <= n
+                        ? before[end] - before[first]
+                        : before[n] - before[first] + before[end - n];
+                    capacity = Math.max(capacity, readings / n * before[n] + stretch);
+                }
+                return capacity;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long scannerCapacity(std::vector<int>& drain, std::vector<std::vector<int>>& shifts) {
+                int n = static_cast<int>(drain.size());
+                std::vector<long long> before(n + 1, 0);
+                for (int i = 0; i < n; i++) before[i + 1] = before[i] + drain[i];
+                long long capacity = 0;
+                for (const auto& shift : shifts) {
+                    int readings = std::abs(shift[1]);
+                    int rest = readings % n;
+                    int first = shift[1] > 0 ? shift[0] : (shift[0] - rest + 1 + n) % n;
+                    int end = first + rest;
+                    long long stretch = end <= n
+                        ? before[end] - before[first]
+                        : before[n] - before[first] + before[end - n];
+                    capacity = std::max(capacity, readings / n * before[n] + stretch);
+                }
+                return capacity;
+            }
+        };
+      typescript: |
+        export function scannerCapacity(drain: number[], shifts: number[][]): bigint {
+          const n = drain.length;
+          // One lap stays below 2^53, so only the product with the laps needs bigint.
+          const before = [0];
+          for (const units of drain) before.push(before.at(-1)! + units);
+          let capacity = 0n;
+          for (const [start, visits] of shifts as [number, number][]) {
+            const readings = Math.abs(visits);
+            const rest = readings % n;
+            const first = visits > 0 ? start : (start - rest + 1 + n) % n;
+            const end = first + rest;
+            const stretch =
+              end <= n ? before[end]! - before[first]! : before[n]! - before[first]! + before[end - n]!;
+            const used = BigInt(Math.floor(readings / n)) * BigInt(before[n]!) + BigInt(stretch);
+            if (used > capacity) capacity = used;
+          }
+          return capacity;
+        }

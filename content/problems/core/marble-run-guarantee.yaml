@@ -1,0 +1,396 @@
+schema_version: 1
+id: core-0261
+slug: marble-run-guarantee
+title: Marble run guarantee
+difficulty: hard
+topics: [graphs]
+patterns: [multi-source-bfs, topological-order]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A marble run has junctions numbered from `0` to `junctions - 1`. Each item `[from, to]` of `tracks` is a track on which the marble rolls from junction `from` to junction `to`, never the other way. A track can lead back to the junction where it starts. The same track can be listed more than once, which makes no difference.
+
+  - The junctions in `trays` have a collecting tray. The marble stops there and stays.
+  - The junctions in `levers` have a lever. Each time the marble is there, you choose the outgoing track that it takes.
+  - At every other junction, the marble takes any one of the outgoing tracks. You can neither influence nor predict which one, and it can be a different one each time.
+
+  A lever at a junction with a tray has no effect. At a junction without a tray and without outgoing tracks, the marble is stuck forever. You always see where the marble is.
+
+  The marble starts at junction `start`. Return the smallest number `k` such that you can be certain that the marble reaches a tray after at most `k` tracks, no matter what happens at the junctions without a lever. If you can't be certain that it ever reaches a tray, return `-1`. If `start` has a tray, return `0`.
+examples:
+  - test_id: avoid-the-risk
+    explanation: From junction 1 the marble could roll to junction 3 and get stuck. With the lever at junction 0 you send it to junction 2 instead, and it reaches the tray at junction 4 after 2 tracks.
+  - test_id: no-lever
+    explanation: Without a lever at junction 0, the marble may roll to junction 1 and then get stuck at junction 3.
+  - test_id: worst-case-counts
+    explanation: The marble can reach the tray after 1 track, but it can also take the way through junctions 1 and 2, which has 3 tracks.
+constraints:
+  - "`1 <= junctions <= 100000`"
+  - "`0 <= tracks.length <= 200000`"
+  - "`0 <= from, to, start < junctions`"
+  - "`levers` and `trays` each hold 0 to `junctions` different junctions, in any order."
+  - The junctions can form one long path, so a recursive solution must handle a depth of 100000.
+signature:
+  kind: function
+  name: guaranteedTracks
+  params:
+    - { name: junctions, type: { kind: int } }
+    - { name: tracks, type: { kind: list, of: { kind: list, of: { kind: int } } } }
+    - { name: levers, type: { kind: list, of: { kind: int } } }
+    - { name: trays, type: { kind: list, of: { kind: int } } }
+    - { name: start, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: avoid-the-risk, visibility: sample, args: [5, [[0, 1], [0, 2], [1, 3], [1, 4], [2, 4]], [0], [4], 0], expected: 2 }
+  - { id: no-lever, visibility: sample, args: [5, [[0, 1], [0, 2], [1, 3], [1, 4], [2, 4]], [], [4], 0], expected: -1 }
+  - { id: worst-case-counts, visibility: sample, args: [4, [[0, 3], [0, 1], [1, 2], [2, 3]], [], [3], 0], expected: 3 }
+  - { id: start-has-a-tray, visibility: hidden, purpose: Smallest input, args: [1, [], [], [0], 0], expected: 0 }
+  - { id: stuck-at-the-start, visibility: hidden, purpose: Fails code that treats "all of no tracks" as certain, args: [2, [], [], [1], 0], expected: -1 }
+  - { id: lever-without-tracks, visibility: hidden, args: [2, [[1, 0]], [0], [1], 0], expected: -1 }
+  - { id: no-trays, visibility: hidden, args: [2, [[0, 1], [1, 0]], [0, 1], [], 0], expected: -1 }
+  - { id: endless-loop-is-possible, visibility: hidden, purpose: "The marble may never leave a loop, even if it always could", args: [3, [[0, 1], [1, 0], [1, 2]], [], [2], 0], expected: -1 }
+  - { id: lever-ends-the-loop, visibility: hidden, args: [3, [[0, 1], [1, 0], [1, 2]], [1], [2], 0], expected: 2 }
+  - { id: lever-takes-the-shortest, visibility: hidden, args: [4, [[0, 1], [1, 2], [2, 3], [0, 3]], [0], [3], 0], expected: 1 }
+  - { id: back-to-itself, visibility: hidden, purpose: A track to the same junction can be taken forever, args: [2, [[0, 0], [0, 1]], [], [1], 0], expected: -1 }
+  - { id: back-to-itself-with-lever, visibility: hidden, args: [2, [[0, 0], [0, 1]], [0], [1], 0], expected: 1 }
+  - { id: repeated-track, visibility: hidden, purpose: Fails code that removes repeated tracks in one structure but still counts them in another, args: [4, [[0, 1], [0, 1], [0, 2], [1, 3], [2, 3], [1, 3]], [], [3], 0], expected: 2 }
+  - { id: tray-with-tracks, visibility: hidden, purpose: The marble doesn't leave a tray, args: [3, [[0, 1], [1, 0], [1, 2]], [], [1], 0], expected: 1 }
+  - { id: several-trays, visibility: hidden, args: [6, [[0, 1], [0, 2], [1, 3], [2, 4], [4, 5]], [0], [5, 3], 0], expected: 2 }
+  - { id: short-way-can-take-longer, visibility: hidden, purpose: Fails code that uses the shortest way to a tray, args: [7, [[0, 1], [0, 2], [1, 6], [1, 3], [3, 4], [4, 5], [5, 6], [2, 5]], [0], [6], 0], expected: 3 }
+  - { id: lever-saves-one-branch, visibility: hidden, purpose: Levers also matter behind a junction without a lever, args: [6, [[0, 1], [0, 2], [1, 3], [1, 5], [3, 1], [2, 4], [4, 5]], [1], [5], 0], expected: 3 }
+  - { id: shared-loop-behind-a-lever, visibility: hidden, purpose: "Fails a depth-first search that treats an unfinished junction as impossible and stores results based on it", args: [4, [[0, 1], [0, 2], [1, 2], [1, 3], [2, 1]], [1], [3], 0], expected: 3 }
+  - { id: danger-elsewhere, visibility: hidden, purpose: A loop that can't be reached from the start doesn't matter, args: [5, [[2, 3], [3, 4], [0, 1], [1, 0]], [], [4], 2], expected: 2 }
+  - id: large-single-way
+    visibility: hidden
+    purpose: Checking all junctions again after every step is too slow
+    generator:
+      name: compose
+      params:
+        seed: 264
+        args:
+          - { kind: value, value: 100000 }
+          - { kind: edges, nodes: 100000, count: 99999, acyclic: true, shape: path, renumber: true }
+          - { kind: value, value: [] }
+          - { kind: value, value: [99999] }
+          - { kind: value, value: 0 }
+    expected: 99999
+  - id: large-longest-way
+    visibility: hidden
+    purpose: The marble can visit every junction although there are many shorter ways
+    generator:
+      name: compose
+      params:
+        seed: 265
+        args:
+          - { kind: value, value: 100000 }
+          - { kind: edges, nodes: 100000, count: 200000, acyclic: true, shape: path, renumber: true }
+          - { kind: value, value: [] }
+          - { kind: value, value: [99999] }
+          - { kind: value, value: 0 }
+    expected: 99999
+  - id: large-loop-without-lever
+    visibility: hidden
+    purpose: A single way back removes the certainty for all junctions before it
+    generator:
+      name: compose
+      params:
+        seed: 266
+        args:
+          - { kind: value, value: 100000 }
+          - { kind: concat, parts: [{ kind: value, value: [[50000, 0]] }, { kind: edges, nodes: 100000, count: 99999, acyclic: true, shape: path, renumber: true }] }
+          - { kind: value, value: [0, 99999] }
+          - { kind: value, value: [99999] }
+          - { kind: value, value: 0 }
+    expected: -1
+  - id: large-many-levers
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 267
+        args:
+          - { kind: value, value: 100000 }
+          - { kind: edges, nodes: 100000, count: 200000, acyclic: true, shape: path, renumber: true }
+          - { kind: ints, count: 50000, min: 0, max: 99999, distinct: true }
+          - { kind: value, value: [99999] }
+          - { kind: value, value: 0 }
+    expected: 295
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Certainty spreads backward from the trays. A junction with a lever needs only one certain successor, while a junction without a lever needs all of its successors to be certain, and its last one decides its number.
+  common_mistakes:
+    - Looking for the shortest way to a tray, although junctions without a lever can choose the longest.
+    - Treating a junction without outgoing tracks as certain, because no track leads to a bad place.
+    - Believing that a loop always ends because the marble could leave it.
+    - Storing a result in a depth-first search while a junction that it depends on is still unfinished.
+    - Continuing from a tray along its outgoing tracks.
+    - Counting repeated tracks differently in two places.
+  hints:
+    - The question asks for certainty, not for luck. Read again what can happen at a junction without a lever, and what happens at one without outgoing tracks.
+    - You could check every junction again and again and mark those where a tray is certain. How many rounds would that take for one long way, and how many of those checks find nothing new?
+    - Suppose you already know all junctions where at most three tracks are needed. Which junctions can need exactly four, and does the answer differ between those with a lever and those without?
+    - Working from the trays against the direction of the tracks lets you look only at junctions whose situation has changed. Think about what to remember for a junction that is still waiting for some of its successors.
+    - "Take junction 0 without a lever and tracks to 1 and 2, a track from 1 to 2, and a tray at 2. Write down the number for each junction in the order in which you can be sure of it, and note what 0 was waiting for."
+solutions:
+  - name: Check all junctions in rounds
+    explanation: Junctions with a tray have the number 0. In round k, look at every junction that has no number yet, using only the numbers from earlier rounds. A junction with a lever gets the number k if at least one of its tracks leads to a junction with a number. A junction without a lever gets it if it has tracks and all of them lead to junctions with a number. Stop when a round changes nothing.
+    time_complexity: O(n * (n + t))
+    space_complexity: O(n + t)
+    trade_offs: It follows the definition of certainty round by round, so it is easy to trust. Each round looks at all n junctions and up to t tracks, and one long way needs a round for every junction.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def guaranteed_tracks(
+                self, junctions: int, tracks: list[list[int]], levers: list[int], trays: list[int], start: int
+            ) -> int:
+                successors: list[list[int]] = [[] for _ in range(junctions)]
+                for origin, target in tracks:
+                    successors[origin].append(target)
+                has_lever = [False] * junctions
+                for junction in levers:
+                    has_lever[junction] = True
+                needed = [-1] * junctions
+                for junction in trays:
+                    needed[junction] = 0
+
+                round_number = 0
+                while True:
+                    round_number += 1
+                    certain = []
+                    for junction in range(junctions):
+                        if needed[junction] >= 0 or not successors[junction]:
+                            continue
+                        known = (needed[target] >= 0 for target in successors[junction])
+                        if any(known) if has_lever[junction] else all(known):
+                            certain.append(junction)
+                    if not certain:
+                        return needed[start]
+                    for junction in certain:
+                        needed[junction] = round_number
+      java: |
+        class Solution {
+            public int guaranteedTracks(int junctions, int[][] tracks, int[] levers, int[] trays, int start) {
+                List<List<Integer>> successors = new ArrayList<>();
+                for (int i = 0; i < junctions; i++) successors.add(new ArrayList<>());
+                for (int[] track : tracks) successors.get(track[0]).add(track[1]);
+                boolean[] hasLever = new boolean[junctions];
+                for (int junction : levers) hasLever[junction] = true;
+                int[] needed = new int[junctions];
+                Arrays.fill(needed, -1);
+                for (int junction : trays) needed[junction] = 0;
+
+                for (int round = 1; ; round++) {
+                    List<Integer> certain = new ArrayList<>();
+                    for (int junction = 0; junction < junctions; junction++) {
+                        if (needed[junction] == -1 && isCertain(successors.get(junction), hasLever[junction], needed)) {
+                            certain.add(junction);
+                        }
+                    }
+                    if (certain.isEmpty()) return needed[start];
+                    for (int junction : certain) needed[junction] = round;
+                }
+            }
+
+            private boolean isCertain(List<Integer> successors, boolean hasLever, int[] needed) {
+                int known = 0;
+                for (int target : successors) {
+                    if (needed[target] >= 0) known++;
+                }
+                return hasLever ? known > 0 : known > 0 && known == successors.size();
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int guaranteedTracks(int junctions, std::vector<std::vector<int>>& tracks, std::vector<int>& levers,
+                                 std::vector<int>& trays, int start) {
+                std::vector<std::vector<int>> successors(junctions);
+                for (const auto& track : tracks) successors[track[0]].push_back(track[1]);
+                std::vector<bool> hasLever(junctions, false);
+                for (int junction : levers) hasLever[junction] = true;
+                std::vector<int> needed(junctions, -1);
+                for (int junction : trays) needed[junction] = 0;
+
+                for (int round = 1;; round++) {
+                    std::vector<int> certain;
+                    for (int junction = 0; junction < junctions; junction++) {
+                        const auto& targets = successors[junction];
+                        if (needed[junction] >= 0 || targets.empty()) continue;
+                        auto isKnown = [&](int target) { return needed[target] >= 0; };
+                        bool sure = hasLever[junction] ? std::ranges::any_of(targets, isKnown)
+                                                       : std::ranges::all_of(targets, isKnown);
+                        if (sure) certain.push_back(junction);
+                    }
+                    if (certain.empty()) return needed[start];
+                    for (int junction : certain) needed[junction] = round;
+                }
+            }
+        };
+      typescript: |
+        export function guaranteedTracks(
+          junctions: number,
+          tracks: number[][],
+          levers: number[],
+          trays: number[],
+          start: number,
+        ): number {
+          const successors: number[][] = Array.from({ length: junctions }, () => []);
+          for (const [origin, target] of tracks as [number, number][]) successors[origin]!.push(target);
+          const hasLever = new Array<boolean>(junctions).fill(false);
+          for (const junction of levers) hasLever[junction] = true;
+          const needed = new Array<number>(junctions).fill(-1);
+          for (const junction of trays) needed[junction] = 0;
+
+          const isKnown = (junction: number): boolean => needed[junction]! >= 0;
+          for (let round = 1; ; round++) {
+            const certain: number[] = [];
+            for (let junction = 0; junction < junctions; junction++) {
+              const targets = successors[junction]!;
+              if (isKnown(junction) || targets.length === 0) continue;
+              if (hasLever[junction] ? targets.some(isKnown) : targets.every(isKnown)) certain.push(junction);
+            }
+            if (certain.length === 0) return needed[start]!;
+            for (const junction of certain) needed[junction] = round;
+          }
+        }
+  - name: Spread certainty from the trays
+    explanation: Search backward from all trays at once and handle junctions in the order of their numbers. For each junction, keep how many of its outgoing tracks still lead to a junction without a number. When a junction gets its number, visit every track that leads to it. If that track starts at a junction with a lever, that junction is certain right away, because the smallest successor is found first. Otherwise, lower its count, and it becomes certain when the count reaches zero, because the largest successor is found last. In both cases, its number is one more. Junctions that never become certain keep the result -1.
+    time_complexity: O(n + t)
+    space_complexity: O(n + t)
+    trade_offs: Each of the t tracks is looked at only once. It needs the tracks in reverse and a counter for each junction, and it relies on the queue being in order of the numbers. Counting a repeated track once for each time it is listed keeps the counters correct without removing repeats.
+    code:
+      python: |
+        from collections import deque
+
+
+        class Solution:
+            def guaranteed_tracks(
+                self, junctions: int, tracks: list[list[int]], levers: list[int], trays: list[int], start: int
+            ) -> int:
+                origins: list[list[int]] = [[] for _ in range(junctions)]
+                open_tracks = [0] * junctions
+                for origin, target in tracks:
+                    origins[target].append(origin)
+                    open_tracks[origin] += 1
+                has_lever = [False] * junctions
+                for junction in levers:
+                    has_lever[junction] = True
+
+                needed = [-1] * junctions
+                for junction in trays:
+                    needed[junction] = 0
+                queue = deque(trays)
+                while queue:
+                    junction = queue.popleft()
+                    for origin in origins[junction]:
+                        if needed[origin] >= 0:
+                            continue
+                        open_tracks[origin] -= 1
+                        if has_lever[origin] or open_tracks[origin] == 0:
+                            needed[origin] = needed[junction] + 1
+                            queue.append(origin)
+                return needed[start]
+      java: |
+        class Solution {
+            public int guaranteedTracks(int junctions, int[][] tracks, int[] levers, int[] trays, int start) {
+                List<List<Integer>> origins = new ArrayList<>();
+                for (int i = 0; i < junctions; i++) origins.add(new ArrayList<>());
+                int[] openTracks = new int[junctions];
+                for (int[] track : tracks) {
+                    origins.get(track[1]).add(track[0]);
+                    openTracks[track[0]]++;
+                }
+                boolean[] hasLever = new boolean[junctions];
+                for (int junction : levers) hasLever[junction] = true;
+
+                int[] needed = new int[junctions];
+                Arrays.fill(needed, -1);
+                Queue<Integer> queue = new ArrayDeque<>();
+                for (int junction : trays) {
+                    needed[junction] = 0;
+                    queue.add(junction);
+                }
+                while (!queue.isEmpty()) {
+                    int junction = queue.remove();
+                    for (int origin : origins.get(junction)) {
+                        if (needed[origin] >= 0) continue;
+                        openTracks[origin]--;
+                        if (hasLever[origin] || openTracks[origin] == 0) {
+                            needed[origin] = needed[junction] + 1;
+                            queue.add(origin);
+                        }
+                    }
+                }
+                return needed[start];
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int guaranteedTracks(int junctions, std::vector<std::vector<int>>& tracks, std::vector<int>& levers,
+                                 std::vector<int>& trays, int start) {
+                std::vector<std::vector<int>> origins(junctions);
+                std::vector<int> openTracks(junctions, 0);
+                for (const auto& track : tracks) {
+                    origins[track[1]].push_back(track[0]);
+                    openTracks[track[0]]++;
+                }
+                std::vector<bool> hasLever(junctions, false);
+                for (int junction : levers) hasLever[junction] = true;
+
+                std::vector<int> needed(junctions, -1);
+                std::queue<int> queue;
+                for (int junction : trays) {
+                    needed[junction] = 0;
+                    queue.push(junction);
+                }
+                while (!queue.empty()) {
+                    int junction = queue.front();
+                    queue.pop();
+                    for (int origin : origins[junction]) {
+                        if (needed[origin] >= 0) continue;
+                        openTracks[origin]--;
+                        if (hasLever[origin] || openTracks[origin] == 0) {
+                            needed[origin] = needed[junction] + 1;
+                            queue.push(origin);
+                        }
+                    }
+                }
+                return needed[start];
+            }
+        };
+      typescript: |
+        export function guaranteedTracks(
+          junctions: number,
+          tracks: number[][],
+          levers: number[],
+          trays: number[],
+          start: number,
+        ): number {
+          const origins: number[][] = Array.from({ length: junctions }, () => []);
+          const openTracks = new Array<number>(junctions).fill(0);
+          for (const [origin, target] of tracks as [number, number][]) {
+            origins[target]!.push(origin);
+            openTracks[origin]!++;
+          }
+          const hasLever = new Array<boolean>(junctions).fill(false);
+          for (const junction of levers) hasLever[junction] = true;
+
+          const needed = new Array<number>(junctions).fill(-1);
+          for (const junction of trays) needed[junction] = 0;
+          const queue = [...trays];
+          // The queue grows during the loop, which visits every added junction too.
+          for (const junction of queue) {
+            for (const origin of origins[junction]!) {
+              if (needed[origin]! >= 0) continue;
+              openTracks[origin]!--;
+              if (hasLever[origin] || openTracks[origin] === 0) {
+                needed[origin] = needed[junction]! + 1;
+                queue.push(origin);
+              }
+            }
+          }
+          return needed[start]!;
+        }

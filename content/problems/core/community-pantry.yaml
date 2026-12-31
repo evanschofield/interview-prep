@@ -1,0 +1,727 @@
+schema_version: 1
+id: core-0380
+slug: community-pantry
+title: Community pantry
+difficulty: medium
+topics: [class-design, arrays-hashing]
+patterns: [sorted-map, priority-queue]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A community pantry stores donated food and wants to hand out the oldest food first. Design the class `CommunityPantry`. Days are numbered, and a larger number is a later day.
+
+  - `CommunityPantry()` creates an empty pantry.
+  - `stock(item, amount, bestBefore)` adds `amount` units of `item` that are best before day `bestBefore`.
+  - `take(item, amount)` hands out `amount` units of `item`. Units with an earlier best-before day go first. It returns a list of `[bestBefore, units]` pairs, with one pair for each best-before day from which units were handed out, from the earliest day to the latest. If the pantry has fewer than `amount` units of the item, it hands out nothing, changes nothing and returns an empty list.
+  - `clearOut(today)` removes every unit whose best-before day is earlier than `today`. It returns a map from each item that lost units to the number of units removed. Items that lost nothing are not in the map.
+  - `amountOf(item)` returns how many units of the item the pantry has. For an item that was never stocked, it returns `0`.
+
+  Only `clearOut` looks at the current day. Until it removes them, units past their best-before day are counted and handed out like all others. The days in the calls don't have to be in any order.
+examples:
+  - test_id: oldest-first
+    explanation: "Taking 4 units of rice uses up the 3 units from day 10 and then 1 unit from day 30. After that, 4 units are left, so taking 5 fails and changes nothing."
+  - test_id: clear-out
+    explanation: On day 6, everything with best-before day 5 is removed. The 4 units of milk from day 9 stay.
+constraints:
+  - "`1 <= amount <= 1000000`"
+  - "`1 <= bestBefore, today <= 1000000000`"
+  - Each item name has 1 to 20 characters, all lowercase letters or spaces.
+  - At most 1000 calls are made.
+signature:
+  kind: class
+  name: CommunityPantry
+  constructor: []
+  methods:
+    - name: stock
+      params:
+        - { name: item, type: { kind: string } }
+        - { name: amount, type: { kind: int } }
+        - { name: bestBefore, type: { kind: int } }
+      returns: { kind: void }
+    - name: take
+      params:
+        - { name: item, type: { kind: string } }
+        - { name: amount, type: { kind: int } }
+      returns: { kind: list, of: { kind: list, of: { kind: int } } }
+    - name: clearOut
+      params:
+        - { name: today, type: { kind: int } }
+      returns: { kind: map, key: { kind: string }, value: { kind: int } }
+    - name: amountOf
+      params:
+        - { name: item, type: { kind: string } }
+      returns: { kind: int }
+tests:
+  - id: oldest-first
+    visibility: sample
+    constructor_args: []
+    calls:
+      - { method: stock, args: [rice, 5, 30], expected: null }
+      - { method: stock, args: [rice, 3, 10], expected: null }
+      - { method: take, args: [rice, 4], expected: [[10, 3], [30, 1]] }
+      - { method: amountOf, args: [rice], expected: 4 }
+      - { method: take, args: [rice, 5], expected: [] }
+      - { method: amountOf, args: [rice], expected: 4 }
+  - id: clear-out
+    visibility: sample
+    constructor_args: []
+    calls:
+      - { method: stock, args: [milk, 2, 5], expected: null }
+      - { method: stock, args: [milk, 4, 9], expected: null }
+      - { method: stock, args: [eggs, 6, 5], expected: null }
+      - { method: clearOut, args: [6], expected: [[milk, 2], [eggs, 6]] }
+      - { method: amountOf, args: [eggs], expected: 0 }
+      - { method: take, args: [milk, 4], expected: [[9, 4]] }
+  - id: empty-pantry
+    visibility: hidden
+    purpose: Every method must work before anything is stocked
+    constructor_args: []
+    calls:
+      - { method: amountOf, args: [rice], expected: 0 }
+      - { method: take, args: [rice, 1], expected: [] }
+      - { method: clearOut, args: [1000000000], expected: [] }
+      - { method: amountOf, args: [rice], expected: 0 }
+  - id: best-before-today-stays
+    visibility: hidden
+    purpose: Fails code that also removes units whose day is today
+    constructor_args: []
+    calls:
+      - { method: stock, args: [bread, 1, 10], expected: null }
+      - { method: clearOut, args: [10], expected: [] }
+      - { method: amountOf, args: [bread], expected: 1 }
+      - { method: clearOut, args: [11], expected: [[bread, 1]] }
+      - { method: amountOf, args: [bread], expected: 0 }
+  - id: same-day-is-one-pair
+    visibility: hidden
+    purpose: Two deliveries with the same day must be combined
+    constructor_args: []
+    calls:
+      - { method: stock, args: [flour, 2, 7], expected: null }
+      - { method: stock, args: [flour, 3, 7], expected: null }
+      - { method: take, args: [flour, 4], expected: [[7, 4]] }
+      - { method: take, args: [flour, 1], expected: [[7, 1]] }
+      - { method: amountOf, args: [flour], expected: 0 }
+  - id: take-everything
+    visibility: hidden
+    purpose: An exact amount is enough, and used-up days must not appear again
+    constructor_args: []
+    calls:
+      - { method: stock, args: [pasta, 2, 4], expected: null }
+      - { method: stock, args: [pasta, 1, 6], expected: null }
+      - { method: take, args: [pasta, 3], expected: [[4, 2], [6, 1]] }
+      - { method: take, args: [pasta, 1], expected: [] }
+      - { method: stock, args: [pasta, 1, 8], expected: null }
+      - { method: take, args: [pasta, 1], expected: [[8, 1]] }
+  - id: failed-take-changes-nothing
+    visibility: hidden
+    purpose: Fails code that removes units before it knows whether there are enough
+    constructor_args: []
+    calls:
+      - { method: stock, args: [oil, 1, 1], expected: null }
+      - { method: stock, args: [oil, 1, 2], expected: null }
+      - { method: take, args: [oil, 3], expected: [] }
+      - { method: amountOf, args: [oil], expected: 2 }
+      - { method: take, args: [oil, 2], expected: [[1, 1], [2, 1]] }
+  - id: items-are-separate
+    visibility: hidden
+    constructor_args: []
+    calls:
+      - { method: stock, args: [peas, 5, 3], expected: null }
+      - { method: stock, args: [corn, 1, 1], expected: null }
+      - { method: take, args: [peas, 2], expected: [[3, 2]] }
+      - { method: take, args: [corn, 2], expected: [] }
+      - { method: amountOf, args: [corn], expected: 1 }
+      - { method: amountOf, args: [peas], expected: 3 }
+  - id: old-units-until-cleared
+    visibility: hidden
+    purpose: Only clearOut removes old units, also when they are stocked after an earlier clearOut
+    constructor_args: []
+    calls:
+      - { method: clearOut, args: [50], expected: [] }
+      - { method: stock, args: [soup, 2, 20], expected: null }
+      - { method: amountOf, args: [soup], expected: 2 }
+      - { method: take, args: [soup, 1], expected: [[20, 1]] }
+      - { method: clearOut, args: [50], expected: [[soup, 1]] }
+  - id: latest-day-stocked-first
+    visibility: hidden
+    purpose: Fails code that hands out units in the order of delivery
+    constructor_args: []
+    calls:
+      - { method: stock, args: [jam, 1, 40], expected: null }
+      - { method: stock, args: [jam, 1, 30], expected: null }
+      - { method: stock, args: [jam, 1, 20], expected: null }
+      - { method: stock, args: [jam, 1, 10], expected: null }
+      - { method: take, args: [jam, 3], expected: [[10, 1], [20, 1], [30, 1]] }
+      - { method: take, args: [jam, 1], expected: [[40, 1]] }
+  - id: nine-before-ten
+    visibility: hidden
+    purpose: "Fails code that sorts days as text, where 10 comes before 9"
+    constructor_args: []
+    calls:
+      - { method: stock, args: [oats, 1, 10], expected: null }
+      - { method: stock, args: [oats, 1, 9], expected: null }
+      - { method: take, args: [oats, 2], expected: [[9, 1], [10, 1]] }
+  - id: refill-a-started-day
+    visibility: hidden
+    constructor_args: []
+    calls:
+      - { method: stock, args: [tea, 5, 8], expected: null }
+      - { method: take, args: [tea, 2], expected: [[8, 2]] }
+      - { method: stock, args: [tea, 4, 8], expected: null }
+      - { method: take, args: [tea, 6], expected: [[8, 6]] }
+      - { method: amountOf, args: [tea], expected: 1 }
+  - id: earlier-day-arrives-later
+    visibility: hidden
+    constructor_args: []
+    calls:
+      - { method: stock, args: [nuts, 5, 20], expected: null }
+      - { method: take, args: [nuts, 2], expected: [[20, 2]] }
+      - { method: stock, args: [nuts, 1, 10], expected: null }
+      - { method: take, args: [nuts, 2], expected: [[10, 1], [20, 1]] }
+      - { method: amountOf, args: [nuts], expected: 2 }
+  - id: used-up-day-comes-back
+    visibility: hidden
+    purpose: Fails code that keeps outdated records of a used-up day
+    constructor_args: []
+    calls:
+      - { method: stock, args: [beans, 2, 5], expected: null }
+      - { method: stock, args: [beans, 2, 9], expected: null }
+      - { method: take, args: [beans, 2], expected: [[5, 2]] }
+      - { method: stock, args: [beans, 1, 5], expected: null }
+      - { method: take, args: [beans, 2], expected: [[5, 1], [9, 1]] }
+      - { method: clearOut, args: [100], expected: [[beans, 1]] }
+      - { method: amountOf, args: [beans], expected: 0 }
+  - id: clear-several-days
+    visibility: hidden
+    purpose: The map holds one total for each item
+    constructor_args: []
+    calls:
+      - { method: stock, args: [salt, 1, 1], expected: null }
+      - { method: stock, args: [salt, 2, 2], expected: null }
+      - { method: stock, args: [salt, 4, 3], expected: null }
+      - { method: stock, args: [sugar, 8, 9], expected: null }
+      - { method: clearOut, args: [3], expected: [[salt, 3]] }
+      - { method: clearOut, args: [3], expected: [] }
+      - { method: clearOut, args: [10], expected: [[salt, 4], [sugar, 8]] }
+      - { method: clearOut, args: [11], expected: [] }
+  - id: clear-with-an-earlier-day
+    visibility: hidden
+    purpose: The days of clearOut don't have to increase
+    constructor_args: []
+    calls:
+      - { method: stock, args: [rice, 1, 12], expected: null }
+      - { method: clearOut, args: [10], expected: [] }
+      - { method: stock, args: [rice, 2, 6], expected: null }
+      - { method: clearOut, args: [5], expected: [] }
+      - { method: clearOut, args: [7], expected: [[rice, 2]] }
+      - { method: amountOf, args: [rice], expected: 1 }
+  - id: similar-names
+    visibility: hidden
+    purpose: Names are different even if one starts with the other
+    constructor_args: []
+    calls:
+      - { method: stock, args: [oat, 1, 5], expected: null }
+      - { method: stock, args: [oat milk, 2, 5], expected: null }
+      - { method: stock, args: [oats, 3, 4], expected: null }
+      - { method: amountOf, args: [oat], expected: 1 }
+      - { method: take, args: [oat milk, 2], expected: [[5, 2]] }
+      - { method: clearOut, args: [6], expected: [[oat, 1], [oats, 3]] }
+  - id: largest-amounts
+    visibility: hidden
+    constructor_args: []
+    calls:
+      - { method: stock, args: [water, 1000000, 1000000000], expected: null }
+      - { method: stock, args: [water, 1000000, 999999999], expected: null }
+      - { method: stock, args: [water, 1000000, 1], expected: null }
+      - { method: amountOf, args: [water], expected: 3000000 }
+      - { method: take, args: [water, 1000000], expected: [[1, 1000000]] }
+      - { method: clearOut, args: [1000000000], expected: [[water, 1000000]] }
+      - { method: take, args: [water, 1000000], expected: [[1000000000, 1000000]] }
+      - { method: amountOf, args: [water], expected: 0 }
+  - id: busy-day
+    visibility: hidden
+    constructor_args: []
+    calls:
+      - { method: stock, args: [rice, 10, 50], expected: null }
+      - { method: stock, args: [milk, 6, 12], expected: null }
+      - { method: stock, args: [rice, 4, 40], expected: null }
+      - { method: take, args: [rice, 5], expected: [[40, 4], [50, 1]] }
+      - { method: stock, args: [milk, 3, 11], expected: null }
+      - { method: take, args: [milk, 4], expected: [[11, 3], [12, 1]] }
+      - { method: clearOut, args: [12], expected: [] }
+      - { method: stock, args: [rice, 1, 11], expected: null }
+      - { method: clearOut, args: [13], expected: [[rice, 1], [milk, 5]] }
+      - { method: take, args: [milk, 1], expected: [] }
+      - { method: take, args: [rice, 9], expected: [[50, 9]] }
+      - { method: clearOut, args: [60], expected: [] }
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: For each item, only the earliest best-before day matters at any moment, both for handing out and for clearing out. Units with the same item and the same day can't be told apart.
+  common_mistakes:
+    - Removing units before it is known that there are enough of them.
+    - Returning two pairs for the same best-before day after two deliveries.
+    - Also removing units whose best-before day is today.
+    - Listing items in the result of a clear-out although they lost nothing.
+    - Hiding old units from takes and counts before a clear-out has removed them.
+  hints:
+    - Read again what a take must do when there are too few units, and which of the methods cares about the current day.
+    - You could keep all deliveries in one list and search it for every call. What does each take cost then, and which parts of the list does it look at without need?
+    - Think about which delivery of an item is used next, and which one is thrown away first. What do these two have in common?
+    - Keeping the food of each item separate, in a structure that gives you the smallest day quickly, helps both operations. Consider also what to store so that a count needs no search.
+    - "Stock 2 units for day 9, 1 unit for day 4 and 3 more units for day 9. Write down what the pantry should remember, and then go through taking 2 units by hand."
+solutions:
+  - name: One list of deliveries
+    explanation: Keep every delivery in one list with its item, day and remaining units. A take first adds up the units of the item. If there are enough, it goes through the deliveries of the item in the order of their days and lowers their units. Deliveries with the same day are combined in the result. A clear-out goes through the whole list, counts the old units and keeps the rest.
+    time_complexity: O(d log d) for take, O(d) for clearOut and amountOf, O(1) for stock
+    space_complexity: O(d)
+    trade_offs: Only one simple structure must be kept correct. Every call except stock looks at all d deliveries, including those of other items, which is slow for a large pantry.
+    code:
+      python: |
+        class CommunityPantry:
+            def __init__(self):
+                self.deliveries: list[list] = []  # [best_before, item, units]
+
+            def stock(self, item: str, amount: int, best_before: int) -> None:
+                self.deliveries.append([best_before, item, amount])
+
+            def take(self, item: str, amount: int) -> list[list[int]]:
+                if self.amount_of(item) < amount:
+                    return []
+                handed_out: list[list[int]] = []
+                for delivery in sorted(d for d in self.deliveries if d[1] == item):
+                    if amount == 0:
+                        break
+                    day = delivery[0]
+                    units = min(amount, delivery[2])
+                    delivery[2] -= units
+                    amount -= units
+                    if handed_out and handed_out[-1][0] == day:
+                        handed_out[-1][1] += units
+                    else:
+                        handed_out.append([day, units])
+                self.deliveries = [d for d in self.deliveries if d[2] > 0]
+                return handed_out
+
+            def clear_out(self, today: int) -> dict[str, int]:
+                removed: dict[str, int] = {}
+                for day, item, units in self.deliveries:
+                    if day < today:
+                        removed[item] = removed.get(item, 0) + units
+                self.deliveries = [d for d in self.deliveries if d[0] >= today]
+                return removed
+
+            def amount_of(self, item: str) -> int:
+                return sum(units for _, name, units in self.deliveries if name == item)
+      java: |
+        class CommunityPantry {
+            private static class Delivery {
+                final String item;
+                final int bestBefore;
+                int units;
+
+                Delivery(String item, int units, int bestBefore) {
+                    this.item = item;
+                    this.units = units;
+                    this.bestBefore = bestBefore;
+                }
+            }
+
+            private final List<Delivery> deliveries = new ArrayList<>();
+
+            public CommunityPantry() {}
+
+            public void stock(String item, int amount, int bestBefore) {
+                deliveries.add(new Delivery(item, amount, bestBefore));
+            }
+
+            public int[][] take(String item, int amount) {
+                if (amountOf(item) < amount) return new int[0][];
+                List<Delivery> ofItem = new ArrayList<>(deliveries);
+                ofItem.removeIf(d -> !d.item.equals(item));
+                ofItem.sort(Comparator.comparingInt(d -> d.bestBefore));
+                List<int[]> handedOut = new ArrayList<>();
+                for (Delivery d : ofItem) {
+                    if (amount == 0) break;
+                    int units = Math.min(amount, d.units);
+                    d.units -= units;
+                    amount -= units;
+                    if (!handedOut.isEmpty() && handedOut.getLast()[0] == d.bestBefore) {
+                        handedOut.getLast()[1] += units;
+                    } else {
+                        handedOut.add(new int[] {d.bestBefore, units});
+                    }
+                }
+                deliveries.removeIf(d -> d.units == 0);
+                return handedOut.toArray(new int[0][]);
+            }
+
+            public Map<String, Integer> clearOut(int today) {
+                Map<String, Integer> removed = new HashMap<>();
+                for (Delivery d : deliveries) {
+                    if (d.bestBefore < today) removed.merge(d.item, d.units, Integer::sum);
+                }
+                deliveries.removeIf(d -> d.bestBefore < today);
+                return removed;
+            }
+
+            public int amountOf(String item) {
+                int total = 0;
+                for (Delivery d : deliveries) {
+                    if (d.item.equals(item)) total += d.units;
+                }
+                return total;
+            }
+        }
+      cpp: |
+        class CommunityPantry {
+            struct Delivery {
+                std::string item;
+                int units;
+                int bestBefore;
+            };
+
+            std::vector<Delivery> deliveries;
+
+        public:
+            CommunityPantry() {}
+
+            void stock(const std::string& item, int amount, int bestBefore) {
+                deliveries.push_back({item, amount, bestBefore});
+            }
+
+            std::vector<std::vector<int>> take(const std::string& item, int amount) {
+                if (amountOf(item) < amount) return {};
+                std::vector<Delivery*> ofItem;
+                for (Delivery& d : deliveries) {
+                    if (d.item == item) ofItem.push_back(&d);
+                }
+                std::ranges::sort(ofItem, {}, &Delivery::bestBefore);
+                std::vector<std::vector<int>> handedOut;
+                for (Delivery* d : ofItem) {
+                    if (amount == 0) break;
+                    int units = std::min(amount, d->units);
+                    d->units -= units;
+                    amount -= units;
+                    if (!handedOut.empty() && handedOut.back()[0] == d->bestBefore) {
+                        handedOut.back()[1] += units;
+                    } else {
+                        handedOut.push_back({d->bestBefore, units});
+                    }
+                }
+                std::erase_if(deliveries, [](const Delivery& d) { return d.units == 0; });
+                return handedOut;
+            }
+
+            std::unordered_map<std::string, int> clearOut(int today) {
+                std::unordered_map<std::string, int> removed;
+                for (const Delivery& d : deliveries) {
+                    if (d.bestBefore < today) removed[d.item] += d.units;
+                }
+                std::erase_if(deliveries, [today](const Delivery& d) { return d.bestBefore < today; });
+                return removed;
+            }
+
+            int amountOf(const std::string& item) {
+                int total = 0;
+                for (const Delivery& d : deliveries) {
+                    if (d.item == item) total += d.units;
+                }
+                return total;
+            }
+        };
+      typescript: |
+        interface Delivery {
+          item: string;
+          units: number;
+          bestBefore: number;
+        }
+
+        export class CommunityPantry {
+          private deliveries: Delivery[] = [];
+
+          stock(item: string, amount: number, bestBefore: number): void {
+            this.deliveries.push({ item, units: amount, bestBefore });
+          }
+
+          take(item: string, amount: number): number[][] {
+            if (this.amountOf(item) < amount) return [];
+            const ofItem = this.deliveries
+              .filter((delivery) => delivery.item === item)
+              .sort((a, b) => a.bestBefore - b.bestBefore);
+            const handedOut = new Map<number, number>();
+            for (const delivery of ofItem) {
+              if (amount === 0) break;
+              const units = Math.min(amount, delivery.units);
+              delivery.units -= units;
+              amount -= units;
+              handedOut.set(delivery.bestBefore, (handedOut.get(delivery.bestBefore) ?? 0) + units);
+            }
+            this.deliveries = this.deliveries.filter((delivery) => delivery.units > 0);
+            return [...handedOut];
+          }
+
+          clearOut(today: number): Map<string, number> {
+            const removed = new Map<string, number>();
+            for (const { item, units, bestBefore } of this.deliveries) {
+              if (bestBefore < today) removed.set(item, (removed.get(item) ?? 0) + units);
+            }
+            this.deliveries = this.deliveries.filter((delivery) => delivery.bestBefore >= today);
+            return removed;
+          }
+
+          amountOf(item: string): number {
+            return this.deliveries
+              .filter((delivery) => delivery.item === item)
+              .reduce((total, delivery) => total + delivery.units, 0);
+          }
+        }
+  - name: Sorted days for each item
+    explanation: "Keep a separate shelf for each item. A shelf stores the units for each best-before day, gives access to its earliest day, and keeps a running total. Stocking adds to the units of a day. Taking compares the amount with the total first, and then uses up days from the earliest one. Clearing out removes days from the front of each shelf while they are earlier than today. Java and C++ have a sorted map for this. The Python version uses a heap of days next to a dictionary, and the TypeScript version uses a sorted array."
+    time_complexity: O(log b) for stock, O(p log b) for take and O((i + p) log b) for clearOut, but in TypeScript O(b) for stock and take and O(i + b) for clearOut. O(1) for amountOf everywhere
+    space_complexity: O(b)
+    trade_offs: "Here, b is the number of stored pairs of item and day, p the number of days that a call uses up, and i the number of items. Calls no longer look at food that they don't touch, but the total and the days must always be changed together. The sorted array in TypeScript moves up to b entries for each insertion or removal. With at most 1000 calls, the list of deliveries passes here as well, so the difference matters only for a larger pantry."
+    code:
+      python: |
+        import heapq
+
+
+        class Shelf:
+            def __init__(self):
+                self.total = 0
+                self.units: dict[int, int] = {}  # Units for each best-before day
+                self.days: list[int] = []  # Heap with exactly the keys of units
+
+            def add(self, amount: int, day: int) -> None:
+                if day not in self.units:
+                    self.units[day] = 0
+                    heapq.heappush(self.days, day)
+                self.units[day] += amount
+                self.total += amount
+
+            def remove_from_earliest(self, limit: int) -> list[int]:
+                day = self.days[0]
+                removed = min(limit, self.units[day])
+                self.units[day] -= removed
+                self.total -= removed
+                if self.units[day] == 0:
+                    del self.units[day]
+                    heapq.heappop(self.days)
+                return [day, removed]
+
+
+        class CommunityPantry:
+            def __init__(self):
+                self.shelves: dict[str, Shelf] = {}
+
+            def stock(self, item: str, amount: int, best_before: int) -> None:
+                self.shelves.setdefault(item, Shelf()).add(amount, best_before)
+
+            def take(self, item: str, amount: int) -> list[list[int]]:
+                if self.amount_of(item) < amount:
+                    return []
+                shelf = self.shelves[item]
+                handed_out = []
+                while amount > 0:
+                    day, units = shelf.remove_from_earliest(amount)
+                    handed_out.append([day, units])
+                    amount -= units
+                return handed_out
+
+            def clear_out(self, today: int) -> dict[str, int]:
+                removed: dict[str, int] = {}
+                for item, shelf in self.shelves.items():
+                    before = shelf.total
+                    while shelf.days and shelf.days[0] < today:
+                        shelf.remove_from_earliest(shelf.total)
+                    if shelf.total < before:
+                        removed[item] = before - shelf.total
+                return removed
+
+            def amount_of(self, item: str) -> int:
+                return self.shelves[item].total if item in self.shelves else 0
+      java: |
+        class CommunityPantry {
+            private static class Shelf {
+                final TreeMap<Integer, Integer> unitsByDay = new TreeMap<>();
+                int total = 0;
+            }
+
+            private final Map<String, Shelf> shelves = new HashMap<>();
+
+            public CommunityPantry() {}
+
+            public void stock(String item, int amount, int bestBefore) {
+                Shelf shelf = shelves.computeIfAbsent(item, name -> new Shelf());
+                shelf.unitsByDay.merge(bestBefore, amount, Integer::sum);
+                shelf.total += amount;
+            }
+
+            public int[][] take(String item, int amount) {
+                if (amountOf(item) < amount) return new int[0][];
+                Shelf shelf = shelves.get(item);
+                shelf.total -= amount;
+                List<int[]> handedOut = new ArrayList<>();
+                while (amount > 0) {
+                    Map.Entry<Integer, Integer> earliest = shelf.unitsByDay.pollFirstEntry();
+                    int day = earliest.getKey();
+                    int units = Math.min(amount, earliest.getValue());
+                    if (units < earliest.getValue()) shelf.unitsByDay.put(day, earliest.getValue() - units);
+                    handedOut.add(new int[] {day, units});
+                    amount -= units;
+                }
+                return handedOut.toArray(new int[0][]);
+            }
+
+            public Map<String, Integer> clearOut(int today) {
+                Map<String, Integer> removed = new HashMap<>();
+                shelves.forEach((item, shelf) -> {
+                    int old = 0;
+                    while (!shelf.unitsByDay.isEmpty() && shelf.unitsByDay.firstKey() < today) {
+                        old += shelf.unitsByDay.pollFirstEntry().getValue();
+                    }
+                    shelf.total -= old;
+                    if (old > 0) removed.put(item, old);
+                });
+                return removed;
+            }
+
+            public int amountOf(String item) {
+                Shelf shelf = shelves.get(item);
+                return shelf == null ? 0 : shelf.total;
+            }
+        }
+      cpp: |
+        class CommunityPantry {
+            struct Shelf {
+                std::map<int, int> unitsByDay;
+                int total = 0;
+            };
+
+            std::unordered_map<std::string, Shelf> shelves;
+
+        public:
+            CommunityPantry() {}
+
+            void stock(const std::string& item, int amount, int bestBefore) {
+                Shelf& shelf = shelves[item];
+                shelf.unitsByDay[bestBefore] += amount;
+                shelf.total += amount;
+            }
+
+            std::vector<std::vector<int>> take(const std::string& item, int amount) {
+                if (amountOf(item) < amount) return {};
+                Shelf& shelf = shelves[item];
+                shelf.total -= amount;
+                std::vector<std::vector<int>> handedOut;
+                while (amount > 0) {
+                    auto earliest = shelf.unitsByDay.begin();
+                    int units = std::min(amount, earliest->second);
+                    handedOut.push_back({earliest->first, units});
+                    earliest->second -= units;
+                    amount -= units;
+                    if (earliest->second == 0) shelf.unitsByDay.erase(earliest);
+                }
+                return handedOut;
+            }
+
+            std::unordered_map<std::string, int> clearOut(int today) {
+                std::unordered_map<std::string, int> removed;
+                for (auto& [item, shelf] : shelves) {
+                    int old = 0;
+                    auto firstToKeep = shelf.unitsByDay.lower_bound(today);
+                    for (auto day = shelf.unitsByDay.begin(); day != firstToKeep; ++day) old += day->second;
+                    shelf.unitsByDay.erase(shelf.unitsByDay.begin(), firstToKeep);
+                    shelf.total -= old;
+                    if (old > 0) removed[item] = old;
+                }
+                return removed;
+            }
+
+            int amountOf(const std::string& item) {
+                auto found = shelves.find(item);
+                return found == shelves.end() ? 0 : found->second.total;
+            }
+        };
+      typescript: |
+        interface Batch {
+          day: number;
+          units: number;
+        }
+
+        class Shelf {
+          total = 0;
+          private readonly batches: Batch[] = []; // Sorted by day, with one batch for each day
+
+          add(amount: number, day: number): void {
+            this.total += amount;
+            let low = 0;
+            let high = this.batches.length;
+            while (low < high) {
+              const middle = (low + high) >> 1;
+              if (this.batches[middle]!.day < day) low = middle + 1;
+              else high = middle;
+            }
+            const batch = this.batches[low];
+            if (batch?.day === day) batch.units += amount;
+            else this.batches.splice(low, 0, { day, units: amount });
+          }
+
+          take(amount: number): number[][] {
+            this.total -= amount;
+            const handedOut: number[][] = [];
+            let usedUp = 0;
+            while (amount > 0) {
+              const batch = this.batches[usedUp]!;
+              const units = Math.min(amount, batch.units);
+              handedOut.push([batch.day, units]);
+              batch.units -= units;
+              amount -= units;
+              if (batch.units === 0) usedUp++;
+            }
+            this.batches.splice(0, usedUp);
+            return handedOut;
+          }
+
+          clearOut(today: number): number {
+            let days = 0;
+            let removed = 0;
+            for (; days < this.batches.length && this.batches[days]!.day < today; days++) {
+              removed += this.batches[days]!.units;
+            }
+            this.batches.splice(0, days);
+            this.total -= removed;
+            return removed;
+          }
+        }
+
+        export class CommunityPantry {
+          private readonly shelves = new Map<string, Shelf>();
+
+          stock(item: string, amount: number, bestBefore: number): void {
+            let shelf = this.shelves.get(item);
+            if (!shelf) {
+              shelf = new Shelf();
+              this.shelves.set(item, shelf);
+            }
+            shelf.add(amount, bestBefore);
+          }
+
+          take(item: string, amount: number): number[][] {
+            const shelf = this.shelves.get(item);
+            return shelf && shelf.total >= amount ? shelf.take(amount) : [];
+          }
+
+          clearOut(today: number): Map<string, number> {
+            const removed = new Map<string, number>();
+            for (const [item, shelf] of this.shelves) {
+              const units = shelf.clearOut(today);
+              if (units > 0) removed.set(item, units);
+            }
+            return removed;
+          }
+
+          amountOf(item: string): number {
+            return this.shelves.get(item)?.total ?? 0;
+          }
+        }
