@@ -1,0 +1,160 @@
+topic: heaps
+questions:
+  - id: rf-0280
+    format: multiple_choice
+    difficulty: easy
+    prompt: Which of these arrays, read as a binary heap from index 0, is a valid min-heap?
+    answer: "`[1, 5, 2, 7, 6, 3]`"
+    distractors: ["`[1, 2, 5, 7, 6, 3]`", "`[1, 5, 2, 4, 6, 3]`", "`[2, 5, 1, 7, 6, 3]`"]
+    explanation: The children of index i are at 2i + 1 and 2i + 2, and none may be smaller than it. The array needn't be sorted, so 5 may come before 2 when they are siblings.
+    lesson: heaps
+  - id: rf-0281
+    format: multiple_choice
+    difficulty: easy
+    prompt: In a binary heap stored in an array from index 0, what is the index of the parent of the item at index 12?
+    answer: "5"
+    distractors: ["4", "6", "11"]
+    explanation: The parent is at (i − 1) / 2 rounded down, so 11 / 2 gives 5. Halving i itself gives 6, which is the rule for arrays that start at index 1.
+    lesson: heaps
+  - id: rf-0282
+    format: multiple_choice
+    difficulty: medium
+    prompt: A min-heap is stored as `[2, 5, 3, 9, 6, 8]`. You push 1 in the usual way, by appending and sifting up. What is the array afterward?
+    answer: "`[1, 5, 2, 9, 6, 8, 3]`"
+    distractors: ["`[1, 2, 5, 3, 9, 6, 8]`", "`[1, 2, 3, 9, 6, 8, 5]`", "`[1, 5, 3, 9, 6, 8, 2]`"]
+    explanation: 1 starts at index 6, whose parent at index 2 holds 3, so they swap. Its next parent is the root 2, so they swap again. Only the items on that path move.
+    lesson: heaps
+  - id: rf-0283
+    format: multiple_choice
+    difficulty: medium
+    prompt: A min-heap is stored as `[1, 3, 2, 7, 4, 5]`. You pop the minimum in the usual way. What is the array afterward?
+    answer: "`[2, 3, 5, 7, 4]`"
+    distractors: ["`[2, 3, 4, 5, 7]`", "`[3, 4, 2, 7, 5]`", "`[2, 3, 7, 4, 5]`"]
+    explanation: The last item, 5, moves to the root and sifts down. It swaps with the smaller child, 2, and then has no children. Choosing the smaller child keeps the two subtrees in order.
+    lesson: heaps
+  - id: rf-0284
+    format: multiple_choice
+    difficulty: hard
+    prompt: You turn `[5, 3, 8, 1, 2]` into a min-heap bottom-up, sifting down each node that has a child, from the last such node to the root. What is the result?
+    answer: "`[1, 2, 8, 3, 5]`"
+    distractors: ["`[1, 2, 8, 5, 3]`", "`[1, 2, 3, 5, 8]`", "`[1, 3, 8, 5, 2]`"]
+    explanation: Index 1 goes first, where 3 swaps with 1. Then 5 at the root swaps with 1 and continues down, swapping with 2, its smaller child there. A heap built this way needn't be sorted.
+    lesson: heaps
+  - id: rf-0285
+    format: multiple_choice
+    difficulty: hard
+    prompt: How many different arrays holding the keys 1 to 5, each once, are valid binary min-heaps?
+    answer: "8"
+    distractors: ["6", "12", "24"]
+    explanation: 1 is the root. The left subtree takes three of the other four keys and the right one takes the fourth, which gives 4 choices. The smallest of the three leads them, and the other two can sit in 2 orders.
+    lesson: heaps
+  - id: rf-0286
+    format: multiple_choice
+    difficulty: hard
+    prompt: You remove an item from the middle of a binary heap by moving the last item into its slot. Which repair may that slot need?
+    answer: Sifting up or down, depending on the moved item
+    distractors:
+      - Sifting down only, since the item came from the bottom
+      - Sifting up only, since the slot is above the last level
+      - Rebuilding the whole heap, since its order is now lost
+    explanation: The last item can come from a different branch. It may be smaller than the new parent, so it must rise, or larger than a child, so it must sink. Either way O(log n) steps are enough.
+    lesson: heaps
+  - id: rf-0287
+    format: true_false
+    difficulty: medium
+    prompt: In a min-heap of distinct numbers stored in an array, the largest number is always in the last slot. Give a reason.
+    answer: "false"
+    explanation: The largest number must be a leaf, but about half the slots are leaves and the heap rule doesn't order them against each other. Finding it takes a scan of all of them.
+    lesson: heaps
+  - id: rf-0288
+    format: true_false
+    difficulty: easy
+    prompt: A for-each loop over a Java `PriorityQueue` of integers visits them from smallest to largest. Give a reason.
+    answer: "false"
+    explanation: The iterator walks the underlying heap array, and the documentation promises no particular order. Only repeated `poll` calls return the items in order, and they empty the queue.
+    lesson: heaps
+  - id: rf-0289
+    format: true_false
+    difficulty: medium
+    prompt: |-
+      In Python, pushing `(1, {"job": "a"})` and then `(1, {"job": "b"})` onto an empty `heapq` list raises `TypeError`. Give a reason.
+    answer: "true"
+    explanation: The priorities tie, so the tuples compare their second items, and dictionaries have no order. Put a unique counter between the priority and the object.
+    lesson: heaps
+  - id: rf-0290
+    format: complexity
+    difficulty: medium
+    prompt: You push n keys one at a time into an empty binary min-heap, and each key is smaller than all before it. What is the total time?
+    answer: Θ(n log n)
+    distractors: [Θ(n), Θ(n²), Θ(log n)]
+    explanation: Every new key is the new minimum and climbs the whole height. Building from all n keys at once by sifting down takes Θ(n), because most nodes are near the bottom and move little.
+    lesson: heaps
+  - id: rf-0291
+    format: complexity
+    difficulty: medium
+    prompt: You have an unordered array of n numbers. You build a min-heap bottom-up and pop k times, with 1 ≤ k ≤ n. What is the worst-case time?
+    answer: O(n + k log n)
+    distractors: [O(n log k), O(k + n log n), O(k log k)]
+    explanation: Building takes O(n), and each pop O(log n). A max-heap of size k gives O(n log k) with O(k) extra space, which is the better choice for data that doesn't fit in memory.
+    lesson: heaps
+  - id: rf-0292
+    format: which_structure
+    difficulty: easy
+    prompt: You merge 50 large log files, each already sorted by time, into one sorted output without loading them into memory. Which holds the candidate lines best?
+    answer: A min-heap with one line per file
+    distractors:
+      - A min-heap with every line of all files
+      - A queue with one line from each file
+      - A stack with one line from each file
+    explanation: The next output line is the smallest among the 50 front lines. A heap finds it and takes the replacement in O(log 50), with only 50 lines in memory.
+    lesson: heaps
+  - id: rf-0293
+    format: which_structure
+    difficulty: medium
+    prompt: Orders stay in a book while prices arrive and are cancelled by ID. You often need the lowest price and the next price above a given one. Which fits best, together with a map from ID to price?
+    answer: A balanced search tree
+    distractors: [A binary min-heap, A sorted linked list, A hash set of prices]
+    explanation: A balanced tree deletes any key and finds the minimum or a neighbor in O(log n). A heap only knows its minimum, and finding a neighbor or an arbitrary key takes a scan.
+    lesson: heaps
+  - id: rf-0294
+    format: which_structure
+    difficulty: medium
+    prompt: A stream of response times never ends. After each value you must be able to read the median in O(1). Which fits best?
+    answer: A max-heap for one half, a min-heap for the other
+    distractors:
+      - A min-heap for all values, read at its middle index
+      - A sorted linked list with a pointer to the head
+      - A queue of values with a running sum and count
+    explanation: The two tops are the middle values, and keeping the halves balanced costs O(log n) per value. A heap array isn't sorted, and a sum and count give the mean, not the median.
+    lesson: heaps
+  - id: rf-0295
+    format: flashcard
+    difficulty: medium
+    prompt: A heapsort that sorts an array into ascending order in place uses a max-heap, not a min-heap. Why?
+    answer: Each pop frees the last slot of the shrinking heap, and the largest item belongs exactly there. A max-heap fills the array from the back.
+    explanation: With a min-heap at the front, the smallest item would have to move to index 0, which the heap still uses. So it would need a second array or a final reversal.
+    lesson: heaps
+  - id: rf-0296
+    format: flashcard
+    difficulty: hard
+    prompt: Instead of updating priorities in a heap, you push a new entry each time and skip stale ones when popped. What does this cost in memory, and how can you limit it?
+    answer: The heap grows with the number of updates, not the number of items. When stale entries outnumber live ones, rebuild the heap from the live entries in O(n).
+    explanation: A rebuild happens only after at least n stale pushes, so it adds constant amortized cost per update and keeps the size proportional to the live items.
+    lesson: heaps
+  - id: rf-0297
+    format: multiple_choice
+    difficulty: easy
+    prompt: |
+      What does this Python code print?
+
+      ```python
+      import heapq
+      h = []
+      for x in [3, 7, 1]:
+          heapq.heappush(h, -x)
+      print(-heapq.heappop(h), -h[0])
+      ```
+    answer: "`7 3`"
+    distractors: ["`1 3`", "`7 1`", "`-7 -3`"]
+    explanation: "`heapq` keeps the smallest value on top. Storing negated values turns that into a max-heap, so the pop gives 7 and then 3 is on top. Negate again when you read."
+    lesson: heaps
