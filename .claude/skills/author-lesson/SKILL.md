@@ -59,6 +59,10 @@ Cover these in order: what it is and why interviewers ask, intuition with a conc
 - Check a "better" sample answer as strictly as code: is it true, and does it answer the question?
 - After you introduce a structure such as STAR, label its parts in one example.
 - In a quoted dialogue, put an empty `>` line between speakers, because single line breaks disappear.
+- "Check first, then retry" isn't safe while the first request can still arrive.
+- When you recommend a security setting, name the safe value and the value that turns it off. For a leaked secret, name everything to replace and revoke.
+- When the programs in four languages do a step differently, the introduction must be true for all four.
+- Run programs that start workers or child processes in the sandbox before the review. Never write the state of your own checks into a lesson.
 
 ### Coverage and length
 
