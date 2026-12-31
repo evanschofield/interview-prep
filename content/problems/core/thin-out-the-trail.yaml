@@ -25,7 +25,7 @@ examples:
   - test_id: single-reading
     explanation: The only reading is the first and the last one, and it is returned once.
 constraints:
-  - "`1 <= altitudes.length <= 200000`"
+  - "`1 <= altitudes.length <= 500000`"
   - "`-500 <= altitudes[i] <= 9000`"
   - "`1 <= step <= 10000`"
 signature:
@@ -61,9 +61,9 @@ tests:
       params:
         seed: 4101
         args:
-          - { kind: ints, count: 200000, min: 1000, max: 1049 }
+          - { kind: ints, count: 500000, min: 1000, max: 1049 }
           - { kind: value, value: 50 }
-    expected: [1013, 1015]
+    expected: [1013, 1027]
   - id: large-few-high-points
     visibility: hidden
     generator:
@@ -90,7 +90,7 @@ tutor_notes:
     - Forgetting the last reading, or adding it twice.
     - Checking only for changes upward.
     - Deciding by value if the last reading already stayed, although an equal reading may have stayed before it.
-    - Removing readings from the list while going through it, which skips readings and moves all later ones each time.
+    - Moving on to the next position right after taking a reading out of the list, which skips a reading.
   hints:
     - Two readings follow special rules. For all others, look closely at which earlier reading they are compared with.
     - You could take each unwanted reading out of the list at once. What happens to all the readings behind it, and how often does that happen on a flat trail?
@@ -140,7 +140,7 @@ solutions:
                     if (std::abs(altitudes[i] - altitudes[i - 1]) >= step) i++;
                     else altitudes.erase(altitudes.begin() + i);
                 }
-                return altitudes;
+                return std::move(altitudes);
             }
         };
       typescript: |
