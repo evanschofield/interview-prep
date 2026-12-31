@@ -5,7 +5,7 @@ title: Sharding
 section: system-design
 order: 7
 summary: Split data over several databases, choose the key that decides where each row lives, and move data safely.
-minutes: 9
+minutes: 10
 has_code: true
 related_lessons: [replication, choosing-a-database, hash-tables, binary-search]
 related_problems: []
@@ -18,7 +18,7 @@ self_check:
   - question: A table is sharded by club. How can you keep email addresses unique over all clubs?
     answer: No single shard sees every row. Keep a separate table keyed and sharded by email with a unique constraint, claim the address there first, and handle claims left behind when the second step fails.
   - question: During a move, why is it not enough to update the router's table of shard locations?
-    answer: A router or a request can still hold the old table and write to the old shard after the copy ended. The old shard must reject writes for data that it no longer owns, checked in the same transaction as the write.
+    answer: A router or a request can still hold the old table and write to the old shard after the copy ended. The old shard must reject reads and writes for data that it no longer owns, checked in the same transaction as each request.
 ---
 
 **Sharding** splits one dataset over several databases, called **shards**, each holding part of the rows. [Replication](/learn/replication) copies all data; sharding divides it, so that writes and storage can grow past one server.
@@ -32,8 +32,8 @@ A company sells software that sports clubs use to record members, fixtures and a
 Suppose that writes later exceed what one server can commit even with a bigger machine and batching. Almost every request concerns one club, so you can put different clubs on different servers.
 
 ```text
-request for club 7  --> [ router ] --> shard 2: clubs 7, 9, 31 ...
                                        shard 1: clubs 2, 8 ...
+request for club 7  --> [ router ] --> shard 2: clubs 7, 9, 31 ...
 ```
 
 The **shard key**, here the club ID, decides where each row lives.
@@ -295,7 +295,7 @@ ring, points=1: largest of 4 holds 3526, adding a 5th moves 1891
 ring, points=200: largest of 4 holds 2618, adding a 5th moves 1967
 ```
 
-Modulo spreads well but moves about 80% of clubs. The ring moves about 20%, the share that the new shard should own. With one point per shard, one shard holds 3,526 clubs where 2,500 is fair.
+Modulo spreads well but moves about 80% of clubs. The ring moves about 20%, the share that the new shard should own. With one point per shard, one shard holds 3,526 clubs where 2,500 is fair, and that is one draw. Over 200 other sets of names in our test, the largest share had a median of about 5,000, and the fifth shard took from almost none to three quarters of the clubs. With 200 points it took about 1,500 to 2,400.
 
 With s shards and p points each, building the ring costs O(sp log(sp)) time and O(sp) space, and a lookup costs O(log(sp)). Modulo takes O(1). All of them also hash the key, in time proportional to its length.
 
@@ -315,6 +315,16 @@ A national federation joins, with more activity than a thousand small clubs toge
 - **Unique constraints** hold inside one shard only. Even on one server, PostgreSQL requires a unique constraint on a partitioned table to include the partition key.
 - **IDs** from each shard's own counter collide. Use ranges, a shard prefix or random identifiers.
 
+### Unique email addresses
+
+To keep an address unique over all clubs, use a table sharded by email, with a unique constraint:
+
+1. Claim the address there, as *pending*, with a claim ID.
+2. Create the member on the club's shard and store the claim ID.
+3. Mark the claim *confirmed*.
+
+A crash can leave a pending claim. A cleanup process looks for old ones. If the member exists, it confirms the claim. If not, it first records the claim ID as cancelled on the club's shard, under a unique constraint that step 2 also uses, and only then deletes the claim. A slow step 2 then fails instead of creating a second owner of the address.
+
 ### Losing writes while moving a club
 
 1. You copy club 7 from shard A to shard B while users keep writing to A.
@@ -322,7 +332,13 @@ A national federation joins, with more activity than a thousand small clubs toge
 3. One router still has the old directory and sends a write to A.
 4. A accepts it, and nothing copies it to B.
 
-A safe move copies, follows the changes, then has A stop accepting writes for club 7, applies the last changes and only then switches. A stores that it no longer owns club 7. Each write reads that ownership row in its own transaction with a lock, such as `FOR SHARE` in PostgreSQL, so the change of ownership waits for writes in progress, and later writes see it. A stale router gets an error and reloads. Writes for that club pause briefly. Keep the old copy until you have compared the two.
+A safe move records its progress in a durable place and goes like this:
+
+1. Copy club 7 to B and follow the changes.
+2. On A, mark club 7 as no longer owned. Commit this so that it survives A's failover, for example synchronously to A's standby.
+3. Apply the last changes to B, mark B as owner, and update the directory.
+
+Every request, reads too, checks the ownership row in its own transaction with a lock, such as `FOR SHARE` in PostgreSQL. So the change in step 2 waits for requests in progress, and later ones fail: a stale router reloads instead of writing to A or reading old data there. The lock costs a little on every request. Requests for that club pause briefly. If the mover dies, another process reads the recorded step and finishes, or cancels by giving ownership back to A, which is allowed only if B never accepted writes. Keep the old copy until you have compared the two.
 
 ## Cost
 

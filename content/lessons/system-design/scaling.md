@@ -18,7 +18,7 @@ self_check:
   - question: The database is slow, so an autoscaler adds application servers. Why can this make things worse?
     answer: The database is the bottleneck, and each new server opens more connections and sends it more concurrent work. Connections run out or contention rises, so fewer requests finish.
   - question: When is a bigger machine a better answer than more machines?
-    answer: When one larger machine covers the expected load with room to spare and a short outage is acceptable or handled by a standby. It needs no change to the program and adds no coordination.
+    answer: When one larger machine covers the expected load with room to spare and a short outage is acceptable or handled by a standby. It adds no coordination, and needs no change if the program already uses all cores, but resizing usually needs a restart.
 ---
 
 **Scaling** means keeping a system fast and correct while its load grows. **Vertical scaling** gives one machine more resources. **Horizontal scaling** adds machines that share the work.
@@ -60,12 +60,12 @@ A **bottleneck** is the resource that runs out first and limits the whole system
 | Network | The link is full |
 | A limit you set | Connections or threads used up while the CPU is idle |
 
-Waiting grows long before a resource is fully used. In a simple model with one server and random arrivals and durations, the average time in the system is the service time divided by the unused share. At 50% busy, a 2-second job takes 4 seconds on average. At 90%, it takes 20.
+Waiting grows long before a resource is fully used. In a simple model with one server that takes jobs in turn, random (Poisson) arrivals and exponentially distributed service times, the average time in the system is the average service time divided by the unused share. At 50% busy, a 2-second job takes 4 seconds on average. At 90%, it takes 20.
 
 ### Take the cheapest step that works
 
 1. **Remove waste.** Profile the slow part. Add a missing database index, or stop drawing the same logo from scratch.
-2. **Buy a bigger machine.** With 16 cores, capacity is at most 8 patterns per second, so 5 arrivals per second keep it 62.5% busy. Nothing in the program changes.
+2. **Buy a bigger machine.** With 16 cores, capacity is at most 8 patterns per second, so 5 arrivals per second keep it 62.5% busy. This works only if the program can use the new cores: a single-threaded process or a fixed pool of 4 workers is no faster until you run more of them. Resizing also usually needs a restart, so plan the pause.
 3. **Separate the parts.** Give the database its own machine, so that rendering can't starve it.
 4. **Move slow work out of the request.** Store the order, answer at once, and let worker machines render from a queue. A later lesson covers message queues.
 5. **Run several application servers** behind a [load balancer](/learn/load-balancing).
@@ -89,7 +89,7 @@ A **stateless** server keeps nothing between requests that another server would 
 
 - **Sessions** go to the database, a shared store, or a signed token that the browser sends back. A token is hard to revoke before it expires.
 - **Uploaded and generated files** go to shared object storage, not the local disk.
-- **Scheduled jobs** must not run once on every server. Claim each run in the database.
+- **Scheduled jobs** must not run once on every server. Claim each run in the database, with an expiry so that another server takes over a dead server's claim. The job must then be safe to run twice.
 - **In-memory counters and caches** are now per server. Decide whether that is acceptable.
 
 The state doesn't disappear. It moves to the database and stores, which are harder to scale.
@@ -116,7 +116,7 @@ A new machine needs time to start and to load code and data, often minutes. A sp
 
 | | Bigger machine | More machines |
 |---|---|---|
-| Change to the program | None | Stateless servers, shared storage |
+| Change to the program | None, if it already uses all cores | Stateless servers, shared storage |
 | Limit | The largest machine you can rent | Moves to the shared parts |
 | Price | Can rise steeply at the top end | Roughly per machine, plus the balancer |
 | Failure | Everything stops | The others can continue, if they have spare capacity |

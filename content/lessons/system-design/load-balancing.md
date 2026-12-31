@@ -5,7 +5,7 @@ title: Load balancing
 section: system-design
 order: 3
 summary: Spread requests over several servers, detect the broken ones, and avoid turning one failure into many.
-minutes: 9
+minutes: 10
 has_code: true
 related_lessons: [scaling, sharding]
 related_problems: []
@@ -44,7 +44,7 @@ Taking turns treats these jobs as equal. The balancer needs to know something ab
 - A **layer 4** balancer works with network connections. It sees addresses and ports, not the content. It is cheap, and it suits any protocol over TCP or UDP.
 - A **layer 7** balancer understands the application protocol, usually HTTP. It can route by path or header, end TLS (the encryption of HTTPS), and retry a request, at the price of more work per request.
 
-With long-lived connections, a layer 4 balancer chooses once per connection, so servers added later get nothing from existing clients.
+With long-lived connections, a layer 4 balancer chooses once per connection, so servers added later get nothing from existing connections.
 
 ### Choosing a server
 
@@ -57,17 +57,19 @@ With long-lived connections, a layer 4 balancer chooses once per connection, so 
 
 Two random choices avoids a trap. If many balancers all send to the "least busy" server using slightly old numbers, they all pick the same one. Choosing between two random servers spreads them, and still avoids the busiest.
 
+Least connections has a trap of its own. A server that fails instantly has few open requests, so it attracts more, and can receive most of the traffic. Pair it with passive checks that count those failures. A new or recovered server also starts at zero and gets a flood; a **slow start** raises its share gradually.
+
 nginx uses weighted round robin unless you configure another method, such as `least_conn`.
 
 ### Health checks
 
-An **active** check asks each server a question at intervals. A **passive** check watches real requests and counts failures. By default, nginx counts passively: one failed attempt (`max_fails=1`) makes a server unavailable for 10 seconds (`fail_timeout`), as its upstream module documentation says.
+An **active** check asks each server a question at intervals. A **passive** check watches real requests and counts failures. By default, nginx counts passively: one failed attempt (`max_fails=1`) makes a server unavailable for 10 seconds (`fail_timeout`), as its upstream module documentation says. By default, errors and timeouts count, but a quick `500` response doesn't, unless you list it in `proxy_next_upstream`.
 
 A check needs a threshold. Removing a server after one slow reply causes flapping, and waiting for ten failures sends users to a dead server for a long time.
 
 ## Code
 
-This program sends nine slicing jobs, one per second, to three workers. Every third job is large, which is the worst case for taking turns.
+This program sends nine slicing jobs, one per second, to three workers. Every third job is large, so taking turns gives all the large jobs to one worker.
 
 ```python
 DURATIONS = [20, 1, 1, 20, 1, 1, 20, 1, 1]  # seconds; job i arrives at second i
@@ -238,7 +240,7 @@ round robin: waits 0 0 0 17 0 0 34 0 0, total 51
 least connections: waits 0 0 0 0 0 0 0 13 15, total 28
 ```
 
-Round robin gives all three large jobs to the first worker, so the third one waits 34 seconds. Least connections spreads them, but then each worker holds a large job, and two small jobs wait 13 and 15 seconds. A better rule for choosing can't create capacity. If small jobs must stay fast, give large ones their own workers.
+Round robin gives all three large jobs to the first worker, so the third one waits 34 seconds. Least connections spreads them, but then each worker holds a large job, and two small jobs wait 13 and 15 seconds. Here a better design is to let idle workers pull the next job from one shared queue, which brings the total wait to 26 seconds. No rule creates capacity. If small jobs must stay fast, give large ones their own workers.
 
 This simulation rescans the workers' job histories for each arrival, so its time grows with the square of the number of jobs. A real balancer keeps a counter per server, and round robin then costs O(1) per request and a simple least-connections scan O(w).
 
@@ -251,7 +253,7 @@ This simulation rescans the workers' job histories for each arrival, so its time
 3. The balancer times out and sends the request to server B.
 4. B creates a second order.
 
-By default, nginx retries on another server after an error or a timeout, but not a `POST`, `PATCH` or `LOCK` request that it has already sent, unless you allow it. A method name doesn't make an operation safe, so give each operation a key that the server records and checks.
+By default, nginx retries on another server after an error or a timeout, but not a `POST`, `PATCH` or `LOCK` request that it has already sent, unless you allow it. A method name doesn't make an operation safe, so give each operation a key. All servers must see the keys, so record it in shared storage, in the same transaction as the order.
 
 ### The retry that spreads an overload
 

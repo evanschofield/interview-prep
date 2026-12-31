@@ -66,7 +66,7 @@ Ways to fix it, with their costs:
 
 - Read from the primary for data that must be current, such as the check-in itself. This uses the primary's capacity.
 - After a write, send that member's reads to the primary for a while. Pick a period, but lag can exceed it.
-- Remember the log position of the write and read a replica only if it has applied at least that far. This is exact, but the position must travel with the request.
+- Remember the log position of the write and read a replica only if it has applied at least that far. This is exact only for a reader that has the position, so it must travel with the request or be stored where every desk looks. After a failover, a position alone doesn't show that the new primary has the write: you must also compare the **timeline**, PostgreSQL's number for the history that the position belongs to.
 
 Keeping a user on one replica stops values from going back and forth, but doesn't make them current. Never subtract a visit based on a replica's number. Let the primary do it in one statement that checks that visits remain.
 
@@ -98,7 +98,7 @@ Synchronous replication helps only if no standby that could confirm still follow
 
 ### Replication isn't a backup
 
-A wrong `DELETE` reaches every replica at once. Keep backups and a log archive that let you restore to a point in time, and practice restoring.
+A wrong `DELETE` soon reaches every replica. Keep backups and a log archive that let you restore to a point in time, and practice restoring.
 
 ## Other shapes
 

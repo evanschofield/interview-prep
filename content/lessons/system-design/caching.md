@@ -5,7 +5,7 @@ title: Caching
 section: system-design
 order: 4
 summary: Keep copies of costly results close to the reader, and control how old, how large and how risky they are.
-minutes: 9
+minutes: 10
 has_code: true
 related_lessons: [lru-cache, consistency-and-cap, replication]
 related_problems: []
@@ -62,6 +62,8 @@ Check your cache's defaults. In Redis 8.0, the shipped configuration sets no mem
 This simulation replays one unlucky order of events around an update. Visitor A reads version 1, the curator writes version 2 and invalidates, and only then does A store what it read.
 
 The fix stores a version with each entry. Instead of deleting, the writer leaves a **marker** with the new version, and the cache refuses anything older.
+
+One version for a whole page is safe only if every change to any part of the page raises that version in the same transaction, and the reader takes the version and all the parts from one snapshot. Otherwise old text can be stored under the new number. Reading the version first, then the parts, from the primary, also works: the label can then be too old, never too new.
 
 ```python
 class Cache:
@@ -309,9 +311,9 @@ Each cache operation here takes O(1) time on average (C++'s `std::map` takes O(l
 
 ### Staleness that a TTL doesn't bound as you expect
 
-The TTL starts when the value is stored, not when it was read. A reader that stalls for 30 seconds and then stores with a 60-second TTL can serve data 90 seconds old. A miss that reads a lagging database replica can also store an old value just after the delete.
+In the program, the TTL starts when the value is stored, not when it was read. A reader that stalls for 30 seconds and then stores with a 60-second TTL can serve data 90 seconds old. Instead, note the time before you read the database, and let the entry expire 60 seconds after that moment. A store that arrives later is already expired, so skip it. This uses an absolute expiry time, and assumes that the clocks of the app servers and the cache agree closely. A read from a lagging replica starts out old, so it adds the lag to the bound, and can store an old value just after the delete.
 
-Also: the writer can crash between the commit and the delete. Record the pending invalidation in the same transaction and retry it until it succeeds, if staleness matters. Otherwise the TTL is your limit.
+Also: the writer can crash between the commit and the delete. Record the pending invalidation in the same transaction and retry it until it succeeds, if staleness matters. Otherwise the expiry, counted from the start of the read, limits how long the old value lives.
 
 ### Stampede
 

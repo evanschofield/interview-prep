@@ -62,6 +62,8 @@ A second open loan for the same tool is now an error, even when two requests arr
 
 The check and the write were separate. Put the rule where the data is.
 
+The same index can serve a second question. "What is overdue?" asks only about open loans, so a query with `WHERE returned_at IS NULL` can use it and skip the years of returned ones: at most 1,200 open loans, one per tool. Each extra index makes writes and storage cost more.
+
 For words in descriptions, PostgreSQL has built-in full-text search, and for attributes that differ per tool it has a JSON type, `jsonb`. Photos go to **object storage**, a service that holds large files by name, and the row keeps the name.
 
 ### Other families
@@ -74,6 +76,7 @@ For words in descriptions, PostgreSQL has built-in full-text search, and for att
 | Search engine | Words, ranking, filtering by many fields | It is usually a copy that lags behind the source |
 | Columnar analytics | Totals over many rows and few columns | Poor at changing single rows |
 | Graph | Many-step relationships, such as paths | Another system for a narrow set of questions |
+| Distributed SQL, such as CockroachDB or Spanner | SQL and transactions over many machines | A write waits for most replicas over the network, transactions may need retries, and there is more to run or pay for |
 
 These are tendencies, not laws. Products overlap: several document and key-value stores have transactions and secondary indexes, with limits of their own. Check the documentation of the product that you name.
 
@@ -98,15 +101,11 @@ Suppose the library adds a search engine, and the program writes each edit to bo
 3. The requests reach the search engine in the opposite order.
 4. Search shows "tile saw" until someone edits the tool again.
 
-A crash between the two writes leaves them different too. An **outbox** fixes this: in the same transaction as the edit, insert a row saying that this tool changed. A worker reads these rows, copies the current data with a version number, and removes each row after the search engine accepts it. The engine must reject older versions. Search still lags, but it catches up.
+A crash between the two writes leaves them different too. An **outbox** fixes this: in the same transaction as the edit, insert a row saying that this tool changed. A worker reads these rows, copies the current data with a version number, and removes each row after the search engine accepts it. If the tool was deleted, it sends a deletion with a version, and the engine keeps that marker so that a late older copy can't bring the tool back. The engine must reject older versions. Search still lags, but it catches up.
 
 ### A choice that stops fitting
 
 In a key-value table keyed by member, "who has tool 7?" reads everything unless you keep a second index by tool. Keeping the two in step is now your problem or a product feature with its own limits. In Amazon DynamoDB, for example, reads from a global secondary index are eventually consistent.
-
-### A missing index
-
-"What is overdue?" over ten years of loans reads every row without a suitable index. It works in testing and slows each month. Index the columns that your frequent questions filter and sort by, and remember that each index makes writes and storage cost more.
 
 ## Cost
 
@@ -118,7 +117,7 @@ A relational database on one server has a ceiling for writes and storage. Reachi
 
 - **"Why not a document database?"** It can hold a tool and its attributes well. Here the rules span tools, members and loans, and reports cross all three.
 - **"What if the library becomes a chain of 500?"** Rows grow about 500 times. Most questions concern one branch, which suggests how to split the data later.
-- **"How do you change the schema without stopping?"** Add the new column first, write both, copy old rows, switch reads, and remove the old column last.
+- **"How do you change the schema without stopping?"** Add the new column first, write both, copy old rows, switch reads, stop writing the old column, and remove it last.
 
 ## Common mistakes
 

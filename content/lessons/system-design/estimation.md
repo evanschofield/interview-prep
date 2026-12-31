@@ -5,7 +5,7 @@ title: Estimation
 section: system-design
 order: 1
 summary: Turn stated assumptions into rates, sizes and bandwidth, and use the result to make a design decision.
-minutes: 5
+minutes: 6
 has_code: false
 related_lessons: [scaling, caching]
 related_problems: []
@@ -69,11 +69,13 @@ requests        = 36,000 / 30 s                     = 1,200 requests/s
 bandwidth       = 1,200 x 4 kB                      = 4.8 MB/s = 38.4 Mbit/s
 ```
 
+This assumes that refreshes are spread evenly. If every phone refreshes at the same second, for example after an announcement, the burst is far higher.
+
 Reads outnumber peak row writes by 36 to 1. The refresh interval is a product decision that you control: at 10 seconds, the load triples to 3,600 requests per second. If each request is one query that returns 10 rows, the database reads about 12,000 rows per second at the 30-second setting.
 
 ### Requests in progress
 
-**Little's law** says that the average number of items inside a system equals the average arrival rate multiplied by the average time each spends there.
+**Little's law** says that the average number of items inside a system equals the average arrival rate multiplied by the average time each spends there. It is a long-run average for a system that keeps up with its arrivals, so leave room for bursts.
 
 ```text
 in progress     = 1,200 requests/s x 0.02 s         = 24 requests
@@ -98,7 +100,7 @@ latest results  = 12,000 runners x 1 kB             = 12 MB
 |---|---|
 | Under 1 GB a year | One database holds years of data; don't split it |
 | At most 33 rows/s | Writes are easy; keep them durable and safe to resend |
-| 1,200 reads/s of 12 MB of data | Keep the current results in memory and serve from there |
+| 1,200 reads/s, about 12,000 rows/s | Within the assumed capacity of one database below; test it, and add an in-memory copy only if the test shows the need |
 | Load exists only on race days | Test before the race, when you can still change things |
 
 ## Numbers to keep in mind
@@ -112,6 +114,17 @@ These are order-of-magnitude assumptions, not promises. Measure your own system.
 | Round trip within one data center | 0.2 to 1 millisecond |
 | Round trip between continents | 70 to 250 milliseconds |
 
+For capacity, assume these cautious figures for one ordinary server until you have measured your own:
+
+| Work | Assumed capacity |
+|---|---|
+| Small indexed queries on a relational database | 10,000 per second |
+| Rows read through an index | 100,000 per second |
+| Durable commits | 1,000 per second |
+| Small responses served from memory by a web server | 20,000 per second |
+
+Query shape, row size and hardware change them many times over.
+
 A day has 86,400 seconds, so a million events per day average about 12 per second.
 
 ## Cost of estimating
@@ -122,7 +135,7 @@ Precision matters only near a limit. If a result is 30 times below what one serv
 
 ## Questions that follow
 
-- **"What if there are ten times as many runners?"** Multiply, and say what breaks first. Here, 12,000 reads per second need several web servers or a shared cache, while 1.2 million rows per race stay small.
+- **"What if there are ten times as many runners?"** Multiply, and say what breaks first. Here, 12,000 requests per second of 4 kB are 384 Mbit/s. One server may handle that from memory, so measure it, and add a second one to survive a failure. 1.2 million rows per race stay small.
 - **"Where does your peak come from?"** Name the event, such as a start wave, not a fixed multiplier.
 - **"How many servers?"** Divide the peak by a measured or assumed rate per server, then add spare capacity so that losing one is safe.
 
