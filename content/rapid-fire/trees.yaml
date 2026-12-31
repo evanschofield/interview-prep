@@ -74,10 +74,10 @@ questions:
   - id: rf-0248
     format: true_false
     difficulty: hard
-    prompt: In an AVL tree, deleting a single key can require rotations at more than one level. Give a reason.
+    prompt: In a binary tree, a node lies on a longest path from the root to a leaf exactly when its depth plus its height equals the height of the tree. Give a reason.
     answer: "true"
-    explanation: Insertion needs at most one single or double rotation, but a rotation after a deletion can leave the subtree one level shorter. That can unbalance an ancestor, all the way up to the root.
-    lesson: balanced-trees
+    explanation: Depth counts the edges down to the node and height the longest way on to a leaf, so their sum is the longest root-to-leaf path through that node. It reaches the tree's height only on a longest path.
+    lesson: trees
   - id: rf-0249
     format: true_false
     difficulty: hard

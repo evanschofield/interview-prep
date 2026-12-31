@@ -43,10 +43,10 @@ questions:
   - id: rf-0285
     format: multiple_choice
     difficulty: hard
-    prompt: How many different arrays holding the keys 1 to 5, each once, are valid binary min-heaps?
-    answer: "8"
-    distractors: ["6", "12", "24"]
-    explanation: 1 is the root. The left subtree takes three of the other four keys and the right one takes the fourth, which gives 4 choices. The smallest of the three leads them, and the other two can sit in 2 orders.
+    prompt: A faulty build of a min-heap sifts down the nodes that have children from the root toward the last one, instead of the other way. What does it make of `[4, 3, 2, 1]`?
+    answer: "`[2, 1, 4, 3]`"
+    distractors: ["`[1, 3, 2, 4]`", "`[1, 2, 3, 4]`", "`[2, 3, 4, 1]`"]
+    explanation: The root 4 swaps with 2 first. Then 3 at index 1 swaps with 1, which now sits below 2 and can't move up again. Bottom-up order works because both subtrees are already heaps when their parent sifts.
     lesson: heaps
   - id: rf-0286
     format: multiple_choice

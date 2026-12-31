@@ -11,10 +11,25 @@ questions:
   - id: rf-0201
     format: multiple_choice
     difficulty: medium
-    prompt: You push 1, 2 and 3 onto a stack in that order, and may pop at any time between the pushes. Which output order is impossible?
-    answer: 3, 1, 2
-    distractors: ["2, 1, 3", "1, 3, 2", "2, 3, 1"]
-    explanation: To pop 3 first, you must have pushed all three without popping. Then 2 lies above 1 and has to come out before it.
+    prompt: |
+      What do the two `println` calls print, in order?
+
+      ```java
+      Stack<Integer> old = new Stack<>();
+      Deque<Integer> deque = new ArrayDeque<>();
+      for (int i = 1; i <= 3; i++) {
+          old.push(i);
+          deque.push(i);
+      }
+      System.out.println(old);
+      System.out.println(deque);
+      ```
+    answer: "`[1, 2, 3]`, then `[3, 2, 1]`"
+    distractors:
+      - "`[3, 2, 1]`, then `[1, 2, 3]`"
+      - "`[3, 2, 1]`, then `[3, 2, 1]`"
+      - "`[1, 2, 3]`, then `[1, 2, 3]`"
+    explanation: "`Stack` extends `Vector` and lists its elements from the bottom. `ArrayDeque.push` adds at the front, so it lists the top first. Code that switches classes and then iterates can silently change order."
     lesson: stacks
   - id: rf-0202
     format: multiple_choice
