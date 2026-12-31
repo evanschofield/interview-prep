@@ -49,7 +49,7 @@ function Row({
   children,
 }: {
   heading: string;
-  detail?: string;
+  detail?: string | undefined;
   action?: ReactNode;
   children: ReactNode;
 }) {
@@ -76,7 +76,7 @@ export default function Home() {
       <QueryView query={home} loading="Loading your next steps" error="Can't load your next steps">
         {({ continue: last, reviews_due: due, suggested_problem: suggested }) => (
           <div className="border-t border-border">
-            {last && (
+            {last ? (
               <Row
                 heading="Where you left off"
                 detail={`Opened ${formatDateTime(last.last_opened_at)}`}
@@ -84,18 +84,37 @@ export default function Home() {
               >
                 {last.title}
               </Row>
+            ) : (
+              <Row
+                heading="Where to start"
+                detail="Lessons explain one topic at a time and take about 10 minutes."
+                action={
+                  <Link to="/learn" className={buttonClasses(suggested ? "secondary" : "primary")}>
+                    Open Learn
+                  </Link>
+                }
+              >
+                {suggested ? "Read a lesson, or start with the problem below" : "Read a lesson"}
+              </Row>
             )}
             <Row
               heading="Reviews due"
+              detail={
+                due === 0 ? "Questions come back here some time after you answer them." : undefined
+              }
               action={
-                <Link to="/rapid-fire" className={buttonClasses()}>
+                <Link
+                  to="/rapid-fire"
+                  {...(due > 0 ? { hash: "due" } : {})}
+                  className={buttonClasses()}
+                >
                   Open rapid fire
                 </Link>
               }
             >
-              {due === 1 ? "1 question" : `${String(due)} questions`}
+              {due === 0 ? "Nothing is due" : due === 1 ? "1 question" : `${String(due)} questions`}
             </Row>
-            {suggested && (
+            {suggested ? (
               <Row
                 heading="Suggested problem"
                 detail={`${labelOf(suggested.difficulty)}. ${suggested.reason}`}
@@ -103,13 +122,24 @@ export default function Home() {
                   <Link
                     to="/problems/$slug"
                     params={{ slug: suggested.slug }}
-                    className={buttonClasses()}
+                    className={buttonClasses(last ? "secondary" : "primary")}
                   >
                     Open problem
                   </Link>
                 }
               >
                 {suggested.title}
+              </Row>
+            ) : (
+              <Row
+                heading="Suggested problem"
+                action={
+                  <Link to="/problems" className={buttonClasses()}>
+                    Open Problems
+                  </Link>
+                }
+              >
+                There is no suggestion right now
               </Row>
             )}
           </div>
