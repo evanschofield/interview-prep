@@ -15,7 +15,7 @@ clarifications:
   - question: How many switches are there, and how often do they change?
     answer: About 40 are in use. Product managers make a few dozen changes a day, choosing restaurants by name, by country or as a percentage of all.
   - question: How do devices in a restaurant communicate?
-    answer: Over the restaurant's own network. One till is already the local server, and every order passes through it. The software copies open orders to the other tills, and staff can appoint one of them if the local server breaks.
+    answer: Over the restaurant's own network. One till is already the local server, and every order passes through it. The software copies open orders to the other tills. If the local server breaks, the existing software lets staff make another till the server. Your first design may leave that case out.
   - question: When may a feature appear?
     answer: Never in the middle of a service. Every restaurant closes for some hours each day, and the company knows its opening hours.
   - question: How fast must a broken feature be turned off?
@@ -63,10 +63,6 @@ rubric:
     stage: deep_dives
     criterion: Turns features on only when it is safe
     look_for: "Required: waits for a closed period and considers devices with old apps, and works if the restaurant goes offline after downloading the change. Extra: a restart during service doesn't activate anything."
-  - id: failover
-    stage: deep_dives
-    criterion: Survives the loss of the local server
-    look_for: "Required: a replacement starts with the same active features, also without internet. Extra: the old server can't come back and give orders."
   - id: visibility
     stage: trade_offs
     criterion: Says how a failed or missing change is noticed
@@ -87,32 +83,32 @@ sample_answer:
     api: |
       `PUT /switches/{id}` sets the target restaurants, the lowest app version that knows the feature and on or off. It carries the version the manager saw, and a stale one gets `409`. `POST /switches/{id}/off` needs no version and always works. It raises the version, so an older edit can't turn the switch back on.
 
-      `POST /restaurants/{id}/sync`, signed with the restaurant's key, sends the active features, the revision last applied and the app versions of its devices. The reply holds a `generation`, a `revision`, the opening hours and the switches that should be on there, each with its version.
+      `POST /restaurants/{id}/sync`, signed with the restaurant's key, sends the active features, the revision last applied, the app versions of its devices and any turn-offs made by staff, each with an ID. The reply holds a `generation`, a `revision`, the opening hours, the switches that should be on there and the staff turn-offs on record, each marked in force or cleared. Support clears one with `DELETE /restaurants/{id}/turn-offs/{turnOffId}`, and the local server drops it only when it sees that mark.
     data_model: |
-      The company keeps `switch` (version, targets, lowest app version, off), `restaurant`, a change history and one `revision` row. Every change to switches, targets or opening hours raises that row in the same transaction. Because changes queue for its lock, a higher revision is never visible before a lower one. A sync reads revision and switches in one repeatable read transaction. For each restaurant the last report is stored.
+      The company keeps `switch` (version, targets, lowest app version, off), `restaurant`, staff turn-offs, a change history and one `revision` row. Every change to switches, targets or opening hours raises that row in the same transaction. Because changes queue for its lock, a higher revision is never visible before a lower one. A sync reads revision and switches in one repeatable read transaction. For each restaurant the last report is stored.
 
       A percentage selects restaurants by a hash of switch and restaurant IDs, so raising it keeps those already chosen. Only the company's servers compute it.
 
-      The local server keeps on disk the **wanted** set from the company, the **active** set and its appointment number. Each other till keeps a copy of the active set, any turn-offs made by staff and the number.
+      The local server keeps on disk the **wanted** set from the company, the **active** set and the staff turn-offs.
     high_level: |
       1. A manager turns a switch on. The database records it.
-      2. Within 30 seconds, an online local server syncs and stores the new wanted set. It ignores a reply with a lower generation and revision than the last one applied.
+      2. Within 30 seconds, an online local server syncs and stores the new wanted set. It compares the generation first and then the revision, and ignores a reply that is older than the last one applied.
       3. When the restaurant is closed, meaning outside opening hours with no order changed for an hour, it copies the wanted features that all its devices support into the active set, and tells the devices.
       4. Turn-offs are removed from the active set at once.
 
       Polling is enough for a one minute limit, and needs no open connection to each restaurant.
     deep_dives: |
-      **Orders and switches.** The local server writes into each order line the features it was made with, and devices read the line by that, not by their own settings. One rule makes turn-offs safe: a feature only adds to an order, and every line keeps its plain item name and notes. When a feature is turned off, devices show affected open lines in the plain form, marked for staff to check. The local server rejects a new line that uses an inactive feature, for example from a pad that hasn't heard yet, and the pad reloads.
+      **Orders and switches.** The local server writes into each order line the features it was made with, and devices read the line by that, not by their own settings. One rule makes turn-offs safe: a feature only adds to an order, and every line also carries, in plain text written when it is made, the item and everything the feature added, such as "no nuts". When a feature is turned off, devices show affected open lines as that text, marked for staff to check. The local server rejects a new line that uses an inactive feature, for example from a pad that hasn't heard yet, and the pad reloads.
 
-      **Old and new devices.** At activation, a feature needs every device seen in the last week to know it. If an older device connects during service, the local server turns off what that device doesn't know, using the same plain form. It turns it on again only at a closed time.
+      **Old and new devices.** At activation, a feature needs every device seen in the last week to know it. If an older device connects during service, the local server turns off what that device doesn't know, using the same plain text. It turns it on again only at a closed time.
 
-      **The local server breaks.** Staff appoint another till, which raises the appointment number and starts from its own copy of the active set, with no internet needed. Devices refuse a server with a lower number, so the old one can't take over if it restarts. A restart never activates anything during opening hours.
+      **A replacement server,** if the question comes up, starts with nothing active and needs no internet for that. It is safe, because turning off always is, and features return at the first closed time after a sync. A staff turn-off that never reached the company is lost with the old till.
 
       **Ahead of time.** A change downloaded in the afternoon activates that night, even if the connection fails in between. A restaurant that was offline at the change activates at the first closed time after it hears of it.
     trade_offs: |
       A turn-on can take a day, and longer for a restaurant that is offline or has one old device. That is the price of never changing mid-service. The plain-text rule limits what a feature may do. A feature that replaces the order format breaks that rule, so every device needs both formats for a release, and it shouldn't be turned off while orders are open.
 
-      An offline restaurant can't be reached. Give staff a local "turn off" for each feature, used with support on the phone. It lasts until the company's next change to that switch.
+      An offline restaurant can't be reached. Give staff a local "turn off" for each feature, used with support on the phone. It lasts until support clears it, whatever other changes arrive.
 
       Show for each switch the restaurants wanted, running, held back by an old app and not heard from in an hour.
 
