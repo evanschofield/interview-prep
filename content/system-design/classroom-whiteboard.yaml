@@ -126,7 +126,7 @@ sample_answer:
       3. A **board server** reads the stored record, applies it and sends the result to that board's gateway.
       4. That gateway passes it to the devices. For the sender it is now confirmed.
 
-      Each gateway subscribes to its devices' boards, and the board server sends to every subscriber, normally one, so about 500,000 messages a second. After gateways are added, a board may have two until devices reconnect. About 80 of them share the partitions, at an assumed 20,000 records applied a second each, so 60 would leave no room for a failure. The log service assigns partitions, with an assignment number that rises at each change.
+      Each gateway subscribes to its devices' boards, and the board server sends to every subscriber, normally one, so about 500,000 messages a second. After gateways are added, a board may have two until devices reconnect. About 80 board servers share the partitions, at an assumed 20,000 records applied a second each, so 60 would leave no room for a failure. The log service assigns partitions, with an assignment number that rises at each change.
     deep_dives: |
       **Pens down.** Applying records in order, the board server reaches `close`, marks the board closed and tells devices at once, with a hash of the board. A stroke before the close is in; one after it is refused, however early it was drawn, and leaves the pupil's screen with a notice. After `open` the opening number is higher, so a stroke held offline is still refused.
 
