@@ -7,7 +7,7 @@ order: 2
 summary: Ask useful questions, explain decisions without narrating keystrokes, use hints well and find your own bugs while someone watches.
 minutes: 6
 has_code: false
-related_lessons: [problem-solving-method]
+related_lessons: [problem-solving-method, how-interview-rounds-work]
 related_problems: [shortest-return, seat-holds]
 rapid_fire_topics: [interview-skills]
 self_check:
@@ -104,7 +104,7 @@ If the interviewer talks while you think, stop and listen. They may be redirecti
 
 **Another first language.** Short sentences are enough. "Input is sorted. I keep the first time." Ask to have a question repeated or typed, and confirm it in your own words. Learn the few words your examples need, such as *boundary*, *duplicate* and *overwrite*.
 
-**Disability or health condition.** You can ask for adjustments, such as captions, breaks, more time or the questions in writing. Ask as soon as you know you need them, because some take time to arrange. In the United States, the Americans with Disabilities Act generally requires employers with 15 or more employees to provide reasonable accommodation for job interviews, unless it causes undue hardship ([EEOC guidance](https://www.eeoc.gov/laws/guidance/job-applicants-and-ada)). In Great Britain, the Equality Act 2010 covers interview arrangements ([GOV.UK](https://www.gov.uk/rights-disabled-person/employment)). Elsewhere, check your local law. This is general information, not legal advice.
+**Disability or health condition.** You can ask for adjustments, such as captions, breaks, more time or the questions in writing. Ask as soon as you know you need them, because some take time to arrange. In the United States, the Americans with Disabilities Act generally requires private employers with 15 or more employees, and state and local governments, to provide reasonable accommodation for job interviews, unless it causes undue hardship ([EEOC guidance](https://www.eeoc.gov/laws/guidance/job-applicants-and-ada)). In Great Britain, the Equality Act 2010 covers interview arrangements ([GOV.UK](https://www.gov.uk/rights-disabled-person/employment)). Elsewhere, check your local law. This is general information, not legal advice.
 
 ## The cost: time
 

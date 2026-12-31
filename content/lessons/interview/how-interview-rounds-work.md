@@ -7,7 +7,7 @@ order: 1
 summary: What the usual rounds ask of you, what varies between employers, what to ask before each one, and what to do with a rejection.
 minutes: 6
 has_code: false
-related_lessons: [problem-solving-method]
+related_lessons: [problem-solving-method, communicating-while-coding, behavioral-questions, questions-to-ask]
 related_problems: []
 rapid_fire_topics: [interview-skills]
 self_check:
