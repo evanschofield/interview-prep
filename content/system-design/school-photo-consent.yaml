@@ -18,6 +18,8 @@ clarifications:
     answer: Within 5 minutes, everywhere the service controls. What a parent has already saved is out of reach.
   - question: What about a photo with several children?
     answer: Another family doesn't see it if any child in it has had consent withdrawn. A family keeps seeing photos of its own child, unless another child in the photo is withdrawn.
+  - question: Can a child attend two schools, or change school?
+    answer: A child is registered separately at each school, and consent is given for each registration. A parent with children at two schools uses one app for both.
   - question: What if a photo isn't tagged yet?
     answer: Parents don't see it until a staff member has confirmed who is in it.
   - question: Should a withdrawn child be blurred instead?
@@ -64,7 +66,7 @@ rubric:
   - id: staleness
     stage: deep_dives
     criterion: Gives a bound on how long a withdrawn photo can still be shown
-    look_for: "Required: adds up every cache, copy and lifetime between the change and the screen, within 5 minutes. Extra: covers the browser's cache and a screen left open."
+    look_for: "Required: adds up every cache, copy and lifetime between the change and the screen, within 5 minutes. A design that keeps one record for a child at several schools meets this if copying it is inside the bound and no copy can be lost. Extra: covers the browser's cache and a screen left open."
   - id: invalidation
     stage: deep_dives
     criterion: Doesn't depend on a message arriving to hide a photo
@@ -80,8 +82,9 @@ rubric:
 follow_ups:
   - A parent withdraws consent while another parent has the album open. What does the second parent see over the next 5 minutes?
   - The cache of permission data is down during the evening peak. What happens?
-  - The database is restored from last night's backup. Which photos could reappear, and how do you stop that?
+  - A database is restored from last night's backup. Which photos could reappear, and how do you stop that?
   - Marketing wants a weekly email to parents with three photos. What do you need to change or refuse?
+  - A parent has children at two schools, and one school's database is down. What do they see, and can they withdraw consent?
 sample_answer:
   stages:
     requirements: |
@@ -97,50 +100,52 @@ sample_answer:
     api: |
       `POST /photos {album}` creates a record and returns a signed upload address for object storage. `POST /photos/{id}/uploaded` starts processing. Both can be repeated.
 
-      Staff read a photo's tags with their version, then `PUT /photos/{id}/tags {children, confirmed, ifVersion}`. Parents use `PUT /children/{id}/consent {allowed, ifVersion}`. `allowed: false` is always accepted; `true` needs the current version. A stale version gets a conflict, so an old form or a delayed retry can't remove a child or undo a withdrawal. The reply means the change is stored.
+      Staff read a photo's tags with their version, then `PUT /photos/{id}/tags {children, confirmed, ifVersion}`. Parents use `PUT /schools/{school}/children/{id}/consent {allowed, ifVersion}`. `allowed: false` is always accepted; `true` needs the current version. A stale version gets a conflict, so an old form or a delayed retry can't remove a child or undo a withdrawal. The reply means the change is stored.
 
-      `GET /albums/{id}/photos?cursor=` returns visible photos with signed picture addresses and `validFor`, the seconds they still last. It can answer `403`, or `503` when permission data can't be read.
+      `GET /albums` lists the albums of the family's classes, and `GET /albums/{id}/photos?cursor=` returns visible photos with signed picture addresses and `validFor`, the seconds they still last. They can answer `403`, or `503` when permission data can't be read.
     data_model: |
-      `photo`: ID, school, album, time taken, state (`uploading`, `processing`, `review`, `published`, `failed`, `deleted`), tag version and file names. `tag`: photo and child. `membership`: child, class and family. `consent`: child, allowed, version and the schools that have tagged them. `school_child`: each school's copy, child, allowed (`true`, `false` or `unknown`) and version.
+      The data is split by school into 12 databases, so everything that decides about a photo is in one of them, and every ID names its school. `photo`: ID, school, album, time taken, state (`uploading`, `processing`, `review`, `published`, `failed`, `deleted`), tag version and file names. `tag`: photo and child. `child`: one registration at this school, with family, `allowed` and consent version. `class_member`: child and class. A child without a consent value hides the photo.
 
-      `change_log` is an append-only copy of consent, tag and delete changes in object storage. A `pending_log` row, written in the same transaction as each change and deleted once the change is in that log, tells a worker what is missing. A consent change also writes a `pending_copy(child, school)` row for each school on the child's list, in that same transaction. Each school database keeps one `caught_up_to` time.
+      A small separate **directory** maps each family to its schools. It only says which databases to read and grants nothing. A school registering a child writes a row for a worker, which adds the pair to the directory and then deletes that row.
 
-      The data is split into 12 databases: photos, tags and `school_child` by school, `consent` by child and `membership` by family. Two things are cached: each parent's classes and children, and each album page of 30 published photos with their tagged children, copied consent and `caught_up_to`, all read in one statement.
+      `change_log` is an append-only copy of consent, tag and delete changes in object storage, including each child's first consent. A `pending_log` row, written in the same transaction as each change and deleted once the change is in that log, tells a worker what is missing.
+
+      Cached are each parent's list of schools, their classes and children at each school, and each album page of 30 published photos with their tagged children and consent, read in one statement.
     high_level: |
       1. The staff app uploads straight to object storage.
       2. Image workers take job rows, written in the same transaction as the move to `processing`. They make the smaller copies, remove location and other metadata, and move the photo to `review`, or to `failed` after repeated errors. A job whose worker dies is taken again. A daily job deletes expired photos and uploads never completed.
-      3. Staff confirm tags, which publishes. A child new to the school is committed as `unknown`, which hides the photo. In the child's database, one transaction then adds the school to the child's list and writes a pending copy.
+      3. Staff confirm tags, which publishes.
       4. A parent's app asks for an album page. An API server takes the parent entry and the page entry, filters for this family and signs addresses for what is left.
       5. The app fetches pictures from a **content delivery network**. At the edge it checks the signature and expiry, then serves its cached copy or fetches it from private storage.
 
-      **Copying consent.** A change reaches `school_child` only through a copy worker, one for each school database, every 10 seconds. It notes the time, reads the pending copies for its schools from all 12 databases, writes those whose change is already in the change log, keeping the higher version, and deletes them. Only if it wrote all that it read does it move `caught_up_to` forward to the noted time. A crash leaves the rows for the next round.
-
       The edge can keep a picture for days, because holding the bytes gives nobody access. The signature is not part of the cache key.
-    deep_dives: |
-      **The 5 minute bound.** Each cache entry records when its database read started, and a page entry also the `caught_up_to` that it read. An address expires at the oldest of these times, from both entries, plus 270 seconds. It is never "now plus" something, so a stalled server only hands out a shorter life. A page that lacks a change has a `caught_up_to` from before it, however long the copy takes, so with 10 seconds for clock differences the worst case is 280 seconds, under 300.
 
-      If a school's database can't be reached, or a copy can't be written, `caught_up_to` stops. Addresses get shorter, and after 270 seconds the server returns `503`. Normally they last over 3 minutes.
+      A parent with children at two schools has two consent settings, and the app reads two databases.
+    deep_dives: |
+      **The 5 minute bound.** Each cache entry records when its oldest database read started. An address expires at that time, taken from the older entry used, plus 270 seconds. It is never "now plus" something, so a stalled server only hands out a shorter life. With 10 seconds for clock differences between servers and edge, the worst case is 280 seconds after the change is stored. Entries are reused for at most 30 seconds, so addresses last at least 240.
 
       Pictures are sent with `no-store`. The app doesn't compare with the phone's clock: it counts `validFor` from the start of its request, on a timer that includes sleep. It removes pictures when they run out, and also when it goes to the background, since the system can show a saved screen before the app's code runs.
 
       Nothing depends on an invalidation message. Deleting a cache entry on change only makes it quicker.
 
-      A page entry reads about 270 rows. With an assumed 300,000 pages in use that is 10,000 entries, or 2.7 million rows, a second; parent entries add under 0.1 million. One primary can't, and 12 carry about 230,000 each. If the shared cache is down, every screen reads its page: 4.6 million rows a second, or 380,000 each, still within 500,000. Above that, servers return `503`.
+      **Load.** A page entry reads about 270 rows. With an assumed 300,000 pages in use that is 10,000 entries, or 2.7 million rows, a second; parent entries add under 0.2 million. One primary can't, and 12 carry about 240,000 each. If the shared cache is down, every screen reads its page and family data: 4.7 million rows a second, or 390,000 each, still within 500,000. Above that, servers return `503`.
 
-      **Failure and other doors.** Album covers and counts use the same filter. Notifications and emails carry no pictures. Full-size downloads use the same short addresses. Storage accepts reads only from the edge. A forwarded address works for anyone for a few minutes, which is accepted.
+      **A stale or missing directory.** A new school that isn't in it yet is not shown. An old pair leads to a database that finds no child for the family. If the directory is down, cached entries serve for their 30 seconds, then parents get `503`. One school database down affects only its own schools: their albums aren't shown and consent there can't be changed until its standby takes over, and the app says so.
+
+      **Other doors.** Album covers and counts use the same filter. Notifications and emails carry no pictures. Full-size downloads use the same short addresses. Storage accepts reads only from the edge. A forwarded address works for anyone for a few minutes, which is accepted.
     trade_offs: |
       Short addresses make every screen a fresh API call, and `no-store` downloads pictures again when a parent scrolls back. Both cost traffic to the edge, not to storage.
 
-      The bound relies on tags being right. A child missing from the tags stays visible until someone adds the tag.
+      Consent per registration means that a parent may have to withdraw at two schools. The bound also relies on tags being right. A child missing from the tags stays visible until someone adds the tag.
 
       **Failover.** A change is confirmed once one of two standbys also has it. A primary serves reads and writes only while it holds a lease and has a standby. To fail over, wait for that lease to end, cut the old primary off and promote the standby furthest ahead. API servers then can't go on reading old consent.
 
-      **Restore.** Each change is added to the change log before the reply. After restoring a backup, keep parent access closed until the log has been replayed, keeping the highest version for each child and photo, each child's school list and copies have been rebuilt, and class lists have been reloaded from the schools.
-
-      Copies go out only after the change is logged, so no school can hold a version that a restore would give to a different change. The price is that one unreachable consent database stops every `caught_up_to`, and after 270 seconds all albums, until its standby takes over.
+      **Restore.** Each change is added to the change log before the reply. After restoring a backup, keep parent access to its schools closed until the log has been replayed, keeping the highest version for each child and photo, class lists have been reloaded from the schools and the directory has been filled in again.
 
       Watch the age of the data behind issued addresses, edge hit rate, processing backlog, unlogged changes and `503` responses.
   alternatives:
+    - choice: One consent setting for a child across schools, copied to each school's database
+      when_better: Parents must be able to withdraw everywhere at once. Each outstanding copy then needs its own row, deleted only for the version that was copied, and the copying time counts in the 5 minutes.
     - choice: Check permission at the edge on every picture request against a list pushed to it
       when_better: Withdrawal must take effect within seconds. The list, the pushes and what happens when one is lost then need care at every edge location.
     - choice: Serve pictures through the application, which checks each request
