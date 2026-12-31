@@ -5,7 +5,7 @@ title: Git
 section: core-cs
 order: 13
 summary: Understand commits and branches as objects and pointers, then merge, rebase, undo and search history safely.
-minutes: 9
+minutes: 8
 has_code: false
 related_lessons: [testing, binary-search, trees]
 related_problems: []
