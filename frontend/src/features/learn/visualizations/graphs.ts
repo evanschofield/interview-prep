@@ -38,16 +38,23 @@ const NETWORK: Graph = {
 };
 
 const ROADS: Graph = {
-  nodes: NETWORK.nodes,
+  nodes: [
+    { id: "A", x: 110, y: 35 },
+    { id: "B", x: 40, y: 165 },
+    { id: "C", x: 185, y: 110 },
+    { id: "D", x: 290, y: 35 },
+    { id: "E", x: 290, y: 165 },
+    { id: "F", x: 400, y: 100 },
+  ],
   edges: [
-    { from: "A", to: "B", weight: 4 },
-    { from: "A", to: "C", weight: 1 },
-    { from: "B", to: "C", weight: 2 },
-    { from: "B", to: "D", weight: 5 },
-    { from: "C", to: "E", weight: 7 },
-    { from: "D", to: "E", weight: 1 },
-    { from: "D", to: "F", weight: 6 },
-    { from: "E", to: "F", weight: 3 },
+    { from: "A", to: "B", weight: 3 },
+    { from: "A", to: "C", weight: 9 },
+    { from: "B", to: "C", weight: 4 },
+    { from: "B", to: "E", weight: 11 },
+    { from: "C", to: "D", weight: 6 },
+    { from: "C", to: "E", weight: 5 },
+    { from: "D", to: "F", weight: 8 },
+    { from: "E", to: "F", weight: 2 },
   ],
 };
 

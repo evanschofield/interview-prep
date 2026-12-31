@@ -163,7 +163,13 @@ export function Workspace({
                         important parts in your notes.
                       </p>
                       <div className="min-h-0 flex-1">
-                        <DesignCanvas store={store} visible={tab === "canvas"} />
+                        <DesignCanvas
+                          read={() => store.readCanvas()}
+                          onChange={(read) => {
+                            store.setCanvas(read);
+                          }}
+                          visible={tab === "canvas"}
+                        />
                       </div>
                     </div>
                   ),
@@ -183,7 +189,7 @@ export function Workspace({
             : empty > 0
               ? `${String(empty)} of ${String(STAGES.length)} stages have no notes.`
               : "",
-          "This shows the rubric and the sample answer next to your notes, and ends this attempt. The review doesn't show the canvas. To keep a picture of it, choose Export image in its menu first.",
+          "This shows the rubric and the sample answer next to your notes and your drawing, and ends this attempt.",
         ]
           .join(" ")
           .trim()}

@@ -22,7 +22,7 @@ function graph(step: Step | undefined): Extract<Figure, { kind: "graph" }> {
   return figure;
 }
 const sorted = (values: readonly number[]) => [...values].sort((a, b) => a - b);
-const LISTS = [[5, 2, 4, 6, 1, 3], [1], [2, 1], [3, 3, 1, 3], [1, 2, 3], [9, 7, 5, 3, 1, -2]];
+const LISTS = [[31, 12, 44, 27, 8, 36], [1], [2, 1], [3, 3, 1, 3], [1, 2, 3], [9, 7, 5, 3, 1, -2]];
 
 group("catalog", () => {
   test("has every slug of the content plan and no other", () => {
@@ -92,8 +92,8 @@ group("arrays", () => {
   });
 
   test("binary search finds every value and only those", () => {
-    const values = [2, 5, 8, 12, 16, 23, 38];
-    for (let target = 0; target < 40; target++) {
+    const values = [4, 9, 13, 20, 27, 34, 45];
+    for (let target = 0; target < 50; target++) {
       const text = arrays.binarySearch(values, target).at(-1)?.text;
       const index = values.indexOf(target);
       expect(text).toContain(index < 0 ? "isn't in the array" : `ends at index ${String(index)}.`);
@@ -101,21 +101,24 @@ group("arrays", () => {
   });
 
   test("two pointers agree with checking every pair", () => {
-    const values = [1, 3, 4, 6, 8, 11];
-    for (let target = 0; target < 25; target++) {
+    const values = [2, 5, 9, 14, 18, 23];
+    for (let target = 0; target < 45; target++) {
       const exists = values.some((a, i) => values.slice(i + 1).some((b) => a + b === target));
       const text = arrays.twoPointers(values, target).at(-1)?.text ?? "";
       expect(text.includes("That is the target")).toBe(exists);
     }
   });
 
-  test.each(["banking", "aaaa", "abcabcbb", "a", "abba", "dvdf"])("finds the window in %s", (s) => {
-    let best = 0;
-    for (let i = 0; i < s.length; i++)
-      for (let j = i + 1; j <= s.length; j++)
-        if (new Set(s.slice(i, j)).size === j - i) best = Math.max(best, j - i);
-    expect(row(arrays.slidingWindow(s).at(-1), "Longest so far")).toHaveLength(best);
-  });
+  test.each(["banking", "tttt", "lanternlane", "q", "noon", "kiosk"])(
+    "finds the window in %s",
+    (s) => {
+      let best = 0;
+      for (let i = 0; i < s.length; i++)
+        for (let j = i + 1; j <= s.length; j++)
+          if (new Set(s.slice(i, j)).size === j - i) best = Math.max(best, j - i);
+      expect(row(arrays.slidingWindow(s).at(-1), "Longest so far")).toHaveLength(best);
+    },
+  );
 });
 
 group("graphs", () => {
@@ -165,12 +168,12 @@ group("graphs", () => {
 });
 
 group("trees", () => {
-  const TREE = [8, 3, 10, 1, 6, null, 14];
+  const TREE = [20, 11, 32, null, 15, 27, 41];
 
   test.each([
-    ["pre", [8, 3, 1, 6, 10, 14]],
-    ["in", [1, 3, 6, 8, 10, 14]],
-    ["post", [1, 6, 3, 14, 10, 8]],
+    ["pre", [20, 11, 15, 32, 27, 41]],
+    ["in", [11, 15, 20, 27, 32, 41]],
+    ["post", [15, 11, 27, 41, 32, 20]],
   ] as const)("%sorder", (order, want) => {
     const last = trees.depthFirstTraversal(TREE, order).at(-1);
     expect(row(last, "Visited")).toEqual(want.map(String));
@@ -178,7 +181,9 @@ group("trees", () => {
   });
 
   test("level order", () => {
-    expect(row(trees.levelOrder(TREE).at(-1), "Visited")).toEqual([8, 3, 10, 1, 6, 14].map(String));
+    expect(row(trees.levelOrder(TREE).at(-1), "Visited")).toEqual(
+      [20, 11, 32, 15, 27, 41].map(String),
+    );
   });
 
   test("a heap stays a heap", () => {
@@ -197,8 +202,8 @@ group("trees", () => {
 
 group("structures", () => {
   test("a reversed list has every link the other way", () => {
-    const { edges } = graph(structures.reverseList([1, 2, 3, 4]).at(-1));
-    expect(edges.map(({ from, to }) => `${from}${to}`)).toEqual(["21", "32", "43"]);
+    const { edges } = graph(structures.reverseList([14, 6, 21, 9]).at(-1));
+    expect(edges.map(({ from, to }) => `${from}${to}`)).toEqual(["614", "216", "921"]);
   });
 
   test("chaining and probing find a key and notice a missing one", () => {
@@ -227,7 +232,7 @@ group("structures", () => {
     };
     for (const [a, b, length] of [
       ["PLANE", "PANEL", 4],
-      ["ABCBDAB", "BDCABA", 4],
+      ["STREAM", "MASTER", 3],
       ["AB", "CD", 0],
     ] as const) {
       const found = row(structures.commonSubsequence(a, b).at(-1), "Subsequence").join("");
