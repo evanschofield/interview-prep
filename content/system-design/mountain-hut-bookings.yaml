@@ -102,7 +102,7 @@ sample_answer:
       - `move(id, hut, date, beds, direction, outcome)`, a row for every transfer between the shares.
       - `warden_sale`, uploaded from the tablet, for guest lists and reports.
 
-      On the tablet: its share for each night, its own sales, its unanswered operations, the IDs of moves it has applied, and a copy of the online guests. It also keeps the season's operations for recovery.
+      On the tablet: its share for each night, its own sales, its unanswered operations, the moves it has applied, and a copy of the online guests. It also keeps the season's operations for recovery.
     high_level: |
       A web app and one application server use the database. The tablet runs an app that works without a connection.
 
@@ -114,7 +114,7 @@ sample_answer:
 
       If any update changes no row, roll everything back. **A phone booking** reduces the free beds in the tablet's share and is uploaded at the next sync.
 
-      The guest list on an offline tablet can lack recent online bookings. That is harmless for beds, because the warden never sells the website's share. The walker shows the confirmation.
+      The guest list on an offline tablet can lack recent online bookings and still show cancelled ones. That is harmless for beds, because the warden never sells the website's share. The walker shows the confirmation.
     deep_dives: |
       **Moving beds.** The rule is that a share grows only after the other one has durably shrunk.
 
@@ -129,7 +129,7 @@ sample_answer:
 
       A cancellation changes `tour_night` only if it is still booked, and lowers `online_sold` in the same transaction.
     trade_offs: |
-      A bed can stay empty: the warden turns a caller away while online beds are unsold. Give poorly connected huts a larger warden share, and release it early on nights that are filling online. Watch each hut's time since last sync and the beds left empty on nights when the other side was full.
+      A bed can stay empty: the warden turns a caller away while online beds are unsold. Give poorly connected huts a larger warden share, and release it early on nights that are filling online. Watch each hut's time since last sync and the beds left empty on nights when the other side was full. A warden who can phone the valley can ask staff to book the caller on the website, from the online share.
 
       **A broken tablet** loses sales that weren't uploaded. A replacement computes its share from the server's moves, releases and sales, so wardens also keep a paper book and enter missing guests before selling again. The server refuses the old tablet's operations if it turns up, and staff check them by hand.
 
