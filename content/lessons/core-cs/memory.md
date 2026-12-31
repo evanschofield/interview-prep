@@ -50,9 +50,9 @@ Suppose the desk gives up the keys to the tent and canoe lockers. Staff can use 
 
 ### Virtual memory
 
-Each process sees its own **virtual address space**, divided into fixed-size **pages**. A page table maps each page to a frame of physical memory, or records that it has none yet. The processor caches recent translations in the **translation lookaside buffer** (TLB).
+Each process sees its own **virtual address space**, divided into fixed-size **pages**. A page table maps each page to a physical frame, or records that it has none yet. The processor caches recent translations in the **translation lookaside buffer** (TLB).
 
-Touching a page without a usable mapping causes a **page fault**. The operating system can then allocate a frame on first use (**demand paging**), read the page from a file or from swap space, or end the program if the access is invalid. When memory runs short, Linux reclaims pages, and as a last resort its **OOM killer** ends a process.
+Touching a page without a usable mapping causes a **page fault**. The operating system can then allocate a physical frame on first use (**demand paging**), read the page from a file or from swap space, or end the program if the access is invalid. When memory runs short, Linux reclaims pages, and as a last resort its **OOM killer** ends a process.
 
 A program that keeps needing pages that were just moved out spends its time waiting for the disk. This is **thrashing**.
 
@@ -60,8 +60,8 @@ A program that keeps needing pages that were just moved out spends its time wait
 
 | | Stack | Heap |
 |---|---|---|
-| Holds | A frame per active call: parameters, locals, return address | Data that can outlive the call that created it |
-| Allocation | Moving a pointer | Finding free space |
+| Holds | A stack frame per active call: parameters, locals, return address | Data that can outlive the call that created it |
+| Allocation | Moving a pointer | Finding free space, or also moving a pointer in many managed runtimes |
 | Freed | When the function returns | Explicitly, or by a memory manager |
 | Size | Limited per thread | Usually far larger |
 
@@ -74,9 +74,9 @@ Deep [recursion](/learn/recursion) fills the stack. Python raises `RecursionErro
 
 ### Who frees the heap
 
-- **C++** has no garbage collector. A destructor runs when an object's lifetime ends, so wrap each resource in an object (**RAII**, resource acquisition is initialization). `std::unique_ptr` has one owner. `std::shared_ptr` counts owners, so two of them in a cycle leak, and a `std::weak_ptr` breaks the cycle without counting.
+- **C++** has no garbage collector. A destructor runs when an object's lifetime ends, so wrap each resource in an object (**RAII**, resource acquisition is initialization). `std::unique_ptr` has one owner. `std::shared_ptr` counts owners, so two of them in a cycle leak, and a `std::weak_ptr`, which refers without owning, breaks the cycle.
 - **CPython** counts references and frees most objects as soon as the count reaches zero. A separate **cycle collector**, in the `gc` module, finds unreachable cycles.
-- **Java** traces from roots. The HotSpot virtual machine offers several collectors that trade throughput against pause time.
+- **Java** traces from roots. The HotSpot virtual machine offers several collectors that trade throughput against pause time. Its collectors are generational too.
 - **V8**, the engine in Node, also traces. It is **generational**: most objects die young, so it collects new objects often and old ones rarely.
 
 A tracing collector gives no promise about *when* an object is freed. Close files and connections explicitly, with `with` in Python, try-with-resources in Java, destructors in C++ and `finally` in TypeScript.
@@ -316,13 +316,11 @@ counting clears: tent, stove
 tracing clears: tent, stove, canoe, paddle
 ```
 
-Not yet run in the sandbox.
-
 ## Complexity
 
 Let n be the number of lockers and k the number of keys, at the desk and inside lockers.
 
-**Counting** pays as it goes: each key that is created or dropped changes one count, which is O(1). Dropping one key can still start a long cascade, which costs O(number of objects freed plus their references). The program first computes all counts, which is O(n + k).
+**Counting** pays as it goes: each key that is created or dropped changes one count, which is O(1). Dropping one key can still start a long cascade, which costs O(number of objects freed plus their references). The program first computes all counts, which is O(n + k). The tracing function also checks each of the d desk keys against the list of r returned keys, which adds O(dr).
 
 **Tracing** visits each reachable object and follows each of its references once. A mark-and-sweep collector then scans the whole heap, so its work is O(live objects and their references + size of the heap). A copying collector moves only the survivors, which is why collecting young objects is cheap when few survive.
 
@@ -330,11 +328,13 @@ Both programs use O(n + k) extra space at most, for counts, visited names and pe
 
 ## Common mistakes
 
-- **Believing that a garbage collector prevents leaks.** A cache without a limit keeps everything reachable.
+- **Believing that a garbage collector prevents leaks.** A cache without a limit, or a listener that is never removed, keeps objects reachable.
 - **Using memory after freeing it in C++**, including a reference into a `vector` that a `push_back` has reallocated.
 - **Freeing twice**, or mixing `new[]` with `delete`. Containers and smart pointers avoid both.
 - **Checking for overflow after it happened in C++.** The compiler may assume that signed overflow never occurs, so test the operands first.
 - **Confusing virtual size with memory in use.** Reserved pages that were never touched may take no physical memory.
+
+To find a leak, check that memory keeps growing after collections, compare two heap snapshots taken apart in time, and follow the references that hold what grew. Tools include `tracemalloc` in Python, `jcmd <pid> GC.class_histogram` in Java, `v8.writeHeapSnapshot` in Node and LeakSanitizer for C++.
 
 ## When to use it
 

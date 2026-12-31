@@ -7,14 +7,14 @@ order: 14
 summary: Check every request, keep data from being run as code, and protect passwords, secrets and dependencies.
 minutes: 9
 has_code: true
-related_lessons: [http, tls, memory]
+related_lessons: [http, tls, memory, load-balancing]
 related_problems: []
 rapid_fire_topics: [security]
 self_check:
   - question: A user changes /bookings/7 to /bookings/8 in the address bar and sees a stranger's booking, although the site requires login. What is missing?
     answer: An authorization check for that object. Login shows who the user is. The server must also decide, on each request, whether this user may read this booking. Harder-to-guess IDs don't replace the check.
   - question: Why does a parameterized query stop SQL injection when building the text yourself might not?
-    answer: The statement and the values travel separately, so the database never parses a value as part of the statement. When you concatenate, the value becomes part of the text that gets parsed. Table and column names can't be parameters, so choose them from a fixed list.
+    answer: The values are bound as data: the driver sends them apart from the statement or quotes them correctly, so a value is never parsed as SQL. When you concatenate, the value becomes part of the text that gets parsed. Table and column names can't be parameters, so choose them from a fixed list.
   - question: Why is a fast hash such as SHA-256, even with a salt, a poor way to store passwords?
     answer: An attacker who has the table can try guesses very quickly. A salt stops one computation from serving every account, but each guess stays cheap. A password hashing function such as Argon2id is deliberately expensive in time and memory.
   - question: A site uses a session cookie. Why can another site make your browser send a state-changing request to it, and what stops that?
@@ -33,8 +33,8 @@ A dance school has a booking site. Dana books a studio and adds a note. Two ques
 - **Is the note text or code?** The browser reads the page as HTML. If the note is pasted in unchanged, any tags in it become part of the page.
 
 ```text
-request -> who are you? -> may you do this, to this object? -> load -> encode for the destination -> response
-           authentication            authorization
+request -> who are you? -> load the object -> may you do this to it? -> encode -> response
+           authentication                      authorization
 ```
 
 ## How it works
@@ -49,27 +49,31 @@ Missing object checks are called **insecure direct object references** (IDOR). B
 
 Both happen when data is put into text that something else parses as instructions.
 
-- **SQL injection:** use parameterized queries, such as `db.execute("SELECT room FROM booking WHERE id = ?", (booking_id,))` with Python's `sqlite3`, or `PreparedStatement` in Java. Table and column names can't be parameters, so pick them from a fixed list.
-- **Operating system commands:** pass an argument list and no shell, or use a library instead of a command.
+- **SQL injection:** use parameterized queries, such as `db.execute("SELECT room FROM booking WHERE id = ?", (booking_id,))` with Python's `sqlite3`, or `PreparedStatement` in Java. The database parses the statement with its placeholders, and the values are bound as data, so quotes inside a value can't end a string or add a condition. Some drivers send values separately; others quote them into the text for you. Table and column names can't be parameters, so pick them from a fixed list.
+- **Operating system commands:** use a library instead of a command where you can. Otherwise pass an argument list and no shell. A value that starts with `-` can still be read as an option, so validate it, and put `--` before it if the program supports that.
 - **Cross-site scripting** (XSS): a script supplied as data runs in another user's browser with that user's access to the site. Encode output for where it lands. HTML text, attributes, URLs and scripts have different rules.
 
-Many template engines, and React, escape text by default, until you use an opt-out such as `dangerouslySetInnerHTML`. If users may write HTML, use a maintained sanitizer. A **Content Security Policy** header limits which scripts run, as a second line of defense.
+Django templates and React escape text by default, until you use an opt-out such as `dangerouslySetInnerHTML`. Escaping doesn't make a URL safe: a `javascript:` link survives it, so allow only the schemes you expect, such as `https`. If users may write HTML, use a maintained sanitizer. A **Content Security Policy** header limits which scripts run, as a second line of defense.
 
 Related: don't deserialize untrusted data with formats that can create arbitrary objects, such as Python's `pickle` or Java serialization.
 
 ### Forged requests
 
-**Cross-site request forgery** (CSRF): a page on another site makes your browser send a request to a site where you are logged in, and the cookie goes along. Keep `GET` free of changes, set `SameSite` on session cookies, and require a token that the other site can't read or check the `Sec-Fetch-Site` and `Origin` headers. An XSS hole on your own site defeats these defenses.
+**Cross-site request forgery** (CSRF): a page on another site makes your browser send a request to a site where you are logged in, and the cookie goes along. Keep `GET` free of changes. Set `SameSite=Lax` or `Strict` on session cookies; `None` gives no protection. A subdomain can count as the same site, and `Lax` still sends the cookie when a link is followed. So also require a token that the other site can't read, or check the `Sec-Fetch-Site` and `Origin` headers. If both headers are missing and there is no valid token, reject the change. An XSS hole on your own site defeats these defenses.
 
-**Server-side request forgery** (SSRF): your server fetches an address that a user supplied, and is made to reach internal services. Allow only known destinations, check the address that the name resolves to, connect to that same address, and don't follow redirects blindly.
+**CORS** (cross-origin resource sharing) is a different thing. It lets a server say which other origins may *read* its responses in a browser. It isn't access control, and some requests are sent even when the response stays hidden.
+
+**Server-side request forgery** (SSRF): your server fetches an address that a user supplied, and is made to reach internal services. Allow only known destinations, resolve the name and reject loopback, private and link-local addresses (which include cloud metadata services such as 169.254.169.254), connect to the address that you checked, and don't follow redirects blindly.
 
 ### Passwords and sessions
 
 Don't store passwords as plain text, and don't encrypt them for later reading. Store a slow, **salted** hash, made by a maintained library. A salt is a random value, different for each password. A fast hash such as SHA-256 isn't enough, because it lets an attacker try guesses quickly.
 
-The OWASP Password Storage Cheat Sheet recommends **Argon2id** with at least 19 MiB of memory, 2 iterations and parallelism 1. Where it isn't available, it gives scrypt, and PBKDF2-HMAC-SHA-256 with at least 600,000 iterations when a FIPS-140 validated method is required. These minimums change, so check the current page.
+As read in December 2026, the OWASP Password Storage Cheat Sheet recommends **Argon2id** with at least 19 MiB of memory, 2 iterations and parallelism 1. Where it isn't available, it gives scrypt, and PBKDF2-HMAC-SHA-256 with at least 600,000 iterations when a FIPS-140 validated method is required. These minimums change, so check the current page.
 
-Also limit login attempts, offer multi-factor authentication, give session IDs a lifetime, and replace the ID at login.
+Also limit login attempts and offer multi-factor authentication. Make session IDs with a cryptographically secure random generator, give them a lifetime, and replace the ID at login.
+
+A **session ID** points to state on the server, so deleting that state logs the user out at once. A **signed token**, such as a JSON Web Token, can be checked without a lookup, but stays valid until it expires unless you keep a revocation list. Keep its lifetime short, and verify the signature with an algorithm that you fix in the code.
 
 ### Secrets and dependencies
 
@@ -79,7 +83,7 @@ Also limit login attempts, offer multi-factor authentication, give session IDs a
 
 ### Differences between the languages
 
-In Python, Java and JavaScript, a bad array index can't reach other memory: you get an error or `undefined`, or a write does nothing to other data. C++ `operator[]` doesn't have to check, and an out-of-bounds write is undefined behavior that an attacker may turn into running their own code. Use `at()`, containers and standard algorithms, and test with sanitizers. For HTML escaping, Python has `html.escape`; the other three need a framework or library.
+In Python, Java and JavaScript, a bad index can't reach other memory, but the results differ. Java throws. Python raises past either end, yet `a[-1]` counts from the back. In JavaScript, reading gives `undefined`, and writing past the end of an array extends it. C++ `operator[]` doesn't have to check, and an out-of-bounds write is undefined behavior that an attacker may turn into running their own code. Use `at()`, containers and standard algorithms, and test with sanitizers. For HTML escaping, Python has `html.escape`; the other three need a framework or library.
 
 ## Code
 
@@ -216,8 +220,6 @@ rosa opens booking 7: <p>Note: bring &lt;b&gt;tap&lt;/b&gt; shoes</p>
 eli opens booking 8: not found
 ```
 
-Not yet run in the sandbox.
-
 ## Cost
 
 An access check is usually one lookup. Password hashing is expensive on purpose. As an assumed load, 100 logins hashing at once at 19 MiB each need about 1.9 GiB of memory, so size the servers for it and rate-limit the endpoint, or attackers can use logins to exhaust it.
@@ -229,7 +231,7 @@ An access check is usually one lookup. Password hashing is expensive on purpose.
 - **Trusting a user ID or role sent in the request** instead of taking it from the session.
 - **Inventing your own cryptography** or session tokens.
 - **Returning stack traces to users**, or logging passwords and tokens.
-- **Failing open:** allowing the request when the permission service is unreachable.
+- **Failing open:** allowing the request when the permission service is unreachable. A [load balancer](/learn/load-balancing) that uses all servers when every health check fails also fails open, but that is a choice about availability and grants no permission.
 
 ## When to use it
 

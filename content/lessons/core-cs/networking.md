@@ -29,7 +29,7 @@ Interviewers ask because most systems are programs talking over a network, and b
 
 A gardener dictates a long seed order to a nursery over a bad phone line. She counts the letters as she goes and says where each piece starts. Some pieces drop out, and others arrive twice after a redial.
 
-The clerk files each piece by its position. After every piece, he says how far he has the order **with no gaps**: "I have everything up to 9." If a piece is missing, he keeps saying 9, however much arrives after it. The gardener repeats from there.
+The clerk files each piece by its position. After every piece, he says which letter he is waiting for, counting from 0: "I'm waiting for letter 9." That means that letters 0 to 8 arrived **with no gaps**. If a piece is missing, he keeps asking for the same letter, however much arrives after it. The gardener repeats from there.
 
 This is the core of **TCP**, the Transmission Control Protocol. Every byte has a sequence number, and the receiver acknowledges the next byte that it expects.
 
@@ -56,7 +56,7 @@ Each layer wraps the data of the one above with its own header. A **socket** is 
 
 ### Finding the address
 
-The **Domain Name System** (DNS) turns a name into addresses. Your machine asks a **resolver**. If it has no cached answer, it asks a root server, which refers it to the servers for the top-level domain, which refer it to the servers for your domain. Each record has a **time to live** (TTL) that limits how long it may be cached, so a change isn't seen everywhere at once.
+The **Domain Name System** (DNS) turns a name into addresses. Your machine asks a **resolver**. With nothing cached, it asks a root server, which refers it to the servers for the top-level domain, which refer it to the servers for your domain. A busy resolver usually has the top-level servers cached and starts further down. Each record has a **time to live** (TTL) that limits how long it may be cached, so a change isn't seen everywhere at once.
 
 ### TCP and UDP
 
@@ -72,6 +72,8 @@ The **Domain Name System** (DNS) turns a name into addresses. Your machine asks 
 
 The **three-way handshake** sends `SYN`, then `SYN-ACK`, then `ACK`. It exchanges both starting sequence numbers and confirms them. Data usually follows after one round trip.
 
+The third segment also protects the server. An old, duplicated `SYN` can arrive long after its connection ended. The server answers it, but the client isn't trying to connect, so it replies with a reset instead of `ACK`.
+
 Each side closes its own direction with a `FIN`. The side that closes first then waits in the `TIME-WAIT` state, so that late segments die out and a lost final acknowledgment can be sent again.
 
 ### Loss and speed
@@ -83,7 +85,7 @@ Two limits set how much may be unacknowledged:
 - **Flow control:** the receiver advertises a **window**, the room that it has left.
 - **Congestion control:** the sender keeps a **congestion window** for the network. It grows quickly at first (**slow start**), then carefully, and shrinks on signs of congestion.
 
-Because TCP delivers in order, one lost segment holds back everything behind it, even data for an unrelated request on the same connection. This is **head-of-line blocking**. **QUIC**, which runs over UDP and carries HTTP/3, has several independent streams, so a loss delays only the streams whose data it held.
+Because TCP delivers in order, one lost segment holds back everything behind it, even data for an unrelated request on the same connection. This is **head-of-line blocking**. **QUIC**, which runs over UDP and carries HTTP/3, has several independent streams, so a loss delays only the streams whose data it held. The streams still share one congestion window, and HTTP/3's header compression can make one wait for another.
 
 ### What happens when you open a web address
 
@@ -93,7 +95,13 @@ Because TCP delivers in order, one lost segment holds back everything behind it,
 4. It sends an [HTTP](/learn/http) request. A load balancer or cache may answer before an application server does.
 5. It reads the response and fetches the other resources that the page names.
 
-Say which step you would check when it is slow. That matters more than reciting the list.
+When it is slow or fails, time each step in order:
+
+- **Name:** does it resolve, and how quickly?
+- **Connect:** *refused* means that something answered quickly with a reset, usually because nothing listens on the port. A *timeout* means that nothing answered: check the address, routes and firewalls, and whether the host is up.
+- **TLS:** does the handshake succeed?
+- **First byte:** a long wait after sending usually points at the server or what it calls.
+- **Transfer:** a long download points at size or bandwidth.
 
 ## Code
 
@@ -250,8 +258,6 @@ at 15: ack 9, orders: none
 at 9: ack 22, orders: leek 12, bean 5
 at 9: ack 22, orders: none
 ```
-
-Not yet run in the sandbox.
 
 A newline works as a **delimiter** only if it can't occur inside a message. The other common choice is to send each message's length first. In both, set a maximum size, or a peer can make you buffer without end.
 

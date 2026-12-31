@@ -7,12 +7,12 @@ order: 5
 summary: What methods and status codes promise, how caches revalidate, and how a conditional request stops one update from erasing another.
 minutes: 9
 has_code: true
-related_lessons: [networking, tls, security-basics, concurrency, consistency-and-cap]
+related_lessons: [networking, tls, security-basics, api-design, concurrency, consistency-and-cap]
 related_problems: []
 rapid_fire_topics: [networking, api-design]
 self_check:
   - question: A client sends a POST to create an order and the connection drops before any response. Is it safe to send it again?
-    answer: Not by itself. POST isn't idempotent, so a repeat can create a second order. The client needs a way to make the repeat harmless, such as a request ID that the server stores and recognizes, or a way to check whether the order exists.
+    answer: Not by itself. POST isn't idempotent, so a repeat can create a second order. The client needs a way to make the repeat harmless, such as a unique ID for the request that the server stores together with the order and recognizes on a repeat.
   - question: What is the difference between Cache-Control no-cache and no-store?
     answer: With no-cache, a cache may keep the response but must revalidate it with the server before using it. With no-store, it must not keep it.
   - question: Two editors fetch a page with entity tag "7" and both save with If-Match "7". What happens?
@@ -77,15 +77,17 @@ The server controls caching mainly with `Cache-Control`:
 - `no-store`: don't store it.
 - `private`: only the user's own cache may store it, not a shared one such as a content delivery network.
 
+Leaving the header out doesn't turn caching off: a cache may guess a freshness lifetime, for example from `Last-Modified`. Send an explicit header with every personal response.
+
 A stale response is revalidated with `If-None-Match` and the stored tag. A match produces 304 with no content.
 
 ### Conditional updates
 
-`If-Match` turns a write into "change it only if it is still what I read". This is **optimistic concurrency control**: no lock, and a conflict is detected at save time. The check and the write must happen as one [atomic step](/learn/concurrency), or two requests can both pass the check.
+`If-Match` turns a write into "change it only if it is still what I read". This is **optimistic concurrency control**: no lock, and a conflict is detected at save time. `If-Match` compares tags strictly, so a weak tag such as `W/"1"` never matches. The check and the write must happen as one [atomic step](/learn/concurrency), or two requests can both pass the check.
 
 One surprise: if a successful `PUT` loses its response, the retry carries the old tag and can get 412. Read the resource again before you report a conflict.
 
-For `POST`, a common convention is an `Idempotency-Key` header with a unique ID. The server stores the ID with the result and returns that result for a repeat.
+For `POST`, a common convention is an `Idempotency-Key` header with a unique ID. The server records the key in the same transaction as the effect. A repeat gets the stored result, and one that arrives while the first is still running waits or gets a conflict. [API design](/learn/api-design) covers the details.
 
 ### State and cookies
 
@@ -98,6 +100,8 @@ To remember a user, the server sends `Set-Cookie`, and the browser returns the c
 | HTTP/1.1 | TCP, reused between requests | One response at a time per connection, so clients open several |
 | HTTP/2 | One TCP connection | Many streams; a lost packet still stalls them all |
 | HTTP/3 | QUIC over UDP | Many streams; a loss stalls only the affected ones |
+
+HTTP/3 streams still share one congestion window, and header compression can make one stream wait for data sent on another.
 
 Methods and status codes mean the same in all three.
 
@@ -260,8 +264,6 @@ pianist saves over the old copy: 412
 check again: 200 "2" Wednesday 19:00
 ```
 
-Not yet run in the sandbox.
-
 ## Cost
 
 A fresh cached response costs no request. A revalidation that returns 304 still costs a round trip and server work, but doesn't send the content again. A long `max-age` saves the most and delays changes the most, so sites often give files whose names change with their content a long lifetime, and pages a short one.
@@ -270,8 +272,8 @@ A fresh cached response costs no request. A revalidation that returns 304 still 
 
 - **Returning 200 with an error inside.** Caches, monitoring and clients then treat a failure as success.
 - **Changing data in a `GET`.**
-- **Retrying every failed request.** Retry idempotent ones, with a limit and growing delays.
-- **Letting a shared cache store one user's page.** Use `private` or `no-store` for personal content.
+- **Retrying every failed request.** Most 4xx answers will be the same next time. Retry idempotent requests after a timeout, a 429 or a temporary 5xx such as 503, with a limit and growing delays, and respect `Retry-After`.
+- **Letting a shared cache store one user's page.** Silence doesn't prevent it, so send `private` or `no-store`.
 - **Using an entity tag that doesn't change with every change**, such as a timestamp too coarse to separate two saves.
 
 ## When to use it

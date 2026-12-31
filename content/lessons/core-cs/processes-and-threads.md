@@ -55,7 +55,7 @@ On Linux, the kernel creates both with the same mechanism, `clone`. Flags decide
 
 ### Context switches
 
-A core runs one thread at a time. The **scheduler** takes a core away and gives it to another thread, either when the running thread waits for something or when its time is up (**preemption**).
+A core runs one thread at a time, or with simultaneous multithreading presents two or more logical processors, which share its execution units. The **scheduler** takes a processor away and gives it to another thread, either when the running thread waits for something or when its time is up (**preemption**).
 
 ```text
            chosen by the scheduler
@@ -106,7 +106,7 @@ By default, a fault such as an invalid memory access ends the whole process, wit
 
 ## Code
 
-A tally starts at 12 pages. A second thread adds 3 to the same memory. Then a child process receives the number through a pipe, adds 5 to its own copy and reports back. The parent's value doesn't change.
+A tally starts at 12 pages. A second thread adds 3 to the same memory. Then a child process gets the number, adds 5 to its own copy and reports back. The parent's value doesn't change.
 
 ```python
 import subprocess
@@ -187,7 +187,7 @@ int main() {
 
     int channel[2];
     if (pipe(channel) != 0) return 1;
-    std::cout.flush();  // Otherwise the child inherits the unwritten text.
+    std::cout.flush();  // A child that flushed would otherwise print it again.
     pid_t child = fork();
     if (child < 0) return 1;
     if (child == 0) {
@@ -245,7 +245,7 @@ the parent still has: 15 pages
 
 Not yet run in the sandbox.
 
-Only C++ uses `fork`, so only its child starts with a copy of the parent's memory. The others start a new program and send it the number.
+Only C++ uses `fork`, so only its child starts with a copy of the parent's memory, and it returns the result through a pipe. The others start a new program. Python and TypeScript send it the number through a pipe, and Java passes it as a command-line argument.
 
 ## Cost
 
@@ -259,7 +259,7 @@ Only C++ uses `fork`, so only its child starts with a copy of the parent's memor
 
 Threads and processes don't speed up computing beyond the number of free cores. With t threads that compute on c cores, at most the smaller of t and c run at once. Waiting work is different: a thread that is blocked uses no core, only memory.
 
-A rough starting point for a fixed **thread pool** is therefore about one thread per core for computing work, and more for work that waits. Measure before you settle on a number.
+To size a fixed **thread pool**, start from cores x (1 + wait / compute). A task that computes for 5 ms and waits for 45 ms keeps its thread off the core 90% of the time, so 4 cores can serve 4 x (1 + 45 / 5) = 40 threads. Treat that as a first guess. It assumes similar tasks, nothing else on the cores and waits that don't grow with load. A database that allows 10 connections makes 40 threads pointless, and each thread costs memory. Measure.
 
 ## Common mistakes
 
