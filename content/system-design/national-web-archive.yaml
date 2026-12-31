@@ -1,0 +1,152 @@
+id: sd-015
+slug: national-web-archive
+title: Monthly archive of a country's websites
+difficulty: medium
+categories: [crawling]
+prompt: |
+  A national library must save a copy of the public pages of every website in the country once a month, so that researchers can later see what a page looked like.
+
+  Hosting companies have complained about an earlier attempt. Many small websites share one server, and the library's program slowed all of them down.
+
+  Design the crawler that collects the pages.
+clarifications:
+  - question: How big is the country's web?
+    answer: About 3 million domains and 3 billion pages. A fetched page is 100 KB on average and has about 100 links. Following the links turns up about 5 billion different addresses.
+  - question: What limit do hosting companies ask for?
+    answer: At most 2 requests a second to one server address (IP address), however many websites are on it. A company may agree to more if asked.
+  - question: How are websites spread over servers?
+    answer: Very unevenly. The largest hosting company serves 600,000 domains with 400 million pages from 20 server addresses.
+  - question: Where does the list of websites come from?
+    answer: The domain registry gives the list of domains. Other pages are found by following links.
+  - question: Which pages matter most?
+    answer: Front pages and pages a few clicks from them. If something has to be left out, the library wants to know what and why.
+  - question: How much changes from month to month?
+    answer: About a third of fetched pages are identical to the copy from the month before.
+  - question: Are there other rules?
+    answer: The crawler must follow each site's `robots.txt` and check it again at least daily. Some sites, such as calendars, produce new links without end.
+  - question: What may be repeated or lost after a failure?
+    answer: Fetching a page twice is acceptable now and then. A page that was counted as saved must really be saved, and discovered links shouldn't be silently dropped.
+stage_guidance:
+  requirements: List what the crawler must do and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the rates of the main operations and the amount of data.
+  api: Describe the messages or operations between the parts of the crawler, and the controls its operators need.
+  data_model: Decide what you store about websites, addresses and pages.
+  high_level: Name the main components and follow one link from discovery to a saved copy.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: politeness-key
+    stage: requirements
+    criterion: Limits requests by server, not only by website name
+    look_for: "Required: the limit applies to all sites on one server address together. Extra: robots.txt and slowing down when a server struggles."
+  - id: rates
+    stage: estimates
+    criterion: Calculates page, link and data rates
+    look_for: "Required: about 1,200 pages and over 100,000 links a second. Extra: bandwidth and monthly storage with stated assumptions."
+  - id: feasibility
+    stage: estimates
+    criterion: Notices that some servers can't be finished in time
+    look_for: "Required: shows that the largest hosting company takes far more than a month at the default limit. Extra: the rate it would take."
+  - id: seen
+    stage: estimates
+    criterion: Sizes the record of known addresses and its load
+    look_for: "Required: billions of entries that don't fit comfortably on one database, with a stated capacity. Extra: splits them by a key."
+  - id: operator
+    stage: api
+    criterion: Gives operators control and a view of coverage
+    look_for: "Required: per-server limits can be changed, and what was skipped can be listed. Extra: blocking a site quickly."
+  - id: url-state
+    stage: data_model
+    criterion: Tracks each address through the crawl
+    look_for: "Required: queued, being fetched, done or failed, with a way back from being fetched. Extra: keeps last month's content hash."
+  - id: partition
+    stage: high_level
+    criterion: Spreads the work with a deliberate key
+    look_for: "Required: a key for splitting addresses, and a separate answer for how the per-server limit holds across the split. Extra: discovered links travel through a queue."
+  - id: limiter
+    stage: deep_dives
+    criterion: Enforces the limit across many workers
+    look_for: "Required: one place decides for each server address. Extra: connects to the address that was checked, and counts redirects and robots.txt."
+  - id: recovery
+    stage: deep_dives
+    criterion: Survives a worker failure without losing pages
+    look_for: "Required: leases or equivalent, and a page is marked done only after its copy and links are stored. Extra: a late report from an old worker is ignored."
+  - id: priority
+    stage: deep_dives
+    criterion: Chooses what to fetch first and bounds endless sites
+    look_for: "Required: orders by closeness to the front page and caps each site. Extra: favors pages that haven't been saved recently."
+  - id: limits
+    stage: trade_offs
+    criterion: Says what the archive won't have
+    look_for: "Required: unfinished large hosts, capped sites or pages no link leads to. Extra: a snapshot spread over a month is not one moment."
+follow_ups:
+  - Halfway through the month, the largest hosting company agrees to 10 requests a second for each address. What changes?
+  - A machine that was fetching 500 pages loses power. What happens to them?
+  - A thousand websites move to a new hosting company overnight. How does your limit cope?
+  - A site's owner asks the library to stop fetching at once. How fast can you do it?
+sample_answer:
+  stages:
+    requirements: |
+      Fetch every page reachable by links from each domain once a month, store what was received, and never exceed the rate agreed for a server address. Obey `robots.txt`. Report what was left out. Searching and displaying the archive are out of scope.
+
+      Politeness outranks completeness. Losing a page for a month is better than being blocked by a hosting company.
+    estimates: |
+      3 billion pages in 30 days is 1,160 a second, so plan for 2,000. With 100 links each, about 116,000 links a second must be checked against what is already known. Assume one database primary checks and inserts 50,000 a second: less than half. And 5 billion address records of about 200 bytes are 1 TB.
+
+      Traffic is 116 MB a second, under 1 Gbit/s. A month is 300 TB fetched. Storing identical pages once leaves 200 TB, and assumed 2:1 compression leaves 100 TB.
+
+      The largest host has 400 million pages on 20 addresses: at 2 a second each, 40 a second, or 116 days. It needs 154 a second, about 8 for each address. More machines don't help. Ask the company for a higher rate before the crawl, and until then fetch its most important pages and report the rest.
+    api: |
+      A scheduler gives a worker `{url, serverAddress, lease, lastHash, lastLocation}`. The worker reports `{lease, result, hash, location}`. Found links are appended to a log.
+
+      `acquire(address)` answers granted, or how long to wait.
+
+      Operators can set a rate for an address, block a domain or address, raise a site's page cap and list coverage by host: saved, failed, capped and not reached. Schedulers and the limiter reread these settings every few seconds.
+    data_model: |
+      **Address records**, split over 32 database partitions by a hash of the host name, so one website stays together: URL, crawl month, state (`queued`, `leased`, `done`, `failed`, `skipped`), depth from the front page, lease and expiry, attempts, last saved time, content hash and location.
+
+      **Host records** in the same partition: server addresses, when they were looked up, `robots.txt` and its age, and the number of URLs.
+
+      **Operator settings**: agreed rates, blocks and caps.
+
+      **Archive files** in object storage hold responses packed into files of about 200 MB, so billions of tiny objects aren't created.
+
+      A link for a new month changes an old row to `queued` for that month. A link already queued for it changes nothing, except to lower its depth.
+    high_level: |
+      Each month starts by sending the front page of every domain in the registry's list into that log.
+
+      1. Each partition's **scheduler** picks a host, preferring low depth and long-unsaved pages.
+      2. It asks the **limiter** for a permit for that server address, then leases a URL to a **fetch worker**.
+      3. The worker connects to exactly that address, saves the response into its archive file and extracts links.
+      4. Links go to a **log** split like the database. An inserter for each partition adds the new ones.
+      5. When the archive file is uploaded and the links are in the log, the worker reports done.
+
+      At an assumed 100 pages a second for each machine, about 20 fetch machines are enough.
+    deep_dives: |
+      **The limit.** Hosts on one server can be in any partition, so partitioning can't enforce it. The limiter is a few processes, each owning addresses by hash, keeping only the next free time of each address in memory. A grant moves it 500 ms forward. A scheduler with many hosts on a busy address waits as told. It holds no URL lease while waiting.
+
+      A replaced limiter process waits 2 seconds before granting. A stalled old process could cause a short excess, which is acceptable for politeness. If the limiter can't be reached, fetching for its addresses stops.
+
+      `robots.txt` requests and redirects need permits too. A redirect is queued as a new link, not followed at once. Name lookups are repeated when they expire, so a site that moved counts against its new address. When responses slow down, the limiter lowers that address's rate.
+
+      **Failures.** A lease lasts 10 minutes. If the worker dies, the URL returns to `queued`. A report is accepted only with the current lease. A page is marked done only after its upload, so a lost partial file means fetching again. Repeated links are ignored by the insert.
+
+      The inserter saves its log position in the same transaction as its rows. A partition restored from backup therefore goes back in both, and replays links from the log, kept for 7 days. Pages marked done after the backup are fetched again. This also makes a replica that lags a little acceptable on failover.
+
+      **Endless sites.** Cap depth, URL length and URLs for each host, strip known session parameters and count capped hosts for review. A failed URL is retried 3 times with delays. At month end, what is still queued becomes `skipped` and appears in the report.
+    trade_offs: |
+      A separate limiter adds a call before every request, about 1,200 a second, which is small. Splitting URLs by server address would avoid it, but a site that changes servers would have to move with all its records.
+
+      Ordering is by depth inside each partition, not across the whole web. That is close enough with random splitting.
+
+      A copy of a site is spread over days and isn't one moment. Pages that no link reaches are missed. Identical copies are stored as references, so losing the original loses every month that points to it. Keep a second copy of the archive elsewhere.
+
+      The crawl finishes when nothing is queued or leased and the inserters have no backlog. Watch pages a second against what the remaining time needs, per-host coverage, inserter lag and complaints.
+  alternatives:
+    - choice: Split addresses by server address, and let each partition enforce its own limit
+      when_better: Sites rarely move and no server is huge. It removes the limiter and its call.
+    - choice: Keep the known addresses in sorted files and merge new links in batches
+      when_better: The list is far larger than memory and a delay of hours before a new link is fetched doesn't matter.
+    - choice: One machine with one database
+      when_better: Crawling a few thousand sites. Everything, including the limits, fits in one process.
+related_lessons: []
