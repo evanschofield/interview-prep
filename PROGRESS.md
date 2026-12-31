@@ -4,11 +4,10 @@
 
 ## Phase 2
 
-- Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The author is adding the drawing to the design review.
-- Reviewed, author is fixing the findings: algorithm lessons batch 1.
-- Running: `dataset-importer`, design prompts batch 3 (`sd-020` to `sd-026`), core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`).
+- Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The design review shows the drawing.
+- Running: `llm-engineer` (evaluates `small` and `8gb`), `dataset-importer`, algorithm lessons batch 2 (`lesson-051` to `lesson-059`), design prompts batch 3 (`sd-020` to `sd-026`), core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`).
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
-- Merged after review: 8 pilot problems, 24 lessons (5 pilot, 3 foundations, 16 data structures), 18 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
+- Merged after review: 8 pilot problems, 34 lessons (5 pilot, 3 foundations, 16 data structures, 10 algorithms), 18 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
 - Originality is partly checked by web search: the 8 pilot problems, 18 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1, and 4 of the new comparisons in the second data structure batch. The rest still needs a search before the release. Open points:
   - `holiday-rail-sale` (`sd-014`) shares its topic with the common "Design 12306" exercise. Compared with the one published text that could be read in full: seat model, entry, holds and payment all differ, so it stays.
@@ -16,8 +15,10 @@
 - Check `sd-001`, `sd-002`, `sd-010` and `sd-012` against questions 10 to 25 of the `author-question` skill, which came from later reviews. Check the design prompts of batch 1 against questions 17 to 25.
 - The design in `school-photo-consent` was split over 12 databases after its last review. The lead read it, but no second reviewer did.
 - When all lessons are merged, add the missing links between lessons, problems, prompts and questions.
+- Once, Ctrl+Enter in an edited lesson example did nothing. It didn't happen again in 40 tries, so the cause is unknown. A separate focus bug after "Reset" is fixed.
+- The author replaced figure data that resembled published examples, judging from memory without a web search.
 - For the Phase 3 review: Excalidraw's image export logs two Content Security Policy violations but works, and the study pages were tested only in Chromium and not in the Docker image.
-- The user approved the downloads of Qwen3.5 4B (`small`) and 9B (`8gb`) on 2026-12-30. Next: `llm-engineer` evaluates both. The 24 GB tier stays unevaluated.
+- The user approved the downloads of Qwen3.5 4B (`small`) and 9B (`8gb`) on 2026-12-30. The 24 GB tier stays unevaluated.
 
 ## Phase 1
 
