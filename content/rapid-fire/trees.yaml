@@ -1,0 +1,159 @@
+topic: trees
+questions:
+  - id: rf-0240
+    format: multiple_choice
+    difficulty: easy
+    prompt: Height counts edges on the longest path from the root to a leaf. What is the largest number of nodes in a binary tree of height 3?
+    answer: "15"
+    distractors: ["7", "8", "16"]
+    explanation: Height 3 means four levels, which hold at most 1, 2, 4 and 8 nodes. Counting levels as the height gives 7, and 8 is only the number of leaves.
+    lesson: trees
+  - id: rf-0241
+    format: multiple_choice
+    difficulty: medium
+    prompt: A binary tree has exactly 10 nodes with two children. How many leaves does it have?
+    answer: "11"
+    distractors: ["9", "10", "20"]
+    explanation: A single node is one leaf with no two-child nodes. Each node that gains a second child adds one more leaf, and nodes with one child change nothing. So leaves are always one more.
+    lesson: trees
+  - id: rf-0242
+    format: multiple_choice
+    difficulty: medium
+    prompt: A binary tree with distinct labels has preorder `A B D E C` and inorder `D B E A C`. What is its postorder?
+    answer: "`D E B C A`"
+    distractors: ["`D B E C A`", "`E D B C A`", "`D E C B A`"]
+    explanation: Preorder gives the root `A`. Inorder then puts `D B E` on the left and `C` on the right. In that left part `B` is the root. Postorder visits both subtrees before their root.
+    lesson: trees
+  - id: rf-0243
+    format: multiple_choice
+    difficulty: easy
+    prompt: In which order can you insert the keys 1 to 7 into an empty binary search tree, without rebalancing, to get the smallest possible height?
+    answer: 4, 2, 6, 1, 3, 5, 7
+    distractors:
+      - 1, 7, 2, 6, 3, 5, 4
+      - 4, 3, 2, 1, 5, 6, 7
+      - 7, 5, 3, 1, 2, 4, 6
+    explanation: Inserting the middle key first, then the middle of each half, fills every level and gives height 2. The others start from an end or grow two long chains.
+    lesson: binary-search-trees
+  - id: rf-0244
+    format: multiple_choice
+    difficulty: medium
+    prompt: A right rotation lifts the left child x above its parent y. Where does the right subtree of x go?
+    answer: It becomes the left subtree of y
+    distractors:
+      - It stays as the right subtree of x
+      - It becomes the right subtree of y
+      - It becomes the parent of x and of y
+    explanation: After the rotation y is the right child of x, so y has a free left side. The subtree's keys lie between x and y, and that is exactly where they still belong.
+    lesson: balanced-trees
+  - id: rf-0245
+    format: multiple_choice
+    difficulty: hard
+    prompt: A Fenwick tree covers positions 1 to 16. Which entries change when you add a value at position 3?
+    answer: 3, 4, 8, 16
+    distractors:
+      - 3, 2
+      - 3, 6, 12
+      - 3, 5, 9
+    explanation: An update repeatedly adds the lowest set bit of the index - 3 + 1 = 4, 4 + 4 = 8, 8 + 8 = 16. Those entries hold the blocks that contain position 3. Removing bits instead is the query.
+    lesson: fenwick-trees
+  - id: rf-0246
+    format: true_false
+    difficulty: medium
+    prompt: The preorder and postorder of a binary tree with distinct values are always enough to rebuild it. Give a reason.
+    answer: "false"
+    explanation: A root with only a left child and a root with only a right child have the same preorder and the same postorder. Neither list says which side a lone child is on.
+    lesson: trees
+  - id: rf-0247
+    format: true_false
+    difficulty: medium
+    prompt: In a binary search tree with distinct keys, if a node has no right child, the next larger key, if there is one, is always in its parent. Give a reason.
+    answer: "false"
+    explanation: That holds only for a left child. From a right child you climb until you come up from a left side, and that ancestor is the successor. The parent of a right child is smaller.
+    lesson: binary-search-trees
+  - id: rf-0248
+    format: true_false
+    difficulty: hard
+    prompt: In an AVL tree, one single or double rotation is always enough to restore balance after deleting a key. Give a reason.
+    answer: "false"
+    explanation: That is the rule for insertion. A rotation after a deletion can leave the subtree one level shorter, which unbalances an ancestor, so you may have to rotate at every level up to the root.
+    lesson: balanced-trees
+  - id: rf-0249
+    format: true_false
+    difficulty: hard
+    prompt: A Java `TreeSet` whose comparator ignores case can't hold both `"ab"` and `"AB"`. Give a reason.
+    answer: "true"
+    explanation: A `TreeSet` decides that two elements are the same when `compare` returns 0, and never asks `equals`. The second `add` returns `false` and changes nothing.
+    lesson: balanced-trees
+  - id: rf-0250
+    format: complexity
+    difficulty: medium
+    prompt: A balanced binary search tree holds n keys. What is the time to list, in order, the k keys that lie between two bounds?
+    answer: O(log n + k)
+    distractors: [O(k log n), O(n), O(log n · log k)]
+    explanation: Finding the first key takes O(log n). An inorder walk from there visits each further key in amortized constant time, so the keys don't each need a new search from the root.
+    lesson: binary-search-trees
+  - id: rf-0251
+    format: complexity
+    difficulty: hard
+    prompt: To test whether a tree is balanced, you compare the two subtree heights at every node, computing each height from scratch. What is the total time on a perfectly balanced tree with n nodes?
+    answer: Θ(n log n)
+    distractors: [Θ(n), Θ(n²), Θ(log² n)]
+    explanation: A node's height calls visit its whole subtree, so each node is visited once for each ancestor, about log n times. Returning height and balance from one recursive call makes it Θ(n).
+    lesson: trees
+  - id: rf-0252
+    format: which_structure
+    difficulty: medium
+    prompt: A fixed number of sales counters change often. Between changes you must report the total of any range of counters quickly, with little code and memory. Which fits best?
+    answer: A Fenwick tree
+    distractors: [A prefix sum array, A sparse table, A max-heap]
+    explanation: A Fenwick tree updates and sums in O(log n) with one array. Prefix sums and sparse tables need an expensive rebuild after a change, and a heap can't sum a range.
+    lesson: fenwick-trees
+  - id: rf-0253
+    format: which_structure
+    difficulty: medium
+    prompt: Temperatures at fixed positions rise and fall. You must often report the lowest one between any two positions. Which fits best?
+    answer: A segment tree
+    distractors:
+      - A min-heap of values
+      - A prefix minimum array
+      - A plain Fenwick tree
+    explanation: A segment tree recomputes the minimum on one path after a change. Minimum has no inverse, so you can't get an inner range from two prefixes, and a heap ignores positions.
+    lesson: segment-trees
+  - id: rf-0254
+    format: which_structure
+    difficulty: medium
+    prompt: A database indexes 500 million keys on a drive that reads whole pages. It needs lookups, inserts and range scans. Which index fits best?
+    answer: A B+ tree
+    distractors: [An AVL tree, A hash index, A binary heap]
+    explanation: Wide nodes that fill a page keep the tree a few levels deep, and linked leaves make range scans cheap. An AVL tree needs many more page reads, and a hash index has no key order.
+    lesson: balanced-trees
+  - id: rf-0255
+    format: flashcard
+    difficulty: medium
+    prompt: How can you write a binary tree as one list from a single traversal so that the tree can be rebuilt exactly?
+    answer: Use preorder and write a marker for every missing child. To rebuild, read the list in order and recurse, ending a branch at each marker.
+    explanation: The markers record the shape that a bare preorder loses. Inorder with markers isn't enough, because different trees can produce the same list.
+    lesson: trees
+  - id: rf-0256
+    format: multiple_choice
+    difficulty: easy
+    prompt: A depth-first search of a rooted tree records when it enters and leaves each node, as (enter, leave). Node u has (2, 9) and node v has (4, 5). How are they related?
+    answer: v is a descendant of u
+    distractors:
+      - u is a descendant of v
+      - They are in separate subtrees
+      - They must be two siblings
+    explanation: The search enters v after u and leaves it before leaving u, so v's interval is nested inside. Separate subtrees give intervals that don't overlap.
+    lesson: depth-first-search
+  - id: rf-0257
+    format: multiple_choice
+    difficulty: medium
+    prompt: In a binary search tree, you look for the lowest common ancestor of two keys that are both in the tree. Walking down from the root, at which node do you stop?
+    answer: The first that does not have both keys on one side
+    distractors:
+      - The first whose key is smaller than both of the two
+      - The first that has one of the keys as a direct child
+      - The first whose key is nearest to the keys' average
+    explanation: While both keys are smaller or both larger, they lie in one subtree. The first node where this stops, because they split or one equals it, is their deepest shared ancestor.
+    lesson: binary-search-trees
