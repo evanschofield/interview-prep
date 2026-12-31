@@ -153,6 +153,14 @@ tests:
       - { method: stock, args: [jam, 1, 10], expected: null }
       - { method: take, args: [jam, 3], expected: [[10, 1], [20, 1], [30, 1]] }
       - { method: take, args: [jam, 1], expected: [[40, 1]] }
+  - id: nine-before-ten
+    visibility: hidden
+    purpose: "Fails code that sorts days as text, where 10 comes before 9"
+    constructor_args: []
+    calls:
+      - { method: stock, args: [oats, 1, 10], expected: null }
+      - { method: stock, args: [oats, 1, 9], expected: null }
+      - { method: take, args: [oats, 2], expected: [[9, 1], [10, 1]] }
   - id: refill-a-started-day
     visibility: hidden
     constructor_args: []
@@ -470,9 +478,9 @@ solutions:
         }
   - name: Sorted days for each item
     explanation: "Keep a separate shelf for each item. A shelf stores the units for each best-before day, gives access to its earliest day, and keeps a running total. Stocking adds to the units of a day. Taking compares the amount with the total first, and then uses up days from the earliest one. Clearing out removes days from the front of each shelf while they are earlier than today. Java and C++ have a sorted map for this. The Python version uses a heap of days next to a dictionary, and the TypeScript version uses a sorted array."
-    time_complexity: O(log b) for stock, O(p log b) for take, O(i + p log b) for clearOut, O(1) for amountOf
+    time_complexity: O(log b) for stock, O(p log b) for take and O((i + p) log b) for clearOut, but in TypeScript O(b) for stock and take and O(i + b) for clearOut. O(1) for amountOf everywhere
     space_complexity: O(b)
-    trade_offs: "Here, b is the number of stored pairs of item and day, p the number of days that a call uses up, and i the number of items. Calls no longer look at food that they don't touch, but the total and the days must always be changed together. The sorted array in TypeScript moves up to b entries for each insertion or removal, which is still fast for realistic sizes."
+    trade_offs: "Here, b is the number of stored pairs of item and day, p the number of days that a call uses up, and i the number of items. Calls no longer look at food that they don't touch, but the total and the days must always be changed together. The sorted array in TypeScript moves up to b entries for each insertion or removal. With at most 1000 calls, the list of deliveries passes here as well, so the difference matters only for a larger pantry."
     code:
       python: |
         import heapq

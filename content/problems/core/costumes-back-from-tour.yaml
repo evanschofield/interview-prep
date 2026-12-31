@@ -45,6 +45,7 @@ tests:
   - { id: already-sorted, visibility: hidden, args: [[1, 2, 2, 3, 4], [1, 2, 3, 3, 4]], expected: [[2, -1], [3, 1]] }
   - { id: last-model-only-returned, visibility: hidden, purpose: Fails a merge of sorted lists that stops when the first list ends, args: [[10, 20], [10, 20, 30, 30]], expected: [[30, 2]] }
   - { id: last-model-only-packed, visibility: hidden, purpose: Fails a merge of sorted lists that stops when the second list ends, args: [[30, 10, 30, 20], [20, 10]], expected: [[30, -2]] }
+  - { id: nine-and-ten, visibility: hidden, purpose: "Fails a merge of lists that were sorted as text, where 10 comes before 9", args: [[10, 9], [9]], expected: [[10, -1]] }
   - id: large-few-changes
     visibility: hidden
     purpose: Searching the other list for each piece is too slow
@@ -170,7 +171,7 @@ solutions:
     explanation: Sort both lists, which places the pieces of a model next to each other. Walk through the two lists together. In each step, take the smaller of the two next model numbers, count its pieces in both lists, and record the difference if it isn't zero.
     time_complexity: O(p log p + r log r)
     space_complexity: O(p + r)
-    trade_offs: It needs no hash map and finds the changes in ascending order of model number. Sorting makes it slower than counting, and the walk has more ways to go wrong at the ends of the lists. Sorting the input lists in place would save memory but change the caller's data.
+    trade_offs: It needs no hash map and finds the changes in ascending order of model number. Sorting takes more than linear time, although it can keep up with a hash map for lists of this size. The walk has more ways to go wrong at the ends of the lists. Sorting the input lists in place would save memory but change the caller's data.
     code:
       python: |
         class Solution:
@@ -256,7 +257,7 @@ solutions:
     explanation: Keep one balance for each model in a hash map. Every returned piece raises the balance of its model by one, and every packed piece lowers it by one. After both lists, each balance is exactly the requested difference. Remove the models whose balance is zero.
     time_complexity: O(p + r)
     space_complexity: O(m)
-    trade_offs: It is the fastest and shortest version. It needs memory for each of the m different models, and the running time is an average because it relies on hash map lookups.
+    trade_offs: It is the shortest version and reads each list only once. It needs memory for each of the m different models, and the running time is an average because it relies on hash map lookups.
     code:
       python: |
         from collections import Counter

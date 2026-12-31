@@ -49,6 +49,7 @@ tests:
   - { id: uneven-branches, visibility: hidden, purpose: The nearest chamber is the deepest on its side, args: [[1, 2, 3, 4, null, null, 11, 12, 13], 11], expected: [11] }
   - { id: better-level-replaces-earlier-finds, visibility: hidden, purpose: Fails a depth-first search that keeps chambers from a deeper level, args: [[1, 2, 9, 20, 20], 9], expected: [9] }
   - { id: largest-values, visibility: hidden, args: [[999, 1000, 999, 1000, 1000], 1000], expected: [1000] }
+  - { id: nine-or-ten-passages, visibility: hidden, purpose: "Fails code that sorts distances as text, where 10 comes before 9", args: [[1, 1, 1, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 8, null, 9], 8], expected: [8] }
   - id: full-cave
     visibility: hidden
     generator:

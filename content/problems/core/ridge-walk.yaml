@@ -23,7 +23,7 @@ examples:
 constraints:
   - There are 0 to 50000 cabins.
   - "`0 <= altitude <= 1000000000`"
-  - The tree can be a single long path, so deep recursion can overflow the call stack.
+  - The tree can be a single long path, so a recursive solution must handle a depth of 50000.
 signature:
   kind: function
   name: longestRidgeWalk
@@ -45,12 +45,12 @@ tests:
   - { id: flat-steps-on-the-side, visibility: hidden, args: [[5, 4, 4, 4, 3, 3, 4]], expected: 5 }
   - { id: up-and-down, visibility: hidden, purpose: Only one change of direction is allowed, args: [[1, 3, null, 2, null, 4, null, 3, null, 5]], expected: 3 }
   - { id: lower-neighbor-leads-further, visibility: hidden, purpose: Fails code that always continues to the highest cabin below, args: [[20, 15, 10, 14, 3, null, null, null, null, 2, null, 1]], expected: 6 }
-  - { id: sides-of-different-length, visibility: hidden, args: [[10, 9, 5, 1, null, 4, null, null, null, 3]], expected: 6 }
+  - { id: sides-of-different-length, visibility: hidden, purpose: "Fails code that sorts altitudes as text, where 10 comes before 9", args: [[10, 9, 5, 1, null, 4, null, null, null, 3]], expected: 6 }
   - { id: longest-walk-far-from-the-root, visibility: hidden, purpose: Fails code that only considers walks through the root, args: [[5, 5, null, 5, null, 8, null, 6, 7, 4, null, 2]], expected: 5 }
   - { id: extreme-altitudes, visibility: hidden, args: [[1000000000, 0, 999999999]], expected: 3 }
   - id: large-falling-path
     visibility: hidden
-    purpose: "Exploring the way down from every cabin is too slow, and deep recursion can fail"
+    purpose: Exploring the way down from every cabin is too slow
     generator:
       name: compose
       params: { seed: 142, args: [{ kind: tree, count: 50000, min: 0, max: 1000000000, shape: left, order: search }] }
@@ -83,7 +83,7 @@ tutor_notes:
     - Forgetting the trail to the parent, which can lead down as well.
     - Combining all three trails of a cabin, although a walk can use only two of them.
     - Treating equal altitudes as rising or falling.
-    - Recursing through a path of fifty thousand cabins and overflowing the call stack.
+    - Relying on recursion without considering that a path of fifty thousand cabins needs a call stack of the same depth.
   hints:
     - Look at the definition again and notice that the walk can start at any cabin and move toward the root as well as away from it. What is the answer for a tree with a single cabin?
     - You could choose each cabin as the highest point and explore everything that lies downhill. On which shape of tree would you explore the same trails again and again?
@@ -286,7 +286,7 @@ solutions:
     explanation: The longest fall from a cabin is one more than the longest fall from any of its lower neighbors. Handle the cabins in ascending order of altitude, so that the falls of all lower neighbors are known when a cabin is reached. The two best falls among the lower neighbors, plus the cabin itself, give the longest walk with that cabin as its summit.
     time_complexity: O(n log n)
     space_complexity: O(n)
-    trade_offs: Parents and children are treated alike, so there is no special case for the way up. The same idea works for any network of trails if a walk may not repeat a cabin. The sorting is the slowest part.
+    trade_offs: Parents and children are treated alike, so there is no special case for the way up. The same idea works for any tree, not only binary ones. In a network with cycles, the two falls could share a cabin. Sorting takes more than linear time.
     code:
       python: |
         class Solution:
