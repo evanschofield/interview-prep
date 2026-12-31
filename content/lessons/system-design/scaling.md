@@ -5,7 +5,7 @@ title: Scaling
 section: system-design
 order: 2
 summary: Grow a system one bottleneck at a time, from a single server to several, and know what each step costs.
-minutes: 7
+minutes: 6
 has_code: false
 related_lessons: [estimation]
 related_problems: []
