@@ -93,8 +93,8 @@ questions:
   - id: rf-0769
     format: true_false
     difficulty: medium
-    prompt: In PostgreSQL, a table partitioned by the month of `created` can declare `UNIQUE (order_no)` and have it enforced over all partitions. Give a reason.
-    answer: "false"
+    prompt: In PostgreSQL, a table partitioned by the month of `created` is not allowed to declare `UNIQUE (order_no)`. Give a reason.
+    answer: "true"
     explanation: A unique constraint on a partitioned table must include all the partition key columns. Each partition has its own index, so no index could notice the same `order_no` in two months.
     lesson: sharding
   - id: rf-0770
@@ -115,13 +115,13 @@ questions:
       - It is rejected, because a unique column may hold one `NULL`
       - It replaces the earlier row, because the key is the same
     explanation: By default a unique constraint treats two `NULL`s as distinct, so the pairs don't collide. Use a unique index on `email` with `WHERE left_at IS NULL`, or declare the constraint `NULLS NOT DISTINCT`.
-    lesson: database-indexes
+    lesson: sql
   - id: rf-0771
     format: which_structure
     difficulty: easy
     prompt: An analyst sums and averages 3 of 80 columns over 5 billion sales rows. Data is loaded nightly and single rows are almost never changed. Which kind of store is designed for this?
     answer: A columnar analytics database
-    distractors: [A key-value store, A document database, A graph database]
+    distractors: [A distributed key-value store, A replicated document database, A native graph database]
     explanation: Storing each column together lets a query read only the 3 it needs, and similar values compress well. The other three are laid out for fetching or following individual records.
     lesson: choosing-a-database
   - id: rf-0772
@@ -138,14 +138,21 @@ questions:
   - id: rf-0773
     format: multiple_choice
     difficulty: medium
-    prompt: An application saves each article to its database and then sends it to a search engine. It sometimes crashes between the two steps. Which change makes sure that every committed edit reaches the search engine in the end?
-    answer: Record the change in the same transaction for a worker to copy
+    prompt: |-
+      A PostgreSQL table has this index:
+
+      ```sql
+      CREATE INDEX job_waiting ON job (run_at) WHERE done = false;
+      ```
+
+      Which condition lets a query use it?
+    answer: "`done = false AND run_at < '2030-01-01'`"
     distractors:
-      - Send to the search engine first and then save to the database
-      - Wrap both calls in one database transaction and commit at the end
-      - Retry the send several times in the same request before replying
-    explanation: An outbox row commits together with the edit, so it survives a crash, and a worker repeats until the search engine accepts. A database transaction can't undo or guarantee a call to another system, and retries die with the process.
-    lesson: choosing-a-database
+      - "`run_at < '2030-01-01'`"
+      - "`done = true AND run_at < '2030-01-01'`"
+      - "`done = false OR run_at < '2030-01-01'`"
+    explanation: The index holds only rows with `done = false`. The query's condition must imply that, or matching rows could be missing from the index. A condition on the date alone, or joined with `OR`, also matches finished jobs.
+    lesson: database-indexes
   - id: rf-0774
     format: multiple_choice
     difficulty: hard
@@ -178,7 +185,7 @@ questions:
   - id: rf-0777
     format: flashcard
     difficulty: medium
-    prompt: Why can an extra index make a frequently updated PostgreSQL column much more expensive to update, even if no query changes?
-    answer: The column is now indexed, so updates to it can't be heap-only. They add entries to the table's indexes, not only write a new row version.
-    explanation: A heap-only update skips index work when no indexed column changes (summary indexes aside) and the new version fits on the same page. Indexing a column such as `last_seen` can lose that for every index on the table.
+    prompt: In PostgreSQL, how does a B-tree index on `(a)` with `INCLUDE (b)` differ from an index on `(a, b)`?
+    answer: With `INCLUDE`, `b` is stored in the leaf entries but isn't part of the sort key. It can be returned from the index, but it can't narrow or order the scan.
+    explanation: It is a way to cover a query with an extra column. In a unique index, an included column also stays outside the uniqueness rule, so `UNIQUE (a) INCLUDE (b)` still allows each `a` only once.
     lesson: database-indexes

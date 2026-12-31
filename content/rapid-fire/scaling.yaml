@@ -11,10 +11,10 @@ questions:
   - id: rf-0681
     format: multiple_choice
     difficulty: medium
-    prompt: An application server has a pool of 20 database connections, and each request holds one connection for its whole duration of 50 ms. The server's CPU could handle 1,500 requests per second. About how many requests per second can this server finish at most?
-    answer: "400"
-    distractors: ["1,000", "1,500", "20,000"]
-    explanation: One connection serves 1 / 0.05 = 20 requests per second, so 20 connections serve 400. This is Little's law, turned around. The CPU figure doesn't matter while the pool is the first limit, and the other servers' pools don't help this one.
+    prompt: An application server has a pool of 30 database connections, and each request holds one connection for its whole duration of 120 ms. The server's CPU could handle 900 requests per second. About how many requests per second can this server finish at most?
+    answer: "250"
+    distractors: ["8", "900", "3,600"]
+    explanation: One connection serves 1 / 0.12, or about 8.3 requests per second, so 30 connections serve 250. This is Little's law, turned around. The CPU figure doesn't matter while the pool is the first limit.
     lesson: estimation
   - id: rf-0682
     format: multiple_choice
@@ -41,8 +41,8 @@ questions:
   - id: rf-0684
     format: true_false
     difficulty: medium
-    prompt: A layer 4 balancer sits in front of WebSocket servers, and each client keeps one connection for hours. Right after you add two servers, they take over about their share of the existing connections. Give a reason.
-    answer: "false"
+    prompt: A layer 4 balancer sits in front of WebSocket servers, and each client keeps one connection for hours. Right after you add two servers, they still serve none of the connections that were already open. Give a reason.
+    answer: "true"
     explanation: A layer 4 balancer chooses a server when a connection opens and then keeps that connection there. The new servers get only new connections. To even out the load you must close some old connections gradually, so that clients reconnect.
     lesson: load-balancing
   - id: rf-0685

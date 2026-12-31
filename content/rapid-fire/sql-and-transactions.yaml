@@ -29,8 +29,8 @@ questions:
   - id: rf-1042
     format: true_false
     difficulty: hard
-    prompt: In PostgreSQL, a column declared `qty int CHECK (qty > 0)`, without `NOT NULL`, rejects an insert of `NULL`. Give a reason.
-    answer: "false"
+    prompt: In PostgreSQL, a column declared `qty int CHECK (qty > 0)`, without `NOT NULL`, accepts an insert of `NULL`. Give a reason.
+    answer: "true"
     explanation: A check fails only when its condition is false. `NULL > 0` is unknown, so the row passes. This is the reverse of `WHERE`, which drops unknown rows. Add `NOT NULL` to require a value.
     lesson: sql
   - id: rf-1043
@@ -149,8 +149,8 @@ questions:
   - id: rf-1050
     format: true_false
     difficulty: medium
-    prompt: In PostgreSQL, while one transaction holds a row with `SELECT ... FOR UPDATE`, a plain `SELECT` of that row in another transaction waits until the first one ends. Give a reason.
-    answer: "false"
+    prompt: In PostgreSQL, while one transaction holds a row with `SELECT ... FOR UPDATE`, a plain `SELECT` of that row in another transaction returns without waiting for the first one to end. Give a reason.
+    answer: "true"
     explanation: A plain read takes no row lock. It returns the version that is committed in its snapshot. Another `FOR UPDATE`, or an `UPDATE` or `DELETE` of the row, would wait.
     lesson: transactions
   - id: rf-1051
@@ -197,29 +197,35 @@ questions:
     format: multiple_choice
     difficulty: easy
     prompt: |-
-      Table `k` is empty. Which values does it hold after these statements in PostgreSQL?
+      The column `x` holds 30, `NULL`, `NULL` and 60. What do the two averages give?
 
       ```sql
-      BEGIN;
-      INSERT INTO k VALUES (10);
-      SAVEPOINT s;
-      INSERT INTO k VALUES (20);
-      ROLLBACK TO s;
-      INSERT INTO k VALUES (30);
-      COMMIT;
+      SELECT avg(x), avg(coalesce(x, 0)) FROM t;
       ```
-    answer: 10 and 30
-    distractors: ["10, 20 and 30", "30 only", "10 only"]
-    explanation: "`ROLLBACK TO` undoes what happened after the savepoint and leaves the transaction open. The row 10 came before it, and 30 came after the rollback."
-    lesson: transactions
+    answer: 45 and 22.5
+    distractors: ["22.5 and 22.5", "45 and 45", "`NULL` and 22.5"]
+    explanation: "`avg` skips `NULL` values, so the first is 90 / 2. `coalesce` turns each `NULL` into 0 first, so the second is 90 / 4. Choose by what a missing value means in your data."
+    lesson: sql
   - id: rf-1054
     format: multiple_choice
     difficulty: medium
-    prompt: In PostgreSQL, `INSERT ... ON CONFLICT DO NOTHING RETURNING id` hits an existing committed row with the same key. What does the statement return?
-    answer: No rows
-    distractors: ["The ID of the existing row", "The ID that it tried to insert", "A unique violation error"]
-    explanation: "`RETURNING` reports only rows that the statement inserted or updated. A program that needs the existing ID must select it afterward, or use `DO UPDATE`, which changes the row."
-    lesson: sql
+    prompt: |-
+      A row has `free` set to 10. In PostgreSQL:
+
+      ```text
+      B: BEGIN ISOLATION LEVEL REPEATABLE READ;  SELECT free FROM room;
+      A: UPDATE room SET free = free - 1;        -- commits
+      B: UPDATE room SET free = free - 2;
+      ```
+
+      What happens to B's update?
+    answer: It fails with a serialization error
+    distractors:
+      - It succeeds, and `free` becomes 7
+      - It succeeds, and `free` becomes 8
+      - It succeeds but updates no row
+    explanation: B's snapshot is older than A's change to the same row, so PostgreSQL refuses to update it and B must retry the whole transaction. At Read Committed, B would subtract from the new value and get 7.
+    lesson: transactions
   - id: rf-1055
     format: multiple_choice
     difficulty: hard

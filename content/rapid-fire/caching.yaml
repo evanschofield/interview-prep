@@ -59,33 +59,32 @@ questions:
     lesson: caching
   - id: rf-0725
     format: multiple_choice
-    difficulty: easy
-    prompt: |-
-      A response has `Cache-Control: max-age=600, s-maxage=30`. For how long may a browser and a content delivery network that follows the standard use it without checking with the origin?
-    answer: Browser 600 s, delivery network 30 s
+    difficulty: medium
+    prompt: A site publishes a page that links to a new image, and uploads the image a minute later. Afterward the origin serves the image correctly, yet some visitors still get "not found" from the delivery network. What is the likely cause?
+    answer: An edge cached the "not found" answer and still serves it
     distractors:
-      - Browser 30 s, delivery network 600 s
-      - Browser 600 s, delivery network 600 s
-      - Browser 30 s, delivery network 30 s
-    explanation: "`s-maxage` applies only to shared caches, such as a delivery network, and overrides `max-age` there. A browser is a private cache and ignores it."
+      - The origin keeps refusing a path that it has refused before
+      - A delivery network learns of new files only once a day
+      - The image's cache key exists only after a purge of the page
+    explanation: A delivery network can store error answers for a while. A visitor who asked before the upload left that answer at the edge. Upload first and publish the link afterward, or purge the image path.
     lesson: content-delivery-networks
   - id: rf-0726
     format: flashcard
-    difficulty: easy
-    prompt: How do the HTTP response directives `no-cache` and `no-store` differ?
-    answer: "`no-cache` lets a cache keep the response but makes it check with the server before each reuse. `no-store` forbids keeping it."
-    explanation: The name `no-cache` suggests that nothing is cached, which is the usual mistake. A check can end in a short `304` answer that saves sending the content again. For data that must not be written to a cache at all, use `no-store`.
+    difficulty: medium
+    prompt: Why can the response header `Vary`, set to `User-Agent`, ruin the hit ratio of a delivery network that honors it?
+    answer: The edge keeps a separate copy for each distinct value of the header. There are thousands of user agent strings, so most requests find no copy made for theirs.
+    explanation: "`Vary` adds request headers to what tells copies apart. It suits headers with few values, such as `Accept-Encoding`. Some delivery networks ignore most of `Vary`, so check yours."
     lesson: content-delivery-networks
   - id: rf-0727
     format: multiple_choice
     difficulty: medium
-    prompt: Browsers were told to keep your script files for a year. After a release, pages loaded from then on must use the new script, including in browsers that hold the old one. Which approach meets this?
-    answer: Put a hash of the content in each file name the page links to
+    prompt: A new video is released to viewers everywhere. Each of the 60 edge locations of a delivery network misses it once and fetches it from your origin. Which addition would let the origin send it about once instead?
+    answer: One more cache layer that all edges fetch through
     distractors:
-      - Purge the old file from the content delivery network at release
-      - Keep the file name and shorten its lifetime from this release on
-      - Keep the file name and change its entity tag at the origin
-    explanation: A new name is a new cache key, which no cache has seen, so it must be fetched. A purge never reaches browsers, and a browser with a fresh copy asks nobody, so it sees neither the new lifetime nor the new tag. The page itself needs a short lifetime.
+      - A longer time to live on the video at every edge
+      - A content hash in the file name of the video
+      - A second copy of the origin behind a load balancer
+    explanation: The layer, often called an origin shield, fetches the video once and serves the other edges from its copy. A longer lifetime helps only an edge that already has the file. A second origin shares the load but doesn't reduce it.
     lesson: content-delivery-networks
   - id: rf-0728
     format: multiple_choice
@@ -133,14 +132,14 @@ questions:
     lesson: bloom-filters
   - id: rf-0732
     format: multiple_choice
-    difficulty: easy
-    prompt: A job loads 100,000 product pages into a cache within one minute, each with a time to live of exactly one hour. An hour later the database is flooded. Which change to the job addresses the cause?
-    answer: Give each entry a slightly different time to live
+    difficulty: medium
+    prompt: One product becomes so popular that reading its single cache key saturates one node of a partitioned cache, while the other nodes are nearly idle. The data may be 2 s old. Which change helps most?
+    answer: Keep the item in each application server's memory for 2 s
     distractors:
-      - Give each entry a time to live of exactly two hours
-      - Load the same entries a second time right away
-      - Let readers delete an entry after they use it
-    explanation: Entries stored together with the same lifetime expire together. Random variation spreads the expiry over a wider period. A longer fixed lifetime only moves the flood to a later hour.
+      - Add more cache nodes so that the keys are spread further
+      - Give the key a much longer time to live on its node
+      - Switch the cache's eviction to least frequently used
+    explanation: A single key lives on one node, however many nodes there are. A short local copy means each application server asks that node only once every 2 s. Lifetime and eviction don't change how often the key is read.
     lesson: caching
   - id: rf-0733
     format: multiple_choice
