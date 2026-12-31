@@ -5,7 +5,7 @@ title: Binary search trees
 section: data-structures
 order: 9
 summary: Keep keys in order inside a binary tree so that search, insert and delete follow one path from the root.
-minutes: 8
+minutes: 9
 has_code: true
 related_lessons: [trees, balanced-trees, hash-tables, recursion]
 related_problems: []
@@ -32,14 +32,16 @@ You guess a number between 1 and 100, and the answer to each guess is "higher" o
 ## How it works
 
 ```text
-            50
+            44
           /    \
-        30      70
+        21      73
        /  \    /  \
-     20   40  60   80
+     12   35  60   88
+                \
+                 66
 ```
 
-To search for 60, compare with 50 and go right, compare with 70 and go left, and find 60. **Insertion** follows the same path and attaches the new key where the search falls off the tree.
+To search for 66, compare with 44 and go right, compare with 73 and go left, compare with 60 and go right, and find 66. **Insertion** follows the same path and attaches the new key where the search falls off the tree.
 
 An **inorder traversal** (left, node, right) visits the keys in ascending order. So the k-th smallest key is the k-th node that the traversal visits. You can also find the smallest key larger than x: walk down from the root, and each time the current key is larger than x, remember it and go left, otherwise go right.
 
@@ -51,14 +53,14 @@ There are three cases:
 2. **One child:** put the child in the node's place.
 3. **Two children:** find the **inorder successor**, the smallest key in the right subtree. Copy it into the node, then delete the successor from the right subtree. The successor has no left child, so that second step is case 1 or 2.
 
-Here is what deleting 50 does:
+Deleting 44 copies its successor, 60, into the root. The old 60 node had one child, 66, which takes its place:
 
 ```text
             60
           /    \
-        30      70
-       /  \       \
-     20   40       80
+        21      73
+       /  \    /  \
+     12   35  66   88
 ```
 
 The inorder predecessor, the largest key on the left, works equally well. If other code holds a reference to a node, move the successor node into place instead of copying its key, or that reference silently changes meaning.
@@ -68,14 +70,14 @@ The inorder predecessor, the largest key on the left, works equally well. If oth
 Checking each node against its two children isn't enough:
 
 ```text
-      10
+         30
+        /  \
+      14    52
      /  \
-    5    15
-        /
-       6
+    8    37
 ```
 
-Every child is on the correct side of its parent. But 6 is in the right subtree of 10 and is smaller than 10, so a search for 6 goes left at the root and never finds it.
+Every child is on the correct side of its parent. But 37 is in the left subtree of 30 and is larger than 30, so a search for 37 goes right at the root and never finds it.
 
 Pass **bounds** down instead. The root may hold anything. Going left, the node's key becomes the upper bound. Going right, it becomes the lower bound. Every key must lie strictly between its bounds. Another correct method runs an inorder traversal and checks that each key is larger than the previous one.
 
@@ -86,11 +88,11 @@ The definition above stores each key once, so inserting an existing key does not
 - **Store a count in the node.** The shape and the rules stay unchanged.
 - **Send equal keys to one side,** for example right. Then the rule becomes "left is smaller, right is greater or equal", and every operation must respect it.
 
-The second choice has a trap. Insert 5, 3 and 3 with equal keys going right. The second 3 hangs to the right of the first. Deleting 5 by promoting its predecessor, that second 3, leaves the first 3 on its left, which breaks "left is smaller". Balancing rotations can also move an equal key to the other side. A count avoids both problems.
+The second choice has a trap. Insert 25, 16, 31 and 16 with equal keys going right. The second 16 becomes the right child of the first. Now delete 25, which has two children, by promoting its predecessor, the largest key on the left. That is the second 16, so the first 16 stays on the left of an equal key and breaks "left is smaller". The successor, which this lesson's deletion uses, is safe under this rule, because every key left in the right subtree is greater than or equal to it. With equal keys going left, the risk is reversed. Balancing rotations can also move an equal key to the other side. A count avoids both problems.
 
 ## Code
 
-The program inserts seven keys, deletes the root, which has two children, and validates the result and the broken tree above.
+The program builds the first tree, deletes its root, and validates the result and the broken tree above.
 
 ```python
 class Node:
@@ -147,16 +149,16 @@ def inorder(node):
 
 
 root = None
-for value in (50, 30, 70, 20, 40, 60, 80):
+for value in (44, 21, 73, 12, 35, 60, 88, 66):
     root = insert(root, value)
 print(*inorder(root))
-root = delete(root, 50)
+root = delete(root, 44)
 print(root.value)
 print(*inorder(root))
 print("valid" if is_valid(root) else "invalid")
 
-# Every child is on the correct side of its parent, but 6 is in the right subtree of 10.
-bad = Node(10, Node(5), Node(15, Node(6)))
+# Every child is on the correct side of its parent, but 37 is in the left subtree of 30.
+bad = Node(30, Node(14, Node(8), Node(37)), Node(52))
 print("valid" if is_valid(bad) else "invalid")
 ```
 
@@ -224,18 +226,19 @@ public class Main {
 
     public static void main(String[] args) {
         Node root = null;
-        for (int value : new int[] {50, 30, 70, 20, 40, 60, 80}) root = insert(root, value);
+        for (int value : new int[] {44, 21, 73, 12, 35, 60, 88, 66}) root = insert(root, value);
         show(root);
-        root = delete(root, 50);
+        root = delete(root, 44);
         System.out.println(root.value);
         show(root);
         System.out.println(isValid(root, null, null) ? "valid" : "invalid");
 
-        // Every child is on the correct side of its parent, but 6 is in the right subtree of 10.
-        Node bad = new Node(10);
-        bad.left = new Node(5);
-        bad.right = new Node(15);
-        bad.right.left = new Node(6);
+        // Every child is on the correct side of its parent, but 37 is in the left subtree of 30.
+        Node bad = new Node(30);
+        bad.left = new Node(14);
+        bad.right = new Node(52);
+        bad.left.left = new Node(8);
+        bad.left.right = new Node(37);
         System.out.println(isValid(bad, null, null) ? "valid" : "invalid");
     }
 }
@@ -304,18 +307,19 @@ void show(const Tree& root) {
 
 int main() {
     Tree root;
-    for (int value : {50, 30, 70, 20, 40, 60, 80}) insert(root, value);
+    for (int value : {44, 21, 73, 12, 35, 60, 88, 66}) insert(root, value);
     show(root);
-    erase(root, 50);
+    erase(root, 44);
     std::cout << root->value << "\n";
     show(root);
     std::cout << (is_valid(root.get()) ? "valid" : "invalid") << "\n";
 
-    // Every child is on the correct side of its parent, but 6 is in the right subtree of 10.
-    Tree bad = std::make_unique<Node>(10);
-    bad->left = std::make_unique<Node>(5);
-    bad->right = std::make_unique<Node>(15);
-    bad->right->left = std::make_unique<Node>(6);
+    // Every child is on the correct side of its parent, but 37 is in the left subtree of 30.
+    Tree bad = std::make_unique<Node>(30);
+    bad->left = std::make_unique<Node>(14);
+    bad->right = std::make_unique<Node>(52);
+    bad->left->left = std::make_unique<Node>(8);
+    bad->left->right = std::make_unique<Node>(37);
     std::cout << (is_valid(bad.get()) ? "valid" : "invalid") << "\n";
 }
 ```
@@ -371,24 +375,24 @@ function inorder(node: TreeNode | null): number[] {
 }
 
 let root: TreeNode | null = null;
-for (const value of [50, 30, 70, 20, 40, 60, 80]) root = insert(root, value);
+for (const value of [44, 21, 73, 12, 35, 60, 88, 66]) root = insert(root, value);
 console.log(inorder(root).join(" "));
-root = remove(root, 50)!;
+root = remove(root, 44)!;
 console.log(root.value);
 console.log(inorder(root).join(" "));
 console.log(isValid(root) ? "valid" : "invalid");
 
-// Every child is on the correct side of its parent, but 6 is in the right subtree of 10.
-const bad = new TreeNode(10, new TreeNode(5), new TreeNode(15, new TreeNode(6)));
+// Every child is on the correct side of its parent, but 37 is in the left subtree of 30.
+const bad = new TreeNode(30, new TreeNode(14, new TreeNode(8), new TreeNode(37)), new TreeNode(52));
 console.log(isValid(bad) ? "valid" : "invalid");
 ```
 
 All four print:
 
 ```text
-20 30 40 50 60 70 80
+12 21 35 44 60 66 73 88
 60
-20 30 40 60 70 80
+12 21 35 60 66 73 88
 valid
 invalid
 ```
@@ -402,13 +406,16 @@ Let n be the number of keys and h the height.
 | Operation | Time | Balanced | Degenerate |
 |---|---|---|---|
 | Search, insert, delete | O(h) | O(log n) | O(n) |
-| Smallest or largest key | O(h) | O(log n) | O(n) |
+| Smallest or largest key, next larger key | O(h) | O(log n) | O(n) |
+| k-th smallest, stopping at the k-th | O(h + k) | O(log n + k) | O(n) |
 | Inorder traversal | O(n) | O(n) | O(n) |
 | Validate | O(n) | O(n) | O(n) |
 
 **Why O(h).** Search and insert move one level down per step. Deletion walks to the node, then continues down to the successor and removes it, which is still within a constant number of root-to-leaf walks.
 
-**What h is.** Keys inserted in random order give an expected height of O(log n). Sorted or nearly sorted input gives a chain with height n - 1, and building it takes O(n²) time. A balanced tree prevents this by restructuring itself. To build a balanced BST from a sorted array, make the middle element the root and recurse on each half, in O(n) time.
+If each node also stores the size of its subtree, you can find the k-th smallest key in O(h): compare k with the size of the left subtree to choose a side. Insert and delete must then keep the sizes current.
+
+**What h is.** Keys inserted in random order, with no deletions, give an expected height of O(log n). Repeated deletions can skew a tree, so that expectation doesn't carry over to a tree that has had many updates. Sorted input gives a chain of height n - 1, and building it takes O(n²) time. Nearly sorted input can still give a height proportional to n. A balanced tree prevents this by restructuring itself. To build a balanced BST from a sorted array, make the middle element the root and recurse on each half, in O(n) time.
 
 **Space.** The tree takes O(n). The recursive functions use O(h) call stack. Iterative search and insert need O(1) extra space. The Python and TypeScript `inorder` functions here join new lists at each level for brevity, which costs O(n²) time on a chain, so append to one list in real code.
 
