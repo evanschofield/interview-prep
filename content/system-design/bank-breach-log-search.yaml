@@ -1,0 +1,140 @@
+id: sd-022
+slug: bank-breach-log-search
+title: Log search that can stand behind a "no"
+difficulty: hard
+categories: [search]
+prompt: |
+  A bank collects the logs of its servers, network devices and applications. After a suspected break-in, investigators ask questions such as "did this address or this account number appear anywhere in the last 13 months?", and the bank reports the answer to its regulator.
+
+  A "no" is dangerous if some logs never arrived, were lost or weren't searched.
+
+  Design the system that stores and searches these logs.
+clarifications:
+  - question: How much is logged?
+    answer: 20,000 sources write 10 TB of text a day, in lines of about 500 bytes. The peak rate is 3 times the average.
+  - question: What do investigators search for?
+    answer: About 50 searches a day, mostly for one exact value, such as an address, account number, user name or file hash. Sometimes for a text pattern over a few days. Engineers use a different system for daily debugging.
+  - question: How fast must a search be?
+    answer: An exact value that occurs rarely, across 13 months, within 15 minutes. A pattern over 3 days within an hour.
+  - question: How do logs leave a source?
+    answer: Servers and applications run the bank's own agent, which reads local log files and can remember how far it got. Network devices only send lines over the network, with no acknowledgment.
+  - question: Can a source be offline?
+    answer: Yes, for days. Servers keep their log files for 7 days.
+  - question: How long are logs kept?
+    answer: 13 months, then they are deleted.
+  - question: What might an intruder do?
+    answer: Take over a source, stop or alter its logging, set its clock and try to delete what was already collected.
+  - question: Does the bank know which systems it has?
+    answer: It keeps an inventory of them, with the dates when each entered and left service.
+  - question: Is there a cost limit?
+    answer: The bank won't pay to keep 13 months on fast disks with every word indexed.
+stage_guidance:
+  requirements: List what the system must do, what an answer must contain and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the line and byte rates, the stored volume and what a search has to read.
+  api: Describe how logs are sent in and how a search is asked and answered, including the error cases.
+  data_model: Decide how log data, anything that helps to find it and records about it are stored.
+  high_level: Name the main components and follow one line from a source to a search result.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: honest-no
+    stage: requirements
+    criterion: Requires an answer to say what it didn't cover
+    look_for: "Required: a search result states which sources and periods were searched and which are missing or uncertain. Extra: says that completeness can't be proved for lines a source never wrote or never handed over."
+  - id: volume
+    stage: estimates
+    criterion: Sizes the data and rules out reading or indexing everything on fast disks
+    look_for: "Required: a few petabytes of raw text in 13 months, far less when compressed, and a calculation showing why a full scan can't meet 15 minutes cheaply or what a full index costs. Extra: names the compression assumed."
+  - id: search-api
+    stage: api
+    criterion: Treats a search as a job with a coverage report
+    look_for: "Required: a search is started and read later, with partial results, and its outcome separates found, not found in what was covered, and unknown. Extra: searches are logged and restricted."
+  - id: index
+    stage: data_model
+    criterion: Finds an exact value without reading all data
+    look_for: "Required: cheap bulk storage with a small structure, such as value-to-block entries or a filter per block, and its size estimated. Extra: handles several spellings of one value the same way at writing and searching."
+  - id: ingest
+    stage: high_level
+    criterion: Doesn't lose lines between source and storage
+    look_for: "Required: a source moves on only after the lines are stored on more than one machine, and a crash in the pipeline causes a resend or replay rather than loss. Extra: repeats are harmless."
+  - id: gaps
+    stage: deep_dives
+    criterion: Detects what is missing from each source
+    look_for: "Required: something to check against, such as line numbers or positions with regular reports from quiet sources, and the inventory for sources that never send. Extra: log rotation, restarted agents and devices without acknowledgment."
+  - id: visibility
+    stage: deep_dives
+    criterion: Makes the search cover everything that was stored
+    look_for: "Required: a search knows which data is indexed, which is stored but not yet indexed and which failed to be read. Extra: late data, wrong source clocks and changes to what the index extracts."
+  - id: tamper
+    stage: deep_dives
+    criterion: Protects collected logs from an intruder
+    look_for: "Required: sources and collectors can't change or delete stored data, for example through write-once storage with separate deletion rights. Extra: a source can only write as itself."
+  - id: recovery
+    stage: deep_dives
+    criterion: Doesn't answer from damaged records
+    look_for: "Required: after losing or restoring the records of what is stored, they are rebuilt or checked before a search claims to be complete. Extra: resends from sources fill holes."
+  - id: cost
+    stage: trade_offs
+    criterion: Names what the cheaper search gives up
+    look_for: "Required: common values or patterns over long periods are slow, or only whole values are found. Extra: what to watch, such as the oldest gap and indexing delay."
+follow_ups:
+  - A server has no logs for 3 hours on the night of the suspected break-in. What does the search report, and what can still be done?
+  - An intruder stops the agent on a server and deletes its local files. What is lost, and what shows it?
+  - Investigators now want to search for a kind of identifier that the system never extracted. What does a search of old data return?
+  - A searched value turns out to occur in 1 in 100 blocks of data. What happens?
+sample_answer:
+  stages:
+    requirements: |
+      Collect lines from all sources, keep them 13 months unchanged and search them by exact value or, over short periods, by pattern. Every answer lists what it covered. Dashboards, alerts and debugging are out of scope.
+
+      A truthful coverage statement matters most, then not losing lines, then speed. The system can show that what an agent read was searched. It can't show that a source logged everything.
+    estimates: |
+      10 TB a day is 20 billion lines, about 230,000 a second and 700,000 at the peak, or 115 and 350 MB a second.
+
+      395 days are about 4 PB raw. With an assumed 10:1 compression, 400 TB, which goes in object storage. Scanning it in 15 minutes means over 400 GB a second. A full-text index of even 30 percent of the raw size would be 1 PB on fast disks.
+
+      Cut the data into blocks of 128 MB raw, about 80,000 a day. Assume 100,000 distinct identifiers per block and 8 bytes to map each to it: about 60 GB a day and 25 TB in all, also in object storage.
+    api: |
+      An agent sends `{source, incarnation, firstLine, lines}` with its own certificate, and every minute a heartbeat with its last line number and time, even when quiet. The collector acknowledges once the durable log holds the batch.
+
+      `POST /searches` takes values or a pattern and a period. `GET /searches/{id}` returns progress, matches so far and finally `found` or `not found in covered data`, always with the coverage report.
+    data_model: |
+      **Blocks** are compressed files of lines with source, incarnation, line number, source time and receipt time. A header lists the line ranges inside.
+
+      **Index files** hold pairs of value hash and block, sorted by hash, one set per day of receipt. A small table of positions lets a search read only the needed part. A match is confirmed in the block itself.
+
+      A replicated relational database holds the **catalog**: blocks with time ranges and extractor version, live index files, each log partition's next offset, and for each source and incarnation the stored line ranges and hourly heartbeat marks.
+    high_level: |
+      1. The agent numbers lines and sends batches to **collectors**, which append them to a **durable log** of 3 copies, partitioned by source. They confirm after 2 copies, and only a replica that has all confirmed data may lead. The agent then saves its position.
+      2. **Block builders** fill a block per partition for up to 5 minutes, write it and its index entries to object storage, then in one transaction register the block, add its line ranges and advance the offset, only if the offset is still what they started from. A crash leaves unused files and the batch is read again. A stalled old builder commits nothing.
+      3. **Compaction** merges small index files and swaps the list in one transaction, keeping old files a while.
+      4. A **search** reads the live lists, looks up each day's index, has workers fetch and scan the matching blocks, and builds the report.
+    deep_dives: |
+      **What is missing.** For each source in the inventory, the report compares the period with the catalog:
+
+      - *Complete:* every line number up to a heartbeat after the period is stored.
+      - *Gap:* numbers are missing. The agent is asked to resend them while its files last.
+      - *Silent:* no heartbeat, so cut off or stopped. Nothing is claimed.
+      - *Possible loss:* a log file vanished or shrank before it was read, or a new incarnation started, for example after the agent lost its saved position.
+      - *Best effort:* a network device. A relay beside it helps, but that first hop is still unconfirmed.
+      - *No agent:* in the inventory and never heard from.
+
+      The report also gives the time up to which received lines are indexed, blocks that couldn't be read and blocks whose extractor didn't know this kind of value, which are scanned or listed.
+
+      **Time.** Source clocks can be wrong or forged. A search takes blocks whose line times *or* receipt times overlap the period, looks in their receipt days and flags sources whose clock differs from the server's. Late backlogs are thereby included.
+
+      **Tampering and recovery.** Storage is write-once until a retention date, and only a separate expiry job deletes. An intruder can add false lines as that server, but not remove stored ones. Lines deleted before shipping are gone, and show as silence or possible loss. After a catalog restore, searches report coverage as unknown until the catalog is rebuilt from block headers and builders have replayed the log.
+    trade_offs: |
+      Only whole extracted values are found quickly. Text inside a longer token needs a scan. A value in 1 percent of blocks means 310,000 blocks or 4 TB compressed, about 7 minutes for 100 workers at 100 MB a second each, and a much more common one can't meet the target. Show counts early and let the investigator narrow it.
+
+      A 3 day pattern search reads 3 TB compressed, about 5 minutes on the same workers.
+
+      Watch open gaps by age, silent sources, indexing delay and unreadable blocks. Test regularly by injecting known values at chosen sources and searching for them.
+  alternatives:
+    - choice: A Bloom filter for each block instead of value-to-block entries
+      when_better: There are many distinct values and some extra blocks read are cheap. Filters are smaller, but a search must consult one for every block unless they are arranged in groups.
+    - choice: A search cluster with a full index for recent weeks and archives behind it
+      when_better: Most searches concern recent days and need free text within seconds. The archive still needs its own way to search and report coverage.
+    - choice: A columnar warehouse with logs parsed into fields
+      when_better: Sources write a few stable formats and questions are about fields and counts. Unparsed lines then need care, so they aren't silently left out.
+related_lessons: []
