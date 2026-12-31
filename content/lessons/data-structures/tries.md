@@ -63,7 +63,7 @@ An array of 26 is simple for lowercase English words. For Unicode text, use a ma
 
 To match a pattern such as `c.t`, where the dot stands for any character, follow every child at a dot. Ordinary characters still follow one child.
 
-To find many words in a letter grid, walk the grid and the trie together with depth-first search. As soon as the letters so far aren't a path in the trie, stop exploring that direction. One search then serves all words at once.
+To find many words in a letter grid, walk the grid and the trie together with depth-first search from every cell, and don't reuse a cell within one word. As soon as the letters so far aren't a path in the trie, stop exploring that direction. One search then serves all words at once. For an R by C grid with four neighbors per cell and words of at most L letters, this takes O(R × C × 4 × 3^(L-1)) time in the worst case, after building the trie, and O(L) space for the current path.
 
 ## Code
 
@@ -99,7 +99,9 @@ class Trie:
         node = self.root
         node.words += 1
         for c in word:
-            node = node.children.setdefault(c, Node())
+            if c not in node.children:
+                node.children[c] = Node()
+            node = node.children[c]
             node.words += 1
         node.is_word = True
 
@@ -358,7 +360,7 @@ car cart cat
 5
 ```
 
-The duplicate `cat` doesn't change the counts, because `add` returns early for a word that is already stored. Each version visits children in letter order, so the list comes out alphabetically. Java and C++ use sorted maps, and Python and TypeScript sort the keys. The C++ version walks bytes and the Java version walks UTF-16 units, so one character outside ASCII or outside the basic range can take several nodes. Lookups stay correct, but anything that counts characters changes.
+The duplicate `cat` doesn't change the counts, because `add` returns early for a word that is already stored. Each version visits children in letter order, so the list comes out alphabetically. Java and C++ use sorted maps, and Python and TypeScript sort the keys. The C++ version walks bytes and the Java version walks UTF-16 units, so one character outside ASCII or outside the basic range can take several nodes. Lookups stay correct, but anything that counts characters changes. The listing order can change too: C++ `char` can be signed, so a byte of a non-ASCII letter can sort before `a`.
 
 ## Complexity
 
