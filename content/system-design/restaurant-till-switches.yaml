@@ -93,7 +93,7 @@ sample_answer:
     high_level: |
       1. A manager turns a switch on. The database records it.
       2. Within 30 seconds, an online local server syncs and stores the new wanted set. It compares the generation first and then the revision, and ignores a reply that is older than the last one applied.
-      3. When the restaurant is closed, meaning outside opening hours with no order changed for an hour, it copies the wanted features that all its devices support into the active set, and tells the devices.
+      3. When the restaurant is closed, meaning outside opening hours with no order changed for an hour, it copies the wanted features that all its devices support and staff haven't turned off into the active set, and tells the devices.
       4. Turn-offs are removed from the active set at once.
 
       Polling is enough for a one minute limit, and needs no open connection to each restaurant.
