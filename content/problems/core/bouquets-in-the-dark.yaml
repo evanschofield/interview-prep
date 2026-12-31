@@ -1,0 +1,322 @@
+schema_version: 1
+id: core-0027
+slug: bouquets-in-the-dark
+title: Bouquets in the dark
+difficulty: medium
+topics: [arrays-hashing, greedy]
+patterns: [frequency-count, worst-case-reasoning]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  The light in the cold room of a flower shop has failed. The room contains the flowers in the list `flowers`, and each item is the color of one flower.
+
+  A florist needs `bouquets` bouquets. Each bouquet consists of `size` flowers of the same color. Different bouquets can have the same color or different ones, and each flower can be in only one bouquet.
+
+  The florist can't see any colors in the dark. So the florist takes a number of flowers out of the room at once and looks at them outside.
+
+  Return the smallest number of flowers that is certain to be enough for all bouquets, no matter which flowers the florist happens to take. If even all flowers in the room are not enough, return no value (`null`, or `None` in Python).
+examples:
+  - test_id: two-pairs
+    explanation: "With 5 flowers, the florist could get 3 red, 1 blue and 1 white flower, which make only one bouquet. Any 6 flowers make at least two."
+  - test_id: not-enough-flowers
+    explanation: The three red flowers make one bouquet of 2, and the blue one is left over.
+  - test_id: one-bouquet-of-three
+    explanation: The florist could take 2 red, 2 blue and 1 white flower without getting three of a color. One more flower always completes a bouquet.
+constraints:
+  - "`0 <= flowers.length <= 200000`"
+  - "`1 <= bouquets, size <= 200000`"
+  - Each color has 1 to 12 lowercase letters.
+signature:
+  kind: function
+  name: flowersToTake
+  params:
+    - { name: flowers, type: { kind: list, of: { kind: string } } }
+    - { name: bouquets, type: { kind: int } }
+    - { name: size, type: { kind: int } }
+  returns: { kind: nullable, of: { kind: int } }
+tests:
+  - { id: two-pairs, visibility: sample, args: [[red, blue, red, white, red, blue, red], 2, 2], expected: 6 }
+  - { id: not-enough-flowers, visibility: sample, args: [[red, red, blue, red], 2, 2], expected: null }
+  - { id: one-bouquet-of-three, visibility: sample, args: [[red, red, red, red, blue, blue, blue, white], 1, 3], expected: 6 }
+  - { id: empty-room, visibility: hidden, purpose: Smallest input, args: [[], 1, 1], expected: null }
+  - { id: single-flower, visibility: hidden, args: [[red], 1, 1], expected: 1 }
+  - { id: bouquets-of-one, visibility: hidden, purpose: "With size 1, every flower is a bouquet", args: [[red, blue, red, white, pink], 3, 1], expected: 3 }
+  - { id: more-bouquets-than-flowers, visibility: hidden, args: [[red, blue, red], 4, 1], expected: null }
+  - { id: one-color, visibility: hidden, purpose: Nothing can go wrong with one color, args: [[red, red, red, red, red, red, red], 2, 3], expected: 6 }
+  - { id: all-flowers-needed, visibility: hidden, args: [[red, red, blue, blue, white], 2, 2], expected: 5 }
+  - { id: enough-flowers-but-mixed, visibility: hidden, purpose: Fails code that divides the total number of flowers by the size, args: [[red, red, blue, blue, white, white], 2, 3], expected: null }
+  - { id: rare-colors, visibility: hidden, purpose: Fails code that assumes an unlimited number of flowers of each color, args: [[red, blue, white, pink, lilac, lilac, lilac, lilac], 1, 4], expected: 8 }
+  - { id: extra-flowers-in-a-long-row, visibility: hidden, purpose: "Fails code that adds only one flower for each further bouquet, or counts one bouquet for each color", args: [[red, red, red, red, red, red, red, red, red, red, red, blue], 3, 3], expected: 10 }
+  - { id: last-bouquet-uses-fewer, visibility: hidden, purpose: "Fails code that adds a full bouquet for each step, although colors run out", args: [[red, red, red, red, blue, blue, blue, blue, white, white, white, white], 5, 2], expected: 11 }
+  - { id: larger-remainder-first, visibility: hidden, purpose: Fails code that uses up the colors in the order of the list, args: [[red, red, red, red, red, blue, blue, blue, blue, blue, blue, blue], 2, 4], expected: 11 }
+  - { id: common-color-is-not-the-worst, visibility: hidden, purpose: "Fails code that takes the color with the most flowers first, because the seven blue flowers are worse", args: [[red, red, red, red, red, red, red, red, blue, blue, blue, blue, blue, blue, blue], 3, 4], expected: 15 }
+  - id: nine-and-ten-left-over
+    visibility: hidden
+    purpose: "Fails code that sorts remainders as text, where 10 comes before 9"
+    generator:
+      name: compose
+      params:
+        seed: 2701
+        args:
+          - kind: concat
+            parts:
+              - { kind: repeat, count: 20, value: red }
+              - { kind: repeat, count: 21, value: blue }
+              - { kind: repeat, count: 13, value: white }
+          - { kind: value, value: 2 }
+          - { kind: value, value: 12 }
+    expected: 44
+  - id: large-pairs
+    visibility: hidden
+    purpose: Trying all ways to spread the bouquets over the colors is too slow
+    generator:
+      name: compose
+      params:
+        seed: 2702
+        args:
+          - { kind: list, count: 200000, of: { kind: string, count: 3, alphabet: abcdefghijklmnopqrstuvwxyz } }
+          - { kind: value, value: 90000 }
+          - { kind: value, value: 2 }
+    expected: 194376
+  - id: large-bouquets
+    visibility: hidden
+    purpose: Most colors end with a smaller step
+    generator:
+      name: compose
+      params:
+        seed: 2703
+        args:
+          - { kind: list, count: 200000, of: { kind: string, count: 2, alphabet: abcdefghijklmnopqrstuvwxyz } }
+          - { kind: value, value: 2650 }
+          - { kind: value, value: 60 }
+    expected: 195072
+  - id: large-single-flowers
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 2704
+        args:
+          - { kind: repeat, count: 200000, value: green }
+          - { kind: value, value: 200000 }
+          - { kind: value, value: 1 }
+    expected: 200000
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: The answer is one more than the largest number of flowers that still falls one bouquet short. Each color can add some flowers without completing anything, and each completed bouquet then allows a certain number of further flowers.
+  common_mistakes:
+    - Using the formula for an unlimited supply, although some colors have fewer flowers than a bouquet needs.
+    - Counting each color for at most one bouquet.
+    - Adding a full bouquet of flowers for every step, although a color can run out before.
+    - Letting the most common color complete its bouquets first, although another one may allow more flowers.
+    - Returning the total number of flowers instead of no value when there are too few bouquets.
+  hints:
+    - The florist needs certainty. Imagine that someone who wants to annoy the florist hands out the flowers. What would that person avoid for as long as possible?
+    - You could decide for each color how many bouquets it is allowed to complete, and try all ways to spread them. How fast does that grow with the number of colors and bouquets?
+    - Look at one color only. How many flowers can be handed out before its first bouquet is complete, and how many more before the second one? Is that second number always the same?
+    - Only the number of flowers of each color matters. For the rest, it helps to think of steps with different gains and a limited number of steps.
+    - "Take 7 red and 5 blue flowers and bouquets of 3. Write down the largest number of red flowers without a bouquet, with one and with two. Do the same for blue, and then see which single bouquet costs the florist the most flowers."
+solutions:
+  - name: Try every split of the bouquets
+    explanation: Find the largest number of flowers that makes at most `bouquets - 1` bouquets. Handle the colors one after another, and for each number of bouquets up to this limit, keep the largest number of flowers so far. A color with c flowers that makes t bouquets can contribute t * size + size - 1 flowers, but not more than c. The answer is one more than the best result. First check that all flowers together make enough bouquets.
+    time_complexity: O(n + k * (m + t))
+    space_complexity: O(k + m)
+    trade_offs: It needs no insight about which color is best, because it tries every split of the k bouquets over the m colors. With t complete bouquets in the room, each of up to k totals is improved about m + t times, which is far too slow for small bouquets.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        from collections import Counter
+
+
+        class Solution:
+            def flowers_to_take(self, flowers: list[str], bouquets: int, size: int) -> int | None:
+                counts = Counter(flowers).values()
+                if sum(count // size for count in counts) < bouquets:
+                    return None
+                # most[made] is the largest number of flowers that makes at most `made` bouquets.
+                most = [0] * bouquets
+                for count in counts:
+                    for made in range(bouquets - 1, -1, -1):
+                        best = 0
+                        for own in range(min(made, count // size) + 1):
+                            best = max(best, most[made - own] + min(count, own * size + size - 1))
+                        most[made] = best
+                return most[-1] + 1
+      java: |
+        class Solution {
+            public Integer flowersToTake(List<String> flowers, int bouquets, int size) {
+                Map<String, Integer> counts = new HashMap<>();
+                for (String color : flowers) counts.merge(color, 1, Integer::sum);
+                int possible = 0;
+                for (int count : counts.values()) possible += count / size;
+                if (possible < bouquets) return null;
+
+                // most[made] is the largest number of flowers that makes at most `made` bouquets.
+                int[] most = new int[bouquets];
+                for (int count : counts.values()) {
+                    for (int made = bouquets - 1; made >= 0; made--) {
+                        int best = 0;
+                        for (int own = 0; own <= Math.min(made, count / size); own++) {
+                            best = Math.max(best, most[made - own] + Math.min(count, own * size + size - 1));
+                        }
+                        most[made] = best;
+                    }
+                }
+                return most[bouquets - 1] + 1;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::optional<int> flowersToTake(std::vector<std::string>& flowers, int bouquets, int size) {
+                std::unordered_map<std::string, int> counts;
+                for (const auto& color : flowers) counts[color]++;
+                int possible = 0;
+                for (const auto& [color, count] : counts) possible += count / size;
+                if (possible < bouquets) return std::nullopt;
+
+                // most[made] is the largest number of flowers that makes at most `made` bouquets.
+                std::vector<int> most(bouquets, 0);
+                for (const auto& [color, count] : counts) {
+                    for (int made = bouquets - 1; made >= 0; made--) {
+                        int best = 0;
+                        for (int own = 0; own <= std::min(made, count / size); own++) {
+                            best = std::max(best, most[made - own] + std::min(count, own * size + size - 1));
+                        }
+                        most[made] = best;
+                    }
+                }
+                return most.back() + 1;
+            }
+        };
+      typescript: |
+        export function flowersToTake(flowers: string[], bouquets: number, size: number): number | null {
+          const counts = new Map<string, number>();
+          for (const color of flowers) counts.set(color, (counts.get(color) ?? 0) + 1);
+          let possible = 0;
+          for (const count of counts.values()) possible += Math.floor(count / size);
+          if (possible < bouquets) return null;
+
+          // most[made] is the largest number of flowers that makes at most `made` bouquets.
+          const most = new Array<number>(bouquets).fill(0);
+          for (const count of counts.values()) {
+            for (let made = bouquets - 1; made >= 0; made--) {
+              let best = 0;
+              for (let own = 0; own <= Math.min(made, Math.floor(count / size)); own++) {
+                best = Math.max(best, most[made - own]! + Math.min(count, own * size + size - 1));
+              }
+              most[made] = best;
+            }
+          }
+          return most[bouquets - 1]! + 1;
+        }
+  - name: Take the largest steps first
+    explanation: Count the flowers of each color. Each color can give up to size - 1 flowers without a bouquet. After that, each further bouquet of a color allows size more flowers, except that the last step of a color is smaller if its flowers run out. A color can never offer a larger step after a smaller one, so the worst case is to take the bouquets - 1 largest steps over all colors. Those are the full steps first, and then the smaller ones in descending order. One more flower always completes the last bouquet.
+    time_complexity: O(n + m log m)
+    space_complexity: O(m)
+    trade_offs: It needs one pass over the n flowers and sorts at most one smaller step for each of the m colors. All smaller steps are below `size`, so counting them by value could replace the sort. It relies on the steps of a color never growing. Without this property, taking the largest steps first would be wrong.
+    code:
+      python: |
+        from collections import Counter
+
+
+        class Solution:
+            def flowers_to_take(self, flowers: list[str], bouquets: int, size: int) -> int | None:
+                counts = Counter(flowers).values()
+                if sum(count // size for count in counts) < bouquets:
+                    return None
+                taken = 0
+                full_steps = 0
+                small_steps = []
+                for count in counts:
+                    harmless = min(count, size - 1)
+                    taken += harmless
+                    full, small = divmod(count - harmless, size)
+                    full_steps += full
+                    if small > 0:
+                        small_steps.append(small)
+
+                steps = bouquets - 1
+                full_steps = min(full_steps, steps)
+                small_steps.sort(reverse=True)
+                return taken + full_steps * size + sum(small_steps[: steps - full_steps]) + 1
+      java: |
+        class Solution {
+            public Integer flowersToTake(List<String> flowers, int bouquets, int size) {
+                Map<String, Integer> counts = new HashMap<>();
+                for (String color : flowers) counts.merge(color, 1, Integer::sum);
+                int possible = 0;
+                int taken = 0;
+                int fullSteps = 0;
+                List<Integer> smallSteps = new ArrayList<>();
+                for (int count : counts.values()) {
+                    possible += count / size;
+                    int harmless = Math.min(count, size - 1);
+                    taken += harmless;
+                    fullSteps += (count - harmless) / size;
+                    int small = (count - harmless) % size;
+                    if (small > 0) smallSteps.add(small);
+                }
+                if (possible < bouquets) return null;
+
+                int steps = bouquets - 1;
+                fullSteps = Math.min(fullSteps, steps);
+                taken += fullSteps * size;
+                smallSteps.sort(Comparator.reverseOrder());
+                for (int small : smallSteps.subList(0, Math.min(smallSteps.size(), steps - fullSteps))) taken += small;
+                return taken + 1;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::optional<int> flowersToTake(std::vector<std::string>& flowers, int bouquets, int size) {
+                std::unordered_map<std::string, int> counts;
+                for (const auto& color : flowers) counts[color]++;
+                int possible = 0;
+                int taken = 0;
+                int fullSteps = 0;
+                std::vector<int> smallSteps;
+                for (const auto& [color, count] : counts) {
+                    possible += count / size;
+                    int harmless = std::min(count, size - 1);
+                    taken += harmless;
+                    fullSteps += (count - harmless) / size;
+                    int small = (count - harmless) % size;
+                    if (small > 0) smallSteps.push_back(small);
+                }
+                if (possible < bouquets) return std::nullopt;
+
+                int steps = bouquets - 1;
+                fullSteps = std::min(fullSteps, steps);
+                taken += fullSteps * size;
+                std::ranges::sort(smallSteps, std::greater<>());
+                std::size_t rest = std::min<std::size_t>(smallSteps.size(), steps - fullSteps);
+                return std::accumulate(smallSteps.begin(), smallSteps.begin() + rest, taken) + 1;
+            }
+        };
+      typescript: |
+        export function flowersToTake(flowers: string[], bouquets: number, size: number): number | null {
+          const counts = new Map<string, number>();
+          for (const color of flowers) counts.set(color, (counts.get(color) ?? 0) + 1);
+          let possible = 0;
+          let taken = 0;
+          let fullSteps = 0;
+          const smallSteps: number[] = [];
+          for (const count of counts.values()) {
+            possible += Math.floor(count / size);
+            const harmless = Math.min(count, size - 1);
+            taken += harmless;
+            fullSteps += Math.floor((count - harmless) / size);
+            const small = (count - harmless) % size;
+            if (small > 0) smallSteps.push(small);
+          }
+          if (possible < bouquets) return null;
+
+          const steps = bouquets - 1;
+          fullSteps = Math.min(fullSteps, steps);
+          smallSteps.sort((a, b) => b - a);
+          for (const small of smallSteps.slice(0, steps - fullSteps)) taken += small;
+          return taken + fullSteps * size + 1;
+        }
