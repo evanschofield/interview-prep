@@ -60,7 +60,7 @@ rubric:
   - id: seat-model
     stage: data_model
     criterion: Stores which stretches of each seat are taken
-    look_for: "Required: a structure that can test an overlap and be updated in one transaction. Extra: says how a released hold frees exactly its own stretches."
+    look_for: "Required: a structure that can test and update every stretch of a journey in one transaction, per seat or as a count for each stretch when seats are assigned later. Extra: says how a released hold frees exactly its own stretches."
   - id: partition
     stage: high_level
     criterion: Splits data so that a booking stays in one place
@@ -91,60 +91,64 @@ sample_answer:
     requirements: |
       Sell seats for a stretch of a departure, hold them during payment, and never sell an overlapping stretch of a seat twice. Browsing may be a few seconds old. Refunds asked for by passengers, pricing and connecting trains are out of scope.
 
-      Correctness comes first. When demand exceeds what the system can do, people wait in a queue instead of getting errors.
+      Correctness comes first. When demand exceeds what the system can do, people wait in a queue.
     estimates: |
-      There are 2,500 × 10 = 25,000 departures and 20 million seats. 10 million people in 20 minutes is 8,300 a second. At 1.5 bookings each that is 12,500 bookings a second, 25,000 at the peak. A booking takes 3 transactions (hold, start payment, confirm), so 75,000 transactions a second, each touching a few rows and indexes.
+      There are 25,000 departures and 20 million seats. 10 million people in 20 minutes is 8,300 a second. At 1.5 bookings each that is 12,500 bookings a second, 25,000 at the peak. A booking takes 3 commits (hold, start payment, confirm), so 75,000 a second.
 
-      Assume one database primary with a synchronous standby commits 10,000 of these a second. That is about 7 times too few.
+      Assume one database primary with a synchronous standby manages 10,000 such commits a second, each changing a few rows, group commit included. That is 7.5 times too few.
 
-      The data is small. A seat row is 8 bytes of departure, 4 of coach and number, 4 of stretches, 24 of row header and about 30 of index: 70 bytes, or 1.4 GB for 20 million. A booking has about 140 bytes of fields and 210 of row and index overhead, so 14 million take 4.9 GB. The split is for write rate, not size.
+      The data is small. A seat row is 8 bytes of departure, 4 of coach and number, 4 of stretches, 24 of row header and about 30 of index: 70 bytes, or 1.4 GB. A booking has about 140 bytes of fields and 210 of row and index overhead, so 15 million take 5.25 GB. The split is for write rate.
+
+      The payment provider would see 12,500 authorizations a second, 25,000 at the peak, and as many captures. That is an assumption to confirm with them before the sale.
 
       If 10 million waiting people reload every 5 seconds, that is 2 million reads a second, so no read may reach the booking data.
     api: |
-      `GET /queue` returns a signed place. The browser polls a small file that says who may enter, then exchanges its place for a session token.
+      `POST /queue` returns the account's signed place, the same one each time. The browser polls a small file that says who may enter, then exchanges its place for a session token.
 
       `GET /departures?from=&to=&date=` returns trains with approximate free seats.
 
-      `POST /holds {departure, from, to, passengers, requestId}`, with the session token, returns a booking with its seats and expiry, or `sold_out`, `busy` (retry) or `session_expired`. The same request ID returns the same booking.
+      `POST /holds {departure, from, to, passengers, requestId}`, with the token, returns a booking with its seats and expiry, or `sold_out`, `busy` (retry) or `session_expired`. The same request ID returns the same booking.
 
-      `POST /bookings/{departure}/{id}/pay` starts payment. `GET` on the booking returns its state. The departure is in the path for routing.
+      `POST /bookings/{departure}/{id}/pay` starts payment, and `GET` on the booking returns its state. Only its account may call them.
     data_model: |
-      Each departure, with its ordered list of stops, lives wholly in one of 32 database **partitions**.
+      Each departure, with its ordered stops, lives wholly in one of 32 database **partitions**.
 
-      `seat`: departure, coach, number, and `taken`, a set of 11 bits, one for each stretch between stops. A journey is a mask with adjacent bits set, and it fits if `taken & mask = 0`.
+      `seat`: departure, coach, number, and `taken`, a set of 11 bits, one for each stretch between stops. A journey is a mask of adjacent bits, and it fits if `taken & mask = 0`.
 
-      `booking`: ID, departure, request ID (unique in the departure), account, mask, seat numbers, amount, provider reference, state (`held`, `paying`, `confirmed`, `released`), deadline and payment step.
+      `booking`: a random ID, departure, request ID (unique in the departure), account, mask, seats, amount, state (`held`, `paying`, `confirmed`, `released`), hold deadline, payment deadline, attempt number and payment step.
 
-      The masks of a seat's live bookings never overlap. So releasing one clears exactly its bits, provided it happens once: in the same transaction that changes the booking to `released`.
+      The masks of a seat's live bookings never overlap. So releasing one clears exactly its bits, if that happens once, in the transaction that sets `released`.
+
+      `place`, in a separate replicated key-value store: account, random draw and arrival time, with a count of places issued in each of its partitions.
     high_level: |
       1. A **waiting room**, mostly static files on a content delivery network, lets people in at a set rate.
       2. Booking servers route by departure to its partition.
-      3. A hold is one local transaction. Payment goes through the provider. Workers in each partition release overdue holds and finish payment steps.
-      4. An **availability cache** answers searches.
+      3. A hold is one local transaction. Workers in each partition release overdue holds and finish payment steps.
+      4. An **availability cache**, filled from database replicas, answers searches.
 
-      A place in the queue needs no storage. People who arrive before 09:00 get a draw computed from their account and a secret, and are admitted in that order, so returning doesn't change it. Later arrivals follow by arrival time. The published file holds how far admission has got. A controller only moves it forward, at about 8,300 people a second, and slows when commits slow down.
+      Joining writes one row if the account has none, so returning doesn't change a place. People who arrived before 09:00 are admitted in the order of their draw, later arrivals by arrival time. The count of places tells a controller how far 8,300 people a second moves through the draws. It publishes that point, only moves it forward, and slows when commits or the provider slow down.
     deep_dives: |
-      **Holding seats.** In one transaction at read committed isolation: select the wanted number of seats where `taken & mask = 0`, `FOR UPDATE SKIP LOCKED`, set their bits and insert the booking. With too few rows, roll back. When the database locks a row it checks the condition again on its newest version, so two buyers can't both take a stretch. Skipping locked rows means buyers of a popular train don't queue behind each other. The cost is that a hold can report `busy` while a seat is only locked for a moment.
+      **Holding seats.** Read the departure's masks without locks and choose seats, in one coach if possible, preferring partly taken ones. Too few free means `sold_out`. Then, in one read committed transaction, lock the chosen rows where `taken & mask = 0` with `FOR UPDATE SKIP LOCKED`, set their bits and insert the booking. When the database locks a row it checks the condition again on its newest version, so two buyers can't both take a stretch. If it gets fewer rows than wanted, roll back and answer `busy`.
 
-      Try one coach at a time for groups, then any. Preferring seats that are already partly taken leaves more whole seats for long journeys.
+      **Payment against expiry.** `held` becomes `paying` only before the hold deadline, by the database's clock, and gets a payment deadline 10 minutes ahead. The server asks the provider to authorize, with booking ID plus attempt number as the idempotency key, and attaches account, booking ID, departure, seats and mask. A definite decline moves `paying` back to `held`, hold deadline unchanged, and raises the attempt, so another card can be tried while time remains. A repeated pay request for a `paying` booking reuses the current key, which also recovers a lost reply.
 
-      **Payment against expiry.** `held` becomes `paying` only before the deadline, by the database's clock, and the deadline moves 10 minutes ahead. Then the server asks the provider to authorize, using the booking ID as its idempotency key and attaching departure, seats and mask. On approval, `paying` becomes `confirmed` with payment step "capture", and a worker captures, repeating until the provider says it is done. A capture that is refused for good goes to a person. The ticket is shown after confirmation.
+      On approval, `paying` with that attempt becomes `confirmed` with step "capture". A worker captures until the provider says it is done. A capture refused for good goes to a person. The ticket is shown after confirmation.
 
-      A repeated pay request for a `paying` booking calls the provider again with the same key. A worker checks overdue `paying` bookings with the provider. Approved ones are confirmed. Others, including those the provider can't answer for, are released with step "cancel authorization". An approval arriving later then finds `released`, so the conditional update fails. The worker repeats the cancel until the provider confirms it or a day passes. A daily comparison with the provider's records catches approvals nobody saw. A crash at any point leaves the booking's state and step to continue from.
+      A worker checks overdue `paying` bookings with the provider. Approved ones are confirmed. Others, including unanswered ones, are released with step "cancel authorization". A later approval finds `released`, so the confirm fails. The worker repeats the cancel until it is confirmed or a day passes, and a daily comparison with the provider's records catches the rest.
 
-      **Looking.** For a departure that is being viewed, compute the free seats for all 66 station pairs from its 800 masks, at most every 2 seconds, and cache the result.
+      **Looking.** For a departure being viewed, compute free seats for all 66 station pairs from its 800 masks, at most every 2 seconds, and cache them.
     trade_offs: |
-      **Failover.** A commit waits for one of two standbys in other zones, adding a few milliseconds. A failed primary pauses its departures for seconds. Browsers retry holds with the same request ID.
+      **Failover.** A commit waits for one of two standbys in other zones. To fail over, cut the standbys and booking servers off from the old primary, then promote the one furthest ahead. It has every confirmed sale, and the old primary can no longer get a commit acknowledged. Its departures pause meanwhile.
 
-      **Restore.** A restored partition would show sold seats as free. Keep it closed, then rebuild later bookings from the provider's authorizations, which carry departure, seats and mask: captured ones first, then others whose stretch is still free. Cancel the rest.
+      **Restore.** Archive the database log continuously, so that little is lost. What is lost must be rebuilt while the partition is closed. First settle each restored `held` or `paying` row with the provider: confirm if captured, else release. Then, from authorizations without a confirmed booking, restore bookings: captured ones first, then newest first where the stretch is free. Cancel the rest.
 
-      **Hot departures** can't be split further without giving up the one-transaction hold. 800 seats sell out fast, and a sold-out pair is then refused from the cache.
+      **Hot departures** can't be split without giving up the one-transaction hold. 800 seats sell out fast, and the cache then turns people away.
 
-      **Fairness** is limited: someone with many accounts gets many draws. Identity checks are a policy matter.
+      **Fairness** is limited: many accounts mean many draws.
 
-      Selling two seats for one journey would mean choosing a pair of stretches and locking two rows of the same departure, which stays local but needs the passenger's consent to move.
+      Selling two seats for one journey would mean choosing a pair of stretches and locking two rows of one departure, with the passenger's consent to move.
 
-      Watch commit time per partition, the share of `busy` answers, overdue `paying` bookings and unfinished payment steps.
+      Watch commit time, `busy` answers, provider latency, overdue `paying` bookings and unfinished payment steps.
   alternatives:
     - choice: One queue of requests for each departure, applied by a single writer
       when_better: A few departures draw so much demand that lock skipping reports busy too often. Answers then arrive later, and the browser polls for them.
