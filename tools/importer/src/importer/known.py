@@ -37,10 +37,20 @@ def key(text: str) -> frozenset[str]:
     return frozenset(kept if len(kept) > 1 else found)
 
 
+# "min" and "k" tell tasks apart, so only these words are left out when a part of a title is compared.
+_VERBS = frozenset(stem(w) for w in _STOP) - {"min", "max", "count", "k"} | {"generat", "print", "has", "can", "k"}
+
+
+def task(text: str) -> frozenset[str]:
+    """The words that name a task, with "min" and "max", which ``key`` leaves out."""
+    return frozenset(stem(w) for w in re.findall(r"[a-z]+|\d+", text.lower())) - _VERBS
+
+
 @cache
-def _titles() -> frozenset[frozenset[str]]:
-    text = files("importer").joinpath("known_titles.txt").read_text(encoding="utf-8")
-    return frozenset(key(t) for t in text.splitlines() if t and not t.startswith("#"))
+def _titles() -> tuple[frozenset[frozenset[str]], frozenset[frozenset[str]]]:
+    lines = files("importer").joinpath("known_titles.txt").read_text(encoding="utf-8").splitlines()
+    lines = [t for t in lines if t and not t.startswith("#")]
+    return frozenset(key(t) for t in lines), frozenset(task(t) for t in lines)
 
 
 # Phrases that come from the text of a known problem.
@@ -78,9 +88,9 @@ _PHRASES = re.compile(
 _TEXTS = frozenset(
     """rabbbit babgbag eidbaooo eidboaoo intention execution horse abcabcbb pwwkew bbbab cbbd babad leetcode loveleetcode
     eceba adobecodebanc paypalishiring catsandog catsanddog applepenapple aabcccccaaa abccccdd cbaebabacd ababcbacadefegdehijhklij
-    barfoothefoobarman mississippi abcdebdde xyzzy ()()((*)()) (*)) lee(t(c)o)de) 3[a]2[bc] 3[a2[c]] tree
+    barfoothefoobarman dvdf mississippi abcdebdde xyzzy ()()((*)()) (*)) lee(t(c)o)de) 3[a]2[bc] 3[a2[c]] tree
     """.split()
-) - {"tree"}
+) - {"tree"} | {"the sky is blue", "a man, a plan, a canal: panama", "race a car", "let's take leetcode contest"}
 _LISTS = frozenset(
     x.replace(" ", "")
     for x in """[2, 7, 11, 15];[7, 1, 5, 3, 6, 4];[73, 74, 75, 71, 69, 72, 76, 73];[-2, 1, -3, 4, -1, 2, 1, -5, 4];
@@ -89,9 +99,31 @@ _LISTS = frozenset(
     [[1, 3], [2, 6], [8, 10], [15, 18]];[1, 3, 5, 6];[5, 7, 7, 8, 8, 10];[4, 5, 6, 7, 0, 1, 2];[2, 1, 5, 6, 2, 3];
     [2, 7, 9, 3, 1];[1, 2, 3, 1];[3, 4, 5, 1, 2];[1, 3, -1, -3, 5, 3, 6, 7];[-1, 0, 1, 2, -1, -4];[2, 0, 2, 1, 1, 0];
     [[0, 30], [5, 10], [15, 20]];[2, 2, 1, 1, 1, 2, 2];[3, 0, 1];[9, 6, 4, 2, 3, 5, 7, 0, 1];[1, 5, 11, 5];[4, 3, 2, 7, 8, 2, 3, 1];
-    [[1, 1, 0], [1, 1, 0], [0, 0, 1]];[[1, 0, 0], [0, 1, 0], [0, 0, 1]];[0, 1, 0, 3, 12];[1, 0, 2, 3, 0, 4, 5, 0];[7, 7, 7, 7, 7, 7, 7]
+    [[1, 1, 0], [1, 1, 0], [0, 0, 1]];[[1, 0, 0], [0, 1, 0], [0, 0, 1]];[0, 1, 0, 3, 12];[1, 0, 2, 3, 0, 4, 5, 0];[7, 7, 7, 7, 7, 7, 7];
+    [3, 9, 20, None, None, 15, 7];[1, None, 2, 3];[1, 2, 2, 3, 4, 4, 3];[1, 2, 2, None, 3, None, 3];[5, 1, 4, None, None, 3, 6];
+    [4, 2, 7, 1, 3, 6, 9];[3, 1, 4, None, 2];[5, 3, 6, 2, 4, None, None, 1];[1, 2, 5, 3, 4, None, 6];[-10, -3, 0, 5, 9];
+    [2, None, 3, None, 4, None, 5, None, 6];[-4, -1, 0, 3, 10];[-1, 0, 3, 5, 9, 12];[1, 1, 1, 2, 2, 3];[4, 1, 2, 1, 2];
+    [0, 0, 1, 1, 1, 2, 2, 3, 3, 4];[0, 1, 2, 2, 3, 0, 4, 2];[1, 2, 3, 0, 0, 0];[23, 2, 4, 6, 7];[2, 3, 6, 7];[10, 1, 2, 7, 6, 1, 5];
+    [1, 7, 3, 6, 5, 6];[8, 1, 2, 2, 3];[2, 5, 1, 3, 4, 7];[3, 30, 34, 5, 9];[1, 1, 0, 1, 1, 1];[1, 12, -5, -6, 50, 3];
+    [5, 1, 1, 2, 0, 0];[12, 345, 2, 6, 7896];[1, 5, 9, 10, 13, 15];[60, 100, 120];[2, 3, 1, 2, 4, 3];[3, 1, 5, 8];
+    [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]];[[1, 5, 9], [10, 11, 13], [12, 13, 15]];[[0, 1], [0, 2], [0, 3], [1, 4]]
     """.replace("\n", "").split(";")
 )
+
+
+# Words for the form of the input. "Minimum depth" is the task of "Minimum depth of binary tree".
+_FORM = frozenset(stem(w) for w in "binary tree search bst sorted matrix linked k two rotated adjacent query".split())
+# Words that change nothing about a task. "Reverse words in text" is the task of "Reverse words".
+_SETTING = frozenset(stem(w) for w in "text sequence sentence data value collection position total item basic".split())
+
+
+def is_same_task(name: frozenset[str], title: frozenset[str]) -> bool:
+    """Whether a name is a known title, or differs from it only in words that leave the task as it is."""
+    if len(name) >= 2 and name == title:
+        return True
+    if len(name) >= 2 and name < title:
+        return title - name <= _FORM and not name <= _FORM
+    return len(title) >= 2 and title < name and name - title <= _SETTING
 
 
 def copies_example(tests: list[dict]) -> bool:
@@ -107,9 +139,10 @@ def copies_example(tests: list[dict]) -> bool:
 
 def is_known(function: str, headings: list[str], text: str) -> str | None:
     """Returns why a problem counts as a copy, or None."""
-    titles = _titles()
+    titles, tasks = _titles()
     for name in (re.sub(r"(?<=[a-z0-9])(?=[A-Z])|_", " ", function), *headings):
-        if key(name) in titles:
+        words = task(name)
+        if key(name) in titles or any(is_same_task(words, t) for t in tasks):
             return "has the name of a known problem"
     if _PHRASES.search(text):
         return "has the text of a known problem"

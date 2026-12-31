@@ -885,3 +885,65 @@ guess number
 successful pairs
 suggested products
 stock span
+# The same tasks under the names that the dataset gives them
+sort rgb
+sort colors rgb
+find rotation point
+rotation point
+rotation count
+is isogram
+has pair with sum
+has pair sum
+pair with target sum
+can form by deletion
+is subsequence by deletion
+find first duplicate
+first duplicate
+knapsack
+knapsack 01
+zero one knapsack
+unbounded knapsack
+fractional knapsack
+kth smallest
+k smallest
+smallest k numbers
+k smallest elements
+swap stack pairs
+switch pairs stack
+stutter stack
+can form palindrome
+can permute palindrome
+find dominant element
+dominant element
+minimal bits to flip
+bits to flip
+bit flips to convert
+unique subsets
+all subsets
+generate subsets
+generate permutations
+all permutations
+generate combinations
+are trees identical
+identical trees
+find unique element
+find single element
+preorder traversal
+inorder
+inorder traversal
+postorder traversal
+level order traversal
+bfs binary tree
+is bst
+is valid bst inorder
+cumulative sum
+running total
+running totals
+prefix sums
+longest distinct subarray
+maximum length of distinct subarray
+longest unique subarray
+find elevation
+find peak
+count set bits
+hamming distance
