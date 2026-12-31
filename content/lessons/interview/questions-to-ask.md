@@ -5,7 +5,7 @@ title: Questions to ask
 section: interview
 order: 4
 summary: Ask each person what they can answer, read the answers with care, and get the facts about process, pay and timing from the recruiter.
-minutes: 5
+minutes: 6
 has_code: false
 related_lessons: [how-interview-rounds-work, behavioral-questions]
 related_problems: []
@@ -28,10 +28,12 @@ The first purpose matters more. Google's [interview tips](https://www.google.com
 Ask for events and facts, not verdicts.
 
 > **Weak:** "Is work-life balance good here?"
-> "Yes, pretty good."
+>
+> **Answer:** "Yes, pretty good."
 >
 > **Better:** "When did you last have to work in an evening or on a weekend, and why?"
-> "Two weeks ago. A payment job failed, and I was on call."
+>
+> **Answer:** "Two weeks ago. A payment job failed, and I was on call."
 
 The first answer could mean anything. The second gives you an event, and a next question: "How often are you on call?" **On call** means being the person who responds if the system breaks outside working hours.
 
@@ -84,7 +86,13 @@ A weak way to raise pay and a better one:
 >
 > **Better:** "Before we both spend more time, could you share the range for this role? Then I can tell you whether it fits."
 
-Pay rules differ by place. Some laws require a range to be shared, or forbid asking what you earned before. For example, [EU Directive 2023/970](https://eur-lex.europa.eu/eli/dir/2023/970/oj/eng) says that applicants should receive the initial pay or range and that employers must not ask about pay history. EU countries had to write it into national law by June 7, 2026, but [many were late](https://www.littler.com/news-analysis/asap/did-member-states-meet-deadline-status-implementation-eu-pay-transparency), so check your country's current rules. Elsewhere, search your government's labor pages. This isn't legal advice.
+The recruiter may ask first: "What are your salary expectations?" Before the call, look up ranges in postings for similar roles in the same place, public pay statistics and, if you can, what people in the field say. Decide the lowest offer you'd accept.
+
+> **Reply:** "I've seen about [the range from your research] in postings for similar roles here. I'd like to understand the whole package before I settle on a number. What range have you budgeted?"
+
+Use a number only if your research supports it. Don't invent another offer or a different current salary. If you're asked what you earn now, you may be able to decline: say that you'd prefer to discuss the range for this role.
+
+Pay rules differ by place. In the European Union, [Directive 2023/970](https://eur-lex.europa.eu/eli/dir/2023/970/oj/eng) says that applicants should receive the initial pay or range and that employers must not ask about pay history. EU countries had to write it into national law by June 7, 2026. A [report dated June 8, 2026](https://www.littler.com/news-analysis/asap/did-member-states-meet-deadline-status-implementation-eu-pay-transparency) said that most hadn't, so check your country's current rules. Outside the EU, search your government's labor pages. This isn't legal advice.
 
 ## The cost: the few minutes you get
 

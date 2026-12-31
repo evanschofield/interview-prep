@@ -5,7 +5,7 @@ title: Communicating while coding
 section: interview
 order: 2
 summary: Ask useful questions, explain decisions without narrating keystrokes, use hints well and find your own bugs while someone watches.
-minutes: 6
+minutes: 7
 has_code: false
 related_lessons: [problem-solving-method, how-interview-rounds-work]
 related_problems: [shortest-return, seat-holds]
@@ -15,7 +15,7 @@ self_check:
     answer: Narrating repeats what the screen shows, such as "now I write for, now I write the variable". Explaining gives the reason, such as "one pass is enough because the list is sorted, so older entries never come back".
   - question: You're stuck. What can you say that helps an interviewer help you?
     answer: Say what you're trying to do, what you know, and the exact point where it fails, with a small example. Then ask a narrow question or say what you'll try next.
-  - question: In the book drop code, which input shows that the last line is needed, and why?
+  - question: In the book drop code, which input shows that the check after the loop is needed, and why?
     answer: With k = 3 and returns at minutes 0, 10 and 70, the loop counts one emptying and leaves one book in the bin. That book is emptied later, so the correct total is two.
   - question: You want several minutes of quiet to think. What do you do?
     answer: Say so, and say what you're thinking about. For example, "I'd like two minutes to work this example on paper, then I'll tell you what I found."
@@ -31,7 +31,7 @@ Compare two candidates at the same moment.
 
 > **Weak:** "Okay, so for, t in times, if, hmm, count plus equals one."
 >
-> **Better:** "Each book either joins the current bin or starts a new one. So I only need to remember when the current bin got its first book."
+> **Better:** "Each book either joins the current bin or starts a new one. So I only need to remember how many books the current bin holds and when it got its first one."
 
 The first one reads the screen aloud. The second states a claim that the interviewer can accept or challenge before any code exists.
 
@@ -49,7 +49,7 @@ Ask what would change your code. "Is this important?" asks the interviewer to do
 >
 > "Some books may still be in the bin after the last return. Do they count as one more emptying?" *Yes.*
 
-Then repeat the rules in one sentence. A wrong assumption now costs seconds to fix.
+Then repeat the rules in one sentence. A wrong assumption takes seconds to fix now, and much longer after you've written the code.
 
 ### When you're stuck
 
@@ -100,11 +100,11 @@ If the interviewer talks while you think, stop and listen. They may be redirecti
 
 ## If talking while solving is hard for you
 
-**Anxiety.** Being watched affects people. In a [2020 experiment](https://par.nsf.gov/biblio/10196170), 48 computer science students solved one whiteboard problem. Those who talked while a proctor watched did much worse than those who worked alone. It's a small study that changed watching and talking together, so don't read it as a rule about you. As advice: rehearse out loud, keep the step list on paper, and prepare one sentence for a blank moment, such as "I'll go back to the example."
+**Anxiety.** Being watched affects people. In a [2020 experiment](https://par.nsf.gov/biblio/10196170), 48 computer science students were given one whiteboard problem. Those who had to talk while a proctor watched did much worse than those who worked alone. It's a small study that changed watching and talking together, so don't read it as a rule about you. As advice: rehearse out loud, keep the step list on paper, and prepare one sentence for a blank moment, such as "I'll go back to the example."
 
 **Another first language.** Short sentences are enough. "Input is sorted. I keep the first time." Ask to have a question repeated or typed, and confirm it in your own words. Learn the few words your examples need, such as *boundary*, *duplicate* and *overwrite*.
 
-**Disability or health condition.** You can ask for adjustments, such as captions, breaks, more time or the questions in writing. Ask as soon as you know you need them, because some take time to arrange. In the United States, the Americans with Disabilities Act generally requires private employers with 15 or more employees, and state and local governments, to provide reasonable accommodation for job interviews, unless it causes undue hardship ([EEOC guidance](https://www.eeoc.gov/laws/guidance/job-applicants-and-ada)). In Great Britain, the Equality Act 2010 covers interview arrangements ([GOV.UK](https://www.gov.uk/rights-disabled-person/employment)). Elsewhere, check your local law. This is general information, not legal advice.
+**Disability or health condition.** You can ask for adjustments, such as captions, breaks, more time or the questions in writing. Ask as soon as you know you need them, because some take time to arrange. In the United States, the Americans with Disabilities Act generally requires private employers with 15 or more employees, and state and local governments, to provide reasonable accommodation for job interviews, unless it causes undue hardship ([EEOC guidance](https://www.eeoc.gov/laws/guidance/job-applicants-and-ada)). In Great Britain, the Equality Act 2010 covers interview arrangements ([GOV.UK](https://www.gov.uk/rights-disabled-person/employment)), and employers must make reasonable adjustments, which can include changes to the recruitment process ([GOV.UK](https://www.gov.uk/reasonable-adjustments-for-disabled-workers)). Elsewhere, check your local law. This is general information, not legal advice.
 
 ## The cost: time
 
@@ -123,4 +123,4 @@ Talk less when the interviewer asks for quiet, in an automatic assessment where 
 
 ## Practice alone
 
-Open [Shortest return](/problems/shortest-return) or [Seat holds](/problems/seat-holds). Switch on the timer in the editor settings. Record yourself, or speak to the empty room. Trace one custom input aloud before you press Run. If you're stuck, press Help Me, then restate the hint and apply it to an example before you edit. Before you solve a problem, the tutor is set up to guide you with questions rather than give the answer. It can be wrong, so test what it says.
+Open [Shortest return](/problems/shortest-return) or [Seat holds](/problems/seat-holds). Switch on the timer in the editor settings. Record yourself, or speak to the empty room. Trace one custom input aloud before you press Run. If you're stuck, press Help Me, then restate the hint and apply it to an example before you edit. Until you solve a problem or view its solutions, the tutor is set up to guide you with questions rather than give the answer. It can be wrong, so test what it says.
