@@ -115,13 +115,13 @@ questions:
   - id: rf-0611
     format: multiple_choice
     difficulty: medium
-    prompt: Each day a hiker walks that day's trail for points or rests, and can't walk more than two days in a row. Which state does a DP for the most points need?
-    answer: The day and how many days in a row were just walked
+    prompt: A night crew decides, lamp by lamp along a pier, which lamps to light. Each lamp has a brightness and a battery cost, and lighting two neighbors costs 1 unit extra. Which DP state finds the most light for one battery?
+    answer: Lamp, charge left and whether the last lamp is lit
     distractors:
-      - The day and how many days were walked so far in total
-      - The day and the best single trail that was walked so far
-      - The day alone, since each choice depends on that day
-    explanation: Whether you may walk today depends on the length of the current run, 0, 1 or 2. Two histories with the same day and run length have the same future, which is what a state must guarantee.
+      - Lamp and charge left, whatever was chosen before
+      - Lamp and whether the last lamp is lit, without charge
+      - Lamp, charge left and how many lamps are lit so far
+    explanation: The charge limits what you can still light, and the previous choice decides whether this lamp costs 1 extra. Nothing else about the past affects what comes next, so the count of lit lamps isn't needed.
     lesson: dynamic-programming
   - id: rf-0612
     format: true_false
