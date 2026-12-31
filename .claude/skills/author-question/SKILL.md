@@ -40,7 +40,7 @@ Check the sample answer against these questions, because this is where mistakes 
 25. **Replay:** if safety depends on every server computing the same result, how does a code change roll out?
 26. **Restored jobs and settings:** after a restore, which scheduled jobs run again and create a new ID for something that others already applied? Does the recovery cover settings such as budgets, limits and pauses, or only events?
 27. **Proof of completeness:** if the design says that nothing is missing, what could disappear without the observer ever knowing that it existed? Whose clock does the proof use?
-28. **Copies between databases:** which row records that a copy is outstanding? Is the copying time part of the promised limit?
+28. **Copies between databases:** which row records that a copy is outstanding? Is the copying time part of the promised limit? When a worker deletes such a row, does it delete only the version that it handled? Before you add copies, ask whether data that is checked together can live in one database.
 29. **Compared pairs:** for a pair such as generation and revision, which one is compared first?
 30. **Lock order:** when one transaction updates several shared rows, in which order does it lock them?
 31. **Too late to act:** when a plan is recalculated, is there still time to carry it out?
