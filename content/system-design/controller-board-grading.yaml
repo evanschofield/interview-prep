@@ -62,7 +62,7 @@ rubric:
   - id: faults
     stage: deep_dives
     criterion: Tells a bad bench from bad code
-    look_for: "Required: checks benches with known programs or reruns on another bench, takes a faulty one out and retests what it judged. Extra: says what the check costs in capacity."
+    look_for: "Required: checks benches with known programs or reruns on another bench, takes a faulty one out and deals with what it judged, retesting at least every marked result. Extra: says what the check costs in capacity."
   - id: deadline
     stage: deep_dives
     criterion: Gets the deadline cases right
@@ -85,31 +85,32 @@ sample_answer:
     estimates: |
       40 benches × 3600 / 90 give at most 1,600 tests an hour, against 2,400 arriving. Queued as they come, hundreds would wait within an hour. Compiling needs 2,400 × 20 s / 3600, about 13 at once. A course has 72,000 submissions, and at 220 KB of code and logs each about 16 GB. One database is plenty. Bench time is the limit.
     api: |
-      `POST /assignments/{id}/submissions` with a request key stores the code, records the server's time and a rising sequence number and returns at once. `GET /submissions/{id}` shows the state, the number ahead in the queue and the result.
+      `POST /assignments/{id}/submissions` with a request key stores the code, records the server's time and a rising sequence number and returns once that is safe. `GET /submissions/{id}` shows the state, the number ahead in the queue and the result.
 
       A bench computer calls `take`, which returns a job with a run ID, then sends heartbeats and `finish {runId, outcome, measurements}`. A result for a run that is no longer active is refused.
     data_model: |
-      `submission(id, student, assignment, seq, received_at, state, code)` goes from compiling to compile error, or to waiting, then replaced or running, then done.
+      `submission(id, student, assignment, seq, received_at, state, code)` goes from compiling to compile error, or to waiting, then replaced or running, then done. A result can be withdrawn, and a job can be held for staff. A compiling row has a lease.
 
-      `waiting(student, assignment, late, submission, seq, waiting_since)` with its key on student, assignment and late. So each student has at most one job waiting for an assignment, plus one sent after the deadline.
+      `waiting(student, assignment, late, submission, seq, waiting_since, excluded_benches)` with its key on student, assignment and late. So each student has at most one job waiting for an assignment, plus one sent after the deadline.
 
       `run(id, submission, bench, active, heartbeat, compiler_version, test_version, outcome, log)`. A unique index allows one active run per student.
     high_level: |
       A web service, one relational database, **compile workers** and the 40 **bench computers**.
 
-      Compile workers run the compiler on the untrusted source in a throwaway environment with no network, secrets or tests, with time and memory limits. An error is the result. Success puts the job in `waiting`, replacing the row only if its `seq` is higher and **keeping `waiting_since`**, so resubmitting neither loses nor gains a place. An older job is also dropped if a later one with the same `late` value has already been tested.
+      Compile workers run the compiler on the untrusted source in a throwaway environment with no network, secrets or tests, with time and memory limits. An error is the result. If a worker dies, its lease runs out and another takes the submission. After three such failures it is held for staff, and isn't reported as a compile error. Success puts the job in `waiting`, replacing the row only if its `seq` is higher and **keeping `waiting_since`**, so resubmitting neither loses nor gains a place. An older job is also dropped if a later one with the same `late` value has already been tested.
 
-      A bench takes the oldest row, on-time before late, of a student with nothing running, in one transaction with `FOR UPDATE SKIP LOCKED`. Then it erases the board, loads the program and runs the tests.
+      A bench takes the oldest row, on-time before late, of a student with nothing running, in one transaction with `FOR UPDATE SKIP LOCKED`, passing over jobs that exclude it. If two benches pick jobs of one student, the index refuses the second, which asks again. Then it erases the board, loads the program and runs the tests.
 
-      At most 600 students can be ahead on one assignment, about 600 × 90 / 40 = 22 minutes of work, a little more with health checks, however fast anyone submits.
+      At most 600 students can be ahead on one assignment, about 600 × 90 / 40 = 22 minutes of work with average tests and 75 if every one took 5 minutes, however fast anyone submits.
     deep_dives: |
-      **Deadline.** The server's receipt time decides. Submissions after it use the `late` row, so they can't replace the one to be marked. Among on-time ones only a higher `seq` replaces, even if compiles finish out of order. The marked submission is the highest `seq` received by the deadline, and it always ends in a compile error or a test result.
+      **Deadline.** The server's receipt time decides. Submissions after it use the `late` row, so they can't replace the one to be marked. Among on-time ones only a higher `seq` replaces, even if compiles finish out of order. The marked submission is the highest `seq` received by the deadline, and it ends in a compile error or a test result, if need be after staff release it.
 
       **Between jobs.** Cut the power and erase all memory that code can write, so nothing is left to read. The board gets test inputs only. Expected values stay on the bench computer, which judges by what it measures, not by a board that prints "pass". Secret tests show only pass or fail, because output could leak their inputs.
 
-      **Bad bench or bad code.** Every 30 minutes and after every hang, a bench runs a known program. If that fails, the bench is taken out, and jobs since its last good check are queued again, their results marked as being retested. If it passes, a timeout is the code's fault. A failed marked submission runs once more on another bench. If the two disagree, a third run decides. That is at most 600 extra runs, 22 minutes after a deadline.
+      **Bad bench or bad code.** Every 30 minutes and after every hang, a bench runs a known program. If that fails, the bench is taken out and the results since its last good check are withdrawn. For each student, only the newest of those is queued again, and only if nothing newer exists, so no result waits forever for a retest. If it passes, a timeout is the code's fault. A failed marked submission runs once more, excluding the first bench. If the two disagree, a third run on another decides. That is at most 600 extra runs after a deadline, about 22 minutes.
 
       **A bench computer stops.** When heartbeats cease, the run becomes inactive and the job returns to `waiting`, unless a newer one is already there. A job that has lost two runs is held for staff, so it can't take out bench after bench.
+      **Not losing work.** A submission is confirmed once a synchronous standby has it, and its code and receipt time are written to separate storage too. Only that standby is promoted, with the old primary cut off. After a restore from backup, reload missing submissions from that storage with their old numbers, move the sequence past them, and queue the newest without a result. Results for unknown runs are refused.
     trade_offs: |
       Replaced submissions never get feedback, which students must be told. Health checks take about 5 percent of capacity, and reruns some more.
 
