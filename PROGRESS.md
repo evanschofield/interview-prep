@@ -4,16 +4,14 @@
 
 ## Phase 2
 
-- Reviewed, author is fixing the findings and replacing examples that are close to published ones: the other 11 data structure lessons.
-- Running: `study-ui`, `dataset-importer`, design prompts batch 2 (`sd-013` to `sd-019`) and core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`).
+- Running: `study-ui`, `dataset-importer`, design prompts batch 2 (`sd-013` to `sd-019`), core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`) and algorithm lessons batch 1 (sorting, two pointers, sliding window, prefix sums, searches, topological sort and shortest paths).
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
-- Merged after review: 8 pilot problems, 13 lessons (5 pilot, 3 foundations, 5 data structures), 11 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
+- Merged after review: 8 pilot problems, 24 lessons (5 pilot, 3 foundations, 16 data structures), 11 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
-- Originality is partly checked by web search: the 8 pilot problems, 11 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1. The rest still needs a search before the release. Open points:
+- Originality is partly checked by web search: the 8 pilot problems, 11 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1, and 4 of the new comparisons in the second data structure batch. The rest still needs a search before the release. Open points:
   - `parcel-tracking-links` must be compared by hand with "System Design Drill Day 14" on c-sharpcorner.com, which also uses short links in order messages. The site refuses automated requests.
 - Check `sd-001`, `sd-002`, `sd-010` and `sd-012` against questions 10 to 16 of the `author-question` skill, which came from a later review.
 - The next design prompts need more variety: some must need partitioning, a queue or a cache. So far most answers rest on one relational database.
-- Replace stock test data in three merged lessons, in all four languages: the list 1 to 5 in `linked-lists`, `([)]` in `stacks` and listen/silent in `strings`.
 - When all lessons are merged, add the missing links between lessons, problems, prompts and questions.
 - The other model tiers can't be evaluated until the user approves their downloads.
 
