@@ -5,7 +5,7 @@ title: Security basics
 section: core-cs
 order: 14
 summary: Check every request, keep data from being run as code, and protect passwords, secrets and dependencies.
-minutes: 9
+minutes: 10
 has_code: true
 related_lessons: [http, tls, memory, load-balancing]
 related_problems: []
@@ -14,7 +14,7 @@ self_check:
   - question: A user changes /bookings/7 to /bookings/8 in the address bar and sees a stranger's booking, although the site requires login. What is missing?
     answer: An authorization check for that object. Login shows who the user is. The server must also decide, on each request, whether this user may read this booking. Harder-to-guess IDs don't replace the check.
   - question: Why does a parameterized query stop SQL injection when building the text yourself might not?
-    answer: The values are bound as data: the driver sends them apart from the statement or quotes them correctly, so a value is never parsed as SQL. When you concatenate, the value becomes part of the text that gets parsed. Table and column names can't be parameters, so choose them from a fixed list.
+    answer: The values are bound as data. The driver sends them apart from the statement or quotes them correctly, so a value is never parsed as SQL. When you concatenate, the value becomes part of the text that gets parsed. Table and column names can't be parameters, so choose them from a fixed list.
   - question: Why is a fast hash such as SHA-256, even with a salt, a poor way to store passwords?
     answer: An attacker who has the table can try guesses very quickly. A salt stops one computation from serving every account, but each guess stays cheap. A password hashing function such as Argon2id is deliberately expensive in time and memory.
   - question: A site uses a session cookie. Why can another site make your browser send a state-changing request to it, and what stops that?
@@ -23,7 +23,7 @@ self_check:
 
 **Security** means that a program does what its owners intend, even when some of the people using it try to make it do something else. The starting rule: treat everything that arrives from outside as untrusted, including headers, cookies, files and data from other services.
 
-Interviewers ask because common failures are preventable with habits, and they want to hear that yours are automatic.
+Interviewers ask because habits prevent the common failures.
 
 ## Intuition
 
@@ -43,7 +43,7 @@ request -> who are you? -> load the object -> may you do this to it? -> encode -
 
 **Authentication** establishes who someone is. **Authorization** decides what they may do. Check it on the server, on every request, for the particular object, and deny unless a rule allows. Hiding a button protects nothing, because anyone can send a request without your page.
 
-Missing object checks are called **insecure direct object references** (IDOR). Broken access control is the first category of the OWASP Top 10:2025, a list of major web application risks from the Open Worldwide Application Security Project.
+A missing object check is an **insecure direct object reference** (IDOR). Broken access control tops the OWASP (Open Worldwide Application Security Project) Top 10:2025 list of web risks.
 
 ### Injection and cross-site scripting
 
@@ -83,7 +83,7 @@ A **session ID** points to state on the server, so deleting that state logs the 
 
 ### Differences between the languages
 
-In Python, Java and JavaScript, a bad index can't reach other memory, but the results differ. Java throws. Python raises past either end, yet `a[-1]` counts from the back. In JavaScript, reading gives `undefined`, and writing past the end of an array extends it. C++ `operator[]` doesn't have to check, and an out-of-bounds write is undefined behavior that an attacker may turn into running their own code. Use `at()`, containers and standard algorithms, and test with sanitizers. For HTML escaping, Python has `html.escape`; the other three need a framework or library.
+In Python, Java and JavaScript, a bad index can't reach other memory, but the results differ. Java throws. Python raises past either end, yet `a[-1]` counts from the back. In JavaScript, reading gives `undefined`, and writing past the end of an array extends it. C++ `operator[]` doesn't have to check, and an out-of-bounds write is undefined behavior that an attacker may turn into running their own code. Use `at()` or standard algorithms, and test with sanitizers. For HTML escaping, Python has `html.escape`; the other three need a framework or library.
 
 ## Code
 

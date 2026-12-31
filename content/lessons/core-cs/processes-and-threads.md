@@ -243,8 +243,6 @@ the child process reached: 20 pages
 the parent still has: 15 pages
 ```
 
-Not yet run in the sandbox.
-
 Only C++ uses `fork`, so only its child starts with a copy of the parent's memory, and it returns the result through a pipe. The others start a new program. Python and TypeScript send it the number through a pipe, and Java passes it as a command-line argument.
 
 ## Cost
