@@ -131,7 +131,7 @@ sample_answer:
 
       Moving credit between two customers in one step would need two-phase commit across partition leaders, with keys blocked meanwhile. Two separately numbered writes are simpler but not one step.
 
-      **Restore.** Replication also copies bad writes, so keep snapshots and archived log. Restoring to an earlier point brings spent credit back and would reuse positions, so versions include a generation raised on every restore. Partitions stay closed while billing replays, in order, every charge and top-up settled since 5 minutes before that point, skipping numbers already reached. The 10 minute retention covers this overlap. Running sessions then reserve again, reservations of ended ones are dropped, and the partitions open.
+      **Restore.** Replication also copies bad writes, so keep snapshots and archived log. Restoring to an earlier point brings spent credit back and would reuse positions, so versions include a generation raised on every restore. Partitions stay closed while billing replays, in the order they were settled, every charge and top-up settled since 5 minutes before that point. The replay skips by the number in the value only, because billing's record shows all of them as settled. It measures the 10 minutes against the settlement time of the charge being replayed, not the clock, so no entry is removed while its charges are still to come. Running sessions then reserve again, reservations of ended ones are dropped, and the partitions open.
 
       The apply step only compares a version and writes. A change to it takes effect at a logged record, after all replicas run the new code.
 
