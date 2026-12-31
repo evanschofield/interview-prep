@@ -45,7 +45,7 @@ questions:
     prompt: "A queue made of two stacks has a bug. Before every removal it moves all items from the inbox to the outbox, even when the outbox still has items. You add `a` and then `b`, remove one item, add `c`, and remove again. Which item does the second removal return?"
     answer: "`c`"
     distractors: ["`b`", "`a`", "None, as the queue is empty"]
-    explanation: The first removal leaves `b` on the outbox. The bug then pushes `c` on top of `b`, so `c` jumps the line. Items may move only when the outbox is empty.
+    explanation: The first removal leaves `b` on the outbox. The bug then pushes `c` on top of `b`, so `c` comes out before `b`. Items may move only when the outbox is empty.
     lesson: queues
   - id: rf-0204
     format: multiple_choice

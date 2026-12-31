@@ -63,7 +63,7 @@ questions:
   - id: rf-0326
     format: true_false
     difficulty: medium
-    prompt: "A trie's delete only clears the end mark and keeps every node. Searches for whole words and prefix tests both stay correct afterward. Give a reason."
+    prompt: "A trie's delete only clears the end mark and keeps every node. Whole-word searches, and tests for whether any stored word starts with a prefix, both stay correct afterward. Give a reason."
     answer: "false"
     explanation: "Whole-word searches stay correct, because they check the mark. A prefix test only checks that the path exists, so a leftover branch still reports a prefix that no stored word has."
     lesson: tries

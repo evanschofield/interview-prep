@@ -132,7 +132,7 @@ questions:
     prompt: Radix sort orders three-digit numbers by the last digit, then the middle one, then the first. Why must the passes after the first be stable?
     answer: A later pass must keep the order of numbers with the same digit, because that order was set by the earlier, less significant digits.
     explanation: "Each pass groups the numbers by one digit only. With 121 and 123, the pass on the last digit puts 121 first. Their other digits are equal, so the later passes must not swap them. A stable pass keeps items with equal digits in the order they already have."
-    lesson: simple-sorts
+    lesson: merge-sort
   - id: rf-0412
     format: multiple_choice
     difficulty: medium

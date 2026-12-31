@@ -50,13 +50,13 @@ questions:
   - id: rf-0603
     format: multiple_choice
     difficulty: medium
-    prompt: "A function `f(i, total)` chooses for item i of 30 whether to add its weight, 1, 2 or 3, to `total`, then calls itself for item i + 1. It starts at `f(0, 0)` and caches every result. How large can the number of different calls get?"
-    answer: "No more than a few thousand"
+    prompt: "Each of 30 items has a fixed weight of 1, 2 or 3. A function `f(i, total)` chooses whether to take item i, then calls itself for item i + 1. It starts at `f(0, 0)` and caches every result. Which limit holds for the number of different calls?"
+    answer: "No more than 2,821, one for each pair of i and total"
     distractors:
       - "About a billion, one for each subset"
       - "No more than 31, one for each value of i"
       - "No more than 91, one for each total"
-    explanation: "A call is fixed by the pair (i, total). There are 31 values of i and at most 91 totals, so fewer than 3,000 pairs, although there are about 10^9 subsets. Many subsets reach the same pair."
+    explanation: "A call is fixed by the pair (i, total). There are 31 values of i and at most 91 totals, so at most 31 × 91 = 2,821 pairs, although there are about 10^9 subsets. Many subsets reach the same pair."
     lesson: dynamic-programming
   - id: rf-0604
     format: true_false
