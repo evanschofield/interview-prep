@@ -119,20 +119,20 @@ sample_answer:
 
       The masks of a seat's live bookings never overlap. So releasing one clears exactly its bits, if that happens once, in the transaction that sets `released`.
 
-      `place`, in a separate replicated key-value store: account, random draw and arrival time, with a count of places issued in each of its partitions.
+      `place`, in a separate replicated key-value store: account, random draw and arrival time.
     high_level: |
       1. A **waiting room**, mostly static files on a content delivery network, lets people in at a set rate.
       2. Booking servers route by departure to its partition.
       3. A hold is one local transaction. Workers in each partition release overdue holds and finish payment steps.
       4. An **availability cache**, filled from database replicas, answers searches.
 
-      Joining writes one row if the account has none, so returning doesn't change a place. People who arrived before 09:00 are admitted in the order of their draw, later arrivals by arrival time. The count of places tells a controller how far 8,300 people a second moves through the draws. It publishes that point, only moves it forward, and slows when commits or the provider slow down.
+      Joining writes one row if the account has none, so returning doesn't change a place. People who arrived before 09:00 are admitted in the order of their draw, later arrivals by arrival time. At 09:00 the rows are counted once, which tells a controller how far 8,300 people a second moves through the draws. It publishes that point, only moves it forward, and slows when commits or the provider slow down.
     deep_dives: |
-      **Holding seats.** Read the departure's masks without locks and choose seats, in one coach if possible, preferring partly taken ones. Too few free means `sold_out`. Then, in one read committed transaction, lock the chosen rows where `taken & mask = 0` with `FOR UPDATE SKIP LOCKED`, set their bits and insert the booking. When the database locks a row it checks the condition again on its newest version, so two buyers can't both take a stretch. If it gets fewer rows than wanted, roll back and answer `busy`.
+      **Holding seats.** Read the departure's masks without locks, only to choose a coach: one with room, at random, or all coaches if none has. Fewer free seats than wanted in total means `sold_out`. Then, in one read committed transaction, lock any n seats there where `taken & mask = 0`, partly taken ones first, with `LIMIT n FOR UPDATE SKIP LOCKED`, set their bits and insert the booking. When the database locks a row it checks the condition again on its newest version, so two buyers can't both take a stretch. If it gets fewer rows than wanted, roll back and answer `busy`.
 
-      **Payment against expiry.** `held` becomes `paying` only before the hold deadline, by the database's clock, and gets a payment deadline 10 minutes ahead. The server asks the provider to authorize, with booking ID plus attempt number as the idempotency key, and attaches account, booking ID, departure, seats and mask. A definite decline moves `paying` back to `held`, hold deadline unchanged, and raises the attempt, so another card can be tried while time remains. A repeated pay request for a `paying` booking reuses the current key, which also recovers a lost reply.
+      **Payment against expiry.** `held` becomes `paying` only before the hold deadline, by the database's clock, and gets a payment deadline 10 minutes ahead. The server asks the provider to authorize, with booking ID plus attempt number as the idempotency key, and attaches account, booking ID, departure, seats, mask and the payment's start time. A definite decline changes the row only if it is `paying` with that attempt: back to `held`, hold deadline unchanged, attempt raised, so another card can be tried while time remains. A repeated pay request for a `paying` booking reuses the current key, which also recovers a lost reply.
 
-      On approval, `paying` with that attempt becomes `confirmed` with step "capture". A worker captures until the provider says it is done. A capture refused for good goes to a person. The ticket is shown after confirmation.
+      On approval, `paying` with that attempt becomes `confirmed` with step "capture". An approval for any other attempt is canceled at once. A worker captures until the provider says it is done. A capture refused for good goes to a person. The ticket is shown after confirmation.
 
       A worker checks overdue `paying` bookings with the provider. Approved ones are confirmed. Others, including unanswered ones, are released with step "cancel authorization". A later approval finds `released`, so the confirm fails. The worker repeats the cancel until it is confirmed or a day passes, and a daily comparison with the provider's records catches the rest.
 
@@ -140,7 +140,7 @@ sample_answer:
     trade_offs: |
       **Failover.** A commit waits for one of two standbys in other zones. To fail over, cut the standbys and booking servers off from the old primary, then promote the one furthest ahead. It has every confirmed sale, and the old primary can no longer get a commit acknowledged. Its departures pause meanwhile.
 
-      **Restore.** Archive the database log continuously, so that little is lost. What is lost must be rebuilt while the partition is closed. First settle each restored `held` or `paying` row with the provider: confirm if captured, else release. Then, from authorizations without a confirmed booking, restore bookings: captured ones first, then newest first where the stretch is free. Cancel the rest.
+      **Restore.** Archive the database log continuously, so that little is lost. What is lost must be rebuilt while the partition is closed and its workers stopped. First settle each restored `held` or `paying` row with the provider: confirm if captured, else release, canceling nothing yet. Then, from authorizations without a confirmed booking, restore bookings where the stretch is free: captured ones first, then by latest payment start. Only then cancel the rest.
 
       **Hot departures** can't be split without giving up the one-transaction hold. 800 seats sell out fast, and the cache then turns people away.
 
