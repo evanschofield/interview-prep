@@ -89,7 +89,7 @@ sample_answer:
     estimates: |
       500 million searches with 3 adverts are 1.5 billion impressions, about 17,000 a second. 20 million clicks are 230 a second, 700 at the peak and 14,000 in an attack.
 
-      Impressions are only summed. A click row of about 150 bytes with its index gives 3 GB a day, 270 GB for 90 days. With clicks inserted in batches, one relational primary with a synchronous standby can take even the attack.
+      Impressions are only summed. A click row of about 150 bytes with its index gives 3 GB a day, 270 GB for 90 days. Assume one relational primary with a synchronous standby inserts 50,000 rows a second in batches: it takes even the attack. The consumer adds up impression totals for a minute before writing them.
     api: |
       Each advert on a result page links to `/c/{token}`. The token is encrypted and authenticated: a random ID, advert, campaign, price, issue time and billing day, plus a key ID. It holds no query and nothing about the user, and nothing is stored when it is made.
 
@@ -107,11 +107,11 @@ sample_answer:
     deep_dives: |
       **Budget.** Tokens already shown stay clickable for an hour, so stopping the advert can't enforce the limit. The invoice does: `min(valid clicks, budget of that day)`. What is above it is given away. The running counter only decides whether to show the advert, and can stop it a little early to reduce the gift.
 
-      **Fraud and invoices.** The billing day comes from the token, so a late click stays in its day. The job invoices a day at least 14 hours after it ends, once the consumer has processed the log beyond the click window and fraud detection has run. It stores the amount and the invalidations used, and a rerun hits the unique key. A later invalidation writes a credit: old amount minus `min(remaining valid, budget)`. If the campaign was far over budget, that can be zero.
+      **Fraud and invoices.** The billing day comes from the token, so a late click stays in its day. The job invoices a day at least 14 hours after it ends, once the consumer has processed the log beyond the click window and fraud detection has run. It stores the amount and the invalidations used, and a rerun hits the unique key. A later invalidation writes a credit, once for each invalidation: what the invoice and earlier credits still charge, minus `min(remaining valid, budget)`. If the campaign was far over budget, that can be zero.
 
-      **Privacy.** Turn off address logging in load balancers and web servers, and keep tokens and addresses out of errors and traces. Rate counts live only in memory and expire. Without the referrer header, the advertiser doesn't learn the search words from the click.
+      **Privacy.** Turn off address logging in load balancers and web servers, and keep tokens and addresses out of errors and traces. Rate counts live only in memory and expire. The log's own record timestamps are cut to the minute too. Without the referrer header, the advertiser doesn't learn the search words from the click.
 
-      **Recovery.** The log keeps 7 days, confirms on a majority and never lets a lagging replica lead. Replay is harmless because of the key. After a database restore, load the issued invoices and credits from their separate copy before any job runs, replay the log and only then resume. Only the synchronous standby is promoted, with the old primary cut off.
+      **Recovery.** The log keeps 7 days, confirms on a majority and never lets a lagging replica lead. Replay is harmless because of the key. Each invoice and credit is also written to separate storage before it is sent. After a database restore to a point within the log's 7 days, load them from there before any job runs, replay the log and only then resume. Only the synchronous standby is promoted, with the old primary cut off.
     trade_offs: |
       Without identities, a botnet that makes one search and one click per address looks like people. Only totals can reveal it, and discarding a suspect period throws out honest clicks too, at the service's cost. We can show advertisers that each charge came from a different shown advert, not from a different person.
 
