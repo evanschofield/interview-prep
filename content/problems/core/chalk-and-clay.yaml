@@ -21,10 +21,11 @@ examples:
   - test_id: separate-parts
     explanation: Clay goes into room 0 and room 2, which is 5 + 4 = 9 square meters. Room 4 has no doors, so it gets chalk.
 constraints:
-  - "`1 <= areas.length <= 50000`"
+  - "`1 <= areas.length <= 100000`"
   - "`1 <= areas[i] <= 1000000000`"
-  - "`0 <= doors.length <= 100000`"
+  - "`0 <= doors.length <= 200000`"
   - Every door connects two different rooms.
+  - The rooms can form one long path, so a recursive solution must handle a depth of 100000.
 signature:
   kind: function
   name: smallestClayArea
@@ -52,18 +53,15 @@ tests:
   - { id: larger-than-32-bits, visibility: hidden, purpose: The answer needs 64 bits, args: [[1000000000, 1000000000, 1000000000, 1000000000, 1000000000, 1000000000], [[0, 1], [2, 3], [4, 5]]], expected: 3000000000 }
   - id: large-row
     visibility: hidden
-    purpose: Going through all doors for every room is too slow, and deep recursion can fail
+    purpose: Going through all doors for every room is too slow
     generator:
       name: compose
       params:
         seed: 260
         args:
-          - { kind: repeat, count: 50000, value: 3 }
-          - kind: concat
-            parts:
-              - { kind: intervals, count: 49999, min: 0, max: 49998, max_length: 1, distinct: true }
-              - { kind: intervals, count: 49999, min: 0, max: 49998, max_length: 1, distinct: true }
-    expected: 75000
+          - { kind: repeat, count: 100000, value: 3 }
+          - { kind: edges, nodes: 100000, count: 99999, shape: path, renumber: true }
+    expected: 150000
   - id: large-branching
     visibility: hidden
     generator:
@@ -71,9 +69,9 @@ tests:
       params:
         seed: 261
         args:
-          - { kind: ints, count: 50000, min: 1, max: 1000000000 }
-          - { kind: edges, nodes: 50000, count: 49999, connected: true }
-    expected: 12426027288432
+          - { kind: ints, count: 100000, min: 1, max: 1000000000 }
+          - { kind: edges, nodes: 100000, count: 99999, connected: true, renumber: true }
+    expected: 24913035781608
   - id: large-many-parts
     visibility: hidden
     generator:
@@ -81,9 +79,9 @@ tests:
       params:
         seed: 262
         args:
-          - { kind: ints, count: 50000, min: 1, max: 1000000000 }
-          - { kind: edges, nodes: 50000, count: 9000 }
-    expected: 2555629290990
+          - { kind: ints, count: 100000, min: 1, max: 1000000000 }
+          - { kind: edges, nodes: 100000, count: 9000 }
+    expected: 2761813255568
   - id: large-with-one-conflict
     visibility: hidden
     generator:
@@ -91,8 +89,8 @@ tests:
       params:
         seed: 263
         args:
-          - { kind: ints, count: 50000, min: 1, max: 1000000000 }
-          - { kind: concat, parts: [{ kind: edges, nodes: 50000, count: 49999, connected: true }, { kind: value, value: [[100, 200], [200, 300], [300, 100]] }] }
+          - { kind: ints, count: 100000, min: 1, max: 1000000000 }
+          - { kind: concat, parts: [{ kind: edges, nodes: 100000, count: 99999, connected: true, renumber: true }, { kind: value, value: [[100, 200], [200, 300], [300, 100]] }] }
     expected: null
 comparator: { kind: exact }
 limits: { time_ms: 1000, memory_mb: 256 }
@@ -368,9 +366,9 @@ solutions:
         }
   - name: Union-find with two places per room
     explanation: "Give every room two entries, one for the case that it gets clay and one for the case that it gets chalk. A door joins the clay entry of each room with the chalk entry of the other, because these cases always occur together. If both entries of a room end up in the same group, the rule can't be followed. Store in each group the area that gets clay if its cases are true. The two entries of a room then lead to the two paintings of its part, and the smaller one counts."
-    time_complexity: O((n + d) log n)
+    time_complexity: O((n + d) α(n))
     space_complexity: O(n)
-    trade_offs: It reads the doors one at a time and keeps no neighbor lists, so it also works when doors are added later. The idea of two entries per room is harder to see than a search.
+    trade_offs: Here, α is the inverse Ackermann function, which grows so slowly that it stays below 5 for any realistic input. The solution reads the doors one at a time and keeps no neighbor lists, so it also works when doors are added later. The idea of two entries per room is harder to see than a search.
     code:
       python: |
         class Solution:
