@@ -11,6 +11,12 @@ export default defineConfig({
   workers: 4,
   reporter: "list",
   use: { baseURL: "http://127.0.0.1:5174", viewport: { width: 1440, height: 900 } },
+  // Tests that measure time run last, one at a time, because parallel tests slow them down.
+  // To run only those, add `--project=speed --no-deps`.
+  projects: [
+    { name: "pages", grepInvert: /@speed/ },
+    { name: "speed", grep: /@speed/, dependencies: ["pages"], workers: 1 },
+  ],
   webServer: [
     {
       command: "npm run dev:mock -- --port 5174",

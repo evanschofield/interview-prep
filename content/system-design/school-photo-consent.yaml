@@ -1,0 +1,146 @@
+id: sd-016
+slug: school-photo-consent
+title: School photo sharing with withdrawable consent
+difficulty: medium
+categories: [storage]
+prompt: |
+  A company runs a photo sharing service for schools. Staff upload photos of trips, plays and sports days and tag the children in them. Parents browse the albums of their child's classes.
+
+  A parent can withdraw consent for their child at any time. From then on, other families must not be shown photos of that child.
+
+  Design the service that stores the photos and shows them to parents.
+clarifications:
+  - question: How big is it?
+    answer: 30,000 schools. Staff upload about 5 million photos on a school day, mostly in the 3 hours after lessons, 3 MB each. There are 200 school days a year.
+  - question: How busy is browsing?
+    answer: In the evening peak 500,000 parents are browsing at once. Each opens a new screen of about 30 small pictures every 30 seconds and now and then views one in full. A small picture is about 30 KB and a screen-sized copy about 300 KB.
+  - question: How fast must a withdrawal take effect?
+    answer: Within 5 minutes, everywhere the service controls. What a parent has already saved is out of reach.
+  - question: What about a photo with several children?
+    answer: Another family doesn't see it if any child in it has had consent withdrawn. A family keeps seeing photos of its own child, unless another child in the photo is withdrawn.
+  - question: What if a photo isn't tagged yet?
+    answer: Parents don't see it until a staff member has confirmed who is in it.
+  - question: Should a withdrawn child be blurred instead?
+    answer: No. Hiding the whole photo is enough.
+  - question: How long are photos kept?
+    answer: Two years, unless the school deletes them sooner.
+  - question: What if a part of the system is down and permissions can't be checked?
+    answer: Showing nothing for a while is better than showing a photo that should be hidden.
+  - question: How often do tags and consent change?
+    answer: Rarely compared with viewing. Children do sometimes move between classes.
+stage_guidance:
+  requirements: List what the service must do and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the upload and viewing rates, the bandwidth and the storage.
+  api: Describe the operations that staff and parents use, with their inputs, outputs and error cases.
+  data_model: Decide what you store and where it lives.
+  high_level: Name the main components and follow one photo from upload to a parent's screen.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: visibility-rule
+    stage: requirements
+    criterion: States who may see a photo, including unclear cases
+    look_for: "Required: covers photos with several children and photos without confirmed tags. Extra: says that failure hides rather than shows."
+  - id: bandwidth
+    stage: estimates
+    criterion: Calculates viewing load and bandwidth
+    look_for: "Required: about 500,000 picture requests a second and around 120 Gbit/s. Extra: says why one database or one origin can't serve them."
+  - id: storage
+    stage: estimates
+    criterion: Sizes the stored photos
+    look_for: "Required: about 15 TB of originals a day. Extra: smaller copies, two years of retention and metadata."
+  - id: upload
+    stage: api
+    criterion: Uploads large files safely
+    look_for: "Required: files go to object storage without passing through the application, and processing happens afterward. Extra: retries and abandoned uploads."
+  - id: tags
+    stage: data_model
+    criterion: Stores tags, consent and photo state so visibility can be decided
+    look_for: "Required: children in each photo, current consent, class membership and a state before publication. Extra: a history of consent changes."
+  - id: delivery
+    stage: high_level
+    criterion: Serves picture bytes from a cache near users without making them public
+    look_for: "Required: a content delivery network or cache that still enforces permission, for example with short-lived signed addresses. Extra: originals are not reachable directly."
+  - id: staleness
+    stage: deep_dives
+    criterion: Gives a bound on how long a withdrawn photo can still be shown
+    look_for: "Required: adds up every cache and lifetime between the change and the screen, within 5 minutes. Extra: covers the browser's cache and a screen left open."
+  - id: invalidation
+    stage: deep_dives
+    criterion: Doesn't depend on a message arriving to hide a photo
+    look_for: "Required: cached permission data expires by age even if nothing tells it to. Extra: the age counts from when the database was read."
+  - id: side-doors
+    stage: deep_dives
+    criterion: Covers other places where a picture appears
+    look_for: "Required: at least one of album covers, notification or email previews, downloads and search goes through the same rule. Extra: file metadata such as location is removed."
+  - id: restore
+    stage: trade_offs
+    criterion: Keeps a restore or failover from undoing a withdrawal
+    look_for: "Required: says how consent and tag changes made after a backup are recovered. Extra: replication that keeps a confirmed change through failover."
+follow_ups:
+  - A parent withdraws consent while another parent has the album open. What does the second parent see over the next 5 minutes?
+  - The cache of permission data is down during the evening peak. What happens?
+  - The database is restored from last night's backup. Which photos could reappear, and how do you stop that?
+  - Marketing wants a weekly email to parents with three photos. What do you need to change or refuse?
+sample_answer:
+  stages:
+    requirements: |
+      Staff upload, tag and publish. Parents browse the albums of their child's classes. A photo is shown to a family only if its tags are confirmed and every withdrawn child in it is their own.
+
+      A withdrawal must take effect within 5 minutes. When in doubt, hide. Printing, face recognition and blurring are out of scope.
+    estimates: |
+      500,000 parents opening a screen every 30 seconds is 16,700 screens and 500,000 small pictures a second. At 30 KB each that is 15 GB a second, 120 Gbit/s. One server can't send that. Checking permission for each picture would read its photo, 4 tags and 4 consents: 4.5 million rows a second, 9 times an assumed 500,000 indexed rows a second for one primary. Picture bytes must come from caches near users.
+
+      Originals are 5 million × 3 MB = 15 TB a day, 3 PB a year and 6 PB at two years. The small and screen-sized copies add 11 percent. Uploads are about 460 a second in the busy 3 hours.
+
+      Photo records with tags, at 500 bytes with indexes, are 500 GB a year. The size fits one database; the reads, below, don't.
+    api: |
+      `POST /photos {album}` creates a record and returns a signed upload address for object storage. `POST /photos/{id}/uploaded` starts processing. Both can be repeated.
+
+      Staff read a photo's tags with their version, then `PUT /photos/{id}/tags {children, confirmed, ifVersion}`. Parents use `PUT /children/{id}/consent {allowed, ifVersion}`. `allowed: false` is always accepted; `true` needs the current version. A stale version gets a conflict, so an old form or a delayed retry can't remove a child or undo a withdrawal. The reply means the change is stored.
+
+      `GET /albums/{id}/photos?cursor=` returns visible photos with signed picture addresses and `validFor`, the seconds they still last. It can answer `403`, or `503` when permission data can't be read.
+    data_model: |
+      `photo`: ID, school, album, time taken, state (`uploading`, `processing`, `review`, `published`, `failed`, `deleted`), tag version and file names. `tag`: photo and child. `membership`: child, class and family. `consent`: child, allowed, version and the schools that have tagged them. `school_child`: each school's copy, child, allowed (`true`, `false` or `unknown`) and version.
+
+      `change_log` is an append-only copy of consent, tag and delete changes in object storage. A `pending_log` row, written in the same transaction as each change and deleted once the change is in that log, tells a worker what is missing.
+
+      The data is split into 12 databases: photos, tags and `school_child` by school, `consent` by child and `membership` by family. Two things are cached: each parent's classes and children, and each album page of 30 published photos with their tagged children and copied consent, read in one statement.
+    high_level: |
+      1. The staff app uploads straight to object storage.
+      2. Image workers take job rows, written in the same transaction as the move to `processing`. They make the smaller copies, remove location and other metadata, and move the photo to `review`, or to `failed` after repeated errors. A job whose worker dies is taken again. A daily job deletes expired photos and uploads never completed.
+      3. Staff confirm tags, which publishes. A child new to the school is committed as `unknown`, which hides the photo. The school is then added to the child's list and the current consent fetched in one transaction, and stored if its version is higher. A worker retries `unknown` rows.
+      4. A parent's app asks for an album page. An API server takes the parent entry and the page entry, filters for this family and signs addresses for what is left.
+      5. The app fetches pictures from a **content delivery network**. At the edge it checks the signature and expiry, then serves its cached copy or fetches it from private storage.
+
+      The edge can keep a picture for days, because holding the bytes gives nobody access. The signature is not part of the cache key.
+    deep_dives: |
+      **The 5 minute bound.** Each cache entry records when its database read started. An address expires at that start, taken from the older entry used, plus 270 seconds. It is never "now plus" something, so a server that stalls between reading and signing only hands out a shorter life. With 10 seconds for clock differences between servers and edge, the worst case is 280 seconds, under 300. Entries are reused for at most 30 seconds, so addresses last at least 240.
+
+      Pictures are sent with `no-store`. The app doesn't compare with the phone's clock: it counts `validFor` from the start of its request, on a timer that includes sleep. It removes pictures when they run out, and also when it goes to the background, since the system can show a saved screen before the app's code runs.
+
+      Nothing depends on an invalidation message. Deleting a cache entry on change only makes it quicker.
+
+      A page entry reads about 270 rows. With an assumed 300,000 pages in use that is 10,000 entries, or 2.7 million rows, a second; parent entries add under 0.1 million. One primary can't, and 12 carry about 230,000 each. If the shared cache is down, every screen reads its page: 4.6 million rows a second, or 380,000 each, still within 500,000. Above that, servers return `503`.
+
+      **Failure and other doors.** Album covers and counts use the same filter. Notifications and emails carry no pictures. Full-size downloads use the same short addresses. Storage accepts reads only from the edge. A forwarded address works for anyone for a few minutes, which is accepted.
+    trade_offs: |
+      Short addresses make every screen a fresh API call, and `no-store` downloads pictures again when a parent scrolls back. Both cost traffic to the edge, not to storage.
+
+      The bound relies on tags being right. A child missing from the tags stays visible until someone adds the tag.
+
+      **Failover.** A change is confirmed once one of two standbys also has it. A primary serves reads and writes only while it holds a lease and has a standby. To fail over, wait for that lease to end, cut the old primary off and promote the standby furthest ahead. API servers then can't go on reading old consent.
+
+      **Restore.** Each change is added to the change log before the reply. After restoring a backup, keep parent access closed until the log has been replayed, keeping the highest version for each child and photo, each child's school list and copies have been rebuilt, and class lists have been reloaded from the schools.
+
+      A consent change is committed with the child, then copied to every school on the child's list, repeating until done, before the reply.
+
+      Watch the age of the data behind issued addresses, edge hit rate, processing backlog, unlogged changes and `503` responses.
+  alternatives:
+    - choice: Check permission at the edge on every picture request against a list pushed to it
+      when_better: Withdrawal must take effect within seconds. The list, the pushes and what happens when one is lost then need care at every edge location.
+    - choice: Serve pictures through the application, which checks each request
+      when_better: A few schools use the service. It is simple and takes effect at once.
+    - choice: Public addresses with long random names, deleted on withdrawal
+      when_better: Never for this case. It suits content that anyone with the link may keep seeing, since a copied link and cached copies outlive a change of permission.
+related_lessons: [consistency-and-cap]

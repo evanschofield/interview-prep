@@ -11,6 +11,8 @@ import { unwrap } from "../../../shell/api";
 import { Page } from "../../../shell/Page";
 import { QueryView } from "../../../shell/QueryView";
 import { InlineMarkdown } from "../../rapid-fire/InlineMarkdown";
+import { DesignCanvas } from "../canvas";
+import { hasShapes } from "../canvas/scene";
 import { STAGES, type Notes } from "../stages";
 import { FeedbackPanel } from "./FeedbackPanel";
 import { Rubric } from "./Rubric";
@@ -40,6 +42,58 @@ function YourNotes({ prompt, notes }: { prompt: string; notes: Notes }) {
         </section>
       ))}
     </div>
+  );
+}
+
+/** The notes, and the drawing if there is one. Neither can be changed any more. */
+function YourDesign({ prompt, review }: { prompt: string; review: Schemas["DesignReview"] }) {
+  const { notes, canvas } = review;
+  if (!hasShapes(canvas))
+    return (
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Your notes"
+        className="h-full overflow-y-auto -outline-offset-2"
+      >
+        <YourNotes prompt={prompt} notes={notes} />
+      </div>
+    );
+  return (
+    <Tabs
+      label="Your design"
+      tabs={[
+        {
+          id: "notes",
+          label: "Notes",
+          keepMounted: true,
+          content: (
+            <div className="px-4 py-3">
+              <YourNotes prompt={prompt} notes={notes} />
+            </div>
+          ),
+        },
+        {
+          // Not mounted while hidden, so that Excalidraw loads only for users who look at the drawing.
+          id: "canvas",
+          label: "Canvas",
+          content: (
+            <div className="flex h-full min-h-96 flex-col">
+              <p className="border-b border-border px-4 py-1.5 text-sm text-text-secondary">
+                Your drawing can&apos;t be changed any more.
+                <span className="sr-only">
+                  {" "}
+                  With the keyboard, use Page Up and Page Down, and hold Shift to move sideways.
+                </span>
+              </p>
+              <div role="region" aria-label="Your drawing" className="min-h-0 flex-1">
+                <DesignCanvas read={() => canvas} visible />
+              </div>
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -94,7 +148,7 @@ function SampleAnswer({ review }: { review: Schemas["DesignReview"] }) {
   );
 }
 
-/** A finished attempt: the notes on the left, and the rubric, AI feedback and sample answer on the right. */
+/** A finished attempt: the notes and the drawing on the left, and the rubric, AI feedback and sample answer on the right. */
 export function Review({
   prompt,
   onRestart,
@@ -132,16 +186,7 @@ export function Review({
               label="Resize notes and review"
               storageKey="design-review"
               defaultSize={42}
-              first={
-                <div
-                  tabIndex={0}
-                  role="region"
-                  aria-label="Your notes"
-                  className="h-full overflow-y-auto -outline-offset-2"
-                >
-                  <YourNotes prompt={prompt.prompt} notes={data.notes} />
-                </div>
-              }
+              first={<YourDesign prompt={prompt.prompt} review={data} />}
               second={
                 <Tabs
                   label="Review"
@@ -179,7 +224,7 @@ export function Review({
         open={asking}
         onOpenChange={setAsking}
         title="Start a new attempt?"
-        description="You start with empty notes and an empty canvas. When you first change something, this review closes, and your notes and marks from it can't be opened again."
+        description="You start with empty notes and an empty canvas. When you first change something, this review closes, and its notes, drawing and marks can't be opened again."
         confirmLabel="Start a new attempt"
         onConfirm={onRestart}
       />

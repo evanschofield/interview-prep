@@ -48,6 +48,24 @@ export function toInitialData(canvas: Canvas): ExcalidrawInitialDataState | null
   };
 }
 
+/** Whether a saved canvas has anything to show. */
+export function hasShapes(canvas: Canvas): boolean {
+  return (toInitialData(canvas)?.elements ?? []).some(({ isDeleted }) => !isDeleted);
+}
+
+type View = Pick<AppState, "scrollX" | "scrollY" | "zoom" | "width" | "height">;
+
+/** The view after a change of zoom that keeps the middle of the canvas in place. */
+export function zoomBy(factor: number, { scrollX, scrollY, zoom, width, height }: View) {
+  const value = Math.min(30, Math.max(0.1, zoom.value * factor));
+  const shift = (1 / value - 1 / zoom.value) / 2;
+  return {
+    zoom: { value: value as typeof zoom.value },
+    scrollX: scrollX + width * shift,
+    scrollY: scrollY + height * shift,
+  };
+}
+
 /** What to save: the shapes that still exist, the pictures that they use and the look of the canvas. */
 export function toCanvas(
   elements: readonly ExcalidrawElement[],

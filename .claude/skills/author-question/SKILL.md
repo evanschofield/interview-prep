@@ -38,6 +38,13 @@ Check the sample answer against these questions, because this is where mistakes 
 23. **Same instant:** what happens when two events have equal timestamps, for example when the clocks change?
 24. **Capacity:** does each stated capacity name its unit, such as commits or rows? Does "one database isn't enough" survive batching, a cache or a filter? If the gap is under 5 times, give a second reason.
 25. **Replay:** if safety depends on every server computing the same result, how does a code change roll out?
+26. **Restored jobs and settings:** after a restore, which scheduled jobs run again and create a new ID for something that others already applied? Does the recovery cover settings such as budgets, limits and pauses, or only events?
+27. **Proof of completeness:** if the design says that nothing is missing, what could disappear without the observer ever knowing that it existed? Whose clock does the proof use?
+28. **Copies between databases:** which row records that a copy is outstanding? Is the copying time part of the promised limit?
+29. **Compared pairs:** for a pair such as generation and revision, which one is compared first?
+30. **Lock order:** when one transaction updates several shared rows, in which order does it lock them?
+31. **Too late to act:** when a plan is recalculated, is there still time to carry it out?
+32. **Units in formulas:** does each formula combine the same units, for example money with money and not with a count?
 
 A sample answer is what a strong candidate can explain in 45 minutes. If a part needs many special cases to be right, choose a simpler design and name its cost.
 

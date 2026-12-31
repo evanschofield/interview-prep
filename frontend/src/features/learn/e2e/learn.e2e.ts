@@ -212,6 +212,21 @@ test("an example runs, can be changed and reset", async ({ page }) => {
   await expect(editor).not.toContainText("oops");
   await expect(example.getByRole("button", { name: "Reset" })).toHaveCount(0);
 
+  // The button that had focus is gone, but the shortcut still works.
+  await page.keyboard.press("Control+Enter");
+  await expect(example.getByText("The program finished in 12 ms.")).toBeVisible();
+  await expect(editor).toBeFocused();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.type("oops");
+  await example.getByRole("button", { name: "Edit" }).click();
+  await example.getByRole("button", { name: "Reset" }).click();
+  await expect(example.getByRole("button", { name: "Run" })).toBeFocused();
+  // The editor loads after this button is pressed. The shortcut doesn't wait for it.
+  await example.getByRole("button", { name: "Edit" }).press("Enter");
+  const request = page.waitForRequest("**/api/v1/snippets/run");
+  await page.keyboard.press("Control+Enter");
+  await request;
+
   await example.getByRole("tab", { name: "Java" }).click();
   await expect(example.getByText("public class Main")).toBeVisible();
   await expect(example.getByText("This was the Python program.")).toBeVisible();
