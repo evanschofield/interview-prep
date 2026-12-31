@@ -46,13 +46,14 @@ tests:
   - { id: inside-each-other, visibility: hidden, purpose: "Fails code that starts from the first opening instead of the later one", args: [[10, 90], [40, 50], 100], expected: 10 }
   - { id: one-long-many-short, visibility: hidden, purpose: Fails code that moves on in both lists after each overlap, args: [[0, 100], [10, 20, 30, 40, 50, 60], 100], expected: 30 }
   - { id: same-moments, visibility: hidden, purpose: Both doors change in the same moments, args: [[5, 9, 12, 20], [5, 9, 12, 20], 40], expected: 12 }
-  - { id: swap-in-the-same-moment, visibility: hidden, purpose: Fails code that handles only one of two changes in the same second, args: [[2, 6, 9], [6, 10], 14], expected: 1 }
+  - { id: swap-in-the-same-moment, visibility: hidden, purpose: Fails code that changes only one door for each different time, args: [[2, 6, 9], [6, 10], 14], expected: 1 }
   - { id: one-list-ends-early, visibility: hidden, purpose: Fails code that stops when the first list has no entries left, args: [[3], [1, 5, 8, 11, 15], 18], expected: 8 }
   - { id: other-list-ends-early, visibility: hidden, purpose: Fails code that stops when the second list has no entries left, args: [[1, 5, 8, 11, 15], [3], 18], expected: 8 }
   - { id: closed-at-the-end-of-one-list, visibility: hidden, purpose: Fails code that treats a door as open after its last entry, args: [[2, 4], [1, 3, 5, 9], 12], expected: 1 }
   - { id: take-turns, visibility: hidden, args: [[1, 2, 5, 6, 9, 10], [3, 4, 7, 8, 11, 12], 15], expected: 0 }
   - { id: nine-and-ten, visibility: hidden, purpose: "Fails code that sorts all times as text, where 10 comes before 9", args: [[9, 11], [10, 12], 100], expected: 1 }
   - { id: two-billion-seconds, visibility: hidden, purpose: Going through the log second by second is too slow, args: [[0, 1999999999], [1], 2000000000], expected: 1999999998 }
+  - { id: open-again-in-the-last-second, visibility: hidden, purpose: "The total plus the end doesn't fit in 32 bits, so the order of adding and subtracting matters", args: [[0, 1999999998, 1999999999], [0], 2000000000], expected: 1999999999 }
   - id: large-many-changes
     visibility: hidden
     purpose: Comparing each opening of one door with all openings of the other is too slow
@@ -84,9 +85,8 @@ tutor_notes:
   common_mistakes:
     - Stopping as soon as one list has no entries left, although the other door still changes.
     - Forgetting the time between the last change and the end of the log.
-    - Handling only one change when both doors change in the same second.
+    - Passing over the second of two changes when both doors change in the same second.
     - Treating a door as open after its last entry without looking at whether that entry opened or closed it.
-    - Going through the log second by second, although it can be two billion seconds long.
   hints:
     - The lists contain changes, not openings. What does the position of an entry in its list tell you about the state of the door?
     - You could check both doors for every second. How long does that take if the log covers two billion seconds, and how many of these checks tell you something new?
@@ -196,7 +196,7 @@ solutions:
                     isOpen[(int) (change % 2)] ^= true;
                     previous = time;
                 }
-                return isOpen[0] && isOpen[1] ? total + end - previous : total;
+                return isOpen[0] && isOpen[1] ? total + (end - previous) : total;
             }
         }
       cpp: |
@@ -216,7 +216,7 @@ solutions:
                     isOpen[door] = !isOpen[door];
                     previous = time;
                 }
-                return isOpen[0] && isOpen[1] ? total + end - previous : total;
+                return isOpen[0] && isOpen[1] ? total + (end - previous) : total;
             }
         };
       typescript: |
@@ -233,7 +233,7 @@ solutions:
             isOpen[door] = !isOpen[door];
             previous = time;
           }
-          return isOpen[0] && isOpen[1] ? total + end - previous : total;
+          return isOpen[0] && isOpen[1] ? total + (end - previous) : total;
         }
   - name: Merge the two lists
     explanation: Keep one position in each list. The next change is the smaller of the two next entries, or the end of the log if both lists are used up. A door is open if the number of its entries passed so far is odd. If both are open, add the time until the next change. Then move past the entries with this time, in both lists if they are equal.
@@ -276,7 +276,7 @@ solutions:
                     if (j < outer.length && nextOuter == next) j++;
                     now = next;
                 }
-                return i % 2 == 1 && j % 2 == 1 ? total + end - now : total;
+                return i % 2 == 1 && j % 2 == 1 ? total + (end - now) : total;
             }
         }
       cpp: |
@@ -296,7 +296,7 @@ solutions:
                     if (j < outer.size() && nextOuter == next) j++;
                     now = next;
                 }
-                return i % 2 == 1 && j % 2 == 1 ? total + end - now : total;
+                return i % 2 == 1 && j % 2 == 1 ? total + (end - now) : total;
             }
         };
       typescript: |
@@ -312,5 +312,5 @@ solutions:
             if (outer[j] === next) j++;
             now = next;
           }
-          return i % 2 === 1 && j % 2 === 1 ? total + end - now : total;
+          return i % 2 === 1 && j % 2 === 1 ? total + (end - now) : total;
         }
