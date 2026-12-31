@@ -42,7 +42,7 @@ rubric:
   - id: rates
     stage: estimates
     criterion: Calculates page, link and data rates
-    look_for: "Required: about 1,200 pages and over 100,000 links a second. Extra: bandwidth and monthly storage with stated assumptions."
+    look_for: "Required: about 1,200 to 2,000 pages and 100,000 to 200,000 links a second. Extra: bandwidth and monthly storage with stated assumptions."
   - id: feasibility
     stage: estimates
     criterion: Notices that some servers can't be finished in time
@@ -50,7 +50,7 @@ rubric:
   - id: seen
     stage: estimates
     criterion: Sizes the record of known addresses and its load
-    look_for: "Required: billions of entries that don't fit comfortably on one database, with a stated capacity. Extra: splits them by a key."
+    look_for: "Required: billions of entries, with a stated capacity and a way to carry the link load, either splitting by a key or one database with a justified filter or batching. Extra: recovery time or the monthly rewrite of every record."
   - id: operator
     stage: api
     criterion: Gives operators control and a view of coverage
@@ -62,7 +62,7 @@ rubric:
   - id: partition
     stage: high_level
     criterion: Spreads the work with a deliberate key
-    look_for: "Required: a key for splitting addresses, and a separate answer for how the per-server limit holds across the split. Extra: discovered links travel through a queue."
+    look_for: "Required: a key for splitting addresses and a separate answer for how the per-server limit holds, or a key that makes the limit local, or one database with a justified filter. Extra: discovered links travel through a queue."
   - id: limiter
     stage: deep_dives
     criterion: Enforces the limit across many workers
@@ -91,15 +91,17 @@ sample_answer:
 
       Politeness outranks completeness. Losing a page for a month is better than being blocked by a hosting company.
     estimates: |
-      3 billion pages in 30 days is 1,160 a second, so plan for 2,000. With 100 links each, about 116,000 links a second must be checked against what is already known. Assume one database primary checks and inserts 50,000 a second: less than half. And 5 billion address records of about 200 bytes are 1 TB.
+      3 billion pages in 30 days is 1,160 a second, so plan for 2,000. With 100 links each, that is 200,000 links a second to check against what is known.
 
-      Traffic is 116 MB a second, under 1 Gbit/s. A month is 300 TB fetched. Storing identical pages once leaves 200 TB, and assumed 2:1 compression leaves 100 TB.
+      Assume one database primary does 50,000 single-link insert-if-absent operations a second. Batching many links in each statement could reach 200,000, and 98% are repeats (300 billion links, 5 billion addresses), which a 40 GB table of address hashes in memory could answer. So rate alone isn't decisive. The stronger reasons to split: every month rewrites all 5 billion records, 1 TB at 200 bytes each, and restoring 1 TB at an assumed 300 MB a second takes about an hour with nothing being fetched.
 
-      The largest host has 400 million pages on 20 addresses: at 2 a second each, 40 a second, or 116 days. It needs 154 a second, about 8 for each address. More machines don't help. Ask the company for a higher rate before the crawl, and until then fetch its most important pages and report the rest.
+      Traffic at 1,160 pages is 116 MB a second. A month is 300 TB fetched. Storing identical pages once leaves 200 TB, and assumed 2:1 compression leaves 100 TB.
+
+      The largest host has 400 million pages on 20 addresses, 40 requests a second at the default. Its 600,000 `robots.txt` checks a day take 17% of those, so it needs about 140 days. To finish in 30 it needs about 8 requests a second for each address. Ask for that before the crawl, and until then fetch its most important pages and report the rest. Fetching a host's pages in fewer days would save checks, at the cost of depth order.
     api: |
-      A scheduler gives a worker `{url, serverAddress, lease, lastHash, lastLocation}`. The worker reports `{lease, result, hash, location}`. Found links are appended to a log.
+      A scheduler gives a worker `{url, serverAddress, lease, lastHash, lastLocation}`. The worker reports `{lease, result, status, duration, hash, location}`. Found links are appended to a log.
 
-      `acquire(address)` answers granted, or how long to wait.
+      `acquire(address)` answers granted, or how long to wait. The scheduler passes each status and duration on with `observe(address, status, duration)`.
 
       Operators can set a rate for an address, block a domain or address, raise a site's page cap and list coverage by host: saved, failed, capped and not reached. Schedulers and the limiter reread these settings every few seconds.
     data_model: |
@@ -107,11 +109,11 @@ sample_answer:
 
       **Host records** in the same partition: server addresses, when they were looked up, `robots.txt` and its age, and the number of URLs.
 
-      **Operator settings**: agreed rates, blocks and caps.
+      **Operator settings**: agreed rates, rates the limiter has lowered, blocks and caps.
 
-      **Archive files** in object storage hold responses packed into files of about 200 MB, so billions of tiny objects aren't created.
+      **Archive files** in object storage hold responses packed into files of about 200 MB.
 
-      A link for a new month changes an old row to `queued` for that month. A link already queued for it changes nothing, except to lower its depth.
+      A link for a later month changes a row to `queued` for that month. A link for the same month changes nothing, except to lower its depth, and one for an earlier month is ignored.
     high_level: |
       Each month starts by sending the front page of every domain in the registry's list into that log.
 
@@ -123,25 +125,27 @@ sample_answer:
 
       At an assumed 100 pages a second for each machine, about 20 fetch machines are enough.
     deep_dives: |
-      **The limit.** Hosts on one server can be in any partition, so partitioning can't enforce it. The limiter is a few processes, each owning addresses by hash, keeping only the next free time of each address in memory. A grant moves it 500 ms forward. A scheduler with many hosts on a busy address waits as told. It holds no URL lease while waiting.
+      **The limit.** Hosts on one server can be in any partition, so partitioning can't enforce it. The limiter is a few processes, each holding a lease on a range of address hashes from a coordinator, keeping only the next free time of each address in memory. A grant moves it 500 ms forward. A scheduler waits as told, holding no URL lease. A permit not used within a second is dropped.
 
-      A replaced limiter process waits 2 seconds before granting. A stalled old process could cause a short excess, which is acceptable for politeness. If the limiter can't be reached, fetching for its addresses stops.
+      A limiter process stops granting when its lease can't be renewed, counting on its own timer from when it asked, so a scheduler with an old map gets nothing from it. Its successor starts after the old lease has ended, then waits 2 seconds. A process stalled between check and grant could cause a short excess, acceptable for politeness.
 
-      `robots.txt` requests and redirects need permits too. A redirect is queued as a new link, not followed at once. Name lookups are repeated when they expire, so a site that moved counts against its new address. When responses slow down, the limiter lowers that address's rate.
+      `robots.txt` requests and redirects need permits too. If `robots.txt` answers 404 or another 4xx, the site may be crawled. After a server error or no answer, don't crawl it, and try again later (RFC 9309). A redirect is queued as a new link. Name lookups are repeated when they expire, so a moved site counts against its new address. Slow responses or `429` lower an address's rate, which is stored so a restart keeps it, and raised again slowly once they stop.
 
-      **Failures.** A lease lasts 10 minutes. If the worker dies, the URL returns to `queued`. A report is accepted only with the current lease. A page is marked done only after its upload, so a lost partial file means fetching again. Repeated links are ignored by the insert.
+      **Failures.** A URL lease lasts 10 minutes. If the worker dies, the URL returns to `queued`. A report is accepted only with the current lease. A page is marked done only after its upload, so a lost partial file means fetching again.
 
-      The inserter saves its log position in the same transaction as its rows. A partition restored from backup therefore goes back in both, and replays links from the log, kept for 7 days. Pages marked done after the backup are fetched again. This also makes a replica that lags a little acceptable on failover.
+      The inserter saves its log position in the same transaction as its rows. A partition restored from backup goes back in both and replays links from the log, kept for 7 days. Pages marked done after the backup are fetched again. This also covers a replica that lags a little at failover, once the old primary is cut off.
 
-      **Endless sites.** Cap depth, URL length and URLs for each host, strip known session parameters and count capped hosts for review. A failed URL is retried 3 times with delays. At month end, what is still queued becomes `skipped` and appears in the report.
+      **Month end.** Stop leasing, wait until leases have ended and the inserters have read the log, then turn every row still `queued` or `leased` into `skipped`. Only then start the next month, so nothing returns to a closed one.
+
+      **Endless sites.** Cap depth, URL length and URLs for each host, strip known session parameters and report capped hosts. A failed URL is retried 3 times with delays.
     trade_offs: |
-      A separate limiter adds a call before every request, about 1,200 a second, which is small. Splitting URLs by server address would avoid it, but a site that changes servers would have to move with all its records.
+      A separate limiter adds a call before every request, at most 2,000 a second, which is small. Splitting URLs by server address would avoid it, but a site that changes servers would have to move with all its records.
 
-      Ordering is by depth inside each partition, not across the whole web. That is close enough with random splitting.
+      Ordering is by depth inside each partition, which is close enough with random splitting.
 
       A copy of a site is spread over days and isn't one moment. Pages that no link reaches are missed. Identical copies are stored as references, so losing the original loses every month that points to it. Keep a second copy of the archive elsewhere.
 
-      The crawl finishes when nothing is queued or leased and the inserters have no backlog. Watch pages a second against what the remaining time needs, per-host coverage, inserter lag and complaints.
+      Watch pages a second against what the remaining time needs, per-host coverage, inserter lag and complaints.
   alternatives:
     - choice: Split addresses by server address, and let each partition enforce its own limit
       when_better: Sites rarely move and no server is huge. It removes the limiter and its call.
