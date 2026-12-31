@@ -466,4 +466,4 @@ Java's notes are labeled implementation notes, so they describe the JDK rather t
 
 Use a quicksort variant for in-memory arrays when stability doesn't matter, and quickselect for medians and top-k on data you hold entirely. In real code, call the library.
 
-Choose [merge sort](/learn/merge-sort) for stability, linked lists or files. Choose heap sort for a worst-case O(n log n) in place. For the top k of a stream, keep a [heap](/learn/heaps) of k items.
+Choose [merge sort](/learn/merge-sort) for stability, linked lists or files. Choose heap sort for a worst-case O(n log n) in place. For the top k of a stream, keep a heap of k items.

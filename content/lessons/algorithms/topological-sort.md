@@ -8,7 +8,7 @@ summary: Order tasks so that every prerequisite comes first, by in-degrees or de
 minutes: 8
 has_code: true
 visualization: topological-sort
-related_lessons: [depth-first-search, breadth-first-search, heaps, shortest-paths]
+related_lessons: [depth-first-search, breadth-first-search, shortest-paths]
 related_problems: [marble-run-guarantee]
 rapid_fire_topics: [graphs]
 self_check:
@@ -66,7 +66,7 @@ An edge to a node that is still active on the current path means a cycle. Withou
 
 Most graphs have many valid orders. If two nodes are available at once, either can go first. The order is unique exactly when one node is available at every step.
 
-For the smallest order by name or number, replace the queue with a min-[heap](/learn/heaps). Picking the smallest available node each time is safe, because an available node can always go next.
+For the smallest order by name or number, replace the queue with a min-heap. Picking the smallest available node each time is safe, because an available node can always go next.
 
 ### What the order is good for
 

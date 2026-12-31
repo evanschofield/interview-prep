@@ -8,7 +8,7 @@ summary: Choose between breadth-first search, Dijkstra and Bellman-Ford, handle 
 minutes: 9
 has_code: true
 visualization: dijkstra
-related_lessons: [breadth-first-search, heaps, topological-sort, graphs]
+related_lessons: [breadth-first-search, deques, topological-sort]
 related_problems: []
 rapid_fire_topics: [graphs, heaps]
 self_check:
@@ -42,7 +42,7 @@ If every weight is 0 or 1, use a [deque](/learn/deques): push across a free edge
 
 ### Non-negative weights: Dijkstra
 
-**Dijkstra's algorithm** keeps the unfinished nodes in a min-[heap](/learn/heaps) ordered by their best known distance. It takes the nearest one, declares it **settled**, meaning its distance is final, and relaxes its edges. No other path can beat it, because any such path leaves the settled nodes through a node that is already at least as far, and can only add to that.
+**Dijkstra's algorithm** keeps the unfinished nodes in a min-heap ordered by their best known distance. It takes the nearest one, declares it **settled**, meaning its distance is final, and relaxes its edges. No other path can beat it, because any such path leaves the settled nodes through a node that is already at least as far, and can only add to that.
 
 Many heaps can't lower the key of an entry. So push a new entry each time a distance improves. The old one is now **stale**. When you pop a node that is settled, or an entry larger than `dist` of its node, skip it.
 

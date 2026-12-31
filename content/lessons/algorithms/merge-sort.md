@@ -71,7 +71,7 @@ take 27, then 31                           +0
 
 ### Data that doesn't fit in memory
 
-Sort chunks that fit, write each to disk, then merge the sorted files. With a [heap](/learn/heaps) of the k front items, merging k files of n items in total takes O(n log k) time. Reading each file front to back is what disks do well.
+Sort chunks that fit, write each to disk, then merge the sorted files. With a heap of the k front items, merging k files of n items in total takes O(n log k) time. Reading each file front to back is what disks do well.
 
 ## Code
 
