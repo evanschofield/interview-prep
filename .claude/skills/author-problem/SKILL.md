@@ -28,7 +28,7 @@ Use `content/problems/core/shortest-return.yaml` (function) or `seat-holds.yaml`
 - **Cycles:** include a graph where storing an unfinished search result gives a wrong answer.
 - **Order of numbers:** include 9 and 10 in one ordering decision, because JavaScript sorts numbers as text by default.
 - **Combined keys:** include a case where a base that is too small makes two keys collide.
-- **Depth:** if a test has a path of more than 1,000 nodes, warn about recursion depth in `constraints`.
+- **Depth:** if a test has a path of more than 1,000 nodes, say in `constraints` which depth a recursive solution must handle. Don't claim that recursion fails: the sandbox sets large stacks, and 100,000 levels worked in every language.
 - **Trade-offs:** look for a counterexample to every "this also works for" claim.
 - **Complexity:** give the tight bound for the code shown. If the languages differ, say so in the field.
 
