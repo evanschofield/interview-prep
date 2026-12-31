@@ -1,64 +1,88 @@
-import { useQuery } from "@tanstack/react-query";
-
-import { api } from "../../api/client";
-import { EmptyState } from "../../design/States";
-import { Table, type Column } from "../../design/Table";
-import { unwrap } from "../../shell/api";
-import { labelOf } from "../../shell/format";
+import { Button } from "../../design/Button";
+import { ErrorState, LoadingState } from "../../design/States";
 import { Page } from "../../shell/Page";
-import { QueryView } from "../../shell/QueryView";
+import { formatDuration } from "../coding/problem/Timer";
+import { Question } from "./Question";
+import { timeLeft } from "./session";
+import { Setup } from "./Setup";
+import { Summary } from "./Summary";
+import { useSession } from "./useSession";
 
-interface Topic {
-  topic: string;
-  total: number;
-  due: number;
-}
-
-const COLUMNS: Column<Topic>[] = [
-  {
-    id: "topic",
-    header: "Topic",
-    cell: (row) => labelOf(row.topic),
-    sortValue: (row) => row.topic,
-  },
-  {
-    id: "due",
-    header: "Due for review",
-    cell: (row) => row.due,
-    sortValue: (row) => row.due,
-    align: "right",
-    width: "10rem",
-  },
-  {
-    id: "total",
-    header: "Questions",
-    cell: (row) => row.total,
-    sortValue: (row) => row.total,
-    align: "right",
-    width: "8rem",
-  },
-];
-
-/** Rapid fire topics with the number of questions and reviews. */
+/** Short questions one after another: first the filters, then the session, then its summary. */
 export default function RapidFire() {
-  const topics = useQuery({
-    queryKey: ["rapid-fire-topics"],
-    queryFn: ({ signal }) => unwrap(api.GET("/rapid-fire/topics", { signal })),
-  });
+  const { session, busy, failure, start, answer, next, stop, close } = useSession();
+  if (!session)
+    return (
+      <Page title="Rapid fire">
+        <Setup onStart={start} />
+      </Page>
+    );
+  if (session.ended)
+    return (
+      <Page title="Rapid fire">
+        <Summary
+          session={session}
+          onAgain={() => {
+            start(session.filters);
+          }}
+          onClose={close}
+        />
+      </Page>
+    );
+
+  const { current, answered } = session;
+  const left = timeLeft(session);
+  const right = answered.filter(({ correct }) => correct).length;
   return (
-    <Page title="Rapid fire">
-      <QueryView query={topics} loading="Loading topics" error="Can't load the topics">
-        {(rows) => (
-          <Table
-            label="Rapid fire topics"
-            columns={COLUMNS}
-            rows={rows}
-            rowKey={(row) => row.topic}
-            defaultSort={{ column: "due", direction: "descending" }}
-            empty={<EmptyState title="No rapid fire questions are installed." />}
-          />
-        )}
-      </QueryView>
+    <Page
+      title="Rapid fire"
+      actions={
+        <>
+          {answered.length > 0 && (
+            <p className="text-text-secondary tabular-nums">
+              {right} of {answered.length} right
+            </p>
+          )}
+          {left !== undefined && (
+            <p className="min-w-12 text-right tabular-nums">
+              <span className="sr-only">Time left: </span>
+              {left > 0 ? formatDuration(Math.ceil(left / 1000)) : "Time is up"}
+            </p>
+          )}
+          <Button variant="quiet" onClick={stop}>
+            End session
+          </Button>
+        </>
+      }
+    >
+      {current ? (
+        <Question
+          key={current.item.item_id}
+          current={current}
+          busy={busy}
+          onAnswer={answer}
+          onNext={next}
+          last={left === 0}
+        />
+      ) : (
+        busy && <LoadingState label="Loading a question" />
+      )}
+      {failure && (
+        <ErrorState
+          title={current ? "Can't send this" : "Can't load a question"}
+          message={failure.error.message}
+          onRetry={failure.retry}
+          retrying={busy}
+        />
+      )}
+      {!current && !busy && !failure && (
+        // A reload in the middle of loading a question ends up here.
+        <div>
+          <Button variant="primary" onClick={next}>
+            Next question
+          </Button>
+        </div>
+      )}
     </Page>
   );
 }

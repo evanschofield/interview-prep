@@ -4,18 +4,25 @@
 
 ## Phase 2
 
-- Reviewed, author is fixing the findings and replacing examples that are close to published ones: the other 11 data structure lessons.
-- Running: `study-ui`, `dataset-importer`, design prompts batch 2 (`sd-013` to `sd-019`) and core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`).
+- Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The design review shows the drawing.
+- The user chose the full content plan on 2026-12-31. State of the running work, none of it merged:
+  - `llm-engineer` evaluates `small` and `8gb`. It had unfinished changes to `guard.go` and `prompt.go` when a usage limit stopped it, so Gemma's results may need a rerun.
+  - `dataset-importer`: the first import is committed on its branch, with 534 problems. The brief asks for at least 1,000, so the agent now looks at the subsets that the brief doesn't exclude. An earlier run ended before a safety check, so review its work closely.
+  - Algorithm lessons batch 2 (`lesson-051` to `lesson-059`): written, in review.
+  - Design prompts batch 3 (`sd-020` to `sd-026`) and `sd-016`: findings fixed, second check running. Until the merge, `sd-016` has a mistake: a crash could leave a withdrawn photo visible.
+  - Core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`): reviewed, author is fixing the findings.
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
-- Merged after review: 8 pilot problems, 13 lessons (5 pilot, 3 foundations, 5 data structures), 11 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
+- Merged after review: 8 pilot problems, 34 lessons (5 pilot, 3 foundations, 16 data structures, 10 algorithms), 18 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
-- Originality is partly checked by web search: the 8 pilot problems, 11 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1. The rest still needs a search before the release. Open points:
+- Originality is partly checked by web search: the 8 pilot problems, 18 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1, and 4 of the new comparisons in the second data structure batch. The rest still needs a search before the release. Open points:
+  - `holiday-rail-sale` (`sd-014`) shares its topic with the common "Design 12306" exercise. Compared with the one published text that could be read in full: seat model, entry, holds and payment all differ, so it stays.
   - `parcel-tracking-links` must be compared by hand with "System Design Drill Day 14" on c-sharpcorner.com, which also uses short links in order messages. The site refuses automated requests.
-- Check `sd-001`, `sd-002`, `sd-010` and `sd-012` against questions 10 to 16 of the `author-question` skill, which came from a later review.
-- The next design prompts need more variety: some must need partitioning, a queue or a cache. So far most answers rest on one relational database.
-- Replace stock test data in three merged lessons, in all four languages: the list 1 to 5 in `linked-lists`, `([)]` in `stacks` and listen/silent in `strings`.
+- Check `sd-001`, `sd-002`, `sd-010` and `sd-012` against questions 10 to 32 of the `author-question` skill, which came from later reviews. Check the design prompts of batch 1 against questions 17 to 32, and those of batch 2 against questions 26 to 32.
 - When all lessons are merged, add the missing links between lessons, problems, prompts and questions.
-- The other model tiers can't be evaluated until the user approves their downloads.
+- Once, Ctrl+Enter in an edited lesson example did nothing. It didn't happen again in 40 tries, so the cause is unknown. A separate focus bug after "Reset" is fixed.
+- The author replaced figure data that resembled published examples, judging from memory without a web search.
+- For the Phase 3 review: Excalidraw's image export logs two Content Security Policy violations but works, and the study pages were tested only in Chromium and not in the Docker image.
+- The user approved the downloads of Qwen3.5 4B (`small`) and 9B (`8gb`) on 2026-12-30. The 24 GB tier stays unevaluated.
 
 ## Phase 1
 

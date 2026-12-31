@@ -1,0 +1,146 @@
+id: sd-017
+slug: prepaid-balance-store
+title: Key-value store for prepaid phone credit
+difficulty: hard
+categories: [storage]
+prompt: |
+  A mobile network keeps the remaining credit of each prepaid customer in a key-value store that its own engineers will build. While a call or data session runs, the billing servers repeatedly read the customer's value and write back a smaller one.
+
+  The company has three data centers, and the store must keep working when one of them fails. It must not lose a write that it has confirmed, and the same credit must never be spent twice.
+
+  Design the key-value store.
+clarifications:
+  - question: How many customers, and how large is a value?
+    answer: 100 million customers. A value holds the balance and the open reservations, at most 1 KB.
+  - question: How busy is it?
+    answer: At the peak, 400,000 reads and 200,000 writes a second.
+  - question: How fast must it be?
+    answer: 99 percent of writes within 20 milliseconds. The data centers are in one country, about 3 milliseconds apart there and back.
+  - question: Which operations are needed?
+    answer: Read, write and delete of one key. Nothing has to change two keys at once.
+  - question: Can several billing servers change the same customer at once?
+    answer: Yes. A family plan is shared by up to 10 phones, and each running session is billed separately. A phone has one session at a time and starts at most 2 in any 10 minutes.
+  - question: Can the store refuse requests during a failure?
+    answer: A few seconds of refusals for some customers is acceptable. The billing system then lets the session continue on a small allowance and charges it later. A wrong balance is not acceptable.
+  - question: What happens when a billing server gets no answer?
+    answer: It doesn't know whether the write happened, and tries again, possibly from another server.
+  - question: What can the billing system put in a value?
+    answer: Anything, within the size limit. Each charge has a session and a number, 1, 2, 3 and so on. The billing system settles one charge of a session before it sends the next, and settles late ones within a day. Top-ups are numbered the same way for each customer. It keeps its own record of every charge and top-up for 30 days, including when each one was settled.
+  - question: What failures should you expect?
+    answer: Machines and disks fail, processes stall for several seconds, and links between data centers can break.
+stage_guidance:
+  requirements: List what the store must guarantee, what it may give up and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the request rates, the data size and the number of machines.
+  api: Describe the operations of the store, with their inputs, outputs and error cases.
+  data_model: Decide how data is laid out on the machines and what each one keeps.
+  high_level: Name the main components and follow one read and one write.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: consistency
+    stage: requirements
+    criterion: Requires current reads and no lost updates
+    look_for: "Required: prefers refusing over accepting two conflicting writes or serving a stale balance. Extra: says that merging or keeping the newest write is not enough."
+  - id: rates
+    stage: estimates
+    criterion: Shows why the write rate needs partitioning
+    look_for: "Required: compares 200,000 durable writes a second with a stated capacity of one machine or group. Extra: notes that the data itself is small and counts 3 copies."
+  - id: conditional
+    stage: api
+    criterion: Offers a conditional write
+    look_for: "Required: a write succeeds only if the value hasn't changed since it was read. Extra: versions never repeat, including after delete."
+  - id: unknown
+    stage: api
+    criterion: Handles a write with no answer
+    look_for: "Required: a retry can't apply a charge twice, for example because the value records the charge ID. Extra: separates refused, conflicting and unknown results."
+  - id: partition
+    stage: data_model
+    criterion: Splits keys into groups with copies in each data center
+    look_for: "Required: a key that spreads load and three copies in three places. Extra: many more partitions than machines, so they can be moved."
+  - id: routing
+    stage: high_level
+    criterion: Gets every write to a key into one agreed order
+    look_for: "Required: clients or routers reach a replica that orders writes to the key, either a partition leader or one that runs a consensus round for that key. Extra: a stale routing table can't cause a wrong write."
+  - id: replication
+    stage: deep_dives
+    criterion: Confirms a write only when it will survive
+    look_for: "Required: stored on a majority before the reply, with a way to reject an old proposer, such as leader terms or per-key ballots. Extra: flushing to disk and the latency it costs."
+  - id: reads
+    stage: deep_dives
+    criterion: Keeps reads from returning stale values
+    look_for: "Required: a read goes through a majority, by a leader check or a per-key consensus round, or relies on a lease with a stated clock assumption. Extra: overlapping read and write quorums alone are not called enough."
+  - id: failure
+    stage: deep_dives
+    criterion: Explains the loss of a data center and the return of replicas
+    look_for: "Required: a majority remains and can go on, with new leaders if the design has leaders, and a returning replica catches up. Extra: a replica that lost its disk doesn't rejoin as before."
+  - id: limits
+    stage: trade_offs
+    criterion: Names what the guarantee costs
+    look_for: "Required: cross-center latency and unavailability without a majority. Extra: what restoring a backup would undo."
+follow_ups:
+  - The data center with a third of the leaders loses power. What do billing servers see, second by second?
+  - A leader stalls for 10 seconds and then carries on. What happens to reads and writes sent to it?
+  - A billing server writes, gets no answer and then finds a different balance than it expected. How does it know whether to charge?
+  - The company now wants to move credit from one customer to another in one step. What changes?
+sample_answer:
+  stages:
+    requirements: |
+      Read, conditionally write and delete single keys. Reads return the latest confirmed value. A confirmed write survives the loss of one data center. Ranges, secondary indexes and multi-key transactions are out of scope.
+
+      When the store can't be certain, it refuses. That rules out the common design where any replica takes writes and conflicts are settled later: two writes could both spend the last credit.
+    estimates: |
+      100 million values of about 1 KB plus key and overhead are 108 GB, or 324 GB in 3 copies. That is small. The write rate isn't: 200,000 durable writes a second is nearly 7 times an assumed 30,000 one-row update transactions a second for one primary with a synchronous standby, group commit included. So keys are partitioned.
+
+      Each write is stored 3 times, 600,000 replica writes a second. Assume a machine does 50,000 such 1 KB log writes a second with grouped disk flushes. 30 machines, 10 in each center, give 20,000 each and leave room for failures. Replication sends about 400 MB a second between centers.
+    api: |
+      `get(key)` returns `{value, version}`, or not found.
+
+      `put(key, value, ifVersion)` returns the new version, `conflict` with the current value, or `unavailable`. `ifVersion: none` creates the key only if it is absent. `delete` is conditional too. A lost reply means the result is unknown.
+
+      The version is the position of the write in its partition's log. Positions only rise, so a recreated key never gets an old version, and a write conditional on a version applies at most once. A repeated create after a delete could apply again, so billing marks closed accounts instead of deleting them.
+
+      The billing value holds the balance, the last top-up number and, for each session, its last charge number and reservation. Balance and number change in one write. After a conflict or a lost reply, the billing server **reads the value, then checks billing's record, then writes on that version**. The charge is done if either shows it.
+
+      An entry is about 20 bytes. A write removes it once billing recorded the session's final charge as settled more than 10 minutes earlier. Ten live sessions and 20 recently ended ones take 600 bytes. Keeping them a day would not fit in 1 KB.
+    data_model: |
+      A hash of the customer ID picks one of 1,024 partitions. The number never changes; partitions move between machines.
+
+      Each partition has 3 replicas, one in each center, running a consensus protocol such as Raft. Each replica keeps a **log** on disk, the **current values** in a local storage engine, and its term and vote. Snapshots let old log be discarded.
+
+      A small separate consensus group holds which machines carry each partition. About 34 leaders and 68 followers live on each machine.
+    high_level: |
+      Billing servers use a client library that caches the map and the leader of each partition. A replica that isn't the leader answers with a hint.
+
+      A write goes to the leader, which appends it to the log and sends it to the followers. Once a majority, itself included, has flushed it to disk, the leader applies it. **The version check happens then**, in log order, so two writers with the same version can't both succeed. Then the leader replies.
+
+      A read goes to the leader, which answers only after a round of heartbeats, *started after the read arrived*, shows that a majority still follows it, and after applying everything committed. Reads waiting together share the next round.
+
+      A write costs the trip to the leader, one round to the nearest follower and the disk flushes, about 10 ms. A read is about 6 ms.
+    deep_dives: |
+      **An old leader.** Each election has a higher term number, and replicas reject messages from a lower one. A leader that stalls while another is elected can't gather a majority, so its writes are never confirmed and its reads fail the heartbeat check. A timer on its own clock would make reads cheaper and would depend on stalls and clock speed staying within bounds. A new leader serves only after committing an entry of its own term, which tells it what was committed before.
+
+      **A center fails.** A third of the partitions lose their leader. After about a second without heartbeats, the others elect new ones, spread over the two remaining centers. Writes in flight have unknown results, and the version and charge number sort them out. Every partition keeps 2 of 3 replicas. Each write now needs both, so one slow machine delays it.
+
+      A returning replica gets the log entries it missed, or a snapshot. A replica whose disk was lost has forgotten its votes, so it joins as a new member. Members change one at a time: add, let it catch up, then count it.
+
+      Moving a partition uses the same steps. A stale map only sends a client to the wrong machine, which can't commit.
+    trade_offs: |
+      Every write waits for another data center, and a partition without a majority does nothing. Losing 2 centers stops the store; forcing a single replica to lead could drop confirmed writes.
+
+      A family plan's sessions conflict now and then and retry. A much busier key would need a server-side "subtract if enough" command.
+
+      Moving credit between two customers in one step would need two-phase commit across partition leaders, with keys blocked meanwhile. Two separately numbered writes are simpler but not one step.
+
+      **Restore.** Replication also copies bad writes, so keep snapshots and archived log. Restoring to an earlier point brings spent credit back and would reuse positions, so versions include a generation raised on every restore. Partitions stay closed while billing replays, in the order they were settled, every charge and top-up settled since 5 minutes before that point. The replay skips by the number in the value only, because billing's record shows all of them as settled. It measures the 10 minutes against the settlement time of the charge being replayed, not the clock, so no entry is removed while its charges are still to come. Running sessions then reserve again, reservations of ended ones are dropped, and the partitions open.
+
+      The apply step only compares a version and writes. A change to it takes effect at a logged record, after all replicas run the new code.
+
+      Watch leader changes, commit latency, lagging replicas, flush time and refused requests. Test with cut links and stalled processes, and check the history for stale reads.
+  alternatives:
+    - choice: A relational database split into shards, each with synchronous standbys
+      when_better: The team doesn't want to build consensus software and needs transactions. Failover then depends on an outside tool that must make sure only one primary exists.
+    - choice: Replicas without a leader, with read and write quorums
+      when_better: Values can be merged or the newest may win, as with device settings. Staying writable matters more than conditional writes.
+    - choice: Keep reservations in one region's memory and write them down later
+      when_better: A little lost or double-spent credit is cheaper than the extra latency and machines.
+related_lessons: [consistency-and-cap, concurrency]
