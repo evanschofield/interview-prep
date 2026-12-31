@@ -115,7 +115,7 @@ sample_answer:
 
       **Voiding.** The control system stores a void first. Each server checks it for voids that its log lacks, and only the partition's owner appends them, so a failed step is retried. The server leaves those questions out and reports the last closed question again, with the set of voided ones. The aggregator only adds reports with the same question and set. Sets only grow, so apps ignore a result for an earlier question or a smaller set.
 
-      A void after the show is recomputed the same way and replaces the stored standings as a new version, so keep the logs until prizes are final. What happens to a prize already announced is the show's decision.
+      A void after the show is recomputed the same way and replaces the stored standings only if it has a larger set of voids, so keep the logs until prizes are final. What happens to a prize already announced is the show's decision.
     trade_offs: |
       Speed by arrival favors good connections. Trusting phone clocks would favor anyone who changes theirs.
 
