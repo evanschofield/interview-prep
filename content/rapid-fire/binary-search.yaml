@@ -1,0 +1,193 @@
+topic: binary-search
+questions:
+  - id: rf-0440
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      A binary search for 31 uses the closed range `lo <= hi` and `mid = (lo + hi) // 2`. Which values does it compare with 31, in order?
+
+      ```text
+      [3, 8, 12, 19, 24, 31, 40, 47, 55]
+      ```
+    answer: 24, 40, 31
+    distractors:
+      - 24, 47, 31
+      - 24, 31
+      - 24, 40, 19, 31
+    explanation: The first middle is index 4, value 24, so lo becomes 5. The middle of indices 5 to 8 is 6, value 40, so hi becomes 5. Then index 5 holds 31.
+    lesson: binary-search
+  - id: rf-0441
+    format: multiple_choice
+    difficulty: easy
+    prompt: In Python, what does `bisect.bisect_left([10, 20, 20, 20, 30], 20)` return?
+    answer: "`1`"
+    distractors: ["`2`", "`3`", "`4`"]
+    explanation: "`bisect_left` gives the first index whose value is at least 20, before all the copies. `bisect_right` would return 4, after them, and a textbook search that stops at the first hit would return 2."
+    lesson: binary-search
+  - id: rf-0442
+    format: true_false
+    difficulty: easy
+    prompt: Doubling the length of a sorted array adds at most one halving step to the worst case of a binary search. Give a reason.
+    answer: "true"
+    explanation: One comparison with the middle of the doubled array leaves a range no longer than the original array. The worst case grows by one step, which is what logarithmic growth means.
+    lesson: binary-search
+  - id: rf-0443
+    format: true_false
+    difficulty: easy
+    prompt: In Python, keeping a list sorted with `bisect.insort` makes each insertion take O(log n) time. Give a reason.
+    answer: "false"
+    explanation: Finding the position takes O(log n), but inserting into a list shifts every later element, which is O(n). The Python documentation notes that the insertion step dominates.
+    lesson: binary-search
+  - id: rf-0444
+    format: multiple_choice
+    difficulty: easy
+    prompt: For which question about k = 1, 2, ..., 400 can binary search not be trusted to find the first k with the answer yes?
+    answer: Does k divide 360 evenly?
+    distractors:
+      - Is k times k larger than 360?
+      - Is 1 + 2 + ... + k at least 360?
+      - Can k trucks a day move 360 loads in 5 days?
+    explanation: Binary search needs answers that change from no to yes only once. Divisibility switches back and forth, so one no tells you nothing about the larger values.
+    lesson: binary-search
+  - id: rf-0445
+    format: multiple_choice
+    difficulty: medium
+    prompt: A list holds price change times in increasing order, all different. You want the index of the last change at or before time `t`, or -1 if there is none. Which expression gives it?
+    answer: "`bisect_right(times, t) - 1`"
+    distractors:
+      - "`bisect_left(times, t) - 1`"
+      - "`bisect_right(times, t)`"
+      - "`bisect_left(times, t)`"
+    explanation: "`bisect_right` counts the times that are at most `t`, so subtracting 1 gives the last of them. `bisect_left(times, t) - 1` misses a change made exactly at `t`."
+    lesson: binary-search
+  - id: rf-0446
+    format: multiple_choice
+    difficulty: medium
+    prompt: Python's list `a` is sorted and `lo <= hi`. Which expression counts the values x with `lo <= x <= hi`?
+    answer: "`bisect_right(a, hi) - bisect_left(a, lo)`"
+    distractors:
+      - "`bisect_left(a, hi) - bisect_left(a, lo)`"
+      - "`bisect_right(a, hi) - bisect_right(a, lo)`"
+      - "`bisect_left(a, hi) - bisect_right(a, lo)`"
+    explanation: You need the index just past the last value that is at most hi and the index of the first value that is at least lo. The other choices drop copies of lo, of hi or of both.
+    lesson: binary-search
+  - id: rf-0447
+    format: multiple_choice
+    difficulty: medium
+    prompt: In Java, what does `Arrays.binarySearch(new int[] {10, 20, 30, 40}, 25)` return?
+    answer: "`-3`"
+    distractors: ["`-2`", "`-1`", "`2`"]
+    explanation: For a missing key, the method returns `-(insertion point) - 1`. 25 would be inserted at index 2, so the result is -3. The extra -1 keeps every miss negative, even at index 0.
+    lesson: binary-search
+  - id: rf-0448
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      For which value of `x` does this loop never end on `a = [5, 7, 9]`?
+
+      ```python
+      lo, hi = 0, len(a)
+      while lo < hi:
+          mid = (lo + hi) // 2
+          if a[mid] < x:
+              lo = mid
+          else:
+              hi = mid
+      ```
+    answer: "6"
+    distractors: ["5", "4", "1"]
+    explanation: With x = 6, the loop reaches lo = 0 and hi = 1, where mid is 0 and `a[0] < 6` sets lo to 0 again. For x at most 5 the test is never true, so hi just falls to 0. The fix is `lo = mid + 1`.
+    lesson: binary-search
+  - id: rf-0449
+    format: complexity
+    difficulty: medium
+    prompt: A sorted array is far longer than the position p of the value you want. You check indices 1, 2, 4, 8 and so on until the value there is large enough, then binary search. What is the running time?
+    answer: O(log p)
+    distractors: [O(p), O(√p), O(log² p)]
+    explanation: It takes about log p doublings to pass p, and the range left to search then has fewer than 2p items, which costs about log p more steps.
+    lesson: binary-search
+  - id: rf-0450
+    format: complexity
+    difficulty: medium
+    prompt: You have n ropes, the longest of length M, and need the largest whole length L so that cutting can yield at least k pieces of length L. You binary search on L. What is the running time?
+    answer: O(n log M)
+    distractors: [O(n log n), O(M log n), O(n M)]
+    explanation: The search runs over the lengths 1 to M, not over the ropes, so it takes about log M steps. Each step adds up the number of pieces from all n ropes.
+    lesson: binary-search
+  - id: rf-0451
+    format: flashcard
+    difficulty: medium
+    prompt: "`git bisect` finds the commit that introduced a bug by testing commits halfway between a good one and a bad one. On a straight history, what must be true for its answer to be right?"
+    answer: The history changes from good to bad once. Every commit before the change is good, and every commit from the change on is bad.
+    explanation: Each test discards half of the commits on that assumption. A bug that comes and goes, or a flaky test, can send the search into the wrong half.
+    lesson: binary-search
+  - id: rf-0452
+    format: multiple_choice
+    difficulty: medium
+    prompt: Bisection starts with an interval of width 1000 and halves it each step. How many steps does it need until the width is at most 1?
+    answer: "10"
+    distractors: ["9", "32", "500"]
+    explanation: After k steps the width is 1000 / 2^k. After 9 steps it is about 1.95 and after 10 about 0.98. Each step gains one binary digit of precision.
+    lesson: binary-search
+  - id: rf-0453
+    format: true_false
+    difficulty: medium
+    prompt: In an array of distinct numbers, the binary search that moves right when `a[mid] < a[mid + 1]` and left otherwise always ends at the largest element. Give a reason.
+    answer: "false"
+    explanation: It ends at some peak, an element larger than its neighbors. In [1, 9, 2, 3, 4] the middle pair is 2 and 3, so it goes right and ends at 4, although 9 is larger.
+    lesson: binary-search
+  - id: rf-0454
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      In Python 3.10 or later, what is the value of `i`?
+
+      ```python
+      from bisect import bisect_left
+      people = [("Ana", 20), ("Bo", 30), ("Cy", 40)]
+      i = bisect_left(people, 30, key=lambda p: p[1])
+      ```
+    answer: "`1`"
+    distractors:
+      - "`0`"
+      - "`2`"
+      - No value, a `TypeError` is raised
+    explanation: The key is applied to the elements of the list, not to the value you search for. So 30 is compared with 20, 30 and 40, and the first age of at least 30 is at index 1.
+    lesson: binary-search
+  - id: rf-0455
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      This should return the index of the smallest value in a rotated sorted list of distinct values. On which input is it wrong?
+
+      ```python
+      lo, hi = 0, len(a) - 1
+      while lo < hi:
+          mid = (lo + hi) // 2
+          if a[mid] >= a[lo]:
+              lo = mid + 1
+          else:
+              hi = mid
+      return lo
+      ```
+    answer: "`[1, 2, 3, 4, 5]`"
+    distractors:
+      - "`[4, 5, 1, 2, 3]`"
+      - "`[2, 3, 4, 5, 1]`"
+      - "`[5, 1, 2, 3, 4]`"
+    explanation: With no rotation, the left part is sorted but holds the minimum, and the loop throws it away. Compare `a[mid]` with `a[hi]` instead, which also handles the unrotated case.
+    lesson: binary-search
+  - id: rf-0456
+    format: true_false
+    difficulty: hard
+    prompt: In C++, `std::lower_bound(s.begin(), s.end(), x)` on a `std::set` takes O(log n) time. Give a reason.
+    answer: "false"
+    explanation: A set's iterators can't jump, so the algorithm makes O(log n) comparisons but O(n) iterator steps. The member function `s.lower_bound(x)` follows the tree and takes O(log n).
+    lesson: binary-search
+  - id: rf-0457
+    format: true_false
+    difficulty: hard
+    prompt: A rotated sorted array may contain duplicates. Its minimum can still be found in O(log n) time in the worst case. Give a reason.
+    answer: "false"
+    explanation: Take all ones with a single zero at an unknown place. Looking at a one says nothing about which side the zero is on, so any method may have to read almost every element.
+    lesson: binary-search
