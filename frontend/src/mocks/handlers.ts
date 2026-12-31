@@ -117,6 +117,7 @@ function eventStream(text: string, save: () => number, message = "") {
 const review = (): Schemas["DesignReview"] => ({
   ...fx.designReview,
   notes: state.attempt?.notes ?? fx.emptyStages,
+  canvas: state.attempt?.canvas ?? null,
   marks: state.marks,
 });
 

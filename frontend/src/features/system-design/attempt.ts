@@ -5,7 +5,7 @@ import { ApiError, unwrap } from "../../shell/api";
 import type { SaveState } from "../coding/problem/drafts";
 import { EMPTY_NOTES, type Notes, type StageId } from "./stages";
 
-/** An Excalidraw scene. The generated type of the contract allows no properties in it. */
+/** An Excalidraw scene. */
 export type Canvas = Readonly<Record<string, unknown>> | null;
 
 export interface Attempt {
@@ -160,8 +160,7 @@ export function openAttempt(client: QueryClient, prompt: Schemas["DesignPrompt"]
   const { slug } = prompt;
   return (
     unsavedAttempt(client, slug) ??
-    new AttemptStore(prompt.attempt, async (current, leaving) => {
-      const attempt = current as Schemas["DesignAttempt"];
+    new AttemptStore(prompt.attempt, async (attempt, leaving) => {
       const size = leaving ? new Blob([JSON.stringify(attempt)]).size : 0;
       await unwrap(
         api.PUT("/design-prompts/{slug}/attempt", {

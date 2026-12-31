@@ -37,6 +37,7 @@ const prompt = (change: Partial<Schemas["DesignPrompt"]> = {}): Schemas["DesignP
 const stages = ["requirements", "estimates", "api", "data_model", "high_level", "deep_dives"];
 const review = (change: Partial<Schemas["DesignReview"]> = {}): Schemas["DesignReview"] => ({
   ...fx.designReview,
+  canvas: null,
   rubric: stages.flatMap((stage) =>
     [1, 2].map((n) => ({
       id: `${stage}-${String(n)}`,
@@ -263,7 +264,7 @@ test("a large canvas opens and can be changed", async ({ page }) => {
     {},
     prompt({
       status: "in_progress",
-      attempt: { notes, canvas: { elements } as unknown as Record<string, never> },
+      attempt: { notes, canvas: { elements } },
     }),
   );
   const start = Date.now();
