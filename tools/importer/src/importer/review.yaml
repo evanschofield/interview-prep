@@ -15,12 +15,12 @@ history: |
   - **Seed 90210:** an independent reviewer found 5 of 50 with a fault and more copies of known problems. An agent then read
     all statements again with a stricter standard, and rules now check the tests against every promise about the input.
   - **Seed 1207:** 5 of 50 had a fault, mostly tests that broke a promise that the rules didn't understand. The rules were
-    extended, and an agent compared all constraints with all tests.
+    extended, and an agent compared the constraints with the start of every test.
 # A review of 30 random problems that DROP_TRIVIAL would remove.
 trivial: |
   An agent read 30 of the problems that the setting would remove (seed 2025). It found 26 trivial. "Is submatrix present",
   "Radix sort", "Remove consecutive duplicates" and "K nearest neighbors" need more thought, and the last one was then
-  removed as a copy of a known problem. So about one in ten good short problems would be lost. Others that the setting
+  removed as a copy of a known problem. So about one in ten of the removed problems is a good short one. Others that the setting
   would remove although they are useful are "Is string accepted", "Rename on conflict", "Replace words", "Find missing
   integer", "Insertion sort with trace", "Find intersecting intervals" and "Polynomial derivative".
 # Question ID: title, verdict and note

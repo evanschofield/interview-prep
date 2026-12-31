@@ -163,7 +163,7 @@ problems that only name a sorting method.
 - **Complexity:** the importer derives an upper bound from the reference solution. It rejects a problem if it can't. A
   bound can be higher than the best possible one, for example for a list that is built one character at a time.
 - **Promises about the input:** rules read each sentence of the constraints and of the input section, and drop tests that
-  break it. They can't read every sentence, so an agent also compared all constraints with all tests.
+  break it. They can't read every sentence, so an agent also compared the constraints with the start of every test.
 - **Known problems:** the importer compares names, parts of names, tasks, phrases and examples with lists that were
   written from memory. A copy that uses other words and examples can remain.
 
@@ -203,13 +203,13 @@ cleaned and translated the statements, converted the tests and wrote the titles,
 ## Repeat the import
 
 You need Docker, the sandbox images and about 1.5 GB of free space. All steps are cached in `tools/importer/.cache`.
-With the dataset already downloaded and four parallel runs, a complete run without other cached steps took 6 minutes and
-45 seconds on the computer that built the bank.
+On the computer that built the bank, the conversion takes about one minute. The sandbox runs and the compilation after it
+took about four minutes with two parallel runs.
 
 ```bash
 . scripts/dev-env.sh
 eval "$(bash sandbox/dev.sh up 8120 importer)"
-cd tools/importer && uv run importer && cd ../..
+cd tools/importer && uv run importer -j 2 && cd ../..
 bash sandbox/dev.sh down importer
 just check-content
 ```
