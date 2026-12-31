@@ -28,7 +28,7 @@ Interviewers ask about trees because a short function shows whether you can thin
 
 ## Intuition
 
-Think of folders on a disk. A folder holds files and more folders, and each folder is a smaller copy of the same structure. To total the size of a folder, you total each child folder first and add the results. Most tree solutions follow that pattern: ask each child the question, then combine the answers.
+Think of a knockout tournament drawn as a tree. To know who wins the final, you first need the winner of each half of the draw, and each half is a smaller tournament of the same kind. Most tree solutions follow that pattern: ask each child the question, then combine the answers.
 
 ## How it works
 
@@ -65,7 +65,7 @@ A **traversal** visits every node once. The three **depth-first** orders finish 
 
 | Order | Sequence | Typical use |
 |---|---|---|
-| Preorder | Node, left, right | Copy or serialize a tree |
+| Preorder | Node, left, right | Copy a tree, or serialize it with a marker for each missing child |
 | Inorder | Left, node, right | Read a binary search tree in sorted order |
 | Postorder | Left, right, node | Compute a value from the children, such as height, or free nodes |
 | Level order | Top to bottom, left to right | Find the nearest match or work level by level |
@@ -76,9 +76,9 @@ You can replace recursion with your own stack. For inorder, push nodes while you
 
 ### Two common patterns
 
-**Lowest common ancestor:** to find the deepest node that has both p and q below it (a node counts as below itself), recurse into both sides. If the current node is p or q, return it. If both sides return something, the current node is the answer. Otherwise pass up whichever side found something. This takes O(n) time and assumes that both nodes are in the tree.
+**Lowest common ancestor:** to find the deepest node that has both p and q below it (a node counts as below itself), recurse into both sides. If the current node is p or q, return it. If both sides return something, the current node is the answer. Otherwise pass up whichever side found something. This takes O(n) time and O(h) stack space for height h, and assumes that both nodes are in the tree.
 
-**Rebuild from two orders:** preorder plus inorder determines a binary tree when all values differ. Preorder alone doesn't, because it doesn't say where the left subtree ends.
+**Rebuild from two orders:** preorder plus inorder determines a binary tree when all values differ. Preorder alone doesn't, because it doesn't say where the left subtree ends. With a map from each value to its inorder position, rebuilding takes O(n) time on average and O(n) space. Searching the inorder list at every step instead costs O(n²) on some shapes.
 
 ## Code
 
@@ -405,10 +405,10 @@ The output itself takes O(n) space. The TypeScript level order keeps two arrays 
 
 ## Common mistakes
 
-- **Deep recursion.** CPython's default recursion limit is 1000, so a degenerate tree of a few thousand nodes raises `RecursionError`. Java and C++ can overflow their stacks on deep enough trees too.
+- **Deep recursion.** CPython's default recursion limit is 1000, so a degenerate tree of a few thousand nodes raises `RecursionError`. Java, C++ and TypeScript can overflow their stacks on deep enough trees too.
 - **A wrong base case.** Handle the empty tree first. It also covers missing children.
 - **Treating one missing child as a leaf.** For minimum depth, a node with one child isn't a leaf, so don't take the minimum with the empty side.
-- **Recomputing height.** Calling `height` at every node to check balance costs O(n²) on a degenerate tree. Return the height from the same recursive call that checks balance, for O(n).
+- **Recomputing height.** Calling `height` at every node to check balance costs O(n log n) on a balanced tree. On a chain it reaches O(n²) if the check goes on after a node fails. A check that tests each node before its children stops at the root of a long chain after O(n). Returning the height from the same recursive call that checks balance gives O(n) for every shape.
 - **Reading the queue length while it changes.** Store it before you loop over a level.
 
 Test with an empty tree, a single node, and a chain that leans to one side.
