@@ -10,7 +10,7 @@
     "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "title": { "type": "string", "minLength": 3, "maxLength": 80 },
     "difficulty": { "enum": ["easy", "medium", "hard"] },
-    "categories": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" } },
+    "categories": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["url-shortening", "feeds", "chat", "storage", "streaming", "matching", "search", "notifications", "payments", "rate-limiting", "metrics", "collaboration", "booking", "crawling", "scheduling", "ranking", "tracking", "configuration", "counting", "code-execution", "reliability"] } },
     "prompt": { "type": "string", "minLength": 80 },
     "clarifications": {
       "type": "array", "minItems": 3,

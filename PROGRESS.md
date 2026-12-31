@@ -4,8 +4,18 @@
 
 ## Phase 2
 
-- Wave 1: `study-ui`, `dataset-importer`, and one pilot batch each of problems, lessons and questions.
-- `content-reviewer` checks the pilot batches before more content is written.
+- Reviewed, author is fixing the findings: the pilot batch of 8 core problems.
+- In review: the other 11 data structure lessons. After the review, replace four examples that are close to published ones: the doorman in `bloom-filters`, the desk with folders in `lru-cache`, the merging companies in `union-find`, and the tree 10(5, 15(6)) in `binary-search-trees`.
+- Running: `study-ui`, `dataset-importer` and design prompts batch 2 (`sd-013` to `sd-019`).
+- Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
+- Merged after review: 13 lessons (5 pilot, 3 foundations, 5 data structures), 11 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
+- Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
+- Originality is partly checked by web search: the 8 pilot problems, 11 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1. The rest still needs a search before the release. Open points:
+  - `bead-ring-inheritance` needs a new setting, because Kattis "Cutting the Necklace" also splits a ring of gold beads fairly. The task itself differs.
+  - `parcel-tracking-links` must be compared by hand with "System Design Drill Day 14" on c-sharpcorner.com, which also uses short links in order messages. The site refuses automated requests.
+- Check `sd-001`, `sd-002`, `sd-010` and `sd-012` against questions 10 to 16 of the `author-question` skill, which came from a later review.
+- The next design prompts need more variety: some must need partitioning, a queue or a cache. So far most answers rest on one relational database.
+- When all lessons are merged, add the missing links between lessons, problems, prompts and questions.
 - The other model tiers can't be evaluated until the user approves their downloads.
 
 ## Phase 1
@@ -53,4 +63,4 @@ Open items: on a lesson or app page a learner can paste a problem and ask for it
 
 ## Next
 
-Merge the wave 1 branches one at a time, run `just check` after each, and review the pilot batches.
+Review and merge the running batches one at a time, and run `just check` and `just check-solutions` after each. Then assign the next rows of the content plan.

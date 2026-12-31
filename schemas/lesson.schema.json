@@ -14,10 +14,10 @@
     "summary": { "type": "string", "minLength": 20, "maxLength": 200 },
     "minutes": { "type": "integer", "minimum": 1, "maximum": 60 },
     "has_code": { "type": "boolean", "description": "When true, the body needs runnable blocks in python, java, cpp and typescript." },
-    "visualization": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "visualization": { "enum": ["binary-search", "breadth-first-search", "depth-first-search", "dijkstra", "dp-table", "hash-collisions", "heap-operations", "insertion-sort", "linked-list-reversal", "merge-sort", "quicksort-partition", "sliding-window", "topological-sort", "tree-traversals", "two-pointers"] },
     "related_lessons": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
     "related_problems": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
-    "rapid_fire_topics": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+    "rapid_fire_topics": { "type": "array", "uniqueItems": true, "items": { "enum": ["complexity", "arrays-and-strings", "hash-tables", "linked-lists", "stacks-and-queues", "trees", "heaps", "tries", "graphs", "sorting", "binary-search", "two-pointers-and-windows", "greedy-and-intervals", "backtracking", "dynamic-programming", "bit-manipulation", "scaling", "caching", "databases", "distributed-systems", "api-design", "reliability", "operating-systems", "concurrency", "networking", "sql-and-transactions", "object-oriented-design", "testing-and-git", "security", "interview-skills"] } },
     "self_check": {
       "type": "array", "minItems": 2, "maxItems": 6,
       "items": {
