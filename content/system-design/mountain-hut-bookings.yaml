@@ -104,7 +104,7 @@ sample_answer:
       - `move(id, hut, date, beds, direction, outcome)`, a row for every transfer between the shares.
       - `warden_sale`, uploaded from the tablet, for guest lists and reports.
 
-      On the tablet: its share for each night, its own sales, its unanswered operations, the moves it has applied, and a copy of the online guests. It also keeps the season's operations for recovery.
+      On the tablet: its share for each night, its own sales, its unanswered operations, the moves it has applied, and a copy of the online guests.
     high_level: |
       A web app and one application server use the database. The tablet runs an app that works without a connection.
 
@@ -125,7 +125,7 @@ sample_answer:
 
       A lost message leaves beds that neither side sells until the next sync, never beds that both sell. The server stores the outcome of each operation ID and returns it again. Each sync lists every move to the warden, and the tablet applies an ID once. The tablet never overwrites its share with a total from the server, which might not include its latest release.
 
-      At 18:00 on the day before, a job closes online sales for the night and moves the unsold beds to the warden, as one transaction for each night. It retries until no open night is overdue. Its move has an ID made of hut, date and `close`, and the season's first split likewise, so the tablet applies each once even if a job creates it again. An offline tablet simply doesn't get them yet. Closing and booking both change the same row, so a booking can't slip in after the close.
+      At 18:00 on the day before, a job closes online sales for the night and moves the unsold beds to the warden, as one transaction for each night. It retries until no open night is overdue. An offline tablet simply doesn't get them yet. Closing and booking both change the same row, so a booking can't slip in after the close.
 
       **Last beds.** Under read committed, a waiting update rereads the row and applies its condition again, so two tours can't both get the last bed. Taking rows in a fixed order prevents deadlocks. A popular night takes perhaps 100 attempts a second, which a row lock of a few milliseconds handles.
 
@@ -137,7 +137,7 @@ sample_answer:
 
       **Lost beds**, such as a flooded room, are removed from the tablet's share first and then from unsold online beds. If more are sold online than remain, staff contact walkers.
 
-      **Recovery.** A promoted standby must be the synchronous one, with the old primary cut off first. Every online booking, cancellation and staff change of beds or tablets is also written to a journal outside the database before it is confirmed. After a restore from backup, a hut's online sales and close job stay stopped until the journal has been replayed and its tablet has resent its operations and applied moves with their outcomes, which the server records as they happened instead of deciding again.
+      **Recovery.** A promoted standby must be the synchronous one, with the old primary cut off first. Every server change, including tablet operations with their outcomes and the close job's moves, also goes to a journal outside the database. Its row is written in the same transaction, and a worker copies it, in order for each night, until it succeeds. Only then is a walker or tablet told of it. After a restore from backup, replay the journal, then open. The tablet resends only unanswered operations.
 
       A deposit would add a held state: the tour takes the beds, and a payment deadline releases them unless the payment is recorded on the same rows first.
   alternatives:
