@@ -31,6 +31,12 @@ Use `content/problems/core/shortest-return.yaml` (function) or `seat-holds.yaml`
 - **Depth:** if a test has a path of more than 1,000 nodes, say in `constraints` which depth a recursive solution must handle. Don't claim that recursion fails: the sandbox sets large stacks, and 100,000 levels worked in every language.
 - **Trade-offs:** look for a counterexample to every "this also works for" claim.
 - **Complexity:** give the tight bound for the code shown. If the languages differ, say so in the field.
+- **Inputs that must agree:** if the statement promises something about the input, such as "all totals are correct", check every test with a script. A contradiction can make a correct solution fail.
+- **Overflow:** if a solution needs 64-bit numbers, add a test where 32-bit sums give a wrong answer. In C++, check intermediate results too: write `total + (end - now)`, not `total + end - now`.
+- **Mismatches:** put a wrong value in the middle at least once, not only at the ends.
+- **Slow solutions on grids:** limit rows times columns, not each side, and test a tall and a wide grid. A slow Java solution often comes close to the limit.
+- **Level 5 hints:** work through the example. If it compares two ways, they must give different results.
+- **Common mistakes:** check that no shipped solution does what the notes call a mistake.
 
 ## Validate
 
