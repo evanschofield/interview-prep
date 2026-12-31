@@ -67,3 +67,14 @@ def test_removed_items_leave_no_gaps():
 def test_edge_cases_without_a_result_are_dropped():
     text = make(QUESTION + "\n### Edge Cases\n1. All values are equal.\n").text
     assert "All values are equal" not in text
+
+
+def test_items_about_the_result_stay():
+    extra = (
+        "\n### Requirements\n- Ensure that runs with ties keep the relative order of the input.\n"
+        "- Ensure the code runs on every computer.\n- Start with the first item of the list.\n"
+    )
+    text = make(QUESTION + extra).text
+    assert "relative order" in text
+    assert "Start with the first item" in text
+    assert "every computer" not in text

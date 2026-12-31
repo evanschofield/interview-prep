@@ -43,6 +43,16 @@ def _number(text: str) -> int:
     return int(text)
 
 
+def _power(text: str) -> float:
+    return (-1.0 if text.startswith("-") else 1.0) * _number(text.lstrip("-"))
+
+
+_BETWEEN = re.compile(
+    r"\b(?:between|from|range of|range)\b `?\[?(-?\d[\d,]*(?:\^\d+)?)`?(?:,| and| to) ?`?(-?\d[\d,]*(?:\^\d+)?)(?![\d^]|\.\d)",
+    re.I,
+)
+
+
 def sentences(statement: str, constraints: list[str]) -> Iterator[str]:
     """The sentences that describe the input."""
     for c in constraints:
@@ -52,12 +62,19 @@ def sentences(statement: str, constraints: list[str]) -> Iterator[str]:
         yield from re.split(r"(?<=[a-z0-9)`])[.;]\s", line)
 
 
+# These words introduce the complete set of characters.
+_CLOSED = re.compile(
+    r"\b(only|consists? (?:solely |entirely |exclusively )?of|consisting (?:only |solely )?of|contains? just|containing|"
+    r"composed)\b"
+)
+
+
 def _alphabet(sentence: str) -> str | None:
     """The characters that a sentence allows, as the inside of a regular expression."""
     s = sentence.lower()
-    if not re.search(r"\b(only|consists? (?:solely |entirely |exclusively )?of|consisting (?:only |solely )?of|contains? just|composed)\b", s):  # fmt: skip
+    if not _CLOSED.search(s):
         return None
-    if re.search(r"punctuation|printable|special|symbol|ascii|unicode|operator|parenthes|bracket|underscore|hyphen|"
+    if re.search(r"\bmix|punctuation|printable|special|symbol|ascii|unicode|operator|parenthes|bracket|underscore|hyphen|"
                  r"dash|dots?\b|periods?\b|comma|other|'[^a-z]'|\"[^a-z]\"|`[^a-z]`|considered|binary|\b[01]\b|hexa|sign|math", s):  # fmt: skip
         return None
     out = ""
@@ -102,11 +119,18 @@ def _targets(sentence: str, shown: list[str], types: list[dict]) -> list[int]:
     named = [i for i, n in enumerate(shown) if re.search(rf"`{re.escape(n)}\b", sentence)]
     if named:
         return named
+    # "The total number of work hours is ..." is about `totalHours`.
+    told = {w.lower().rstrip("s") for w in re.findall(r"[A-Za-z]+", sentence)}
+    for i, n in enumerate(shown):
+        words = [w.lower().rstrip("s") for w in re.findall(r"[A-Z]?[a-z]+", n)]
+        if len(words) >= 2 and types[i]["kind"] in ("int", "long", "float") and set(words) <= told:
+            return [i]
     holders = [i for i, t in enumerate(types) if t["kind"] in ("list", "string", "map", "linked_list")]
     if len(holders) == 1:
         return holders
     texts = [i for i in holders if '"string"' in str(types[i]).replace("'", '"')]
-    if re.search(r"\b(both|strings|lists|arrays|inputs)\b", sentence, re.I):
+    alike = len({str(types[i]) for i in holders}) == 1 and re.match(r"\W*(each|every|all|elements)\b", sentence, re.I)
+    if alike or re.search(r"\b(both|strings|lists|arrays|inputs)\b", sentence, re.I):
         return holders
     return texts if len(texts) == 1 and re.search(r"string|word|character|letter", sentence, re.I) else []
 
@@ -123,6 +147,10 @@ def breaks(sentence: str, value, kind: str) -> bool:
 
     if (allowed := _alphabet(s)) and text and not re.search(r"\b(key|value)s?\b", s, re.I):
         if any(not re.fullmatch(f"[{allowed}]*", x) for x in _strings(value)):
+            return True
+    # "can contain between 1 and 100 characters" is a limit although it says "can".
+    if m := re.search(rf"\b(?:contain|have|has)s? between {_N} and {_N} (?:\w+ )?{_THINGS}\b", s, re.I):
+        if any(not _number(m[1]) <= len(v) <= _number(m[2]) for v in sized):
             return True
     if loose:
         return False
@@ -153,6 +181,22 @@ def breaks(sentence: str, value, kind: str) -> bool:
         low = -_number(m[1][1:]) if m[1].startswith("-") else _number(m[1])
         if any(not low <= x <= _number(m[2]) for x in _numbers(value)):
             return True
+    single = isinstance(value, (int, float)) and not isinstance(value, bool)
+    if single or (
+        isinstance(value, list)
+        and re.search(r"\b(each|all|every) (\w+ )?(element|item|integer|number|value|\w+\[i\])", s, re.I)
+    ):
+        m = _BETWEEN.search(s)
+        # One of several numbers in a sentence can't be told apart from the others.
+        clear = s.count("`") <= 2 or "both" in s.lower() or "<=" in s
+        if (
+            m
+            and clear
+            and (single or not re.search(r"\b(length|size|number of|characters?|contains?|has|have)\b", s, re.I))
+        ):
+            low, high = (float(x.replace(",", "")) if "^" not in x else _power(x) for x in m.groups())
+            if any(not low <= x <= high for x in _numbers(value)):
+                return True
     if _UNIQUE.search(s):
         if isinstance(value, list) and not re.search(r"\b(count|number of|times)\b", s, re.I):
             keys = [v[0] if isinstance(v, list) and v and re.search(r"\b(id|ids|name|names|identifier)\b", s, re.I) else v for v in value]  # fmt: skip

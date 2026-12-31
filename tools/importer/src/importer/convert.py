@@ -171,6 +171,8 @@ def _cases(row, checked) -> list[Case]:
 def _names_large_numbers(text) -> bool:
     """Whether the constraints allow integers above 32 bits, even if no test has one."""
     everything = (text.text + "\n" + "\n".join(text.constraints)).replace(",", "")
+    if re.search(r"\b64[- ]bit", everything):
+        return True
     powers = [int(x) for x in re.findall(r"10\^(\d{1,3})\b", everything)]
     plain = [int(x) for x in re.findall(r"(?<![\w.\"'])\d{10,30}(?![\w.\"'])", everything)]
     return any(p > 9 for p in powers) or any(n > 2**31 - 1 for n in plain)

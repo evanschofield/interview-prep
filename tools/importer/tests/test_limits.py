@@ -19,7 +19,11 @@ WORDS = {"kind": "list", "of": STRING}
         ("`x`: a list of positive integers", INTS, [0, 1]),
         ("Each element is a non-negative integer.", INTS, [-1]),
         ("The input is a non-empty string.", STRING, ""),
+        ("A string containing alphabetical characters (both uppercase and lowercase).", STRING, "!@#"),
+        ("Each integer is between -10^3 and 10^3.", INTS, [1001]),
+        ("`x` is between 1 and 10,000.", {"kind": "int"}, 0),
         ("Length of `x` (n): 1 ≤ n ≤ 10^5", INTS, []),
+        ("Each string `s` can contain between `1` and `100` characters.", WORDS, ["", "a"]),
         ("0 <= start < end <= 10^9", {"kind": "list", "of": INTS}, [[0, 10**9 + 1]]),
     ],
 )
@@ -54,3 +58,15 @@ def test_lengths_that_do_not_fit_together():
     assert not limits.allowed([[1, 2], [1]], kinds, names, ["`a` and `b` will have the same length."])
     assert limits.allowed([[1, 2], [1]], kinds, names, ["`a` and `b` do not necessarily have the same length."])
     assert limits.allowed([[1, 2], [1, 3]], kinds, names, ["`a` and `b` will have the same length."])
+
+
+def test_a_rule_for_each_item_holds_for_lists_of_the_same_type():
+    sentence = "Each inventory item and shipped item is represented uniquely."
+    assert not limits.allowed([["a", "a"], ["a"]], [WORDS, WORDS], ["inventoryList", "shippedList"], [sentence])
+
+
+def test_a_number_can_be_named_by_its_words():
+    kinds, names = [INTS, {"kind": "int"}], ["workHours", "totalHours"]
+    sentence = "The total number of work hours available in a day will be between 1 and 10^4."
+    assert not limits.allowed([[1], 0], kinds, names, [sentence])
+    assert limits.allowed([[1], 5], kinds, names, [sentence])

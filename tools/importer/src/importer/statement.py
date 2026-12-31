@@ -80,16 +80,24 @@ ABOUT_CODE = re.compile(
     r"\bcoding interviews?\b|\binput and output formats?|\binteger overflow|\bshould handle edge cases|"
     r"\bhandle (all |various |any |potential )?(possible )?edge cases\W*$|"
     r"\b(match|adher\w+ to|achieve|satisf\w+|meet|fulfil+) the above|\bdescribed in the (analysis|text|article)|"
+    r"\bdocument the behavior|\bhandle gracefully if|"
     r"\bthis question (examines|assesses|evaluates|checks)|\bexistence of an? \W?\w+\W? class|"
     r"\bvalidat(e|ing) (that )?(the |all |your |its )?inputs?\b|\binput validation\b",
     re.I,
 )
 # A list item that tells how to work instead of what the function does.
 _DIRECTIVE = re.compile(
-    r"(implement|use|ensure|include|leverage|begin|start|create|write|consider|utili[sz]e|avoid|try|make sure|think|"
+    r"(implement|use|ensure|include|leverage|(?:begin|start)(?! with\b)|create|write|consider|utili[sz]e|avoid|try|make sure|think|"
     r"define|document|provide|validate that|note that you (should|can|may) use|you (should|must|may|can|are)( not)?( \w+)? "
     r"(use|implement|consider|try)|do not use|don't use|aim|focus|test|follow|pay attention|design|develop|apply|"
     r"the (function|solution|implementation|algorithm|code) (should|must) (be able to )?(handle|use|be|run|work|not use))\b",
+    re.I,
+)
+# Such an item says something about the result, although it starts with a word such as "Ensure".
+_BEHAVIOR = re.compile(
+    r"(ensure|make sure|the function (should|must))\b(?!.*\b(additional|intermediate|temporary|prices1)\b)"
+    r".*\b(rounded|decimal places|case-insensitive|lower ?case|upper ?case|wraps?|relative order|stable|ties|"
+    r"leading zeros?|alphabetical(ly)?|order (of|in|they)|provided order|exact overlapping|bit boundary)\b",
     re.I,
 )
 KEEP_VERB = re.compile(r"\b(return|calculate|compute|determine|find|check|count)", re.I)
@@ -276,6 +284,7 @@ class _Cleaner:
             else:
                 out.append(self.prose(p))
         text = "".join(out).replace("``", "`")
+        text = re.sub(r"\(\*\*([^*()]+)\*\*\)\*\*", r"(\1)", text)
         # "- `dict`: A map with ..." names a type of Python where the name of a value belongs.
         text = re.sub(
             r"^(\s*[-*+]\s+)\W{0,3}(dict|map|list|tuple|set|array)\W{0,3}(?:\(\w+\)\W{0,2})?:\W{0,2}\s+(?=[A-Z])",
@@ -350,7 +359,7 @@ def _sentences(text: str) -> list[str]:
 def _drop_code_talk(line: str) -> str:
     """Removes sentences about how to write the code, and keeps those that also say what to return."""
     marker, text = re.match(r"^(\s*(?:[-*+]|\d+[.)])?\s*)(.*)$", line).groups()
-    if marker.strip() and _DIRECTIVE.match(text) and not re.search(r"\breturn", text, re.I):
+    if marker.strip() and _DIRECTIVE.match(text) and not (re.search(r"\breturn", text, re.I) or _BEHAVIOR.match(text)):
         return ""
     kept = [s for s in _sentences(text) if not ABOUT_CODE.search(s)]
     for s in _sentences(text):
@@ -448,7 +457,7 @@ def _bullets(lines: list[str]) -> list[str]:
             out.append(BULLET.sub("", line).strip())
         else:
             out[-1] += " " + line.strip()
-    return [x for x in out if len(x) >= 3]
+    return [x for x in out if len(x) >= 3 and not x.endswith(":")]
 
 
 def build(question: str, function: str, params: list[str], nullable: bool) -> Statement:
