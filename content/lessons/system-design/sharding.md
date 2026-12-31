@@ -5,7 +5,7 @@ title: Sharding
 section: system-design
 order: 7
 summary: Split data over several databases, choose the key that decides where each row lives, and move data safely.
-minutes: 8
+minutes: 9
 has_code: true
 related_lessons: [replication, choosing-a-database, hash-tables, binary-search]
 related_problems: []
