@@ -1,0 +1,165 @@
+topic: scaling
+questions:
+  - id: rf-0680
+    format: multiple_choice
+    difficulty: easy
+    prompt: A service receives 1.8 million photo uploads a day, of 500 kB each. The busiest hour carries 10% of the day's uploads, spread evenly over that hour. What inbound bandwidth do the photos need during that hour? Take 1 kB as 1,000 bytes and leave out protocol overhead.
+    answer: 200 Mbit/s
+    distractors: [25 Mbit/s, 83 Mbit/s, "2,000 Mbit/s"]
+    explanation: The hour has 180,000 uploads, or 50 per second. At 500 kB each that is 25 MB/s, and a byte is 8 bits, so 200 Mbit/s. The daily average gives only about 83 Mbit/s, which would leave the busy hour short.
+    lesson: estimation
+  - id: rf-0681
+    format: multiple_choice
+    difficulty: medium
+    prompt: An application server has a pool of 20 database connections, and each request holds one connection for its whole duration of 50 ms. The server's CPU could handle 1,500 requests per second. About how many requests per second can this server finish at most?
+    answer: "400"
+    distractors: ["1,000", "1,500", "20,000"]
+    explanation: One connection serves 1 / 0.05 = 20 requests per second, so 20 connections serve 400. This is Little's law, turned around. The CPU figure doesn't matter while the pool is the first limit, and the other servers' pools don't help this one.
+    lesson: estimation
+  - id: rf-0682
+    format: multiple_choice
+    difficulty: medium
+    prompt: You run 6 equal application servers, each able to handle 400 requests per second. A balancer spreads load evenly. What is the highest peak load at which every server stays at or below 70% of its capacity even after one server fails?
+    answer: 1,400 requests per second
+    distractors:
+      - 1,680 requests per second
+      - 2,000 requests per second
+      - 2,400 requests per second
+    explanation: Plan with the 5 servers that are left. 5 × 400 × 0.7 = 1,400. The figure 1,680 uses all 6 servers at 70%, and then one failure pushes the rest to 84%.
+    lesson: scaling
+  - id: rf-0683
+    format: multiple_choice
+    difficulty: medium
+    prompt: A balancer uses least connections and doesn't look at responses or run health checks. One of four servers loses a disk mount and now answers every request with an error in 2 ms, while healthy servers take 200 ms. Hundreds of requests arrive each second. What happens?
+    answer: The broken server gets far more than a quarter of the requests
+    distractors:
+      - The broken server still gets about a quarter of the requests
+      - The broken server gets fewer requests because its answers fail
+      - The balancer stops using the broken server after its first error
+    explanation: A request that fails in 2 ms is open for a very short time, so the broken server nearly always has the fewest open requests and is picked again. A count of connections says nothing about success. Add checks that count failures.
+    lesson: load-balancing
+  - id: rf-0684
+    format: true_false
+    difficulty: medium
+    prompt: A layer 4 balancer sits in front of WebSocket servers, and each client keeps one connection for hours. Right after you add two servers, they take over about their share of the existing connections. Give a reason.
+    answer: "false"
+    explanation: A layer 4 balancer chooses a server when a connection opens and then keeps that connection there. The new servers get only new connections. To even out the load you must close some old connections gradually, so that clients reconnect.
+    lesson: load-balancing
+  - id: rf-0685
+    format: multiple_choice
+    difficulty: medium
+    prompt: Jobs arrive at 200 per second, and each worker finishes 25 per second. All workers were down for 10 minutes while the queue kept every job. Ten workers now start together, and arrivals continue at the same rate. How long until the backlog is gone?
+    answer: 40 minutes
+    distractors: [8 minutes, 10 minutes, 20 minutes]
+    explanation: The backlog is 200 × 600 = 120,000 jobs. The workers finish 250 per second, but 200 of those go to new arrivals, so only 50 per second shrink the backlog. 120,000 / 50 = 2,400 seconds. Dividing by 250 gives the tempting 8 minutes.
+    lesson: scaling
+  - id: rf-0686
+    format: multiple_choice
+    difficulty: medium
+    prompt: A ring for consistent hashing has positions 0 to 99. Each server has one point and owns the keys after the previous point up to its own. The points are A at 20, B at 30 and C at 80, and keys are spread evenly. Where should a new server D go to take over half of the busiest server's keys?
+    answer: At position 55
+    distractors: [At position 5, At position 25, At position 90]
+    explanation: C owns positions 31 to 80, which is 50 of 100, more than A with 40 and B with 10. A point at 55 gives D the positions 31 to 55, half of C's share. A point at 5 or 90 splits A, and one at 25 splits the smallest share.
+    lesson: sharding
+  - id: rf-0687
+    format: multiple_choice
+    difficulty: easy
+    prompt: A chat service splits its messages over several database shards. Nearly every read asks for the newest 50 messages of one conversation, and even the largest conversation fits easily on one shard. Which shard key lets each such read touch only one shard?
+    answer: The conversation ID
+    distractors: [The message ID, The sender's user ID, The time the message was sent]
+    explanation: With the conversation ID, all messages of one conversation sit together. A key by message or sender spreads one conversation over many shards, so each read must ask them all. A time key also sends every new write to the same place.
+    lesson: sharding
+  - id: rf-0688
+    format: multiple_choice
+    difficulty: easy
+    prompt: Orders get increasing numeric IDs and are split over four shards by ranges of the ID. The shards hold 0 to 1 million, then 1 to 2 million, and so on. The newest order is number 2.4 million. Where do the next 1,000 new orders go?
+    answer: All to the third shard
+    distractors:
+      - About 250 to each shard
+      - All to the fourth shard
+      - About 500 to each of the last two
+    explanation: The third shard holds 2 to 3 million, so every new ID lands there while the fourth waits empty. Range keys keep range queries cheap, but an always-increasing key sends all inserts to one shard. A hash of the ID would spread them.
+    lesson: sharding
+  - id: rf-0689
+    format: multiple_choice
+    difficulty: medium
+    prompt: A file service shards its `file` table by a hash of `owner_id`. Which of these queries must ask every shard?
+    answer: Find the files with a given checksum
+    distractors:
+      - List one owner's files, newest first
+      - Count one owner's files of one type
+      - Find one file by its owner and name
+    explanation: A query that fixes `owner_id` goes to the one shard that holds that owner. A checksum says nothing about the owner, so any shard may have a match. If that search is frequent, keep a second lookup table sharded by checksum.
+    lesson: sharding
+  - id: rf-0690
+    format: multiple_choice
+    difficulty: medium
+    prompt: Each request needs 10 ms of CPU on an application server and 4 ms of CPU on the database. There are 5 application servers with 8 cores each, and one database server with 8 cores. Ignore all other limits. About how many requests per second can the system finish at most?
+    answer: "2,000"
+    distractors: ["3,400", "4,000", "6,000"]
+    explanation: The application tier can do 40 cores / 0.010 s = 4,000 per second. The database can do 8 / 0.004 = 2,000. The smaller figure wins, so more application servers would add nothing. You can't add the CPU times and cores of separate machines.
+    lesson: scaling
+  - id: rf-0691
+    format: true_false
+    difficulty: easy
+    prompt: Moving a single-threaded report generator from a 4-core machine to a 16-core machine with equally fast cores makes one report finish about four times sooner. Give a reason.
+    answer: "false"
+    explanation: One thread runs on one core at a time, so a single report takes about as long as before. More cores help only when the work is split, for example by running several reports at once, which raises throughput and not the speed of one.
+    lesson: scaling
+  - id: rf-0692
+    format: flashcard
+    difficulty: medium
+    prompt: Why do many sharded systems split their keys into far more logical shards than they have database servers, for example 1,024 logical shards on 8 servers?
+    answer: A key's logical shard never changes. To add a server you move some whole logical shards and update the small table that maps shards to servers.
+    explanation: With a hash taken directly modulo the number of servers, adding one changes the result for most keys. The extra level separates which shard a key belongs to from where that shard runs. It doesn't help with one key that is too busy.
+    lesson: sharding
+  - id: rf-0693
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      You remove one of several application servers for an upgrade. No request that the balancer has accepted may fail because of this, and requests finish within 10 seconds. Which order of steps is safe?
+    answer: Stop new requests to it, let current ones finish, then stop it
+    distractors:
+      - Stop it, then remove it from the balancer once a check fails
+      - Let current ones finish, then stop it and remove it together
+      - Stop it and remove it from the balancer at the same moment
+    explanation: This is draining. The balancer must stop sending work first, or new requests keep arriving while you wait. Stopping the process first breaks the requests in progress and also those sent before a health check notices.
+    lesson: load-balancing
+  - id: rf-0694
+    format: multiple_choice
+    difficulty: hard
+    prompt: Forty balancers each send every new request to the server with the lowest load, using load figures that are refreshed once a second. Servers then take turns being swamped. Which change fixes this while still steering requests away from busy servers?
+    answer: Pick two servers at random and use the less loaded one
+    distractors:
+      - Sort by the same figures and take turns from the top
+      - Always pick the least loaded, with a fixed tie-break
+      - Pick one server at random and ignore the load figures
+    explanation: Between refreshes all 40 balancers see the same winner and pile onto it. Two random choices spread requests while still avoiding the busiest server. Plain random choice spreads them too, but it no longer steers away from busy servers.
+    lesson: load-balancing
+  - id: rf-0695
+    format: true_false
+    difficulty: easy
+    prompt: |-
+      A traffic spike reaches its peak within seconds and is over after 2 minutes. A new server takes 5 minutes to start and load its data. An autoscaler that reacts to load protects users during this spike. Give a reason.
+    answer: "false"
+    explanation: The new capacity arrives after the spike has ended. For a known event, add servers in advance. For surprises, keep spare capacity, and reject or delay some work so that the rest still finishes.
+    lesson: scaling
+  - id: rf-0696
+    format: multiple_choice
+    difficulty: easy
+    prompt: You store 200 million records of 1 kB each. Indexes and row overhead add 50% to that size, and the database keeps three full copies, each with its indexes. How much disk space do the copies need in total? Take 1 kB as 1,000 bytes.
+    answer: 900 GB
+    distractors: [300 GB, 600 GB, 700 GB]
+    explanation: One copy of the data is 200 GB. With 50% overhead it is 300 GB, and three copies make 900 GB. The figure 700 GB adds the overhead only once, although every copy has its own indexes.
+    lesson: estimation
+  - id: rf-0697
+    format: multiple_choice
+    difficulty: medium
+    prompt: A server's DNS name lists three balancer addresses. One balancer dies, and you remove its address from DNS at once. Why can some clients still fail for a while?
+    answer: They still use an earlier DNS answer from a cache
+    distractors:
+      - DNS sends every client to the first listed address
+      - The other two balancers must restart to take over
+      - Removing an address makes the name stop resolving
+    explanation: Resolvers, operating systems and programs keep DNS answers for some time, so the dead address stays in use until they ask again. That is why pairs often move one shared address to the standby instead of relying on DNS alone.
+    lesson: load-balancing
