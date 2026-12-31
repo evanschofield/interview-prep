@@ -46,6 +46,11 @@ Cover these in order: what it is and why interviewers ask, intuition with a conc
 - Give the valid range for formulas in tables too, not only for functions.
 - When a common mistake gives a number, say exactly which line changes.
 - When a claim is about JavaScript, check whether TypeScript accepts the code.
+- For system design, name the capacity that an estimate is compared with, and check it against the sample answers in `content/system-design`.
+- A version check protects only what was read in one snapshot, and only if every change to that content raises the version.
+- When data moves or ownership changes, check stale reads as well as stale writes, and what a failover of the old owner forgets.
+- Before you write "worst case", try every order of a small input. If a random placement shows a result, repeat it with other names or seeds.
+- For each way to pick a server, ask what it does with one that fails quickly.
 
 ### Coverage and length
 
