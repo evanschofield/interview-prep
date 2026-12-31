@@ -31,6 +31,8 @@ A store chain wants the worst daily sales figure between any two days, and figur
 
 ## How it works
 
+The operation that combines two summaries must be **associative**: (a ∘ b) ∘ c equals a ∘ (b ∘ c), so you can group blocks in any way. It is also **commutative** if a ∘ b equals b ∘ a, so the order of the parts doesn't matter. Minimum and sum are both. Joining strings is associative but not commutative.
+
 For the values 5, 2, 8 and 6, each parent holds the minimum of its two children:
 
 ```text
@@ -51,11 +53,11 @@ This loop works for any n, not only powers of two. When n isn't a power of two, 
 
 ### Order matters for some operations
 
-Minimum and sum don't care about order. For an operation that does, such as string concatenation or matrix multiplication, keep two partial results, one from the left end and one from the right, and combine them at the end.
+For an operation that isn't commutative, such as string concatenation or matrix multiplication, keep two partial results, one from the left end and one from the right, and combine them at the end.
 
 ### Range updates
 
-To add 10 to every value in a range, updating each leaf costs O(n log n) in the worst case. **Lazy propagation** records the addition on the few nodes that cover the range and pushes it down to children only when a later operation visits them. Each node then holds a summary and a pending change. It is usually written recursively, over node ranges, and needs an array of about 4n entries.
+To add 10 to every value in a range, calling `update` once per leaf costs O(n log n) for a range of about n values. **Lazy propagation** records the addition on the few nodes that cover the range and pushes it down to children only when a later operation visits them. Each node then holds a summary and a pending change. It is usually written recursively, over node ranges, and needs an array of about 4n entries.
 
 ## Code
 
@@ -269,7 +271,7 @@ A **sparse table** precomputes the answer for every block whose length is a powe
 - **The wrong identity.** A minimum that starts at 0 returns 0 for all positive data.
 - **Updating only the leaf.** Every ancestor must be recomputed.
 - **Combining in the wrong order** for an operation where order matters.
-- **Undersizing a recursive tree.** 2n isn't enough for the top-down layout when n isn't a power of two.
+- **Undersizing a recursive tree.** 2n entries may not be enough for the top-down layout when n isn't a power of two.
 - **Forgetting to push pending changes** before reading children in a lazy tree.
 - **Overflow** in a sum tree with 32-bit integers.
 
@@ -277,6 +279,6 @@ Test with n = 1, an n that isn't a power of two, an empty range and the whole ra
 
 ## When to use it
 
-Use a segment tree when queries and updates are interleaved and the operation has no inverse, as with minimum and maximum, or when you need range updates. It also supports searches down the tree, such as finding the first position with a value below a limit.
+Use a segment tree when queries and updates are interleaved and the operation has no inverse, as with minimum and maximum, or when you need range updates. The recursive form also supports a search down the tree in O(log n), such as for the first position with a value below a limit.
 
 For plain sums with point updates, a Fenwick tree is shorter. For data that never changes, use prefix sums or a sparse table.
