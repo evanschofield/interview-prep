@@ -28,6 +28,8 @@ clarifications:
     answer: Each pens-down result and the final board are kept for a year.
   - question: What can the teacher do after pens down?
     answer: Write comments on top. Those are kept apart from the pupils' work.
+  - question: How often does a teacher say pens down?
+    answer: Usually twice in a lesson, and the board at the end is kept too.
 stage_guidance:
   requirements: List what the service must do and which qualities matter most. Ask about anything the description leaves open.
   estimates: Estimate the rates of messages in and out and the amount of data.
@@ -40,7 +42,7 @@ rubric:
   - id: authority
     stage: requirements
     criterion: Sees that pens down needs one authority on order
-    look_for: "Required: all screens agree on which changes came before the close, so changes can't simply be merged whenever they arrive. Extra: a device's own clock is not trusted."
+    look_for: "Required: the service records which changes the close includes, and every screen follows that record, whether by one order or by a recorded set of merged changes. Extra: a device's own clock is not trusted."
   - id: rates
     stage: estimates
     criterion: Calculates the incoming and outgoing message rates
@@ -64,11 +66,11 @@ rubric:
   - id: partition
     stage: high_level
     criterion: Groups each board's changes in one place in order
-    look_for: "Required: the data is split by board, and one order exists for a board's changes including the close. Extra: says how devices reach the right machine after it moves."
+    look_for: "Required: the data is split by board, and one place decides what a board's close includes. Extra: says how devices reach the right machine after it moves."
   - id: close
     stage: deep_dives
-    criterion: Decides pens down against the same order as the strokes
-    look_for: "Required: the close is ordered with the changes, and the saved result is made from that point. Extra: a second machine reaching the same point produces the same result."
+    criterion: Decides pens down consistently with the strokes
+    look_for: "Required: the close is ordered with the changes, or stores the set of changes it includes, and the saved result is made from exactly those. Extra: a second machine that repeats the work can't produce a different result."
   - id: durability
     stage: deep_dives
     criterion: Shows a change to others only after it will survive
@@ -89,68 +91,66 @@ follow_ups:
 sample_answer:
   stages:
     requirements: |
-      Show changes to everyone on a board within half a second. Let the teacher close and reopen it, and save the exact board at each close and at the end. Voice, video and accounts are out of scope.
+      Show changes to everyone on a board within half a second. Let the teacher close and reopen it, comment on a closed board, and save the exact board at each close and at the end. Voice, video and accounts are out of scope.
 
-      The key requirement is agreement: there is one order of events on a board, and "pens down" has a place in it. Merging changes whenever they turn up, as offline editors do, can't promise that the marked board stays fixed. So a server decides, and a pupil's own screen is only provisional until it does.
+      The key requirement is agreement: there is one order of events on a board, and "pens down" has a place in it. A server decides, and a pupil's own screen is only provisional until it does.
     estimates: |
-      Changes in: 100,000 boards × 3 drawing × 4 is 1.2 million a second. A record has IDs for the board (16 bytes), device session (16) and object (16), a counter (8), the opening number (4), a type (2), about 80 bytes of points and about 58 of record overhead: 200 bytes, or 240 MB/s. With 3 copies that is 720 MB/s.
+      Changes in: 100,000 boards × 3 drawing × 4 is 1.2 million a second. A record has IDs for the board (16 bytes), device session (16) and object (16), a counter (8), the opening number (4), a type (2), about 80 bytes of points and 58 of record overhead: 200 bytes, or 240 MB/s. With 3 copies that is 720 MB/s.
 
-      Assume one database primary with a synchronous standby commits 50,000 small writes a second. This is 24 times that, so changes are spread by board over many machines.
+      Assume one database primary with a synchronous standby commits 50,000 one-row transactions a second, or inserts 200,000 rows a second in batches. The load is 24 times the first and 6 times the second, so boards are spread over many machines.
 
-      Messages out: sending each board's new changes together every 200 ms is 100,000 × 31 × 5 = 15.5 million messages a second. At an assumed 100,000 per gateway that is about 155 gateways for 3.1 million connections.
+      Messages to devices: new changes sent together every 200 ms make 100,000 × 31 × 5 = 15.5 million a second. At an assumed 100,000 sends a second per gateway that is about 155 gateways for 3.1 million connections.
 
-      Keeping the change log for 2 hours takes 1.7 TB per copy. Final boards are 600,000 × 2 MB = 1.2 TB a day, 240 TB a year, before compression.
+      The change log for 2 hours is 1.7 TB per copy. Two pens-down results and a final board make 600,000 × 3 × 2 MB = 3.6 TB a day, 720 TB a year, before compression.
     api: |
-      A device holds a connection to a gateway and sends `{board, session, counter, opening, object, change}`. The session ID is new on each page load, and the counter rises by 1 in it. The gateway adds the user and role from the sign-in; it never takes them from the message. The teacher's `close` and `open` are changes of the same form, and the platform sends a last `close` when the lesson ends.
+      A device sends `{board, session, counter, opening, object, change}`. The session ID is new on each page load, and the counter rises by 1 in it. The gateway adds the user and role from the sign-in. The teacher's `close`, `open` and `comment` have the same form. The platform sends `end` when the lesson ends, which also closes an open board.
 
-      The service sends each board's devices `{from, to, changes, refused}`, where `from` and `to` are log positions, and at least one message a second. A device that sees a gap asks for the whole board. After 3 quiet seconds it shows "not up to date".
+      Devices get `{from, to, changes, refused}`, where `from` and `to` are log positions, and a heartbeat every second. A device that sees a gap asks for the whole board. After 3 seconds without a heartbeat it shows "not up to date".
 
-      A device keeps unconfirmed changes and sends them again in order after reconnecting. A counter that is already used isn't applied again, and the reply repeats whether that change was applied or refused. A counter that skips one is refused, and the device resends from the last applied one. A change carrying a different opening number from the board's, or a pupil's change to a closed board, is refused and uses up its counter.
+      A device resends unconfirmed changes in order after reconnecting. A used counter isn't applied again, and the reply repeats whether it was applied or refused. A skipped counter is refused, and the device resends from the last applied one. A change with the wrong opening number, or a pupil's change to a closed board, is refused and uses up its counter. `comment` is accepted only from the teacher on a closed board.
 
-      `GET /boards/{id}/results/{opening}` returns a saved result after an access check.
+      `GET /boards/{id}/results/{generation}/{opening}` returns a saved result and, after the lesson, its comments, with an access check.
     data_model: |
-      **Change log**, in 2,000 partitions, chosen by a hash of the board ID. All records of a board, including close and open, are in one partition and so have one order.
+      **Change log**, in 2,000 partitions, chosen by a hash of the board ID, so a board's records have one order.
 
-      **Board state**, in memory: objects, open or closed, opening number, each session's last counter and refused counters, and position.
+      **Board state**, in memory: objects, a comment layer for each opening, open, closed or ended, opening number, each session's last and refused counters, rules version and position.
 
-      **Snapshot**, in object storage: all of that state, written for each changed board every 2 minutes, named by board, log generation and position. Readers take the latest. At an assumed 250 KB compressed this is about 830 writes and 210 MB a second.
+      **Snapshot**, in object storage: that state, for each changed board every 2 minutes, named by board, log generation and position, never overwritten. At an assumed 250 KB compressed this is about 830 writes and 210 MB a second.
 
-      **Result**, in object storage: the board at a close or at lesson end, named by board, log generation and opening, and written only if absent.
+      **Result**, in object storage: the board at a close, with its position, named by board, generation and opening, written only if absent. Comment layers are saved the same way at `end`. Both are deleted after a year.
 
-      The log keeps 3 copies in separate zones and confirms a write when the in-sync copies, at least 2, have it. No stale copy may become leader. The log generation is a number raised if a log ever has to be recreated, because positions then restart.
+      The log keeps 3 copies in separate zones and confirms a write when the in-sync copies, at least 2, have it. No stale copy may become leader. The generation is raised if a log ever has to be recreated, because positions then restart.
     high_level: |
-      1. The device draws the stroke at once, marked as unconfirmed, and sends it.
-      2. The gateway checks that the user belongs to the lesson, drops the connection of anyone removed, and appends to the board's partition.
-      3. A **board server**, one for each partition, reads the record after it is stored, applies it to the board and sends it to the gateways.
-      4. Devices show it. For the sender it is now confirmed.
+      1. The device draws the stroke at once, marked unconfirmed, and sends it.
+      2. The load balancer puts all devices of a board on one gateway, by a hash of the board ID. The gateway checks lesson membership, drops anyone removed and appends to the log.
+      3. A **board server** reads the stored record, applies it and sends the result to that board's gateway.
+      4. The gateway passes it to the devices. For the sender it is now confirmed.
 
-      About 60 board servers share the partitions, at an assumed 20,000 records a second each. The log service gives each partition to one server and moves it when that server fails. Gateways follow that assignment.
-
-      Nothing is shown to others before the log has it, so nothing anyone saw can vanish.
+      Sending once per board, not once per gateway holding one of its devices, keeps board servers at 500,000 messages a second in total. About 80 of them share the partitions, at an assumed 20,000 records applied a second each, so 60 would leave no room for a failure. The log service assigns partitions, with an assignment number that rises at each change.
     deep_dives: |
-      **Pens down.** The close is a record like any other. Applying records in order, the board server sets the board closed, writes the result file and then tells devices "closed, here is the result". Every device replaces its view with that file, and teachers mark the file.
+      **Pens down.** Applying records in order, the board server reaches `close`, marks the board closed and tells devices at once, with a hash of the board. A stroke before the close is in; one after it is refused, however early it was drawn, and leaves the pupil's screen with a notice. After `open` the opening number is higher, so a stroke held offline is still refused.
 
-      A stroke placed before the close is in the file. One placed after it is refused, however early it was drawn, and disappears from the pupil's screen with a notice. After `open` the opening number is higher, so a stroke held in an offline device for the old opening is still refused. The device may offer to draw it again as a new change.
+      The result file is written outside the read loop, and its address follows. A device downloads it only if its own board doesn't match the hash; 3.1 million downloads of 250 KB at once would be 775 GB. The partition's saved read position doesn't pass a `close` or `end` until its files exist, so a successor writes them after a crash. A server that finds the file already there takes the objects from it.
 
-      If the server crashes after reading the close, its successor reads the same record and writes the same file. If the file exists, it keeps it and announces it. If the teacher's request gets no reply, sending it again is harmless.
+      **Failover.** A server saves as its read position the oldest change not yet in a snapshot. A new owner starts there, loads each board's latest snapshot and applies what follows. Screens stop confirming while the failure is detected and replayed. A server with 25 partitions replays at most about 1.8 million records, a few seconds at an assumed 500,000 a second.
 
-      **Failover.** Each board server saves, as its partition's read position, the oldest change that isn't yet in a snapshot. A new owner starts there, loads each board's latest snapshot, applies the later records and skips what a snapshot already has. In 2 minutes a partition receives 72,000 records, and a server with 33 partitions about 2.4 million, a few seconds of work at an assumed 500,000 a second. Meanwhile screens stop confirming.
+      An old owner may still run. Gateways drop messages with an older assignment number, and a server sends heartbeats only if it read to the end of the log within the last second. So one cut off from the log can't make a screen look current.
 
-      An old owner that is still running needs no lock to make it harmless. It reads the same log, so anything it computes matches, it can't add to the history, and its snapshots don't overwrite newer ones. It can only be behind. Devices ignore positions they already have and notice the missing heartbeat.
+      **Code changes.** Servers must compute the same board. A rules version is logged, and new behavior starts at that record, written only after every server can run it.
 
-      A new joiner gets the board at position P from the board server, then changes after P.
+      **A recreated log.** Snapshots can be older than a close. When loading a board, the server looks for a result newer than the snapshot and starts from it, closed. Devices that see a new generation reload the board and start a new session.
     trade_offs: |
-      A pupil can't see their work "land" without the server, and offline drawing may be rejected. That is the price of a result that never moves.
+      A pupil's work counts only once the server has it, and offline drawing may be rejected.
 
-      Two people moving one shape produce one winner and no merge. Text inside one box is replaced as a whole.
+      Two people moving one shape produce one winner. Text in a box is replaced as a whole.
 
-      Every change waits for the replicated log, adding roughly 10 ms. When a partition has fewer than 2 copies available, its boards stop accepting changes rather than showing work that might be lost.
+      Every change waits for the replicated log, roughly 10 ms. With fewer than 2 in-sync copies, a partition's boards stop accepting changes.
 
-      A board is never split, so one very large shared board would hit the limit of a single server. Lessons are small.
+      A gateway failure disconnects whole lessons until their devices reconnect elsewhere. A board is never split, which is fine for small lessons.
 
-      Only snapshots and results are kept. Replaying how an answer was built would need the log archived, up to 240 MB/s before compression.
+      Replaying how an answer was built would need the log archived, up to 240 MB/s.
 
-      Watch time from send to confirmation, how far each board server is behind the log, snapshot age and refused changes. A lag alert matters most: it delays pens down, although it doesn't change which strokes count.
+      Watch time from send to confirmation, how far board servers are behind the log, unwritten result files and snapshot age. Server lag delays pens down, though it doesn't change which strokes count.
   alternatives:
     - choice: Devices merge changes themselves with conflict-free data types
       when_better: People work offline for long periods and nothing has to be frozen at a moment, as with shared notes.
