@@ -51,6 +51,9 @@ tests:
   - { id: colors-return, visibility: hidden, purpose: Fails code that adds up the beads of each color, args: [[red, blue, red, blue], [2, 3, 2, 3]], expected: false }
   - { id: only-the-first-step-is-too-long, visibility: hidden, purpose: "Fails code that ignores beads left over from a step, because all later colors match", args: [[red, blue, white, blue, red], [4, 1, 1, 1, 3]], expected: false }
   - { id: left-over-beads-of-the-last-step, visibility: hidden, args: [[red, blue, white, blue, red], [3, 1, 1, 1, 4]], expected: false }
+  - { id: wrong-count-inside, visibility: hidden, purpose: Fails code that compares all colors but only the outermost counts, args: [[red, blue, white, blue, red], [3, 1, 1, 2, 3]], expected: false }
+  - { id: equal-halves, visibility: hidden, purpose: Fails code that compares only the number of beads on both sides of the middle step, args: [[red, blue, white, blue, red], [1, 2, 1, 1, 2]], expected: false }
+  - { id: more-beads-than-an-int-holds, visibility: hidden, purpose: "Fails sums in 32 bits, where 4294967297 red beads become 1", args: [[red, red, red, red, red, blue, red], [1000000000, 1000000000, 1000000000, 1000000000, 294967297, 1, 1]], expected: false }
   - { id: counts-above-nine, visibility: hidden, purpose: Fails code that joins colors and counts into a text and compares it letter by letter, args: [[red, blue, red], [12, 5, 12]], expected: true }
   - { id: digits-mirrored, visibility: hidden, args: [[red, blue, red], [12, 5, 21]], expected: false }
   - { id: colors-with-the-same-start, visibility: hidden, purpose: Fails code that looks only at the first letter of a color, args: [[blue, red, black], [2, 2, 2]], expected: false }
