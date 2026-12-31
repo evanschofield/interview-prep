@@ -8,8 +8,9 @@
 - The user chose the full content plan on 2026-12-31. State of the running work, none of it merged:
   - `llm-engineer` evaluates `small` and `8gb`: the code is done, but no tier has a complete run on it. Preliminary: both leak more than Gemma, and `small` often blames the wrong line. Commit `07a1988` changes shared prompts and safeguards, so don't merge it before Gemma's cases have run again. This needs Docker, about 90 minutes, and a graphics card that nothing else uses.
   - `dataset-importer`: the first bank has 534 problems. An independent review found 5 faulty ones in 50 (limit: 2), mostly renamed copies of known problems, so it isn't merged. The agent is fixing that. The other allowed subsets were evaluated and add too little. The user must decide on the size: the brief asks for 1,000, and the reviewer recommends 150 to 200 good ones.
-  - System design lessons batch 1 (`lesson-070` to `lesson-076`): reviewed, author is fixing the findings. Batch 2 (`lesson-078` to `lesson-083`): being written.
-  - Interview lessons (`lesson-110` to `lesson-113`): being written.
+  - System design lessons (`lesson-070` to `lesson-076`, `lesson-078` to `lesson-083`): written. The findings on the first seven are fixed, and the last six are in review. Four lessons still need `just check-solutions` when Docker is back.
+  - Interview lessons (`lesson-110` to `lesson-113`): written, in review.
+  - Core computer science lessons (`lesson-090`, `lesson-092` to `lesson-103`): being written by two authors.
   - Core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`): findings fixed. Seven files still need `just check-solutions` when Docker is back.
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
 - Merged after review: 8 pilot problems, 43 lessons (5 pilot, 3 foundations, 16 data structures, 19 algorithms), 25 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
