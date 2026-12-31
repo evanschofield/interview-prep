@@ -5,9 +5,9 @@ title: TLS
 section: core-cs
 order: 6
 summary: How a client and server agree on secret keys over a public network, and how certificates tell the client who it is talking to.
-minutes: 5
+minutes: 6
 has_code: false
-related_lessons: [networking, http]
+related_lessons: [networking, http, security-basics]
 related_problems: []
 rapid_fire_topics: [security, networking]
 self_check:
@@ -57,7 +57,7 @@ client:     computes 7^5  mod 29 = 16
 server:     computes 3^12 mod 29 = 16
 ```
 
-An observer sees 29, 2, 3 and 7. With real sizes, nobody knows a practical way for them to get the secret from these. TLS today usually does this on elliptic curves (**ECDHE**, the final E for ephemeral: new secrets each time).
+An observer sees 29, 2, 3 and 7. With real sizes, no practical way is known for today's computers to get the secret from these. TLS commonly does this on elliptic curves (**ECDHE**, the final E for ephemeral: new secrets each time). Because a large quantum computer would break it, RFC 10024 (2026) combines it with a post-quantum method, ML-KEM.
 
 On its own, this exchange says nothing about identity. An attacker who sits between the two could run one exchange with each and pass messages along. Signatures and certificates close that gap.
 
@@ -81,6 +81,8 @@ client                                        server
 - `Finished` confirms that both saw the same handshake with the same keys.
 
 The client can send its first request after one round trip.
+
+The certificate's key only signs. The secrets behind the key shares are temporary and then discarded, so stealing the private key later doesn't decrypt recorded traffic. This is **forward secrecy**.
 
 ### What the client checks
 
@@ -106,13 +108,17 @@ Keep verification on, and check the library's defaults:
 - **C++:** there is no standard library for TLS. With OpenSSL, set `SSL_VERIFY_PEER` and the expected host with `SSL_set1_host`. In `SSL_VERIFY_NONE` mode, a client continues whatever the check finds.
 - **Node:** `rejectUnauthorized` is on unless you set it to false.
 
+## What stays visible
+
+Someone on the path still sees the addresses and ports, the timing and sizes of the traffic, and usually the server name in `ClientHello`, unless the Encrypted Client Hello extension hides it. They can also block or cut the connection.
+
 ## Cost
 
 A full TLS 1.3 handshake adds one round trip after the TCP handshake, plus signature and key-exchange computation. Resumption saves computation, and 0-RTT also saves the round trip. QUIC merges the transport and TLS handshakes. Once connected, symmetric encryption adds little for most services, but measure rather than assume. Reusing connections is the simplest saving.
 
 ## Common mistakes
 
-- **Disabling verification** to silence an error, and shipping it.
+- **Disabling verification** to silence an error, and shipping it. For a private or test authority, add its certificate to the trust store instead.
 - **Letting certificates expire.** Automate renewal and alert before the date.
 - **Committing a private key to a repository.** Removing the file later leaves it in the history, so replace the key.
 - **Assuming TLS secures the application.** It protects data in transit, not a server that returns another user's data.

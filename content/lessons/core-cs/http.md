@@ -7,7 +7,7 @@ order: 5
 summary: What methods and status codes promise, how caches revalidate, and how a conditional request stops one update from erasing another.
 minutes: 9
 has_code: true
-related_lessons: [networking, concurrency, consistency-and-cap]
+related_lessons: [networking, tls, security-basics, concurrency, consistency-and-cap]
 related_problems: []
 rapid_fire_topics: [networking, api-design]
 self_check:
@@ -89,7 +89,7 @@ For `POST`, a common convention is an `Idempotency-Key` header with a unique ID.
 
 ### State and cookies
 
-To remember a user, the server sends `Set-Cookie`, and the browser returns the cookie on later requests. It usually holds a random session ID. Mark it `Secure` (sent over HTTPS only), `HttpOnly` (hidden from scripts) and `SameSite` (limits sending on cross-site requests).
+To remember a user, the server sends `Set-Cookie`, and the browser returns the cookie on later requests. It usually holds a random session ID. Mark it `Secure` (sent over [HTTPS](/learn/tls) only), `HttpOnly` (hidden from scripts) and `SameSite` (limits sending on cross-site requests).
 
 ### Versions
 

@@ -7,7 +7,7 @@ order: 4
 summary: How bytes get from one program to another, how TCP makes an unreliable network look like an ordered stream, and when to use UDP.
 minutes: 9
 has_code: true
-related_lessons: [processes-and-threads, consistency-and-cap]
+related_lessons: [http, tls, processes-and-threads, consistency-and-cap]
 related_problems: []
 rapid_fire_topics: [networking]
 self_check:
@@ -89,8 +89,8 @@ Because TCP delivers in order, one lost segment holds back everything behind it,
 
 1. The browser parses the address and checks its caches.
 2. It resolves the host name with DNS.
-3. It opens a connection, with TCP and then TLS for HTTPS, or with QUIC, which combines the two.
-4. It sends an HTTP request. A load balancer or cache may answer before an application server does.
+3. It opens a connection, with TCP and then [TLS](/learn/tls) for HTTPS, or with QUIC, which combines the two.
+4. It sends an [HTTP](/learn/http) request. A load balancer or cache may answer before an application server does.
 5. It reads the response and fetches the other resources that the page names.
 
 Say which step you would check when it is slow. That matters more than reciting the list.
@@ -264,7 +264,7 @@ In the program, looking up the next piece is O(1) on average with a hash map and
 ## Common mistakes
 
 - **Assuming one read returns one message.** It works on your machine and fails under load.
-- **Waiting without a timeout.** A silent peer then holds your thread or connection forever.
+- **Waiting without a timeout.** A silent peer then holds your thread or connection forever. A timeout doesn't tell you whether the other side acted.
 - **Retrying at once, without limit.** Back off with random delays, so that clients don't return together.
 - **Opening a connection for every request.**
 - **Treating an acknowledgment as proof of processing.** It shows that the other TCP stack received the bytes, not that the application acted on them.

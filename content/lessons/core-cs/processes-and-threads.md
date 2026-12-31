@@ -5,16 +5,16 @@ title: Processes and threads
 section: core-cs
 order: 1
 summary: What a process isolates, what its threads share, and how to choose between them for waiting and computing work.
-minutes: 9
+minutes: 10
 has_code: true
-related_lessons: [concurrency]
+related_lessons: [concurrency, memory, networking]
 related_problems: []
 rapid_fire_topics: [operating-systems, concurrency]
 self_check:
   - question: One thread of a process appends to a list. Which other threads and processes see the new item?
     answer: Every thread of that process can reach the same list, because they share one address space. Another process can't, unless the two set up shared memory or send the data across. Seeing it reliably also needs synchronization between the threads.
   - question: Why does switching between two processes usually cost more than switching between two threads of one process?
-    answer: Both switches save and restore registers. A switch to another process also changes the address space, so cached address translations and often cached data no longer help.
+    answer: Both switches save and restore registers. A switch to another process also changes the address space, so cached address translations and often cached data help much less.
   - question: A server handles requests that mostly wait for a database. Name two ways to hold thousands of waiting requests without thousands of operating system threads.
     answer: Use asynchronous input and output with an event loop, or lightweight threads that the language runtime schedules, such as Java virtual threads. Both let one operating system thread serve many tasks that are waiting.
   - question: A child process has finished, but it still appears in the process list. Why?
@@ -41,11 +41,13 @@ The room is a process. Each translator is a thread.
 
 The list below is for Linux and other POSIX systems.
 
-| Shared by the threads of a process | Private to each thread |
+| Shared by the threads of a process | Each thread's own |
 |---|---|
 | Code, global variables and the heap | Stack (local variables and return addresses) |
 | Open files and sockets | Registers, including the instruction pointer |
 | Process ID, user ID and current directory | Thread ID and `errno` |
+
+A thread's stack is its own, but not protected: another thread of the process can reach it through a pointer or reference, as the C++ program below does.
 
 A process sees **virtual addresses**, which the operating system maps to physical memory separately for each process. That mapping is what keeps one process out of another. The [memory](/learn/memory) lesson explains it.
 

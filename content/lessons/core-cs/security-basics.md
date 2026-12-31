@@ -5,9 +5,9 @@ title: Security basics
 section: core-cs
 order: 14
 summary: Check every request, keep data from being run as code, and protect passwords, secrets and dependencies.
-minutes: 8
+minutes: 9
 has_code: true
-related_lessons: [http, tls]
+related_lessons: [http, tls, memory]
 related_problems: []
 rapid_fire_topics: [security]
 self_check:
@@ -49,7 +49,7 @@ Missing object checks are called **insecure direct object references** (IDOR). B
 
 Both happen when data is put into text that something else parses as instructions.
 
-- **SQL injection:** use parameterized queries, such as `db.execute("SELECT room FROM booking WHERE id = ?", (booking_id,))` with Python's `sqlite3`, or `PreparedStatement` in Java.
+- **SQL injection:** use parameterized queries, such as `db.execute("SELECT room FROM booking WHERE id = ?", (booking_id,))` with Python's `sqlite3`, or `PreparedStatement` in Java. Table and column names can't be parameters, so pick them from a fixed list.
 - **Operating system commands:** pass an argument list and no shell, or use a library instead of a command.
 - **Cross-site scripting** (XSS): a script supplied as data runs in another user's browser with that user's access to the site. Encode output for where it lands. HTML text, attributes, URLs and scripts have different rules.
 
@@ -65,7 +65,7 @@ Related: don't deserialize untrusted data with formats that can create arbitrary
 
 ### Passwords and sessions
 
-Never store passwords, or encrypt them for later reading. Store a slow, **salted** hash, made by a maintained library. A salt is a random value, different for each password.
+Don't store passwords as plain text, and don't encrypt them for later reading. Store a slow, **salted** hash, made by a maintained library. A salt is a random value, different for each password. A fast hash such as SHA-256 isn't enough, because it lets an attacker try guesses quickly.
 
 The OWASP Password Storage Cheat Sheet recommends **Argon2id** with at least 19 MiB of memory, 2 iterations and parallelism 1. Where it isn't available, it gives scrypt, and PBKDF2-HMAC-SHA-256 with at least 600,000 iterations when a FIPS-140 validated method is required. These minimums change, so check the current page.
 

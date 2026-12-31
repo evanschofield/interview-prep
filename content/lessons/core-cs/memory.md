@@ -88,9 +88,9 @@ A tracing collector gives no promise about *when* an object is freed. Close file
 | Python | `int` grows as needed |
 | Java | `int` and `long` wrap around silently; `Math.addExact` throws instead |
 | C++ | Signed overflow is undefined behavior; unsigned arithmetic wraps |
-| TypeScript | `number` is a 64-bit float, exact for integers only up to 2^53 - 1; `bigint` grows |
+| TypeScript | `number` is a 64-bit float, safe for integers up to 2^53 - 1, then loses precision; `bigint` grows |
 
-A signed 32-bit integer ends at 2,147,483,647.
+A signed 32-bit integer ends at 2,147,483,647. A midpoint written as `(low + high) / 2` can pass it although both indexes are valid. `low + (high - low) / 2` stays in range when `0 <= low <= high`.
 
 ### Locality
 
