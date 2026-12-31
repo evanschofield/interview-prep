@@ -13,8 +13,8 @@ rapid_fire_topics: [caching, hash-tables]
 self_check:
   - question: Why does an LRU cache need both a hash table and a linked list?
     answer: The table finds an entry by key, and the list keeps the order of use. Either one alone makes the other job cost O(n).
-  - question: Why must the list be doubly linked?
-    answer: To move or remove a node that the table gives you, you need its predecessor. A singly linked list would have to search for it.
+  - question: Why is the list usually doubly linked?
+    answer: To unlink a node that the table gives you, you need its predecessor, which a doubly linked node holds. With a singly linked list, the table can store each predecessor instead.
   - question: Why does a list node store the key as well as the value?
     answer: On eviction you start from the oldest node and must remove its entry from the hash table, which needs the key.
   - question: In a LinkedHashMap, what does the accessOrder constructor argument change?
@@ -27,7 +27,7 @@ It is a favorite interview question because the required bounds, `get` and `put`
 
 ## Intuition
 
-Your desk has room for five folders. Each time you use one, you put it on top of the pile. When a new folder arrives and the desk is full, the one at the bottom goes back to the cabinet. The pile order records recency without any timestamps.
+A shelf beside your stove holds four spice jars. Each jar goes back at the left end after you use it. When you fetch a jar from the pantry and the shelf is full, the jar at the right end goes back to the pantry. The order on the shelf records recency without any timestamps.
 
 ## How it works
 
@@ -35,10 +35,10 @@ Your desk has room for five folders. Each time you use one, you put it on top of
 - A **doubly linked list** keeps the nodes from newest to oldest.
 
 ```text
-table:  key 3 --+       key 1 --+
-                v               v
-head <-> [3: c] <-> ... <-> [1: a] <-> tail
-          newest              oldest
+table:  "lima" --+                 "quito" --+
+                 v                             v
+head <-> [lima: 21] <-> ... <-> [quito: 14] <-> tail
+          newest                       oldest
 ```
 
 - **get(key):** look up the node. If it is missing, report a miss. Otherwise unlink it, put it at the front and return its value.
@@ -47,6 +47,8 @@ head <-> [3: c] <-> ... <-> [1: a] <-> tail
 `head` and `tail` here are **sentinel** nodes that hold no data. They give every real node a neighbor on both sides, so there are no special cases for an empty list or for the ends.
 
 Why not other structures? An array ordered by recency costs O(n) to move an item to the front. Timestamps in a hash table make you scan for the oldest. A heap of timestamps works, but costs O(log n) per use.
+
+A doubly linked list is the usual choice because unlinking a node needs its predecessor. A singly linked list also works if the table stores each key's predecessor node instead of its own node, at the price of updating more table entries on each move.
 
 ### What the libraries offer
 
@@ -57,7 +59,7 @@ Why not other structures? An array ordered by recency costs O(n) to move an item
 
 ## Code
 
-All four programs use a cache of capacity 2 and the same operations. Python writes the list by hand, which is what an interviewer usually wants to see. The others show the library tools. A miss returns -1.
+All four programs run the same operations on a cache of capacity 3 that holds temperatures by city. Python writes the list by hand, which is what an interviewer usually wants to see. The others show the library tools. `get` returns an empty value for a missing key, and the program prints `miss`.
 
 ```python
 class Node:
@@ -86,7 +88,7 @@ class LRUCache:
     def get(self, key):
         node = self.nodes.get(key)
         if node is None:
-            return -1
+            return None
         self._unlink(node)
         self._push_front(node)
         return node.value
@@ -107,18 +109,23 @@ class LRUCache:
         self._push_front(node)
 
 
-cache = LRUCache(2)
-cache.put(1, 1)
-cache.put(2, 2)
-print(cache.get(1))
-cache.put(3, 3)  # evicts key 2
-print(cache.get(2))
-print(cache.get(3))
-cache.put(1, 10)
-cache.put(4, 4)  # evicts key 3
-print(cache.get(1))
-print(cache.get(3))
-print(cache.get(4))
+def show(cache, city):
+    degrees = cache.get(city)
+    print(city, "miss" if degrees is None else degrees)
+
+
+cache = LRUCache(3)
+cache.put("oslo", 4)
+cache.put("lima", 19)
+cache.put("cairo", 27)
+show(cache, "lima")
+show(cache, "oslo")
+cache.put("quito", 14)  # evicts cairo
+show(cache, "cairo")
+cache.put("lima", 21)  # an update, so nothing is evicted
+cache.put("perth", 31)  # evicts oslo
+for city in ("quito", "oslo", "perth", "lima"):
+    show(cache, city)
 ```
 
 ```java
@@ -127,40 +134,45 @@ import java.util.Map;
 
 public class Main {
     static class LruCache {
-        private final LinkedHashMap<Integer, Integer> entries;
+        private final LinkedHashMap<String, Integer> entries;
 
         LruCache(int capacity) {
             // The third argument, true, orders entries by access instead of by insertion.
             entries = new LinkedHashMap<>(16, 0.75f, true) {
                 @Override
-                protected boolean removeEldestEntry(Map.Entry<Integer, Integer> eldest) {
+                protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
                     return size() > capacity;
                 }
             };
         }
 
-        int get(int key) {
-            return entries.getOrDefault(key, -1);
+        /** The value, or null if the key is missing. */
+        Integer get(String key) {
+            return entries.get(key);
         }
 
-        void put(int key, int value) {
+        void put(String key, int value) {
             entries.put(key, value);
         }
     }
 
+    static void show(LruCache cache, String city) {
+        Integer degrees = cache.get(city);
+        System.out.println(city + " " + (degrees == null ? "miss" : degrees.toString()));
+    }
+
     public static void main(String[] args) {
-        var cache = new LruCache(2);
-        cache.put(1, 1);
-        cache.put(2, 2);
-        System.out.println(cache.get(1));
-        cache.put(3, 3); // evicts key 2
-        System.out.println(cache.get(2));
-        System.out.println(cache.get(3));
-        cache.put(1, 10);
-        cache.put(4, 4); // evicts key 3
-        System.out.println(cache.get(1));
-        System.out.println(cache.get(3));
-        System.out.println(cache.get(4));
+        var cache = new LruCache(3);
+        cache.put("oslo", 4);
+        cache.put("lima", 19);
+        cache.put("cairo", 27);
+        show(cache, "lima");
+        show(cache, "oslo");
+        cache.put("quito", 14); // evicts cairo
+        show(cache, "cairo");
+        cache.put("lima", 21); // an update, so nothing is evicted
+        cache.put("perth", 31); // evicts oslo
+        for (String city : new String[] {"quito", "oslo", "perth", "lima"}) show(cache, city);
     }
 }
 ```
@@ -169,22 +181,27 @@ public class Main {
 #include <cstddef>
 #include <iostream>
 #include <list>
+#include <optional>
+#include <string>
 #include <unordered_map>
 #include <utility>
 
 class LruCache {
 public:
     explicit LruCache(std::size_t capacity) : capacity(capacity) {}
+    // A copied index would point into the original's list.
+    LruCache(const LruCache&) = delete;
+    LruCache& operator=(const LruCache&) = delete;
 
-    int get(int key) {
+    std::optional<int> get(const std::string& key) {
         auto found = index.find(key);
-        if (found == index.end()) return -1;
+        if (found == index.end()) return std::nullopt;
         // splice moves the list node to the front. The iterator in the index stays valid.
         entries.splice(entries.begin(), entries, found->second);
         return found->second->second;
     }
 
-    void put(int key, int value) {
+    void put(const std::string& key, int value) {
         if (capacity == 0) return;
         if (auto found = index.find(key); found != index.end()) {
             found->second->second = value;
@@ -201,23 +218,28 @@ public:
 
 private:
     std::size_t capacity;
-    std::list<std::pair<int, int>> entries;  // newest first
-    std::unordered_map<int, std::list<std::pair<int, int>>::iterator> index;
+    using Entries = std::list<std::pair<std::string, int>>;
+    Entries entries;  // newest first
+    std::unordered_map<std::string, Entries::iterator> index;
 };
 
+void show(LruCache& cache, const std::string& city) {
+    auto degrees = cache.get(city);
+    std::cout << city << " " << (degrees ? std::to_string(*degrees) : "miss") << "\n";
+}
+
 int main() {
-    LruCache cache(2);
-    cache.put(1, 1);
-    cache.put(2, 2);
-    std::cout << cache.get(1) << "\n";
-    cache.put(3, 3);  // evicts key 2
-    std::cout << cache.get(2) << "\n";
-    std::cout << cache.get(3) << "\n";
-    cache.put(1, 10);
-    cache.put(4, 4);  // evicts key 3
-    std::cout << cache.get(1) << "\n";
-    std::cout << cache.get(3) << "\n";
-    std::cout << cache.get(4) << "\n";
+    LruCache cache(3);
+    cache.put("oslo", 4);
+    cache.put("lima", 19);
+    cache.put("cairo", 27);
+    show(cache, "lima");
+    show(cache, "oslo");
+    cache.put("quito", 14);  // evicts cairo
+    show(cache, "cairo");
+    cache.put("lima", 21);  // an update, so nothing is evicted
+    cache.put("perth", 31);  // evicts oslo
+    for (const char* city : {"quito", "oslo", "perth", "lima"}) show(cache, city);
 }
 ```
 
@@ -225,22 +247,22 @@ int main() {
 // A Map iterates in insertion order, so its first key is the least recently used
 // as long as you delete and insert again on every use.
 class LruCache {
-  private entries = new Map<number, number>();
+  private entries = new Map<string, number>();
   private capacity: number;
 
   constructor(capacity: number) {
     this.capacity = capacity;
   }
 
-  get(key: number): number {
+  get(key: string): number | undefined {
     const value = this.entries.get(key);
-    if (value === undefined) return -1;
+    if (value === undefined) return undefined;
     this.entries.delete(key);
     this.entries.set(key, value);
     return value;
   }
 
-  put(key: number, value: number): void {
+  put(key: string, value: number): void {
     if (this.capacity <= 0) return;
     this.entries.delete(key);
     if (this.entries.size === this.capacity) {
@@ -250,32 +272,36 @@ class LruCache {
   }
 }
 
-const cache = new LruCache(2);
-cache.put(1, 1);
-cache.put(2, 2);
-console.log(cache.get(1));
-cache.put(3, 3); // evicts key 2
-console.log(cache.get(2));
-console.log(cache.get(3));
-cache.put(1, 10);
-cache.put(4, 4); // evicts key 3
-console.log(cache.get(1));
-console.log(cache.get(3));
-console.log(cache.get(4));
+function show(cache: LruCache, city: string): void {
+  console.log(`${city} ${cache.get(city) ?? "miss"}`);
+}
+
+const cache = new LruCache(3);
+cache.put("oslo", 4);
+cache.put("lima", 19);
+cache.put("cairo", 27);
+show(cache, "lima");
+show(cache, "oslo");
+cache.put("quito", 14); // evicts cairo
+show(cache, "cairo");
+cache.put("lima", 21); // an update, so nothing is evicted
+cache.put("perth", 31); // evicts oslo
+for (const city of ["quito", "oslo", "perth", "lima"]) show(cache, city);
 ```
 
 All four print:
 
 ```text
-1
--1
-3
-10
--1
-4
+lima 19
+oslo 4
+cairo miss
+quito 14
+oslo miss
+perth 31
+lima 21
 ```
 
-All four versions store nothing when the capacity is 0. Ask the interviewer what yours should do.
+All four versions store nothing when the capacity is 0. The C++ class deletes its copy constructor and copy assignment: a copied map would still hold iterators into the original's list. Ask the interviewer what yours should do.
 
 ## Complexity
 
@@ -285,6 +311,8 @@ All four versions store nothing when the capacity is 0. Ask the interviewer what
 | `put`, new or existing key | O(1) average |
 | Eviction | O(1) average |
 | Space | O(capacity) |
+
+These count one hash of a key as constant. A string key of length L costs O(L) to hash and compare.
 
 The list operations change a fixed number of links, so they are O(1) in the worst case. The "average" comes from the hash table, where collisions or a resize can make a single operation slower.
 
