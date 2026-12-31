@@ -1,0 +1,4 @@
+# Problems that a person or agent read and removed. The filters can't see these faults.
+# The key is the question_id of the dataset, and the value says what is wrong.
+Data_Structure_35393_I: The statement asks for the order of appearance, and the solution returns sorted prices.
+Algorithm_11839_I: One rule asks for alphabetical order, and another one for the order of appearance.

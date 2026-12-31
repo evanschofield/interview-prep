@@ -1,0 +1,458 @@
+"""Converts one dataset row to a problem, or says why it can't be used."""
+
+import ast
+import json
+import re
+from dataclasses import dataclass, field
+
+from . import complexity, examples, known, notes, patterns
+from . import solution as solutions
+from . import statement as statements
+from . import values as T
+from .config import DATASET, MAX_TEST_BYTES, MAX_TESTS, MAX_TESTS_BYTES, MIN_TESTS, REVISION
+from .literals import Unsupported
+from .names import camel_case, words
+from .pytest_parser import Case, parse_tests, size
+
+# Tests that only fail to convert because they build a large input can be left out. Any other assertion that can't be
+# converted says something about the function that the result would lose.
+LARGE_INPUT = {"value too large", "ListComp isn't a literal"}
+
+ANY_ORDER = re.compile(
+    r"\bany order|\border (of [\w` ]{1,40} )?(does not|doesn['’]t|is not|isn['’]t|need not|may) (matter|important|be |vary)|"  # noqa: RUF001
+    r"no (particular|specific) order|regardless of (the )?order",
+    re.I,
+)
+SEVERAL = re.compile(
+    r"\bany (one )?(valid|of (them|these|the)|such|possible|correct|one)\b|\b(if|when) (there (are|is|exist) )?(multiple|"
+    r"several|more than one)|multiple (valid|correct|possible|solutions|answers)",
+    re.I,
+)
+TIE_RULE = re.compile(
+    r"\b(first|last|earliest|smallest|lowest|lexicographic\w*|alphabetic\w*|leftmost|tie|ties|unique solution|"
+    r"exactly one|all of them|return all)\b",
+    re.I,
+)
+ORDER_WORDS = re.compile(
+    r"\border|\bsort|ascending|descending|\bsequence|\bfirst\b|\bindex|\bposition|\brespective|\bcorrespond|"
+    r"\bfrom .{1,40} to\b|\bappear",
+    re.I,
+)
+
+
+class Rejected(Exception):
+    """The row can't be used. ``step`` groups the reasons in the report."""
+
+    def __init__(self, step: str, reason: str):
+        super().__init__(f"{step}: {reason}")
+        self.step, self.reason = step, reason
+
+
+@dataclass
+class Candidate:
+    """A converted problem with the facts that later steps need."""
+
+    problem: dict
+    passed: float
+    technique: str
+    code: str
+    function: str
+    headings: list[str]
+    contradictions: list[str] = field(default_factory=list)
+
+
+def convert(row: dict) -> Candidate:
+    """Runs every step that needs no sandbox."""
+    try:
+        source, tests, question = solutions.normalize_nodes(row["solution"], row["test"], row["question"])
+        row = row | {"solution": source, "test": tests, "question": question}
+        checked = solutions.check(source, tests)
+    except Unsupported as e:
+        raise Rejected("Reference solution", str(e)) from e
+    cases = _cases(row, checked)
+    types, returns = _types(checked, cases)
+    name = camel_case(checked.main.name)
+    shown = [camel_case(p) for p in checked.params]
+    if len(set(shown)) != len(shown):
+        raise Rejected("Reference solution", "name doesn't fit all languages")
+
+    nullable = any(T.contains(t, k) for t in [*types, returns] for k in ("nullable", *T.NODES))
+    try:
+        text = statements.build(row["question"], checked.main.name, checked.params, nullable)
+    except Unsupported as e:
+        raise Rejected("Statement", re.sub(r": .*", "", str(e))) from e
+    headings = statements.headings(row["question"])
+    if reason := known.is_known(checked.main.name, headings, text.text + " ".join(text.constraints)):
+        raise Rejected("Known problem", reason)
+    if row["benchmark_similarity"] >= 0.85:
+        raise Rejected("Known problem", "is close to a question of a public benchmark")
+
+    _check_sizes(checked, text, shown, returns)
+    if _names_large_numbers(text):
+        types, returns = [_widen(t) for t in types], _widen(returns)
+
+    fixed = complexity.fixed_lengths(checked.params, types, [c.args for c in cases])
+    generates = returns["kind"] == "list" and returns["of"]["kind"] in ("list", "string")
+    try:
+        bound = complexity.analyze(checked.tree, checked.main, types, shown, fixed, generates)
+    except complexity.Unknown as e:
+        raise Rejected("Technique", "complexity can't be derived") from e
+    technique = patterns.recognize(checked.tree, checked.main, types, shown, bound, text.text)
+    if technique is None:
+        raise Rejected("Technique", "no technique recognized")
+
+    passed = row["gpt_pass_percentage"]
+    advanced = technique.main in patterns.HARD | patterns.MEDIUM
+    if passed < (0.2 if advanced else 0.4):
+        raise Rejected("Statement", "too few language models solved it, so the statement may be unclear")
+
+    comparator = _comparator(checked, text, cases, returns, technique, bound)
+    found = _examples(row, checked, types, returns)
+    signature = {
+        "kind": "function",
+        "name": name,
+        "params": [{"name": n, "type": t} for n, t in zip(shown, types, strict=True)],
+        "returns": returns,
+    }
+    tests = _tests(checked.main.name, cases, found, types, returns, text, shown)
+    try:
+        code = solutions.rewrite(checked, types, returns)
+    except Unsupported as e:
+        raise Rejected("Reference solution", str(e)) from e
+
+    title = _title(checked.main.name)
+    level = patterns.difficulty(technique, code, row["gpt_difficulty"], passed)
+    samples = [t["id"] for t in tests if t["visibility"] == "sample"]
+    problem = {
+        "schema_version": 1,
+        "id": "community-0000",
+        "slug": "",
+        "title": title,
+        "difficulty": level,
+        "topics": technique.topics,
+        "patterns": [technique.main, *technique.also],
+        "source": {"bank": "community", "dataset": DATASET, "revision": REVISION, "question_id": row["question_id"]},
+        "license": "CC-BY-NC-4.0",
+        "statement": text.text,
+        "examples": [{"test_id": s} for s in samples],
+        "constraints": text.constraints or _ranges(signature, tests),
+        "signature": signature,
+        "tests": tests,
+        "comparator": comparator,
+        "limits": {"time_ms": 1000, "memory_mb": 256},
+        "tutor_notes": notes.tutor_notes(signature, text.text, tests, technique),
+        "solutions": [notes.solution(technique, bound, code)],
+    }
+    return Candidate(problem, passed, technique.main, code, checked.main.name, headings)
+
+
+def _cases(row, checked) -> list[Case]:
+    try:
+        parsed = parse_tests(row["test"], checked.main.name, checked.params, checked.nodes, checked.defaults)
+    except Unsupported as e:
+        raise Rejected("Tests", str(e)) from e
+    for reason in parsed.rejected:
+        if reason not in LARGE_INPUT:
+            raise Rejected("Tests", _group(reason))
+    cases = [c for c in parsed.cases if size(c.args) + size(c.expected) <= 2_000]
+    if len(cases) < MIN_TESTS:
+        raise Rejected("Tests", "fewer than five usable tests")
+    return cases
+
+
+def _names_large_numbers(text) -> bool:
+    """Whether the constraints allow integers above 32 bits, even if no test has one."""
+    everything = (text.text + "\n" + "\n".join(text.constraints)).replace(",", "")
+    powers = [int(x) for x in re.findall(r"10\^(\d{1,3})\b", everything)]
+    plain = [int(x) for x in re.findall(r"(?<![\w.\"'])\d{10,30}(?![\w.\"'])", everything)]
+    return any(p > 9 for p in powers) or any(n > 2**31 - 1 for n in plain)
+
+
+def _widen(t: dict) -> dict:
+    if t["kind"] == "int":
+        return {"kind": "long"}
+    return {k: _widen(v) if isinstance(v, dict) and k != "key" else v for k, v in t.items()}
+
+
+# Beyond this argument, the result doesn't fit 64 bits.
+_FAST = [(r"fibonacci|lucas", 90), (r"factorial|permutation", 20), (r"catalan", 35)]
+
+
+def _check_sizes(checked, text, shown, returns):
+    """Rejects a problem whose constraints allow results above 64 bits, which other languages can't return."""
+    everything = text.text + "\n" + "\n".join(text.constraints)
+    if re.search(r"modulo|\bmod\b|%", everything) or not any(T.contains(returns, k) for k in ("int", "long")):
+        return
+    for pattern, most in _FAST:
+        if re.search(pattern, everything, re.I) and any(
+            what == "value" and most < high < float("inf") for _, what, _, high in bounds(everything, shown)
+        ):
+            raise Rejected("Results", "results can be too large for 64 bits")
+
+
+def _group(reason: str) -> str:
+    if "statement" in reason or "literal" in reason or reason.startswith("call to"):
+        return "a test computes its values"
+    if reason in ("assertion doesn't use the function", "assertion calls something else", "compares two results"):
+        return "an assertion isn't a comparison with one call"
+    if reason in ("comparison isn't an equality", "chained comparison"):
+        return "a comparison isn't an equality"
+    return "another form of test"
+
+
+def _types(checked, cases) -> tuple[list[dict], dict]:
+    try:
+        params, returns = solutions.declared_types(checked)
+        types = [T.infer([c.args[i] for c in cases], t, checked.node_kinds) for i, t in enumerate(params)]
+        result = [c.expected for c in cases]
+        if any(c.how == "truthy" for c in cases):
+            result = [_as_bool(r) for r in result]
+        returns = T.infer(result, returns, checked.node_kinds)
+        for c in cases:
+            if c.how == "unordered" and isinstance(c.expected, set):
+                raise T.Ambiguous("sets")
+        return types, returns
+    except T.Ambiguous as e:
+        raise Rejected("Types", str(e)) from e
+
+
+def _as_bool(value):
+    if not isinstance(value, bool):
+        raise T.Ambiguous("mixed types")
+    return value
+
+
+def _comparator(checked, text, cases, returns, technique, bound) -> dict:
+    """Chooses how results are compared, and rejects problems with several correct results."""
+    everything = text.text + "\n" + "\n".join(text.constraints)
+    any_order = bool(ANY_ORDER.search(everything))
+    tie_rule = bool(TIE_RULE.search(everything))
+    kind = returns["kind"]
+    if kind in ("list", "string") and SEVERAL.search(everything) and not tie_rule:
+        raise Rejected("Results", "several results are correct")
+    path = re.search(
+        r"\b(path|route|order|topological|longest|shortest|subset|combination|selected|schedule)\b", everything, re.I
+    )
+    if kind in ("list", "string") and path and not tie_rule and not any_order:
+        searches = {"breadth-first-search", "depth-first-search", "dijkstra", "topological-sort", "dynamic-programming",
+                    "grid-dynamic-programming", "memoization", "greedy", "union-find", "minimum-spanning-tree"}  # fmt: skip
+        if technique.main in searches:
+            raise Rejected("Results", "several results are correct")
+    if kind == "list" and re.search(r"order (in which )?(they|of appearance|of their|each)|original order", everything):
+        last = [s.value for s in ast.walk(checked.main) if isinstance(s, ast.Return) and isinstance(s.value, ast.Call)]
+        if any(getattr(v.func, "id", None) == "sorted" and not v.keywords for v in last):
+            raise Rejected("Results", "statement and solution disagree about the order")
+    unordered = any_order or any(c.how == "unordered" for c in cases)
+    if unordered and kind == "list":
+        if T.contains(returns, "float"):
+            raise Rejected("Results", "unordered decimal results")
+        if not any_order:
+            text.text = text.text.rstrip() + "\n\nThe items of the result can be in any order.\n"
+        return {"kind": "unordered", "depth": 2 if any_order and returns["of"]["kind"] == "list" else 1}
+    if kind == "list" and "set-order" in bound.features and "sort" not in bound.features:
+        raise Rejected("Results", "order of the result isn't defined")
+    loose = {"frequency-count", "hash-map", "hash-set", "breadth-first-search", "depth-first-search", "tree-traversal"}
+    if kind == "list" and technique.main in loose and not ORDER_WORDS.search(everything):
+        raise Rejected("Results", "order of the result isn't defined")
+    if T.contains(returns, "float"):
+        return {"kind": "float", "tolerance": 1e-6}
+    return {"kind": "exact"}
+
+
+def _examples(row, checked, types, returns) -> list[Case]:
+    """Examples from the statement that fit the signature. One that doesn't fit shows that the text is wrong."""
+    found = examples.find(row["question"], checked.main.name, checked.params)
+    for c in found:
+        try:
+            for value, t in zip([*c.args, c.expected], [*types, returns], strict=True):
+                if T.unify(t, T.observe(value, checked.node_kinds)) != t:
+                    raise Rejected("Statement", "an example doesn't fit the tests")
+        except T.Ambiguous as e:
+            raise Rejected("Statement", "an example doesn't fit the tests") from e
+    return found
+
+
+def _test_id(name: str, function: str, used: set[str]) -> str:
+    parts = [w for w in words(name.removeprefix("test")) if re.fullmatch(r"[a-z0-9]+", w)]
+    for w in words(function):
+        if w in parts:
+            parts.remove(w)
+    while len("-".join(parts)) > 32:
+        parts.pop()
+    base = "-".join(parts) or "case"
+    result, i = base, 2
+    while result in used:
+        result, i = f"{base}-{i}", i + 1
+    used.add(result)
+    return result
+
+
+def _tests(function, cases, found, types, returns, text, shown) -> list[dict]:
+    """Orders and deduplicates the tests, and drops those that the constraints rule out."""
+    limits = bounds(text.text + "\n" + "\n".join(text.constraints), shown)
+    out, seen, used, total = [], {}, set(), 0
+    broken = False
+    for c in [*found, *cases]:
+        try:
+            args = [T.to_json(v, t) for v, t in zip(c.args, types, strict=True)]
+            expected = T.to_json(c.expected, returns)
+        except (Unsupported, RecursionError) as e:
+            raise Rejected("Tests", "a value has no neutral form") from e
+        key = T.key(args)
+        if key in seen:
+            if seen[key] != T.key(expected) and returns["kind"] != "float" and c.how != "unordered":
+                raise Rejected("Statement", "an example contradicts the tests")
+            continue
+        seen[key] = T.key(expected)
+        if not _allowed(args, types, shown, limits):
+            broken = broken or c.name == "example"
+            continue
+        length = len(json.dumps([args, expected], ensure_ascii=False, separators=(",", ":")).encode())
+        if length > MAX_TEST_BYTES or total + length > MAX_TESTS_BYTES or len(out) >= MAX_TESTS:
+            continue
+        total += length
+        out.append((c.name, args, expected, length))
+    if broken:
+        raise Rejected("Statement", "an example breaks the constraints")
+    if len(out) < MIN_TESTS:
+        raise Rejected("Tests", "fewer than five usable tests")
+    if len({T.key(e) for _, _, e, _ in out}) < 2:
+        raise Rejected("Tests", "all tests expect the same result")
+    shown_first = [x for x in out if x[0] == "example" and x[3] <= 400][:3]
+    if len(shown_first) < 2:
+        rest = sorted(
+            (x for x in out if x not in shown_first and x[3] <= 400 and _telling(x)), key=lambda x: -min(x[3], 80)
+        )
+        shown_first += rest[: 2 - len(shown_first)]
+    if not shown_first:
+        raise Rejected("Tests", "no test is short enough for an example")
+    hidden = [x for x in out if x not in shown_first]
+    tests = [
+        {"id": f"example-{i}", "visibility": "sample", "args": x[1], "expected": x[2]}
+        for i, x in enumerate(shown_first, 1)
+    ]
+    used = {t["id"] for t in tests}
+    for name, args, expected, _ in hidden:
+        label = "statement" if name == "example" else name
+        tests.append(
+            {"id": _test_id(label, function, used), "visibility": "hidden", "args": args, "expected": expected}
+        )
+    return tests
+
+
+def _telling(test) -> bool:
+    """Whether a test shows more than the empty case."""
+    return all(a not in ([], "", None) for a in test[1])
+
+
+_NUMBER = r"(-?\d[\d,]*(?:\.\d+)?(?:\s*(?:\*\s*10\^\d+|\^\s*\d+))?)"
+
+
+def _number(text: str) -> float:
+    text = text.replace(",", "").replace(" ", "")
+    if "*10^" in text:
+        a, b = text.split("*10^")
+        return float(a) * 10.0 ** min(int(b), 300)
+    if "^" in text:
+        a, b = text.split("^")
+        return (
+            (-1 if a.startswith("-") else 1) * abs(float(a)) ** min(int(b), 300)
+            if abs(float(a)) <= 10
+            else float("inf")
+        )
+    return float(text)
+
+
+def bounds(text: str, params: list[str]) -> list[tuple[str, str, float, float]]:
+    """Reads limits such as ``1 <= n <= 100``. Returns the parameter, what is limited, and the two limits."""
+    text = text.replace("≤", "<=").replace("`", "").replace("−", "-")  # noqa: RUF001
+    out = []
+    for p in params:
+        name = re.escape(p)
+        for form, what in ((rf"(?:the length of )?{name}\.length|the length of {name}|\|{name}\|", "size"),
+                           (rf"{name}\[i\](?:\[j\])?", "item"), (name, "value")):  # fmt: skip
+            for m in re.finditer(rf"{_NUMBER}\s*(<=?)\s*(?:{form})(?![\w.\[])\s*(<=?)\s*{_NUMBER}", text):
+                if what == "value" and "length of" in text[max(0, m.start() - 30) : m.end()]:
+                    continue
+                low, high = _number(m[1]), _number(m[4])
+                out.append((p, what, low + (m[2] == "<") * 1e-9, high - (m[3] == "<") * 1e-9))
+        if re.search(rf"\bnon-?empty\b[^.\n]{{0,40}}\b{name}\b|\b{name}\b[^.\n]{{0,30}}\b(is|are|will be) (not |never )empty|"
+                     rf"\b{name}\b[^.\n]{{0,40}}\bat least one\b", text, re.I):  # fmt: skip
+            out.append((p, "size", 1, float("inf")))
+        if re.search(rf"\b{name}\b[^.\n]{{0,25}}\bpositive integer\b(?!s)|\bpositive integer {name}\b", text, re.I):
+            out.append((p, "value", 1, float("inf")))
+        if re.search(
+            rf"\b{name}\b[^.\n]{{0,25}}\bnon-negative integer\b(?!s)|\bnon-negative integer {name}\b", text, re.I
+        ):
+            out.append((p, "value", 0, float("inf")))
+    return out
+
+
+def _allowed(args, types, shown, limits) -> bool:
+    for name, what, low, high in limits:
+        i = shown.index(name)
+        value, kind = args[i], types[i]["kind"]
+        if what == "size" and isinstance(value, (list, str)) and kind != "binary_tree":
+            numbers = [len(value)]
+        elif what == "value" and isinstance(value, (list, str)) and kind != "binary_tree":
+            # "1 <= s <= 100" for a string can only mean its length.
+            numbers = [len(value)]
+        elif what == "value" and kind in ("int", "long", "float"):
+            numbers = [float(value)]
+        elif what == "item" and kind == "list":
+            items = [x for v in value for x in (v if isinstance(v, list) else [v])]
+            numbers = [float(x) for x in items if isinstance(x, (int, float))]
+        else:
+            continue
+        if any(not low <= n <= high for n in numbers):
+            return False
+    return True
+
+
+def _ranges(signature, tests) -> list[str]:
+    """Describes the inputs of the tests when the dataset gives no constraints."""
+    out = []
+    for i, p in enumerate(signature["params"]):
+        kind, values = p["type"]["kind"], [t["args"][i] for t in tests]
+        name = f"`{p['name']}`"
+        if kind in ("int", "long", "float"):
+            numbers = sorted(values, key=float)
+            out.append(f"In the tests, {name} is between {numbers[0]} and {numbers[-1]}.")
+        elif kind in ("list", "map", "string", "linked_list", "binary_tree"):
+            what = {"string": "characters", "map": "entries"}.get(kind, "items")
+            if kind == "binary_tree":
+                sizes = [sum(x is not None for x in v) for v in values]
+                what = "nodes"
+            else:
+                sizes = [len(v) for v in values]
+            size_text = f"{min(sizes)} to {max(sizes)}" if min(sizes) != max(sizes) else f"{max(sizes)}"
+            out.append(f"In the tests, {name} has {size_text} {what}.")
+        else:
+            out.append(f"{name} is either `true` or `false`.")
+    return out
+
+
+# Words that say how a function is written, not what it does.
+_FILLER = {"optimized", "enhanced", "improved", "custom", "modified", "efficient", "efficiently", "advanced", "optimal",
+           "compute", "calculate", "get", "perform", "my", "solve", "implement", "simple"}  # fmt: skip
+_FIXED = {"bfs": "BFS", "dfs": "DFS", "gcd": "GCD", "lcm": "LCM", "bst": "BST", "xor": "XOR", "id": "ID", "ids": "IDs",
+          "kth": "k-th", "nth": "n-th", "rpn": "RPN", "kmp": "KMP", "dna": "DNA", "url": "URL", "lis": "LIS",
+          "lcs": "LCS", "mst": "MST", "scc": "SCC", "sccs": "SCCs", "ip": "IP", "2d": "2D",
+          "dijkstra": "Dijkstra", "min": "minimum", "max": "maximum", "num": "number", "str": "string",
+          "arr": "array", "char": "character", "chars": "characters", "len": "length", "freq": "frequency"}  # fmt: skip
+
+
+def _title(function: str) -> str:
+    parts = words(function)
+    kept = [w for w in parts if w not in _FILLER] or parts
+    if len(kept) == 1 and kept != parts:
+        kept = parts
+    if kept[0] == "num" and len(kept) > 1:
+        kept = ["number", "of", *kept[1:]]
+    text = " ".join(_FIXED.get(w, w) for w in kept)
+    text = text[0].upper() + text[1:]
+    vague = {"limit", "solve", "solution", "process", "count", "transform", "function", "calculate", "result", "check",
+             "main", "helper", "algorithm", "exist", "convert", "multiply", "data", "test"}  # fmt: skip
+    if len(text) < 4 or not set(kept) - vague - {"data", "string", "list", "array", "number", "numbers", "is", "find"}:
+        raise Rejected("Statement", "function name says nothing")
+    return text

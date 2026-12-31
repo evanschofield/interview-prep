@@ -1,0 +1,143 @@
+"""The steps of the import. Each one caches its result in .cache, so an interrupted run continues where it stopped."""
+
+import hashlib
+import json
+import multiprocessing
+import os
+import warnings
+from collections import Counter
+from dataclasses import asdict
+from importlib.resources import files
+from pathlib import Path
+
+import yaml
+
+from . import dataset, sandbox, select
+from .config import CACHE
+from .convert import Candidate, Rejected, convert
+
+LANGUAGES = ("python", "java", "cpp", "javascript", "typescript")
+RUNS = 2
+
+
+def _code_version() -> str:
+    """Changes with every file that decides how a row is converted."""
+    digest = hashlib.sha256()
+    for file in sorted(Path(__file__).parent.iterdir()):
+        if file.suffix in (".py", ".txt", ".yaml") and file.stem not in (
+            "report",
+            "select",
+            "cli",
+            "pipeline",
+            "dedupe",
+        ):
+            digest.update(file.name.encode() + file.read_bytes())
+    return digest.hexdigest()
+
+
+def _convert(row: dict) -> tuple[dict | None, tuple[str, str] | None]:
+    warnings.simplefilter("ignore", SyntaxWarning)  # Code of the dataset has invalid escape sequences.
+    try:
+        return asdict(convert(row)), None
+    except Rejected as e:
+        return None, (e.step, e.reason)
+
+
+def candidates() -> tuple[list[Candidate], Counter, dict]:
+    """Converts all rows. Returns the candidates, the number of rows for each reason, and the counts before."""
+    rows, counts = dataset.rows()
+    cached, version = CACHE / "candidates.json", _code_version()
+    if cached.exists():
+        saved = json.loads(cached.read_text(encoding="utf-8"))
+        if saved["version"] == version:
+            reasons = Counter({tuple(k): n for k, n in saved["rejected"]})
+            return [Candidate(**c) for c in saved["candidates"]], reasons, counts
+    print(f"converting {len(rows)} rows", flush=True)
+    found, rejected = [], Counter()
+    with multiprocessing.Pool(min(4, os.cpu_count() or 1)) as pool:
+        for candidate, reason in pool.imap(_convert, rows, chunksize=200):
+            if candidate:
+                found.append(candidate)
+            else:
+                rejected[reason] += 1
+    text = json.dumps(
+        {"version": version, "candidates": found, "rejected": [[list(k), n] for k, n in rejected.items()]},
+        ensure_ascii=False,
+    )
+    cached.write_text(text, encoding="utf-8", newline="\n")
+    return [Candidate(**c) for c in found], rejected, counts
+
+
+def _job_id(job: dict, run: int) -> str:
+    content = {k: v for k, v in job.items() if k != "key"} | {"run": run}
+    return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
+
+
+def run_jobs(jobs: list[tuple[dict, int]], parallel: int) -> list[dict]:
+    """Runs jobs in the sandbox and returns their results in order. Finished runs come from the cache."""
+    file = CACHE / "runs.jsonl"
+    done: dict[str, dict] = {}
+    if file.exists():
+        with file.open(encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    continue  # The last line of an interrupted run.
+                done[r["key"]] = r
+    keys = [_job_id(job, run) for job, run in jobs]
+    missing = {k: job | {"key": k} for k, (job, _) in zip(keys, jobs, strict=True) if k not in done}
+    if missing:
+        print(f"running {len(missing)} programs in the sandbox, {len(jobs) - len(missing)} are cached", flush=True)
+        with file.open("a", encoding="utf-8", newline="\n") as f:
+
+            def save(result: dict):
+                done[result["key"]] = result
+                f.write(json.dumps(result, ensure_ascii=False) + "\n")
+                f.flush()
+
+            sandbox.run(missing.values(), parallel, save)
+    return [done[k] for k in keys]
+
+
+def verify(found: list[Candidate], parallel: int) -> tuple[list[Candidate], Counter]:
+    """Runs every reference solution twice in new containers. Returns those that pass, and the reasons for the others."""
+    jobs = [(sandbox.job("", c.problem), run) for c in found for run in range(RUNS)]
+    results = run_jobs(jobs, parallel)
+    passed, rejected = [], Counter()
+    for i, c in enumerate(found):
+        runs = results[i * RUNS : (i + 1) * RUNS]
+        verdicts = [sandbox.verdict(c.problem, r) for r in runs]
+        if len({json.dumps(r.get("outputs")) + r["status"] for r in runs}) > 1 or len(set(verdicts)) > 1:
+            # Different outputs that are both correct can only differ in an order that doesn't matter.
+            if set(verdicts) != {"ok"} or c.problem["comparator"]["kind"] != "unordered":
+                rejected["Sandbox", "gives different results in two runs"] += 1
+                continue
+        if verdicts[0] == "ok":
+            passed.append(c)
+        else:
+            rejected["Sandbox", verdicts[0]] += 1
+    return passed, rejected
+
+
+def choose(found: list[Candidate], parallel: int) -> tuple[list[Candidate], Counter]:
+    """Removes duplicates, runs what is left and balances the bank.
+
+    Only one problem of a group of duplicates runs. If it fails, another one of the group takes its place.
+    """
+    removed = yaml.safe_load(files("importer").joinpath("reviewed.yaml").read_text(encoding="utf-8")) or {}
+    rejected: Counter = Counter()
+    left = [c for c in found if c.problem["source"]["question_id"] not in removed]
+    rejected["Review", "a reviewer found a fault"] = len(found) - len(left)
+    while True:
+        kept, repeated = select.unique(left)
+        passed, failed = verify(kept, parallel)
+        if not failed:
+            break
+        rejected += failed
+        good = {id(c) for c in passed}
+        bad = {id(c) for c in kept} - good
+        left = [c for c in left if id(c) not in bad]
+    rejected += repeated
+    kept, full = select.balance(kept)
+    return kept, rejected + full

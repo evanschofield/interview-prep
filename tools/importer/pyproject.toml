@@ -1,0 +1,31 @@
+[project]
+name = "importer"
+version = "0.1.0"
+description = "Turns the pinned KodCode-V1 dataset into the community bank"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "pyarrow==27.0.0",
+    "pyyaml==6.0.5",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
