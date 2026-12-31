@@ -6,8 +6,9 @@ from importlib.resources import files
 
 import yaml
 
-from .config import DATASET, REPORT, REVISION
+from .config import DATASET, DROP_TRIVIAL, REPORT, REVISION, TRIVIAL_LINES
 from .pipeline import reviewed
+from .select import is_trivial
 
 ORDER = ("Reference solution", "Tests", "Types", "Statement", "Known problem", "Technique", "Results", "Duplicates",
          "Review", "Trivial", "Sandbox", "Balance")  # fmt: skip
@@ -24,6 +25,19 @@ def _table(header: list[str], rows: list[list]) -> str:
     # Only text columns are first, so all others align to the right.
     lines = ["| " + " | ".join(header) + " |", "|---" + "|---:" * (len(header) - 1) + "|"]
     return "\n".join([*lines, *("| " + " | ".join(str(c) for c in r) + " |" for r in rows)])
+
+
+def _trivial(problems: list[dict]) -> str:
+    """The table that compares the bank with and without its trivial exercises."""
+    kept = [p for p in problems if not is_trivial(p)]
+    rows = []
+    for name, value in (
+        ("Topic", lambda p: p["topics"][0]),
+        ("Difficulty", lambda p: p["difficulty"]),
+    ):
+        everything, rest = Counter(map(value, problems)), Counter(map(value, kept))
+        rows += [[f"{name}: {k}", n, rest[k]] for k, n in everything.most_common()]
+    return _table(["Group", "All", "Without trivial exercises"], [*rows, ["**Total**", len(problems), len(kept)]])
 
 
 def write(problems: list[dict], counts: dict, rejected: Counter, starters: tuple, size: int):
@@ -51,13 +65,13 @@ def write(problems: list[dict], counts: dict, rejected: Counter, starters: tuple
 
     total, statuses = starters
     compiled = [[lang, total - c["compile_error"], c["compile_error"]] for lang, c in statuses.items()]
-    chosen = review_sample(problems, review["seed"])
-    notes, bad, lines = review["notes"], 0, []
-    for p in chosen:
-        verdict, note = notes.get(p["source"]["question_id"], ["not reviewed", ""])
+    ids = {p["source"]["question_id"]: p["id"] for p in problems}
+    bad, lines = 0, []
+    for question, (title, verdict, note) in review["notes"].items():
         # A fault that was found in the sample and then fixed still counts as a fault of the sample.
         bad += verdict != "ok"
-        lines.append(f"| {p['id']} | {p['title']} | {verdict} | {note} |")
+        lines.append(f"| {ids.get(question, 'removed')} | {title} | {verdict} | {note} |")
+    chosen, trivial = review["notes"], _trivial(problems)
     faults, copies = reviewed()
     text = f"""# KodCode import report
 
@@ -122,6 +136,16 @@ The table uses the first topic of each problem.
 - Hard problems are rare, because most hard questions of the dataset are copies of known problems, have several correct
   results or use classes. The importer doesn't relabel others to fill the gap.
 
+## Trivial exercises
+
+Many problems need only a few lines. The setting `DROP_TRIVIAL` in `config.py` leaves them out, and it is
+{"on" if DROP_TRIVIAL else "off"}. It removes easy problems of the topic `arrays-hashing` whose solution has at most {TRIVIAL_LINES} lines, and easy
+problems that only name a sorting method.
+
+{trivial}
+
+{review["trivial"].strip()}
+
 ## Checks
 
 - **Reference solutions:** each one ran twice in new containers against all tests of its problem. Both runs had to give
@@ -138,19 +162,23 @@ The table uses the first topic of each problem.
   reference solution, and from facts about the tests.
 - **Complexity:** the importer derives an upper bound from the reference solution. It rejects a problem if it can't. A
   bound can be higher than the best possible one, for example for a list that is built one character at a time.
-- **Known problems:** the importer compares names, phrases and examples with lists that were written from memory. A copy
-  that uses other words and examples can remain.
+- **Promises about the input:** rules read each sentence of the constraints and of the input section, and drop tests that
+  break it. They can't read every sentence, so an agent also compared all constraints with all tests.
+- **Known problems:** the importer compares names, parts of names, tasks, phrases and examples with lists that were
+  written from memory. A copy that uses other words and examples can remain.
 
 ## Review of all statements
 
 An agent read the statement, the constraints, two tests and the bounds of every problem that passed the filters, and the
-code of short solutions. It removed {len(faults)} faulty problems and {len(copies)} copies. The file `reviewed.yaml` has the reason for each one.
+code of short solutions. After an independent review it read all of them again. It removed {len(faults)} faulty problems and
+{len(copies)} copies of known problems or of a problem that stays. The file `reviewed.yaml` has the reason for each one.
 Problems that the sandbox rejects later are included in these numbers.
 
 ## Review of a random sample
 
 An agent read the statement, tests, solution, bounds and notes of {len(chosen)} problems, chosen with the seed
-{review["seed"]}. It found {bad} with a fault that breaks or confuses the problem. The limit is 5%.
+{review["seed"]} when the bank had {review["size"]} problems. It found {bad} with a fault that breaks or confuses the problem. The limit is 5%. No sample was
+drawn after the last removals.
 
 | ID | Title | Verdict | Note |
 |---|---|---|---|
