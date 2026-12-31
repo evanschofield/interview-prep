@@ -7,7 +7,7 @@
 - Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The design review shows the drawing.
 - The user chose the full content plan on 2026-12-31. State of the running work, none of it merged:
   - `llm-engineer` evaluates `small` and `8gb`. It had unfinished changes to `guard.go` and `prompt.go` when a usage limit stopped it, so Gemma's results may need a rerun.
-  - `dataset-importer`: the first import is committed on its branch, with 534 problems. The brief asks for at least 1,000, so the agent now looks at the subsets that the brief doesn't exclude. An earlier run ended before a safety check, so review its work closely.
+  - `dataset-importer`: the first bank has 534 problems. An independent review found 5 faulty ones in 50 (limit: 2), mostly renamed copies of known problems, so it isn't merged. The agent is fixing that. The other allowed subsets were evaluated and add too little. The user must decide on the size: the brief asks for 1,000, and the reviewer recommends 150 to 200 good ones.
   - System design lessons batch 1 (`lesson-070` to `lesson-076`): written, in review. Batch 2 (`lesson-078` to `lesson-083`): being written.
   - Core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`): reviewed, author is fixing the findings.
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
