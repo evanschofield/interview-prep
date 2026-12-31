@@ -7,7 +7,7 @@ order: 4
 summary: Keep copies of costly results close to the reader, and control how old, how large and how risky they are.
 minutes: 10
 has_code: true
-related_lessons: [lru-cache, consistency-and-cap, replication]
+related_lessons: [lru-cache, consistency-and-cap, replication, content-delivery-networks]
 related_problems: []
 rapid_fire_topics: [caching]
 self_check:
@@ -41,7 +41,7 @@ phone -> [ app server ] -> [ cache ]        hit: done
 
 ### Where caches live
 
-The browser, a content delivery network near the user, the application's own memory, a shared cache server such as Redis, and the database's own buffers are all caches. A local in-process cache is fastest, but each server has its own copy. A shared cache costs a network round trip and gives one copy to invalidate.
+The browser, a [content delivery network](/learn/content-delivery-networks) near the user, the application's own memory, a shared cache server such as Redis, and the database's own buffers are all caches. A local in-process cache is fastest, but each server has its own copy. A shared cache costs a network round trip and gives one copy to invalidate.
 
 ### Reading and writing
 

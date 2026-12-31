@@ -7,7 +7,7 @@ order: 3
 summary: Spread requests over several servers, detect the broken ones, and avoid turning one failure into many.
 minutes: 10
 has_code: true
-related_lessons: [scaling, sharding]
+related_lessons: [scaling, sharding, reliability]
 related_problems: []
 rapid_fire_topics: [scaling, reliability]
 self_check:
@@ -262,7 +262,7 @@ By default, nginx retries on another server after an error or a timeout, but not
 3. Clients and the balancer retry, which adds more traffic.
 4. More servers fail their checks and are removed, which loads the rest further.
 
-Keep spare capacity, limit retries to a small share of traffic, and reject excess work early.
+Keep spare capacity, limit retries to a small share of traffic, and reject excess work early; see [reliability](/learn/reliability).
 
 ### Everything looks unhealthy
 

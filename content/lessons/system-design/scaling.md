@@ -7,7 +7,7 @@ order: 2
 summary: Grow a system one bottleneck at a time, from a single server to several, and know what each step costs.
 minutes: 6
 has_code: false
-related_lessons: [estimation, load-balancing, caching, replication, sharding]
+related_lessons: [estimation, load-balancing, caching, replication, sharding, message-queues]
 related_problems: []
 rapid_fire_topics: [scaling]
 self_check:
@@ -67,7 +67,7 @@ Waiting grows long before a resource is fully used. In a simple model with one s
 1. **Remove waste.** Profile the slow part. Add a missing database index, or stop drawing the same logo from scratch.
 2. **Buy a bigger machine.** With 16 cores, capacity is at most 8 patterns per second, so 5 arrivals per second keep it 62.5% busy. This works only if the program can use the new cores: a single-threaded process or a fixed pool of 4 workers is no faster until you run more of them. Resizing also usually needs a restart, so plan the pause.
 3. **Separate the parts.** Give the database its own machine, so that rendering can't starve it.
-4. **Move slow work out of the request.** Store the order, answer at once, and let worker machines render from a queue. A later lesson covers message queues.
+4. **Move slow work out of the request.** Store the order, answer at once, and let worker machines render from a queue. See [message queues](/learn/message-queues).
 5. **Run several application servers** behind a [load balancer](/learn/load-balancing).
 
 Only when one of these points to data as the limit do you reach for [caching](/learn/caching), [replication](/learn/replication) or, last, [sharding](/learn/sharding). A cache wouldn't help the rendering here, because measurements rarely repeat.
