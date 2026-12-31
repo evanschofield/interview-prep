@@ -7,7 +7,7 @@ order: 14
 summary: Take the best-looking choice and never revisit it, prove that this is safe with an exchange argument, and find the inputs where it isn't.
 minutes: 8
 has_code: true
-related_lessons: [intervals, minimum-spanning-trees, heaps, shortest-paths]
+related_lessons: [intervals, minimum-spanning-trees, heaps, shortest-paths, dynamic-programming]
 related_problems: []
 rapid_fire_topics: [greedy-and-intervals]
 self_check:
@@ -61,7 +61,7 @@ pallet A    450 kg    900     2.0 per kg
 pallet B    450 kg    900     2.0 per kg
 ```
 
-Greed takes the generator, after which neither pallet fits: 1100. The two pallets together give 1800. An exchange argument breaks here, because you can't swap a generator for a pallet without changing how much room is left. This is the **0/1 knapsack** problem, which you solve with dynamic programming over the capacity. If you could cut crates and load fractions, the ratio rule would be optimal.
+Greed takes the generator, after which neither pallet fits: 1100. The two pallets together give 1800. An exchange argument breaks here, because you can't swap a generator for a pallet without changing how much room is left. This is the **0/1 knapsack** problem, which you solve with [dynamic programming](/learn/dynamic-programming) over the capacity. If you could cut crates and load fractions, the ratio rule would be optimal.
 
 ### Choosing between greedy and something else
 

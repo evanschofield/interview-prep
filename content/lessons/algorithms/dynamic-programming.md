@@ -7,7 +7,7 @@ order: 17
 summary: Name the state, write the recurrence, and solve each subproblem once, from a cache or from a table, then recover the choices.
 minutes: 8
 has_code: true
-related_lessons: [recursion, greedy, divide-and-conquer, backtracking, binary-search]
+related_lessons: [recursion, greedy, divide-and-conquer, backtracking, binary-search, dynamic-programming-in-two-dimensions]
 related_problems: []
 rapid_fire_topics: [dynamic-programming]
 self_check:
@@ -444,4 +444,4 @@ The general rule is number of states times work per state. Note that O(kL) depen
 
 Look for "the fewest", "the most", "how many ways" or "is it possible", with choices made one after another and a small set of situations. Start from the brute-force recursion and ask what its arguments are. They are your state.
 
-Use greedy instead when you can prove a choice, and [divide and conquer](/learn/divide-and-conquer) when the parts don't repeat. Two inputs, such as two strings, usually need a state with two indices.
+Use greedy instead when you can prove a choice, and [divide and conquer](/learn/divide-and-conquer) when the parts don't repeat. Two inputs, such as two strings, usually need a state with [two indices](/learn/dynamic-programming-in-two-dimensions).

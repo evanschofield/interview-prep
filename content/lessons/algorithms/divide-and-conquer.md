@@ -7,7 +7,7 @@ order: 16
 summary: Split a problem into independent halves, solve each, combine the answers, and read the running time from the recurrence.
 minutes: 8
 has_code: true
-related_lessons: [recursion, merge-sort, quicksort, binary-search, segment-trees]
+related_lessons: [recursion, merge-sort, quicksort, binary-search, segment-trees, dynamic-programming]
 related_problems: []
 rapid_fire_topics: [complexity, sorting]
 self_check:
@@ -341,4 +341,4 @@ Halving keeps the depth at about log n. A split that removes one item gives dept
 
 Use it when the parts are independent and their answers combine cheaply: sorting, counting pairs, searching, or finding the closest two points in a plane in O(n log n).
 
-If the combine step needs to look at everything again in a costly way, return more information from each part, as the wind summary does. If the parts overlap and repeat, cache them: that is dynamic programming, not divide and conquer.
+If the combine step needs to look at everything again in a costly way, return more information from each part, as the wind summary does. If the parts overlap and repeat, cache them: that is [dynamic programming](/learn/dynamic-programming), not divide and conquer.

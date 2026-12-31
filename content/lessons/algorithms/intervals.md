@@ -7,7 +7,7 @@ order: 13
 summary: Merge overlapping ranges, count how many run at once, and find free and shared time by sorting the ends in the right order.
 minutes: 8
 has_code: true
-related_lessons: [two-pointers, prefix-sums, heaps, balanced-trees, segment-trees]
+related_lessons: [two-pointers, prefix-sums, heaps, balanced-trees, segment-trees, greedy]
 related_problems: []
 rapid_fire_topics: [greedy-and-intervals]
 self_check:
@@ -72,7 +72,7 @@ If times are small integers, such as hours of one week, add the `+1` and `-1` in
 - **Inserting** one interval into an already merged, sorted list takes one pass: copy the blocks that end before it starts, absorb every block that starts at or before its end, then copy the rest. It costs O(n), with no sort.
 - **Shared time** of two sorted lists of disjoint intervals uses [two pointers](/learn/two-pointers). The overlap of the current pair runs from the later start to the earlier end. Then advance the one that ends first.
 
-A different question, the most bookings you can accept without any two colliding, sorts by end time and picks greedily.
+A different question, the most bookings you can accept without any two colliding, sorts by end time and picks [greedily](/learn/greedy).
 
 ### Bookings that arrive one at a time
 
@@ -423,7 +423,7 @@ The intersection is linear because every step advances one pointer, and it repor
 - **Sorting by end before merging.** A later interval can then start before blocks that are already closed. Here the program reports the second block as 15-17 instead of 14-17.
 - **Processing a start before an end at the same time.** For 9-12 and 12-13 you get 2 booths instead of 1.
 - **Advancing the interval that starts first** when intersecting. A long crew visit gets dropped while free hours still fall inside it, and 13-14 and 20-21 are lost.
-- **Counting the merged blocks to get the booth count.** Merging throws away how deep the stack was.
+- **Counting the merged blocks to get the booth count.** Merging throws away how deep the stack was. Three and three match here by chance; for 9-10 and 11-12 you'd count 2 booths instead of 1.
 
 ## When to use it
 

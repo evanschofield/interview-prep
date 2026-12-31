@@ -7,7 +7,7 @@ order: 15
 summary: Build candidates one choice at a time, undo each choice, cut dead branches early, and count what the search really costs.
 minutes: 8
 has_code: true
-related_lessons: [recursion, depth-first-search, greedy, complexity-analysis]
+related_lessons: [recursion, depth-first-search, greedy, complexity-analysis, dynamic-programming, bit-manipulation]
 related_problems: []
 rapid_fire_topics: [backtracking]
 self_check:
@@ -76,7 +76,7 @@ For permutations with repeats, skip an item if the equal item before it is unuse
 
 Better pruning looks ahead: stop if the items left can't reach the target even when you take all of them. It costs a little at each node and can remove large subtrees. It doesn't, in general, lower the worst case.
 
-If you only need the number of solutions, or the best one, look for repeated states first. Then [caching the recursion](/learn/recursion) may avoid listing anything.
+If you only need the number of solutions, or the best one, look for repeated states first. Then [dynamic programming](/learn/dynamic-programming) may avoid listing anything.
 
 ## Code
 

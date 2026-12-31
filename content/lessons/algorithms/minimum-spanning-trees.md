@@ -7,7 +7,7 @@ order: 12
 summary: Connect every node as cheaply as possible with Kruskal or Prim, explain why the greedy choice is safe, and avoid mixing it up with shortest paths.
 minutes: 9
 has_code: true
-related_lessons: [union-find, heaps, graphs, shortest-paths]
+related_lessons: [union-find, heaps, graphs, shortest-paths, greedy]
 related_problems: []
 rapid_fire_topics: [graphs, greedy-and-intervals]
 self_check:
