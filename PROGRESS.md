@@ -5,7 +5,7 @@
 ## Phase 2
 
 - Reviewed, author is fixing the findings: the pilot batch of 8 core problems.
-- In review: the other 11 data structure lessons. After the review, replace four examples that are close to published ones: the doorman in `bloom-filters`, the desk with folders in `lru-cache`, the merging companies in `union-find`, and the tree 10(5, 15(6)) in `binary-search-trees`.
+- Reviewed, author is fixing the findings and replacing examples that are close to published ones: the other 11 data structure lessons.
 - Running: `study-ui`, `dataset-importer` and design prompts batch 2 (`sd-013` to `sd-019`).
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
 - Merged after review: 13 lessons (5 pilot, 3 foundations, 5 data structures), 11 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
