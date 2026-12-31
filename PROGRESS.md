@@ -17,7 +17,7 @@
 - The design in `school-photo-consent` was split over 12 databases after its last review. The lead read it, but no second reviewer did.
 - When all lessons are merged, add the missing links between lessons, problems, prompts and questions.
 - For the Phase 3 review: Excalidraw's image export logs two Content Security Policy violations but works, and the study pages were tested only in Chromium and not in the Docker image.
-- The other model tiers can't be evaluated until the user approves their downloads.
+- The user approved the downloads of Qwen3.5 4B (`small`) and 9B (`8gb`) on 2026-12-30. Next: `llm-engineer` evaluates both. The 24 GB tier stays unevaluated.
 
 ## Phase 1
 
