@@ -1,7 +1,7 @@
 // Command sandboxrun runs programs of the KodCode importer in the sandbox.
 //
 // It reads one JSON object per line from stdin and writes one per line to stdout, in any order. With "starter" set, it
-// runs the starter code of the language instead of the given source, which proves that the signature compiles.
+// runs the starter code of the language with a body that fails, which proves that the signature compiles.
 //
 // SANDBOX_URL and SANDBOX_TOKEN say how to reach the manager, which sandbox/dev.sh starts.
 package main
@@ -17,6 +17,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"sync"
 	"time"
 
@@ -91,6 +92,15 @@ func run(ctx context.Context, in io.Reader, out io.Writer, parallel int) error {
 	return errors.Join(failure, scanner.Err())
 }
 
+// emptyBody finds the lines of starter code where the user writes the solution. They only have an indentation.
+var emptyBody = regexp.MustCompile(`(?m)^ +$`)
+
+// failing has one statement per language that fits a function of any type, since an empty body doesn't compile.
+var failing = map[string]string{
+	"python": "raise NotImplementedError", "java": "throw new RuntimeException();", "cpp": "throw 1;",
+	"javascript": "throw new Error();", "typescript": "throw new Error();",
+}
+
 func execute(ctx context.Context, j job) (result, error) {
 	r := result{Key: j.Key}
 	source := j.Source
@@ -99,6 +109,7 @@ func execute(ctx context.Context, j job) (result, error) {
 		if source, err = problem.StarterCode(j.Signature, j.Language); err != nil {
 			return r, err
 		}
+		source = emptyBody.ReplaceAllString(source, "${0}"+failing[j.Language])
 	}
 	driver, err := problem.Driver(j.Signature, j.Language)
 	if err != nil {

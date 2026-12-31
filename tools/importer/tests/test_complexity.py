@@ -73,3 +73,42 @@ def test_backtracking_over_a_grid_is_not_linear():
 """
     with pytest.raises(Unknown):
         bounds(source, [{"kind": "list", "of": LIST}])
+
+
+STRING = {"kind": "string"}
+GRAPH = {"kind": "map", "key": INT, "value": LIST}
+
+
+@pytest.mark.parametrize(
+    ("source", "types", "expected"),
+    [
+        # All words together are as long as the text.
+        ("def f(a):\n    return [w[::-1] for w in a.split()]\n", [STRING], ("O(n)", "O(n)")),
+        # All neighbors together are the edges.
+        (
+            "def f(graph):\n    total = 0\n    for v in graph:\n        for w in graph[v]:\n            total += w\n    return total\n",
+            [GRAPH],
+            ("O(V + E)", "O(1)"),
+        ),
+        # Taking a slice inside a loop costs its length.
+        (
+            "def f(a):\n    out = 0\n    for i in range(len(a)):\n        out += sum(a[i:])\n    return out\n",
+            [LIST],
+            ("O(n^2)", "O(n)"),
+        ),
+        # The left end of a window only moves forward.
+        (
+            "def f(a):\n    l = t = 0\n    for r in range(len(a)):\n        t += a[r]\n        while l <= r and t > 9:\n"
+            "            t -= a[l]\n            l += 1\n    return t\n",
+            [LIST],
+            ("O(n)", "O(1)"),
+        ),
+    ],
+)
+def test_sizes_that_belong_together(source, types, expected):
+    assert bounds(source, types) == expected
+
+
+def test_height_of_a_tree_counts_as_memory():
+    source = "def f(root):\n    if root is None:\n        return 0\n    return 1 + f(root.left) + f(root.right)\n"
+    assert bounds(source, [{"kind": "binary_tree", "of": INT}]) == ("O(n)", "O(h)")

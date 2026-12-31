@@ -87,7 +87,7 @@ def convert(row: dict) -> Candidate:
     if row["benchmark_similarity"] >= 0.85:
         raise Rejected("Known problem", "is close to a question of a public benchmark")
 
-    _check_sizes(checked, text, shown, returns)
+    returns = _result_size(text, shown, returns)
     if _names_large_numbers(text):
         if re.search(r"10\^(19|[2-9]\d|\d{3,})", (text.text + " ".join(text.constraints)).replace(",", "")):
             raise Rejected("Types", "integer above 64 bits")
@@ -99,16 +99,17 @@ def convert(row: dict) -> Candidate:
         bound = complexity.analyze(checked.tree, checked.main, types, shown, fixed, generates)
     except complexity.Unknown as e:
         raise Rejected("Technique", "complexity can't be derived") from e
+    returns = _computed_size(checked, text, shown, types, returns)
     technique = patterns.recognize(checked.tree, checked.main, types, shown, bound, text.text)
     if technique is None:
         raise Rejected("Technique", "no technique recognized")
 
     passed = row["gpt_pass_percentage"]
     advanced = technique.main in patterns.HARD | patterns.MEDIUM
-    if passed < (0.2 if advanced else 0.4):
+    if passed < (0.3 if advanced else 0.6):
         raise Rejected("Statement", "too few language models solved it, so the statement may be unclear")
 
-    comparator = _comparator(checked, text, cases, returns, technique, bound)
+    comparator = _comparator(checked, text, cases, types, returns, technique, bound)
     found = _examples(row, checked, types, returns)
     signature = {
         "kind": "function",
@@ -179,21 +180,47 @@ def _widen(t: dict) -> dict:
     return {k: _widen(v) if isinstance(v, dict) and k != "key" else v for k, v in t.items()}
 
 
-# Beyond this argument, the result doesn't fit 64 bits.
-_FAST = [(r"fibonacci|lucas", 90), (r"factorial|permutation", 20), (r"catalan", 35), (r"\bpaths\b", 33),
-         (r"\bways\b", 90)]  # fmt: skip
+# Beyond the first argument, the result doesn't fit 32 bits, and beyond the second one, it doesn't fit 64 bits.
+_FAST = [(r"fibonacci|lucas", 46, 90), (r"factorial|permutation", 12, 20), (r"catalan", 19, 35), (r"\bpaths\b", 17, 33),
+         (r"\bways\b", 45, 90)]  # fmt: skip
 
 
-def _check_sizes(checked, text, shown, returns):
-    """Rejects a problem whose constraints allow results above 64 bits, which other languages can't return."""
+def _result_size(text, shown, returns) -> dict:
+    """Widens a result that the constraints allow to pass 32 bits, and rejects one that can pass 64 bits."""
     everything = text.text + "\n" + "\n".join(text.constraints)
     if re.search(r"modulo|\bmod\b|%", everything) or not any(T.contains(returns, k) for k in ("int", "long")):
-        return
-    for pattern, most in _FAST:
-        if re.search(pattern, everything, re.I) and any(
-            what == "value" and most < high < float("inf") for _, what, _, high in bounds(everything, shown)
-        ):
-            raise Rejected("Results", "results can be too large for 64 bits")
+        return returns
+    for pattern, narrow, wide in _FAST:
+        if re.search(pattern, everything, re.I):
+            highs = [high for _, what, _, high in bounds(everything, shown) if what == "value" and high < float("inf")]
+            if any(high > wide for high in highs):
+                raise Rejected("Results", "results can be too large for 64 bits")
+            if any(high > narrow for high in highs):
+                return _widen(returns)
+    return returns
+
+
+def _computed_size(checked, text, shown, types, returns) -> dict:
+    """Widens a result if a product or sum of the largest inputs passes 32 bits."""
+    if returns not in ({"kind": "int"}, {"kind": "list", "of": {"kind": "int"}}):
+        return returns
+    everything = text.text + "\n" + "\n".join(text.constraints)
+    if re.search(r"modulo|\bmod\b", everything):
+        return returns
+    nodes = list(ast.walk(checked.main))
+    adds = any((isinstance(n, ast.AugAssign) and isinstance(n.op, ast.Add) and not isinstance(n.value, ast.Constant))
+               or (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "sum") for n in nodes)  # fmt: skip
+    multiplies = any(isinstance(n, (ast.BinOp, ast.AugAssign)) and isinstance(n.op, (ast.Mult, ast.Pow, ast.LShift))
+                     and not isinstance(getattr(n, "left", None), (ast.List, ast.Constant)) for n in nodes)  # fmt: skip
+    if not adds and not multiplies:
+        return returns
+    # The statement often limits "each element" without the name of the list, so all numbers count.
+    numbers = [abs(_number(x)) for x in re.findall(_NUMBER, everything)]
+    top = max((x for x in numbers if x < 2**63), default=0)
+    lists = any(t["kind"] in ("list", "map") for t in types)
+    if (multiplies and top * top > 2**31 - 1) or (adds and lists and top * min(top, 100) > 2**31 - 1):
+        return _widen(returns)
+    return returns
 
 
 def _group(reason: str) -> str:
@@ -228,7 +255,7 @@ def _as_bool(value):
     return value
 
 
-def _comparator(checked, text, cases, returns, technique, bound) -> dict:
+def _comparator(checked, text, cases, types, returns, technique, bound) -> dict:
     """Chooses how results are compared, and rejects problems with several correct results."""
     everything = text.text + "\n" + "\n".join(text.constraints)
     any_order = bool(ANY_ORDER.search(everything))
@@ -248,6 +275,10 @@ def _comparator(checked, text, cases, returns, technique, bound) -> dict:
         last = [s.value for s in ast.walk(checked.main) if isinstance(s, ast.Return) and isinstance(s.value, ast.Call)]
         if any(getattr(v.func, "id", None) == "sorted" and not v.keywords for v in last):
             raise Rejected("Results", "statement and solution disagree about the order")
+    neighbors = re.search(r"neighbou?rs?.{0,60}\border|\border.{0,60}(neighbou?r|adjacen|listed)", everything, re.I)
+    if kind == "list" and technique.main in ("depth-first-search", "breadth-first-search") and not neighbors:
+        if any(t["kind"] == "map" for t in types) and not any_order:
+            raise Rejected("Results", "the order of neighbors isn't stated")
     unordered = any_order or any(c.how == "unordered" for c in cases)
     if unordered and kind == "list":
         if T.contains(returns, "float"):
@@ -296,6 +327,12 @@ def _test_id(name: str, function: str, used: set[str]) -> str:
 def _tests(function, cases, found, types, returns, text, shown) -> list[dict]:
     """Orders and deduplicates the tests, and drops those that the constraints rule out."""
     limits = bounds(text.text + "\n" + "\n".join(text.constraints), shown)
+    lists = [t for t in types if t["kind"] == "list" and t["of"]["kind"] in ("int", "long", "string")]
+    several = [t for t in types if t["kind"] in ("list", "string", "map")]
+    everything = "\n".join([text.text, *text.constraints])
+    if len(several) == 1 and _NOT_EMPTY.search(everything):
+        limits.append((shown[types.index(several[0])], "size", 1, float("inf")))
+    distinct = len(lists) == 1 == len(types) and any(_NO_REPEATS.search(c) for c in text.constraints)
     out, seen, used, total = [], {}, set(), 0
     broken = False
     for c in [*found, *cases]:
@@ -310,7 +347,7 @@ def _tests(function, cases, found, types, returns, text, shown) -> list[dict]:
                 raise Rejected("Statement", "an example contradicts the tests")
             continue
         seen[key] = T.key(expected)
-        if not _allowed(args, types, shown, limits):
+        if not _allowed(args, types, shown, limits, distinct):
             broken = broken or c.name == "example"
             continue
         length = len(json.dumps([args, expected], ensure_ascii=False, separators=(",", ":")).encode())
@@ -394,7 +431,23 @@ def bounds(text: str, params: list[str]) -> list[tuple[str, str, float, float]]:
     return out
 
 
-def _allowed(args, types, shown, limits) -> bool:
+_NO_REPEATS = re.compile(
+    r"\b(no|without|not contain( any)?) duplicate|"
+    r"\b(elements|integers|values|numbers|items|entries)\b[^.\n]{0,40}\b(are|is|will be|must be) (all )?(unique|distinct)\b",
+    re.I,
+)
+
+
+_NOT_EMPTY = re.compile(
+    r"\b(contains?|have|has|with|be|is) at least (one|1) (character|element|word|item|integer|number|entry|letter)|"
+    r"\b(is|be|are) (guaranteed to be |always )?non-?empty\b|\b(will|can|is|are) (not|never) (be )?empty\b",
+    re.I,
+)
+
+
+def _allowed(args, types, shown, limits, distinct: bool) -> bool:
+    if distinct and any(isinstance(a, list) and len({str(x) for x in a}) < len(a) for a in args):
+        return False
     for name, what, low, high in limits:
         i = shown.index(name)
         value, kind = args[i], types[i]["kind"]

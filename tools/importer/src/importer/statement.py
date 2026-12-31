@@ -58,7 +58,7 @@ PYTHON_ONLY = re.compile(
 UNCLEAR = re.compile(
     r"<\||\b(TODO|TBD|FIXME|placeholder|lorem ipsum|(as )?(shown|described|given|seen|specified|mentioned|stated|outlined|"
     r"defined|listed|discussed) (above|below|earlier|previously)|see (above|below)|similar to the `|helper functions?|"
-    r"pre-?defined|(provided|given) [\w ]{0,60}\b(functions|methods|classes|analysis|template)|"
+    r"(input )?lines? contains?|(first|second|third|next) (input )?line|pre-?defined|(provided|given) [\w ]{0,60}\b(functions|methods|classes|analysis|template)|"
     r"(above|below|following|given|provided|previous|existing|original) (code|function|implementation|snippet|"
     r"table|diagram|figure|image|example|class)|the code (above|below|snippet)|image|figure|diagram|"
     r"refactor|debug|bug|fix the|complete the (function|code|implementation)|similar function|snippets?|"
@@ -76,7 +76,7 @@ ABOUT_CODE = re.compile(
     r"correctly|appropriately|effectively)\W*$|\bhandle (all |various |any )?(possible |potential )?edge cases? (such|like|where|when|including)"
     r"(?!.*\breturn)|\bbe mindful|\byou are encouraged|\bproficien|\bthe implementation process|\bin a timely|"
     r"\bfunction name\b|\b(rigorous|thorough)(ly)? test|\bensure handling of|\byou are expected to implement|"
-    r"\bimplementation challenges|\bgood luck\b|\bthis (task|problem|exercise|question) (will|is designed|tests|aims)|"
+    r"\bthe purpose of this|\bbelow description|\b(definition|signature|code|class|function) (given |provided )?below|\bimplementation challenges|\bgood luck\b|\bthis (task|problem|exercise|question) (will|is designed|tests|aims)|"
     r"\bcoding interviews?\b|\binput and output formats?|\binteger overflow|\bshould handle edge cases|"
     r"\bhandle (all |various |any |potential )?(possible )?edge cases\W*$",
     re.I,
@@ -346,7 +346,8 @@ def _drop_code_talk(line: str) -> str:
     for s in _sentences(text):
         if s not in kept and re.match(r"(write|implement|create|develop|design|your task)", s, re.I):
             # "Implement an efficient function that ..." only needs its adjective removed.
-            t = re.sub(r"\b(efficient(ly)?|optimi[sz]ed|python)\s+", "", s, flags=re.I)
+            t = re.sub(r"\s+in an (efficient|optimi[sz]ed) (manner|way)\b", "", s, flags=re.I)
+            t = re.sub(r"\b(efficient(ly)?|optimi[sz]ed|python)\s+", "", t, flags=re.I)
             t = re.sub(r"\bAn (?=function|algorithm)", "A ", re.sub(r"\ban (?=function)", "a ", t))
             if not ABOUT_CODE.search(t) and KEEP_VERB.search(t):
                 kept.append(t)
@@ -488,6 +489,15 @@ def build(question: str, function: str, params: list[str], nullable: bool) -> St
     return Statement(text, constraints)
 
 
+# A line that is only a value, without a word that says what it is.
+_LOOSE_VALUE = re.compile(r"^\s*(\[[\d\s,.\-\[\]\"']*\]|-?\d+|\"[^\"]*\")\s*$", re.M)
+_TASK = re.compile(
+    r"\b(write|implement|create|design|develop|build|function|task is|need to|goal is|determine|"
+    r"find|calculate|compute|count|check|sort|convert)\b",
+    re.I,
+)
+
+
 def _check(text: str, constraints: list[str], cleaner: _Cleaner):
     everything = text + "\n" + "\n".join(constraints)
     without_important = re.sub(r"\bimportan\w+", "", everything)
@@ -504,13 +514,18 @@ def _check(text: str, constraints: list[str], cleaner: _Cleaner):
         raise Unsupported("statement has broken formatting")
     if re.search(r"^\W*(input|output|example|explanation)s?\W*\d*\W*:|^\s*`[^`<>≤]*`\s*$", everything, re.I | re.M):
         raise Unsupported("statement has parts of an example")
+    if _LOOSE_VALUE.search(everything):
+        raise Unsupported("statement has parts of an example")
+    if not _TASK.search(re.sub(r"`[^`\n]*`", "", text)):
+        raise Unsupported("statement doesn't name a task")
     if not 150 <= len(text) <= 2_200:
         raise Unsupported("statement is too short or too long")
     if not re.search(r"\breturn|\boutput", text, re.I):
         raise Unsupported("statement doesn't say what to return")
     for name in cleaner.params:
         new = cleaner.renames[name]
-        if not re.search(rf"\b{re.escape(new)}\b", everything):
+        # A name that only the constraints have was never explained.
+        if not re.search(rf"\b{re.escape(new)}\b", text):
             raise Unsupported("statement doesn't name every parameter")
     known = set()
     for word in re.findall(r"(?<![\w\"'])[a-zA-Z][a-zA-Z0-9]*(?:_[a-zA-Z0-9]+)+(?![\w\"'])", everything):

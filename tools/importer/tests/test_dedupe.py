@@ -56,3 +56,28 @@ def test_different_problem(index):
 )
 def test_sorting_methods(name, method):
     assert sort_method(name) == method
+
+
+INT = {"kind": "int"}
+
+
+def signed(name, statement, tests):
+    return problem(name, statement, tests) | {"signature": {"params": [{"type": INT}], "returns": INT}}
+
+
+def test_name_with_a_story():
+    out = Index()
+    out.add("preorder_traversal", signed("a", "Visit the root first.", []), None)
+    other = signed("b", "Something else entirely about trains.", [])
+    assert out.find("employee_preorder_traversal", other, None) == "has nearly the same name"
+    # The same words with other types are another problem.
+    assert out.find("employee_preorder_traversal", {**other, "signature": {}}, None) is None
+
+
+def test_small_results_have_to_agree_everywhere():
+    out = Index()
+    out.add("tally", signed("a", "Visit the root first.", [([i], i % 3) for i in range(5)]), None)
+    same = signed("b", "Something else entirely about trains.", [([i], i % 3) for i in range(1, 6)])
+    differs = signed("c", "Something else entirely about trains.", [([i], i % 3 if i < 4 else 9) for i in range(5)])
+    assert out.find("trains", same, None) == "gives the same results"
+    assert out.find("trains", differs, None) is None

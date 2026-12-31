@@ -1,6 +1,6 @@
 import pytest
 
-from importer import bank, known, sandbox
+from importer import bank, known, pipeline, sandbox, select
 from importer.convert import Candidate, Rejected, convert
 
 ROW = {
@@ -98,3 +98,52 @@ def test_expected_values_never_go_to_the_sandbox():
 def test_comparison(actual, comparator, same):
     returns = {"kind": "list", "of": {"kind": "int"}}
     assert sandbox.matches([1, 2], actual, returns, comparator) is same
+
+
+def test_large_sums_need_a_wider_type():
+    row = ROW | {
+        "question": ROW["question"]
+        .replace("- `0 <= len(readings) <= 100`", "- `0 <= readings[i] <= 10^9`")
+        .replace("Return the number of", "Return the sum of the"),
+        "solution": ROW["solution"].replace("count += 1", "count += readings[i]"),
+        "test": """from solution import count_steps
+
+def test_all():
+    assert count_steps([1, 5, 1, 6], 3) == 11
+    assert count_steps([5, 5, 5], 3) == 0
+    assert count_steps([], 1) == 0
+    assert count_steps([0, 2], 1) == 2
+    assert count_steps([3, 4, 9], 3) == 4
+""",
+    }
+    assert convert(row).problem["signature"]["returns"] == {"kind": "long"}
+
+
+def test_constraints_drop_tests_that_break_them():
+    line = "- The list is guaranteed to be non-empty."
+    more = "\ndef test_last():\n    assert count_steps([9], 3) == 0\n"
+    row = ROW | {"question": ROW["question"].replace("- `0 <= len(readings) <= 100`", line), "test": ROW["test"] + more}
+    assert [] not in [t["args"][0] for t in convert(row).problem["tests"]]
+
+
+def reviewed_ids(monkeypatch, faults, copies):
+    def candidate(name, text, tests):
+        p = {"title": name, "statement": text, "constraints": ["x"], "source": {"question_id": name}, "tests": tests}
+        return Candidate(p, 1, "", f"def f():\n    return [{name!r}]\n", name, [])
+
+    tests = [{"visibility": "hidden", "args": [["a long list"], i], "expected": i} for i in range(3)]
+    monkeypatch.setattr(select, "core_problems", list)
+    monkeypatch.setattr(pipeline, "reviewed", lambda: (faults, copies))
+    found = [
+        candidate("first_train", "Find the first train of a day.", tests),
+        candidate("the_earliest", "Say when somebody can leave.", tests),
+        candidate("oldest_tree", "Compare the age of trees.", []),
+    ]
+    left, _ = pipeline.readable(found)
+    return {c.problem["source"]["question_id"] for c in left}
+
+
+def test_a_duplicate_replaces_a_faulty_problem_but_not_a_copy(monkeypatch):
+    assert reviewed_ids(monkeypatch, {}, {}) == {"first_train", "oldest_tree"}
+    assert reviewed_ids(monkeypatch, {"first_train": "x"}, {}) == {"the_earliest", "oldest_tree"}
+    assert reviewed_ids(monkeypatch, {}, {"first_train": "x"}) == {"oldest_tree"}

@@ -105,6 +105,7 @@ class _Analyzer:
         self.functions: dict[str, _Function] = {}
         self.stack: list[str] = []
         self.entered: list[Cost] = []
+        self.outside: list[Cost] = []
         self.worklists: list[str] = []
         self.fewer: dict[int, Cost] = {}
         self.returns: dict[str, Shape] = {}
@@ -165,8 +166,12 @@ class _Analyzer:
 
     # Costs
 
-    def times(self, count: Cost, each: Cost) -> Cost:
-        """Multiplies, and uses that the neighbors of all nodes together are only the edges."""
+    def times(self, count: Cost, each: Cost, whole: bool = False) -> Cost:
+        """Multiplies, and uses that the neighbors of all nodes together are only the edges.
+
+        A share, such as the neighbors of one node, stays in the bound until something repeats it for all nodes.
+        ``whole`` replaces what is left by the total, which is the bound of one share.
+        """
         self.steps += 1
         if self.steps > MAX_STEPS or len(count.monos) * len(each.monos) > 64:
             raise Unknown("too many steps")
@@ -183,10 +188,16 @@ class _Analyzer:
                         Cost([tuple((next(iter(total.symbols()), s) if s == symbol else s, p, q) for s, p, q in m)])
                     )
                     continue
-                p, _ = powers.pop(symbol)
+                p, q = powers.pop(symbol)
                 rest = Cost([tuple(sorted((s, *v) for s, v in powers.items()))])
-                for _ in range(int(p)):
-                    rest = _divide(rest, outer) * total
+                repeated = _divide_any(rest, outer)
+                if repeated is not None:
+                    rest = repeated * total
+                # The squares of all shares together are only bounded by the square of the total.
+                for _ in range(int(p) - (repeated is not None)):
+                    rest = rest * (total if whole or repeated is not None else sym(symbol))
+                if q:
+                    rest = rest * total.log()
                 monos.append(rest)
             product = sum(monos[1:], monos[0])
         return product
@@ -290,6 +301,11 @@ class _Analyzer:
                 return Shape("seq", size, s.item, s.key, s.hashed)
             if isinstance(e.op, ast.Mod):
                 return seq(ONE, seq(ONE))
+            if isinstance(e.op, (ast.BitAnd, ast.Sub)) and a.kind == "seq":
+                # The common items, or those that are only in the first set.
+                self.spend(m, self.length(a, "unknown set"))
+                self.allocate(id(e), self.length(a, "unknown set"))
+                return Shape("seq", a.size, a.item, a.key, True)
             size = ONE
             for x in (a, b):
                 size = size + self.length(x, "joins values of unknown length")
@@ -588,14 +604,21 @@ class _Analyzer:
             item = shape.item or ANY
             return Shape("num", self.times(size, item.size) if item.kind == "num" and item.size is not None else None)
         if name in ("min", "max"):
-            return shape.item or ANY
+            item = shape.item or ANY
+            if item.size is not None and item.kind in ("num", "seq"):
+                # The largest share can be everything, and nothing says how often it is used.
+                item = Shape(item.kind, self.times(item.size, ONE, True), item.item, item.key, item.hashed, item.parts)
+            return item
         if name != "reversed":
             self.allocate(id(e), size)
         if name in ("list", "tuple") and shape.hashed and shape.key is None:
             self.features.add("set-order")
         item = shape.key if shape.key is not None and name not in ("Counter", "dict", "OrderedDict") else shape.item
         if name == "Counter":
-            return seq(size, Shape("num", size), True, shape.item)
+            # The counts of all keys together are the number of items.
+            symbol = f"part of {ast.dump(e)[:60]}{e.lineno}"
+            self.degrees.setdefault(symbol, (size, size))
+            return seq(size, Shape("num", size if size.constant else sym(symbol)), True, shape.item)
         if name == "dict":
             return seq(size, ANY if shape.key is None else shape.item, True, shape.key)
         return Shape("seq", size, item, None, name in ("set", "frozenset"))
@@ -686,9 +709,12 @@ class _Analyzer:
             return Shape("seq", base.size, pair)
         if attr in ("union", "intersection", "difference", "issubset", "issuperset", "symmetric_difference"):
             size = self.length(base, "unknown set")
+            own = size
             for a in args:
                 size = size + self.length(a, "unknown set")
             self.spend(m, size)
+            if attr in ("intersection", "difference"):
+                size = own
             return NUM if attr.startswith("iss") else Shape("seq", size, base.item, None, True)
         if attr == "join":
             size = self.length(first, "joins an unknown value")
@@ -827,6 +853,8 @@ class _Analyzer:
             if index is None:
                 self.spend(m, self.length(base, "slice of an unknown value"))
             root = target.value
+            if index is None:
+                shape = shape.item or ANY
             if isinstance(root, ast.Name) and base.hashed:
                 self.grow(root.id, m, shape, index)
             elif isinstance(root, ast.Name):
@@ -862,7 +890,9 @@ class _Analyzer:
         t = s.target
         if isinstance(t, ast.Name):
             old = self.get(t.id)
-            if step.kind == "seq" or old.kind == "seq":
+            if old.kind == "seq" and isinstance(s.op, (ast.BitAnd, ast.Sub)):
+                self.spend(m, self.length(step, "removes an unknown value"))
+            elif step.kind == "seq" or old.kind == "seq":
                 size = self.length(step, "adds an unknown value")
                 total = self.times(m, size)
                 self.spend(total)
@@ -886,12 +916,19 @@ class _Analyzer:
 
     def _s_if(self, s, m):
         self.expr(s.test, m)
-        self.block(s.body, m)
-        self.block(s.orelse, m)
+        for branch in (s.body, s.orelse):
+            # A branch that leaves the loop or the function runs only once for each time that it was entered.
+            last = branch[-1] if branch else None
+            once = self.entered[-1] if isinstance(last, ast.Return) else m
+            if isinstance(last, ast.Break) and self.outside:
+                once = self.outside[-1]
+            self.block(branch, once)
 
     def _s_for(self, s, m):
         n = self.iterate(s.iter, s.target, m)
+        self.outside.append(m)
         self.block(s.body, self.times(m, n))
+        self.outside.pop()
         self.block(s.orelse, m)
 
     def _s_while(self, s, m):
@@ -899,7 +936,9 @@ class _Analyzer:
         self.expr(s.test, m + total)
         names = [n for n in _names(s.test) if _pops(s.body, n) and _pushes(s.body, n)]
         self.worklists += names
+        self.outside.append(m)
         self.block(s.body, total)
+        self.outside.pop()
         del self.worklists[len(self.worklists) - len(names) :]
         self.block(s.orelse, m)
 
@@ -934,14 +973,18 @@ class _Analyzer:
         counters = _counters(test, body)
         if counters:
             bound = ONE
-            for n in {*counters, *[x for x in _names(test) if self.get(x).kind == "num"]}:
+            # In "while right - left > k", left ends at right, whatever k is.
+            smaller = _lower_limits(test, counters)
+            others = [x for x in _names(test) if self.get(x).kind == "num"]
+            others = [x for x in others if not any(x in _names(limit) for limit in smaller)]
+            for n in {*counters, *others}:
                 size = self.get(n).size if self.get(n).kind == "num" else None
                 if size is None:
                     if n in counters:
                         raise Unknown("counter without a limit")
                     continue
                 bound = bound + size
-            bound = bound + self._limits(test, counters)
+            bound = bound + self._limits(test, counters, smaller)
             products = [n for n in ast.walk(test) if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Mult, ast.Pow))]
             if products:
                 if len(products) > 1 or not _is_square(products[0], counters):
@@ -962,13 +1005,13 @@ class _Analyzer:
             return sym("nodes") if _only_moves_on(self.current.node, chain) else self.times(m, sym("nodes"))
         raise Unknown("while loop")
 
-    def _limits(self, test, counters) -> Cost:
+    def _limits(self, test, counters, smaller) -> Cost:
         """The bounds that a loop test compares its counters with."""
         found, bounded = ONE, False
         for c in ast.walk(test):
             if isinstance(c, ast.Compare):
                 for x in (c.left, *c.comparators):
-                    if isinstance(x, ast.Name) and x.id in counters:
+                    if x in smaller or (isinstance(x, ast.Name) and x.id in counters):
                         continue
                     shape = self.expr(x, ONE)
                     if shape.kind == "num" and shape.size is not None:
@@ -1205,7 +1248,13 @@ class _Analyzer:
                 self.features.add("divide")
                 raise _Divide(sizes[0])
         if not in_loop and _halves(node, calls, params) and _one_per_run(node, calls):
-            sizes = [self.get(p).size for p in params if self.get(p).kind == "num"]
+            ends = [p for p in params if self.get(p).kind == "num" and p in _middle_names(node.body)]
+            if len(ends) == 2:
+                # The range between two indexes is at most as long as the upper one.
+                if re.search(r"^(lo|l|low\w*|left\w*|start\w*|begin\w*|i)$", ends[1]):
+                    raise Unknown("search with an unusual order of arguments")
+                ends = ends[1:]
+            sizes = [self.get(p).size for p in ends]
             if sizes and all(s is not None for s in sizes):
                 self.features.add("halving")
                 log = sum(sizes[1:], sizes[0]).log()
@@ -1298,14 +1347,14 @@ class _Analyzer:
             raise Unknown("sizes keep growing")
         space = ONE
         for slot, size in self.memory.items():
-            space = space + self.times(size, ONE)
+            space = space + self.times(size, ONE, True)
             shape = self.env.get(slot)
             if shape is not None and slot[1] not in self.parameters:
-                space = space + self.times(self.total(shape), ONE)
+                space = space + self.times(self.total(shape), ONE, True)
         for slot, shape in self.env.items():
             if slot in self.pushed and slot[1] not in self.parameters:
-                space = space + self.times(self.total(shape), ONE)
-        return self.times(self.time, ONE), space
+                space = space + self.times(self.total(shape), ONE, True)
+        return self.times(self.time, ONE, True), space
 
 
 class _Choices(Exception):
@@ -1337,6 +1386,17 @@ def _divide(a: Cost, b: Cost) -> Cost:
                 powers[s][1] -= q
         out.append(tuple(sorted((s, p, q) for s, (p, q) in powers.items() if p or q)))
     return Cost(out)
+
+
+def _divide_any(a: Cost, b: Cost) -> Cost | None:
+    """Divides by one of the terms of b, or returns None if a has none of them."""
+    if b.constant:
+        return a
+    for m in b.monos:
+        out = _divide(a, Cost([m]))
+        if out != a:
+            return out
+    return None
 
 
 def _own_nodes(function):
@@ -1480,6 +1540,17 @@ def _guarded_on_push(body, mark) -> bool:
             if pushes and _marked(n.body, mark) and not _uses(n.body, "heappush"):
                 return True
     return False
+
+
+def _lower_limits(test, counters) -> list[ast.expr]:
+    """What a difference must stay above, when a counter is subtracted."""
+    out = []
+    for c in ast.walk(test):
+        if isinstance(c, ast.Compare) and len(c.ops) == 1 and isinstance(c.ops[0], (ast.Gt, ast.GtE)):
+            taken = [n.right for n in ast.walk(c.left) if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Sub)]
+            if any(set(_names(x)) & set(counters) for x in taken):
+                out.append(c.comparators[0])
+    return out
 
 
 def _halving(test, body) -> str | None:
@@ -1774,6 +1845,17 @@ def _splits_in_half(node, calls) -> bool:
     return len(lower) == len(upper) == 1
 
 
+def _middle_names(body) -> set[str]:
+    """The names from which a function computes its middle."""
+    middle = _middle(body)
+    return {
+        name
+        for s in _walk(body)
+        if isinstance(s, ast.Assign) and getattr(s.targets[0], "id", None) == middle
+        for name in _names(s.value)
+    }
+
+
 def _sliced(call, node) -> list[ast.Slice]:
     out = []
     for a in call.args:
@@ -1886,7 +1968,7 @@ def _describe(params: list[str], types: list[dict], shown: list[str], fixed: dic
                 shapes[param] = seq(sym(size), seq(ONE, _item(of["of"])))
             elif of["kind"] == "list":
                 rows = take(f"the number of rows of `{name}`", "n")
-                columns = take("the number of columns", "m")
+                columns = take(f"the number of columns of `{name}`", "m")
                 shapes[param] = seq(sym(rows), seq(sym(columns), _item(of["of"])))
             elif of["kind"] == "string":
                 size = take(f"the length of `{name}`")
@@ -1982,17 +2064,21 @@ def analyze(
     except (AttributeError, IndexError, TypeError, ValueError, KeyError) as e:
         # Code of a form that the rules didn't foresee. It isn't understood, so there is no bound.
         raise Unknown("unexpected form") from e
-    if time + space != time:
+    space = _without_height(space)
+    if time + _as_nodes(space) != time:
         # Every cell of memory has to be written once. The rest are texts of the input, which aren't copied.
-        unknown = space.symbols() - time.symbols()
+        unknown = space.symbols() - time.symbols() - ({"height"} if "nodes" in time.symbols() else set())
         space = Cost([tuple(x for x in m if x[0] not in unknown) for m in space.monos])
-        if time + space != time:
+        if time + _as_nodes(space) != time:
             raise Unknown("more memory than time")
     order = list(names)
     used = [s for s in order if s in _bare(time) | _bare(space)]
     if any(s not in names for s in _bare(time) | _bare(space)):
         raise Unknown("bound uses an internal size")
     if any(_unbalanced(c) for c in (time, space)):
+        raise Unknown("bound is loose")
+    powers = [p for m in time.monos for s, p, _ in m if not s.startswith("2^") and not s.endswith("!")]
+    if powers and max(powers) > max(_nesting(main, analyzer.functions, (main.name,)), 1):
         raise Unknown("bound is loose")
     if time.degree() > 4 or len(time.monos) > 3 or len(space.monos) > 3:
         raise Unknown("bound is too complex")
@@ -2001,6 +2087,65 @@ def analyze(
     return Result(
         f"O({time.show(names, order)})", f"O({space.show(names, order)})", text, analyzer.features, float(time.degree())
     )
+
+
+def _as_nodes(c: Cost) -> Cost:
+    """Replaces the height of a tree by its number of nodes, which is at least as large."""
+    out = []
+    for m in c.monos:
+        product = ONE
+        for s, p, q in m:
+            product = product * Cost([(("nodes" if s == "height" else s, p, q),)])
+        out.append(product)
+    return sum(out[1:], out[0])
+
+
+def _without_height(c: Cost) -> Cost:
+    """Drops terms with the height that a term with the number of nodes covers."""
+    rest = [m for m in c.monos if "height" not in {s for s, _, _ in m}]
+    kept = [m for m in c.monos if m not in rest and (not rest or Cost(rest) + _as_nodes(Cost([m])) != Cost(rest))]
+    return Cost([*rest, *kept])
+
+
+# Calls that take constant time or that a loop around them already pays for.
+_CONSTANT_CALLS = frozenset(
+    """append appendleft add pop popleft popitem get len abs ord chr range enumerate zip isdigit isalpha isalnum
+    heappush heappop bisect bisect_left bisect_right divmod gcd round float bool str int items keys values lower
+    upper""".split()
+)
+
+
+def _nesting(node, functions, stack) -> int:
+    """How deep the loops of the code nest. A bound with a higher power of one size lost a relation on the way."""
+
+    def level(n) -> int:
+        inner = [level(c) for c in ast.iter_child_nodes(n) if not isinstance(c, ast.FunctionDef)]
+        deepest = max(inner, default=0)
+        if isinstance(n, (ast.For, ast.While)):
+            return 1 + deepest
+        if isinstance(n, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            return len(n.generators) + deepest
+        if isinstance(n, ast.Call):
+            name = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "")
+            if name in functions and isinstance(n.func, ast.Name):
+                if name in stack:
+                    return 1 + deepest
+                return deepest + _nesting(functions[name].node, functions, (*stack, name))
+            if any(k.arg == "key" for k in n.keywords):
+                return 1 + deepest
+            return deepest if name in _CONSTANT_CALLS else max(deepest, 1)
+        if isinstance(n, ast.Compare) and any(isinstance(o, (ast.In, ast.NotIn)) for o in n.ops):
+            return max(deepest, 1)
+        if isinstance(n, ast.Slice) or (isinstance(n, ast.AugAssign) and isinstance(n.op, ast.Add)):
+            return max(deepest, 1)
+        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Mult)):
+            return max(deepest, 1)
+        return deepest
+
+    recursive = any(isinstance(n, ast.Call) and getattr(n.func, "id", None) == node.name for n in ast.walk(node))
+    # A memoized function runs once for each combination of its arguments.
+    count = len(node.args.args) if _memoized(node) else 1
+    return max((level(s) for s in node.body), default=0) + (count if recursive else 0)
 
 
 def _unbalanced(c: Cost) -> bool:

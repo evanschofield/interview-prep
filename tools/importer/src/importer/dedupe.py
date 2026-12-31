@@ -25,9 +25,10 @@ class Index:
     """Problems that were accepted so far, with lookups for the ways in which a new one can repeat them."""
 
     def __init__(self):
-        self.names: dict[tuple, str] = {}
+        self.names: dict[tuple, str] = {}  # The types of the signature by name
         self.codes: dict[str, str] = {}
         self.behavior: dict[str, set[str]] = {}
+        self.results: dict[str, list[dict[str, str]]] = {}  # The expected results by arguments, for each signature
         self.vectors: list[tuple[str, dict[str, float]]] = []
         self.words: Counter = Counter()
         self.documents = 0
@@ -52,8 +53,15 @@ class Index:
         sort = sort_method(name)
         if sort == "other":
             return "asks for an unusual sorting method"
-        if _name_key(name, problem) in self.names:
+        own = _name_key(name)
+        if own in self.names:
             return "has the same name"
+        kinds = _kinds(problem)
+        for words in () if sort else self.names:
+            # "employee preorder traversal" is "preorder traversal" with a story.
+            small, large = sorted((set(own), set(words)), key=len)
+            if len(small) >= 2 and small < large and self.names[words] == kinds:
+                return "has nearly the same name"
         if code is not None and code_key(code) in self.codes:
             return "has the same solution"
         if not sort:
@@ -62,6 +70,12 @@ class Index:
                 shared.update(self.behavior.get(item, ()))
             if shared and shared.most_common(1)[0][1] >= 2:
                 return "gives the same results"
+            # Tests with small numbers look alike in many problems, so more of them have to agree, and none can differ.
+            mine = _results(problem)
+            for theirs in self.results.get(kinds, ()):
+                both = mine.keys() & theirs.keys()
+                if len(both) >= 4 and all(mine[a] == theirs[a] for a in both) and len({mine[a] for a in both}) > 1:
+                    return "gives the same results"
         vector = self.vector(problem["statement"])
         limit = 0.9 if sort else TEXT_LIMIT
         for _, other in self.vectors:
@@ -72,11 +86,12 @@ class Index:
     def add(self, name: str, problem: dict, code: str | None):
         """Remembers an accepted problem."""
         slug = problem["title"]
-        self.names[_name_key(name, problem)] = slug
+        self.names[_name_key(name)] = _kinds(problem)
         if code is not None:
             self.codes[code_key(code)] = slug
         for item in _behavior(problem):
             self.behavior.setdefault(item, set()).add(slug)
+        self.results.setdefault(_kinds(problem), []).append(_results(problem))
         self.vectors.append((slug, self.vector(problem["statement"])))
 
 
@@ -84,9 +99,16 @@ def _tokens(text: str) -> list[str]:
     return [stem(w) for w in re.findall(r"[a-z]+", text.lower()) if len(w) > 1 and w not in _COMMON]
 
 
-def _name_key(name: str, problem: dict) -> tuple:
+def _kinds(problem: dict) -> str:
+    signature = problem.get("signature", {})
+    return json_key([[p["type"] for p in signature.get("params", [])], signature.get("returns")])
+
+
+def _name_key(name: str) -> tuple:
     text = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|_", " ", name)
-    return tuple(sorted(key(text)))
+    words = key(text)
+    # "enhanced prime check" is "is prime".
+    return tuple(sorted(words - {"check", "robust", "fast", "verify", "validat"} or words))
 
 
 def sort_method(name: str) -> str | None:
@@ -126,6 +148,10 @@ def _behavior(problem: dict) -> list[str]:
             if len(text) >= 12:
                 out.append(text)
     return out
+
+
+def _results(problem: dict) -> dict[str, str]:
+    return {json_key(t["args"]): json_key(t["expected"]) for t in problem["tests"] if "args" in t and "expected" in t}
 
 
 def core_problems() -> list[dict]:

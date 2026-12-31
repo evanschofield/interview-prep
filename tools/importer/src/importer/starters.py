@@ -40,10 +40,11 @@ def sample(problems: list[dict]) -> list[dict]:
 def check(problems: list[dict], parallel: int) -> tuple[int, dict[str, Counter]]:
     """Compiles the starter code of the sample. Returns its size and the statuses for each language.
 
-    Starter code returns nothing useful, so a run can end with an error. Only the compiler's verdict counts.
+    sandboxrun fills the empty function with a statement that fails, so a run that compiled ends with a runtime error.
     """
     chosen = sample(problems)
-    jobs = [(sandbox.job("", p, language, starter=True), 0) for p in chosen for language in LANGUAGES]
+    # A change of the statement in sandboxrun needs another number here, or cached results would be used.
+    jobs = [(sandbox.job("", p, language, starter=True), 1) for p in chosen for language in LANGUAGES]
     statuses: dict[str, Counter] = {language: Counter() for language in LANGUAGES}
     for (job, _), result in zip(jobs, run_jobs(jobs, parallel), strict=True):
         statuses[job["language"]][result["status"]] += 1

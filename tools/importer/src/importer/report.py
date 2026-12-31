@@ -7,9 +7,10 @@ from importlib.resources import files
 import yaml
 
 from .config import DATASET, REPORT, REVISION
+from .pipeline import reviewed
 
-ORDER = ("Reference solution", "Tests", "Types", "Statement", "Known problem", "Technique", "Results", "Review",
-         "Duplicates", "Sandbox", "Balance")  # fmt: skip
+ORDER = ("Reference solution", "Tests", "Types", "Statement", "Known problem", "Technique", "Results", "Duplicates",
+         "Review", "Sandbox", "Balance")  # fmt: skip
 LEVELS = ("easy", "medium", "hard")
 
 
@@ -56,6 +57,7 @@ def write(problems: list[dict], counts: dict, rejected: Counter, starters: tuple
         verdict, note = notes.get(p["source"]["question_id"], ["not reviewed", ""])
         bad += verdict != "ok"
         lines.append(f"| {p['id']} | {p['title']} | {verdict} | {note} |")
+    faults, copies = reviewed()
     text = f"""# KodCode import report
 
 The community bank has {len(problems):,} problems from [{DATASET}](https://huggingface.co/datasets/{DATASET}) at
@@ -72,8 +74,12 @@ It never reads the `use_with_caution` split.
 
 {_table(["Step", "Rejected", "Left"], funnel)}
 
-A row counts at the first step that rejects it. Duplicates are counted before the sandbox runs, and if a problem fails
-in the sandbox, another one of its group takes its place.
+A row counts at the first step that rejects it. If a problem is faulty or fails in the sandbox, another one of its group
+of duplicates takes its place. If a problem copies a known one, its whole group goes.
+
+The goal was at least 1,000 problems. The filters leave fewer, because the dataset repeats itself: most candidates that
+pass all other steps are near-duplicates of each other. Weaker filters gave about 970 problems, but in a random sample
+more than 10% of them were broken, confusing or copies.
 
 ## Bank by topic and difficulty
 
@@ -101,9 +107,16 @@ The table uses the first topic of each problem.
   solution.
 - **Tutor notes:** the dataset has none. The importer writes them from a text for each technique that it recognizes in the
   reference solution, and from facts about the tests.
-- **Complexity:** the importer derives an upper bound from the reference solution. It rejects a problem if it can't.
+- **Complexity:** the importer derives an upper bound from the reference solution. It rejects a problem if it can't. A
+  bound can be higher than the best possible one, for example for a list that is built one character at a time.
 - **Known problems:** the importer compares names, phrases and examples with lists that were written from memory. A copy
   that uses other words and examples can remain.
+
+## Review of all statements
+
+An agent read the statement, the constraints, two tests and the bounds of every problem that passed the filters, and the
+code of short solutions. It removed {len(faults)} faulty problems and {len(copies)} copies. The file `reviewed.yaml` has the reason for each one.
+Problems that the sandbox rejects later are included in these numbers.
 
 ## Review of a random sample
 
@@ -123,6 +136,12 @@ confuses the problem.
 ## Size
 
 The bank has {size / 1e6:.1f} MB in {len(problems):,} files.
+
+## License
+
+The dataset has the license [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), and so has the bank. Each
+file names the dataset, its revision, the ID of the question and the license. The importer changed the content: it
+cleaned and translated the statements, converted the tests and wrote the titles, constraints and tutor notes.
 
 ## Repeat the import
 

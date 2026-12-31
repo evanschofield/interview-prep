@@ -8,7 +8,7 @@ _STOP = frozenset(
     """a an the of in to and or with for by from at on is are be it that this using use via find get compute calculate
     return determine check implement implementation function problem solve solution number numbers num count array arrays
     list lists string strings str nums arr all given integer integers one element elements algorithm efficient optimized
-    optimal advanced simple custom new my improved modified enhanced better version variant perform apply i ii iii iv python coding challenge question assessment max min
+    optimal advanced simple custom new my improved modified enhanced better variant perform apply i ii iii iv python coding challenge question assessment max min
     """.split()
 )
 _SAME = {
@@ -59,7 +59,9 @@ _PHRASES = re.compile(
     r"jump(s)? .{0,40}last (index|position)|decode ways|mapped to letters|edit distance|bulls|celebrity|"
     r"open brackets must be closed|closed (by|with) the same type|not (rob|secure|visit|select|pick|choose|take) (any )?two "
     r"(consecutive|adjacent)|first and last (position|occurrence)|starting and ending (position|index)|"
-    r"required to make .{1,40} (the same|identical|equal)|any two adjacent|non-?adjacent|distinct subsequences|warmer|"
+    r"required to make .{1,40} (the same|identical|equal)|any two adjacent|non-?adjacent|distinct subsequences|warmer|\b(1|one) or (2|two) steps|"
+    r"ways to reach the top|denominations?|buy(ing)? .{0,40}sell(ing)?\b|version1|increment .{0,40}by one|"
+    r"adjacent digits|shifted\W{0,3} (sorted )?array|shifted by an unknown|(merg|combin)(e|es|ing) (all )?(the )?(overlapping|adjacent)|"
     r"or an empty string|permutation of (`\w+`|(the )?(first|one) string) is a substring|(largest|biggest|maximal) square|"
     r"next greater|(rod|cutting) .{0,40}(revenue|profit)|minimum window|swapping .{0,30}adjacent stones|"
     r"minimum number of coins|fewest (number of )?coins|coins? .{0,40}make up|bottom-right corner|lowest common ancestor|"
@@ -96,7 +98,7 @@ def copies_example(tests: list[dict]) -> bool:
     """Whether at least one argument of a test is the example of a well-known problem."""
     for t in tests:
         for a in t["args"]:
-            if isinstance(a, str) and a.lower() in _TEXTS:
+            if isinstance(a, str) and (a.lower() in _TEXTS or a.startswith("73167176531")):
                 return True
             if isinstance(a, list) and str(a).replace(" ", "") in _LISTS:
                 return True

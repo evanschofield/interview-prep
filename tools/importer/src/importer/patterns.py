@@ -319,7 +319,7 @@ def _digit_strings(code: _Code) -> bool:
 def _greedy(code: _Code, text: str) -> bool:
     if not re.search(r"\b(maximum|minimum|as many|fewest|most|least|maximize|minimize)\b", text):
         return False
-    if not re.search(r"\b(select|choose|assign|schedule|allocate|fit|load|buy|pack|activities|tasks|capacity)", text):
+    if not re.search(r"\b(select|choose|assign|schedule|allocate|fit|load|pack|activities|tasks|capacity)", text):
         return False
     depth = max((sum(isinstance(x, (ast.For, ast.While)) for x in ast.walk(n)) for n in code.loops), default=0)
     return depth == 1

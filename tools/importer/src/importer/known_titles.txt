@@ -629,3 +629,259 @@ uncrossed lines
 delete and earn
 minimum falling path sum
 knapsack target
+compare versions
+compare version
+increment number
+increment large number
+largest product adjacent digits
+largest adjacent product
+largest product series
+calculate ways
+stair ways
+count ways stairs
+next greater
+nearest greater elements
+# Function names of known problems that differ from the titles.
+character replacement
+min add to make valid
+multiples of 3 and 5
+multiples of 3 or 5
+sum multiples
+sum of multiples 3 5
+sum of multiples below
+make connected
+minimum connections network
+min cost connect points
+length of longest substring
+longest substring k distinct
+find length of longest substring
+three sum closest
+is anagram
+is palindrome number
+top k frequent
+top k frequent words
+product except self
+longest consecutive
+max area
+daily temperatures
+car fleet
+largest rectangle area
+min eating speed
+search range
+find median sorted arrays
+reorder list
+remove nth from end
+copy random list
+add two numbers
+invert tree
+diameter of binary tree
+is balanced
+is same tree
+is subtree
+level order
+right side view
+good nodes
+is valid bst
+build tree
+max path sum
+last stone weight
+k closest
+find kth largest
+least interval
+combination sum
+permute unique
+subsets with dup
+letter combinations
+partition palindrome
+solve n queens
+num islands
+max area of island
+islands and treasure
+oranges rotting
+pacific atlantic
+can finish
+find order
+count components
+valid tree
+find redundant connection
+ladder length
+find itinerary
+swim in water
+network delay time
+alien order
+find cheapest price
+climb stairs
+min cost climbing stairs
+rob houses
+count substrings
+num decodings
+coin change
+word break
+length of lis
+can partition
+unique paths
+max profit
+change combinations
+find target sum ways
+is interleave
+longest increasing path
+num distinct
+min distance
+max coins
+is match
+max sub array
+can jump
+jump
+can complete circuit
+is n straight hand
+merge triplets
+partition labels
+check valid string
+insert interval
+erase overlap intervals
+can attend meetings
+min meeting rooms
+min interval
+rotate image
+spiral order
+set zeroes
+is happy
+plus one
+my pow
+detect squares
+single number
+hamming weight
+count bits
+reverse bits
+missing number
+get sum
+find content children
+lemonade change
+find judge
+array pair sum
+min moves
+max consecutive ones
+find disappeared numbers
+third max
+is subsequence
+str str
+length of last word
+convert to title
+title to number
+first uniq char
+find the difference
+license key formatting
+sorted squares
+backspace compare
+next greatest letter
+peak index in mountain array
+find peak element
+min subarray len
+num subarray product less than k
+find max average
+max vowels
+check inclusion
+subarray sum
+subarrays div by k
+find max length
+pivot index
+running sum
+max altitude
+largest altitude
+array sign
+min time to visit all points
+number of steps
+defang ip address
+shuffle array
+smaller numbers than current
+kids with candies
+good pairs
+num identical pairs
+maximum wealth
+sort colors
+sort by parity
+sort array by parity
+relative sort array
+sort by bits
+frequency sort
+reorganize string
+custom sort string
+eval rpn
+decode string
+asteroid collision
+remove k digits
+remove adjacent duplicates
+simplify path
+remove duplicate letters
+flood fill
+nearest exit
+shortest path binary matrix
+walls and gates
+keys and rooms
+find circle num
+min reorder
+calc equation
+all paths source target
+eventual safe nodes
+is bipartite
+min height trees
+find town judge
+number of provinces
+path with minimum effort
+min path sum
+triangle minimum total
+maximal square
+min falling path sum
+delete and earn
+integer break
+num squares
+tribonacci
+word pattern
+isomorphic strings
+min window
+minimum deletions same
+min deletions to make equal
+minimum deletions two strings
+wiggle subsequence
+max turbulence size
+candy
+boats to save people
+num rescue boats
+max units truck
+maximum units
+furthest building
+min deletions unique frequencies
+gas station
+interval intersection
+find right interval
+remove covered intervals
+min arrows
+find min arrow shots
+summary ranges
+consolidate ranges
+gcd of strings
+merge alternately
+can place flowers
+reverse vowels
+reverse words
+increasing triplet
+compress string
+move zeroes
+max operations
+longest ones
+longest subarray
+equal pairs
+close strings
+unique occurrences
+remove stars
+predict party victory
+odd even list
+pair sum
+leaf similar
+path sum
+longest zig zag
+max level sum
+guess number
+successful pairs
+suggested products
+stock span

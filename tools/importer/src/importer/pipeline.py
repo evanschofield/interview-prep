@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-from . import dataset, sandbox, select
+from . import dataset, sandbox, select, spelling
 from .config import CACHE
 from .convert import Candidate, Rejected, convert
 
@@ -58,6 +58,10 @@ def candidates() -> tuple[list[Candidate], Counter, dict]:
                 found.append(candidate)
             else:
                 rejected[reason] += 1
+    known = spelling.frequencies([r["question"] for r in rows])
+    readable = [c for c in found if not spelling.odd_words(c["problem"]["statement"], known)]
+    rejected["Statement", "has a word that no other question has"] = len(found) - len(readable)
+    found = readable
     text = json.dumps(
         {"version": version, "candidates": found, "rejected": [[list(k), n] for k, n in rejected.items()]},
         ensure_ascii=False,
@@ -118,24 +122,36 @@ def verify(found: list[Candidate], parallel: int) -> tuple[list[Candidate], Coun
     return passed, rejected
 
 
+def reviewed() -> tuple[dict[str, str], dict[str, str]]:
+    """Returns the faulty problems and the copies that a reviewer found, with the reason for each question_id."""
+    removed = yaml.safe_load(files("importer").joinpath("reviewed.yaml").read_text(encoding="utf-8"))
+    return removed["faults"], removed["copies"]
+
+
+def readable(found: list[Candidate]) -> tuple[list[Candidate], Counter]:
+    """Removes what a reviewer rejected, and near-duplicates. A copy still removes its duplicates before it goes."""
+    faults, copies = reviewed()
+    kept, rejected = select.unique([c for c in found if c.problem["source"]["question_id"] not in faults])
+    left = [c for c in kept if c.problem["source"]["question_id"] not in copies]
+    rejected["Review", "is faulty"] = sum(c.problem["source"]["question_id"] in faults for c in found)
+    rejected["Review", "copies another problem"] = len(kept) - len(left)
+    return left, rejected
+
+
 def choose(found: list[Candidate], parallel: int) -> tuple[list[Candidate], Counter]:
     """Removes duplicates, runs what is left and balances the bank.
 
     Only one problem of a group of duplicates runs. If it fails, another one of the group takes its place.
     """
-    removed = yaml.safe_load(files("importer").joinpath("reviewed.yaml").read_text(encoding="utf-8")) or {}
     rejected: Counter = Counter()
-    left = [c for c in found if c.problem["source"]["question_id"] not in removed]
-    rejected["Review", "a reviewer found a fault"] = len(found) - len(left)
+    left = found
     while True:
-        kept, repeated = select.unique(left)
+        kept, removed = readable(left)
         passed, failed = verify(kept, parallel)
         if not failed:
             break
         rejected += failed
-        good = {id(c) for c in passed}
-        bad = {id(c) for c in kept} - good
+        bad = {id(c) for c in kept} - {id(c) for c in passed}
         left = [c for c in left if id(c) not in bad]
-    rejected += repeated
     kept, full = select.balance(kept)
-    return kept, rejected + full
+    return kept, rejected + removed + full
