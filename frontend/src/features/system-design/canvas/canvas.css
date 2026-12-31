@@ -1,0 +1,25 @@
+/* Dialogs open outside the drawing board. */
+.excalidraw .HelpDialog__header {
+  display: none;
+}
+
+.excalidraw .HelpDialog .Modal__content {
+  outline: none;
+}
+
+/* Hides the parts of Excalidraw that lead to other sites: the library, help links, embeds and generated diagrams. */
+.design-canvas {
+  .default-sidebar-trigger,
+  .layer-ui__library,
+  [data-testid="toolbar-embeddable"],
+  .App-toolbar__extra-tools-dropdown div[style*="font-weight: 600"] {
+    /* Excalidraw sets the display of menu items with a more specific selector. */
+    display: none !important;
+  }
+
+  /* The search is the only tab that is left in the sidebar. */
+  .sidebar-triggers {
+    /* Excalidraw sets the display of menu items with a more specific selector. */
+    display: none !important;
+  }
+}

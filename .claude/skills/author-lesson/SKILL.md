@@ -32,6 +32,12 @@ Cover these in order: what it is and why interviewers ask, intuition with a conc
 - Say what an expected bound assumes about the whole history, including deletions.
 - When a library feature is optional, say so.
 - In C++, delete copying, or define it, for a class that stores iterators or pointers into its own members.
+- State the valid range of every parameter in the function comment, and try the value just outside it in all four languages.
+- In Java and C++, check the width of each subexpression, and not only of the variable that receives it.
+- Before you list a common mistake, make it in the lesson's own program and confirm that the output is wrong.
+- When a claim holds for one variant, such as Lomuto partitioning, don't name the whole family.
+- Compare the step-through figure with the text: the same variant, tie rule and problem. Otherwise add a sentence that links them. The figures are in `frontend/src/features/learn/visualizations/`.
+- Don't name an example item after a term that the lesson defines.
 - For a theorem, state its model and read its corollaries, not only the headline.
 - In a space claim, count every allocation, including copies, the output and the call stack. State the base case with any recursion count.
 - Write each language's code as that language's users would. Explain the differences, such as an overflow check that Python doesn't need.

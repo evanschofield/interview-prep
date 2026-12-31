@@ -555,7 +555,7 @@ export const designPrompt: Schemas["DesignPrompt"] = {
   attempt: null,
 };
 
-export const designReview: Omit<Schemas["DesignReview"], "notes" | "marks"> = {
+export const designReview: Omit<Schemas["DesignReview"], "notes" | "canvas" | "marks"> = {
   rubric: [
     {
       id: "average-rate",

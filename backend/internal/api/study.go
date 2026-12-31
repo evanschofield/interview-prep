@@ -572,6 +572,11 @@ func (s *Server) review(ctx context.Context, slug string) (*DesignReview, error)
 	if err := errors.Join(json.Unmarshal([]byte(a.Notes), &out.Notes), json.Unmarshal([]byte(a.SelfMarks), &out.Marks)); err != nil {
 		return nil, err
 	}
+	if a.Canvas.Valid {
+		if err := json.Unmarshal([]byte(a.Canvas.String), &out.Canvas); err != nil {
+			return nil, err
+		}
+	}
 	for _, item := range d.Rubric {
 		out.Rubric = append(out.Rubric, rubricView{Id: item.ID, Stage: item.Stage, Criterion: item.Criterion, LookFor: item.LookFor})
 	}

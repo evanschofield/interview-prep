@@ -651,7 +651,10 @@ type DesignReview struct {
 		Choice     string `json:"choice"`
 		WhenBetter string `json:"when_better"`
 	} `json:"alternatives"`
-	FollowUps []string `json:"follow_ups"`
+
+	// Canvas Excalidraw scene of the finished attempt
+	Canvas    *map[string]any `json:"canvas"`
+	FollowUps []string        `json:"follow_ups"`
 
 	// Marks Rubric item ID to mark
 	Marks  RubricMarks  `json:"marks"`
