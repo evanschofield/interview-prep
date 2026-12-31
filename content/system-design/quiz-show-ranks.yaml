@@ -1,0 +1,138 @@
+id: sd-019
+slug: quiz-show-ranks
+title: Places and top ten for a live quiz show
+difficulty: easy
+categories: [ranking]
+prompt: |
+  A broadcaster runs a quiz in its app alongside a television show. Everyone who is playing answers the same question in the same 10 seconds. After each question, each player sees their score, their place among all players and the ten best.
+
+  Prizes go to the ten best at the end of the show.
+
+  Design the service that takes the answers and works out the places.
+clarifications:
+  - question: How many people play?
+    answer: Up to 2 million in one show.
+  - question: How long is a show?
+    answer: 15 questions, about one a minute.
+  - question: How is an answer scored?
+    answer: A right answer gets 100 points plus up to 50 for speed, in whole points. A wrong or missing one gets none. Only a player's first answer counts.
+  - question: How is speed measured?
+    answer: By when the answer reaches the company's servers. Times measured by the phone aren't trusted.
+  - question: How soon must places appear?
+    answer: Within 5 seconds after answering closes.
+  - question: What about equal scores?
+    answer: Players with the same score share a place. The top ten, and so the prizes, order equal scores by the total time of their right answers. If that is equal too, the show draws lots.
+  - question: What may go wrong without harm?
+    answer: A place may appear late. A player's score and the prize list must be right, and an answer the app showed as received must count if it arrived in time.
+  - question: Can a question be withdrawn?
+    answer: Yes. The show can declare a question faulty after its results are out, and then it counts for nobody.
+stage_guidance:
+  requirements: List what the service must do and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the rates of the busiest moments and the amount of data.
+  api: Describe the messages between the app and the service, including the error cases.
+  data_model: Decide what you keep for each player and each question, and where.
+  high_level: Name the main components and follow one answer until its player sees a place.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: burst
+    stage: requirements
+    criterion: Sees that the load comes in short bursts
+    look_for: "Required: answers arrive within 10 seconds and places are wanted by everyone at once. Extra: separates the score, which must be right, from how fast the place appears."
+  - id: rates
+    stage: estimates
+    criterion: Calculates the answer and result rates
+    look_for: "Required: about 200,000 answers a second and 2 million results within seconds. Extra: says why counting the players ahead for each player is too slow."
+  - id: repeat
+    stage: api
+    criterion: Makes sending an answer twice harmless
+    look_for: "Required: one answer for each player and question, timed by the server. Extra: confirms only after the answer is stored."
+  - id: durable
+    stage: data_model
+    criterion: Keeps accepted answers through a failure
+    look_for: "Required: a stored record from which scores can be rebuilt, not only totals in one machine's memory. Extra: points kept for each question."
+  - id: split
+    stage: high_level
+    criterion: Splits players over several machines
+    look_for: "Required: a key such as player ID, so that one machine handles all answers of a player. Extra: a number of machines."
+  - id: ranking
+    stage: deep_dives
+    criterion: Works out places without comparing every pair of players
+    look_for: "Required: combines counts or sorted summaries from the machines, so that each place is a small lookup. Extra: uses that scores are small whole numbers, and merges each machine's ten best."
+  - id: complete
+    stage: deep_dives
+    criterion: Publishes places only from complete counts
+    look_for: "Required: knows when each machine has counted all answers to the question, and says what happens if one is slow. Extra: results can't mix different questions."
+  - id: void
+    stage: deep_dives
+    criterion: Can withdraw a question
+    look_for: "Required: scores are recomputed and places published again. Extra: a late old result can't overwrite the new one."
+  - id: limits
+    stage: trade_offs
+    criterion: Admits what timing by arrival costs
+    look_for: "Required: players on slow networks get less speed bonus or miss the window. Extra: what to measure during a show."
+follow_ups:
+  - A machine that handles 50,000 players fails in the middle of a question. What do those players experience?
+  - One machine hasn't reported its counts 5 seconds after answering closed. What do players see?
+  - The show withdraws question 7 while question 9 is open. What happens?
+  - The broadcaster wants each player to see their place among their friends. How do you add it?
+sample_answer:
+  stages:
+    requirements: |
+      Take one answer per player and question, score it, and show each player their score, place and the ten best within 5 seconds. Sign-up, video and paying prizes are out of scope.
+
+      Correct scores and prizes matter most. A late place is tolerable.
+    estimates: |
+      2 million answers in 10 seconds is 200,000 a second, more in the first moments. Then 2 million results are due within 5 seconds.
+
+      Assume one database primary commits 50,000 one-row inserts a second. Batching could raise that to 200,000 rows a second, so inserts alone don't decide. The stronger reason to split is 2 million open connections and 2 million results in 5 seconds: at an assumed 50,000 connections a server, 40 servers. Counting the players ahead separately for each player would also repeat work 2 million times.
+
+      A show is 30 million answers of about 100 bytes, 3 GB. In memory, 2 million players at 200 bytes are 400 MB. Scores are whole numbers from 0 to 15 × 150 = 2,250.
+    api: |
+      The app holds a connection to the server for its player. The server sends the question with its closing time. The app sends `answer {question, choice}` and gets `received` or `too late`. Sending it again is harmless.
+
+      After the question, the server sends `{question, score, place, players, topTen}`. On reconnecting, the app gets the latest one.
+    data_model: |
+      **Answer log**, split into 40 partitions by a hash of the player ID, 3 copies of each. A record is an answer with its arrival time, a `close` for a question or a `void` of one. A second, small log holds the published result tables.
+
+      **Questions**, with the correct choice and the opening and closing times, come from the show's control system.
+
+      **Scoring state**, in memory: for each player, points and time for each question, and the totals.
+
+      Final standings go to a database after the show.
+    high_level: |
+      Each of 40 **scoring servers** owns a partition and its players' connections, with a standby that reads the same log. A server takes about 5,000 answers a second.
+
+      An answer arrives, the server stamps the time, appends it to its log and replies `received` once the copies have it. State is built by reading the log: a player's first answer to a question counts, and one after the `close` record doesn't. A question's points join the totals only when its `close` is read, so no total reveals whether an open answer was right.
+
+      At the closing time the server stops accepting, waits for its pending appends and writes `close`. When it reads that record, its totals for that question are complete.
+    deep_dives: |
+      **Places.** Each server counts its players in an array of 2,251 slots, one for each score as of that question, and picks its own ten best by score, then time, then a lot: a hash of the player ID and a secret chosen for the show. It sends `{question, voided, counts, topTen}`, about 9 KB, to an **aggregator**. With all 40, the aggregator adds the arrays, works out for each score how many players are above it, and merges the lists. The ten best overall must be among the servers' own, so this is exact. It appends that table to the results log, which every server reads. Each player's place is then one lookup, with their score as of that question, plus 1.
+
+      Servers resend a report every second until its result is in the log. The aggregator keeps nothing that can't be resent, so a second copy can run and produces the same table. If a server is missing, the others show scores now and places when it has reported. Places are never computed from part of the players.
+
+      **A server fails.** The standby has read the same log and takes over in a few seconds. It first registers as the writer of the partition. The log then refuses appends from the old server, even one only stalled, and a refused server closes its connections. So it can't say `received` for an answer that won't count. Apps reconnect and resend unconfirmed answers. One already in the log counts once. A new one is stamped on arrival, so its player loses some bonus or, after the close, the question. At or after the closing time, the new owner writes `close` if none is there.
+
+      **Voiding.** The control system stores a void first. Each server checks it for voids that its log lacks, and only the partition's owner appends them, so a failed step is retried. The server leaves those questions out and reports the last closed question again, with the set of voided ones. The aggregator only adds reports with the same question and set. Sets only grow, so apps ignore a result for an earlier question or a smaller set.
+
+      A void after the show is recomputed the same way and replaces the stored standings only if it has a larger set of voids, so keep the logs until prizes are final. What happens to a prize already announced is the show's decision.
+    trade_offs: |
+      Speed by arrival favors good connections. Trusting phone clocks would favor anyone who changes theirs.
+
+      Places wait for the slowest server. That keeps them exact, and one slow machine delays everyone.
+
+      Clocks are synchronized, but an error of a few milliseconds can still move an answer across a point boundary, which costs a whole point and can swap two prize places.
+
+      Sending 2 million results of about 500 bytes is 1 GB after each question, 25 MB for each server. Test a full show with generated load beforehand. Don't change scoring code during a show, since a standby must compute what the owner did.
+
+      Places among friends would need friends' scores, which other servers hold. Send each server the scores of its players' friends after each result, and budget for that traffic.
+
+      Watch answers per second, the time from close to the last place sent, the slowest server's report and reconnections.
+  alternatives:
+    - choice: A sorted set in an in-memory database, updated for every answer
+      when_better: Scores arrive steadily and places are read now and then. Here one set would take every write and 2 million rank reads at once, so it would need splitting anyway.
+    - choice: One server with all scores in memory and a log on disk
+      when_better: Tens of thousands of players. It needs no aggregator.
+    - choice: Approximate places from a sample of players
+      when_better: Players only need to know roughly where they stand and there are no prizes.
+related_lessons: []
