@@ -4,7 +4,7 @@ import ast
 import copy
 from dataclasses import dataclass
 
-from .literals import MAX_ITEMS, Evaluator, Node, Unsupported, parse, set_field
+from .literals import Budget, Evaluator, Node, Unsupported, parse, set_field
 
 MAX_CASES = 200
 
@@ -40,6 +40,7 @@ class _File:
         self, function: str, params: list[str], nodes: dict[str, list[str]], defaults: dict, module: ast.Module
     ):
         self.function, self.params, self.nodes, self.defaults = function, params, nodes, defaults
+        self.budget = Budget()
         self.globals: dict = {}
         self.out = Parsed([], [])
         for statement in module.body:
@@ -49,7 +50,7 @@ class _File:
     # Values and calls
 
     def value(self, expr, env):
-        return Evaluator(env, self.nodes).eval(expr)
+        return Evaluator(env, self.nodes, self.budget).eval(expr)
 
     def call(self, expr, env) -> _Pending:
         """Converts a call of the tested function, or a name that holds its result."""
@@ -262,22 +263,3 @@ def parse_tests(
         except RecursionError:
             file.out.rejected.append("expression too deep or too long")
     return file.out
-
-
-def size(value) -> int:
-    """Counts the scalars and characters in a value.
-
-    Counting stops at a limit, because a node cycle never ends and ``[[x] * 9999] * 9999`` is far larger than it looks.
-    """
-    count, stack = 0, [value]
-    while stack and count <= MAX_ITEMS:
-        v = stack.pop()
-        count += 1 + (len(v) if isinstance(v, str) else 0)
-        if isinstance(v, (list, tuple, set)):
-            stack.extend(v)
-        elif isinstance(v, dict):
-            count += len(v)
-            stack.extend(v.values())
-        elif isinstance(v, Node):
-            stack.extend(v.links.values())
-    return count

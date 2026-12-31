@@ -11,6 +11,7 @@ MAX_SOURCE = 64 * 1024
 MAX_ITEMS = 20_000
 MAX_DIGITS_BITS = 256
 MAX_DEPTH = 60
+MAX_WORK = 2_000_000
 
 
 class Unsupported(Exception):
@@ -36,12 +37,51 @@ def parse(source: str) -> ast.Module:
         raise Unsupported("not valid Python") from e
 
 
+def size(value) -> int:
+    """Counts the scalars and characters in a value.
+
+    Counting stops at a limit, because a node cycle never ends and ``[[x] * 9999] * 9999`` is far larger than it looks.
+    """
+    count, stack = 0, [value]
+    while stack and count <= MAX_ITEMS:
+        v = stack.pop()
+        count += 1 + (len(v) if isinstance(v, str) else 0)
+        if isinstance(v, (list, tuple, set)):
+            stack.extend(v)
+        elif isinstance(v, dict):
+            count += len(v)
+            stack.extend(v.values())
+        elif isinstance(v, Node):
+            stack.extend(v.links.values())
+    return count
+
+
+@dataclass
+class Budget:
+    """The work that is left for all expressions of a file.
+
+    A limit for each expression isn't enough. In ``x = [x, x]``, repeated 60 times, every line is small, but the value
+    doubles each time.
+    """
+
+    left: int = MAX_WORK
+
+    def spend(self, amount: int):
+        """Counts work, and raises Unsupported if the file needs too much."""
+        self.left -= amount
+        if self.left < 0:
+            raise Unsupported("file needs too much work")
+
+
 def _size(value) -> int:
     return len(value) if isinstance(value, (str, list, tuple, dict, set)) else 1
 
 
-def _limit(value):
-    if _size(value) > MAX_ITEMS:
+def _limit(value, budget: Budget):
+    # Strings and numbers cost one step. Lists cost what is in them, at every level.
+    amount = size(value) if isinstance(value, (list, tuple, dict, set)) else 1
+    budget.spend(amount)
+    if max(amount, _size(value)) > MAX_ITEMS:
         raise Unsupported("value too large")
     if isinstance(value, int) and value.bit_length() > MAX_DIGITS_BITS:
         raise Unsupported("integer too large")
@@ -51,8 +91,9 @@ def _limit(value):
 class Evaluator:
     """Evaluates expressions. ``env`` maps the names of variables to values, and ``nodes`` node classes to fields."""
 
-    def __init__(self, env: dict, nodes: dict[str, list[str]] | None = None):
+    def __init__(self, env: dict, nodes: dict[str, list[str]] | None = None, budget=None):
         self.env = env
+        self.budget = budget or Budget()
         self.nodes = nodes or {}
         self.depth = 0
         self.steps = 0
@@ -68,7 +109,7 @@ class Evaluator:
             handler = getattr(self, "_" + type(node).__name__.lower(), None)
             if handler is None:
                 raise Unsupported(f"{type(node).__name__} isn't a literal")
-            return _limit(handler(node))
+            return _limit(handler(node), self.budget)
         except (TypeError, ValueError, ZeroDivisionError, OverflowError, IndexError, KeyError, AttributeError) as e:
             raise Unsupported("expression fails") from e
         finally:

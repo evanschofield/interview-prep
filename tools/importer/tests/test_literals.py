@@ -1,9 +1,10 @@
 import ast
+import time
 
 import pytest
 
-from importer.literals import MAX_ITEMS, Evaluator, Unsupported, parse
-from importer.pytest_parser import size
+from importer.literals import MAX_ITEMS, Budget, Evaluator, Unsupported, parse, size
+from importer.pytest_parser import parse_tests
 
 
 def evaluate(text):
@@ -49,8 +50,26 @@ def test_hostile_values(text):
 
 
 def test_shared_lists_count_with_their_full_size():
-    value = evaluate("[[[0] * 10**4] * 10**4] * 10**4")
-    assert size(value) > MAX_ITEMS
+    inner = [0] * 10**4
+    assert size([[inner] * 10**4] * 10**4) > MAX_ITEMS
+    with pytest.raises(Unsupported):
+        evaluate("[[[0] * 10**4] * 10**4] * 10**4")
+
+
+def test_a_file_has_one_budget():
+    lines = ["x = [0]", *["x = [x, x]"] * 60, "def test_a():", "    assert f(1) == 1", "    assert f(x) == 2"]
+    started = time.perf_counter()
+    parsed = parse_tests("\n".join(lines), "f", ["a"])
+    assert time.perf_counter() - started < 5
+    assert [c.args for c in parsed.cases] == [[1]]
+    assert parsed.rejected
+
+
+def test_many_small_expressions_use_up_the_budget():
+    budget = Budget(1_000)
+    with pytest.raises(Unsupported, match="too much work"):
+        for _ in range(1_000):
+            Evaluator({}, budget=budget).eval(ast.parse("[1, 2, 3]", mode="eval").body)
 
 
 def test_deep_nesting_is_rejected():
