@@ -68,16 +68,16 @@ tests:
     expected: 44
   - id: large-pairs
     visibility: hidden
-    purpose: Trying all ways to spread the bouquets over the colors is too slow
+    purpose: "Trying all ways to spread the bouquets over the colors is too slow, and so is searching all colors for the next bouquet"
     generator:
       name: compose
       params:
         seed: 2702
         args:
-          - { kind: list, count: 200000, of: { kind: string, count: 3, alphabet: abcdefghijklmnopqrstuvwxyz } }
-          - { kind: value, value: 90000 }
+          - { kind: list, count: 195000, of: { kind: string, count: 4, alphabet: abcdefghijklmnop } }
+          - { kind: value, value: 60000 }
           - { kind: value, value: 2 }
-    expected: 194376
+    expected: 173740
   - id: large-bouquets
     visibility: hidden
     purpose: Most colors end with a smaller step
@@ -102,7 +102,7 @@ tests:
           - { kind: value, value: 1 }
     expected: 200000
 comparator: { kind: exact }
-limits: { time_ms: 1000, memory_mb: 256 }
+limits: { time_ms: 400, memory_mb: 256 }
 tutor_notes:
   key_insight: The answer is one more than the largest number of flowers that still falls one bouquet short. Each color can add some flowers without completing anything, and each completed bouquet then allows a certain number of further flowers.
   common_mistakes:
@@ -116,13 +116,13 @@ tutor_notes:
     - You could decide for each color how many bouquets it is allowed to complete, and try all ways to spread them. How fast does that grow with the number of colors and bouquets?
     - Look at one color only. How many flowers can be handed out before its first bouquet is complete, and how many more before the second one? Is that second number always the same?
     - Only the number of flowers of each color matters. For the rest, it helps to think of steps with different gains and a limited number of steps.
-    - "Take 7 red and 5 blue flowers and bouquets of 3. Write down the largest number of red flowers without a bouquet, with one and with two. Do the same for blue, and then see which single bouquet costs the florist the most flowers."
+    - "Take 7 red and 4 blue flowers and bouquets of 3. Write down the largest number of red flowers without a bouquet, with one and with two. Do the same for blue, and then see which single bouquet costs the florist the most flowers."
 solutions:
   - name: Try every split of the bouquets
-    explanation: Find the largest number of flowers that makes at most `bouquets - 1` bouquets. Handle the colors one after another, and for each number of bouquets up to this limit, keep the largest number of flowers so far. A color with c flowers that makes t bouquets can contribute t * size + size - 1 flowers, but not more than c. The answer is one more than the best result. First check that all flowers together make enough bouquets.
+    explanation: Count the flowers of each color, which takes one pass over the n flowers. Then find the largest number of flowers that makes at most `bouquets - 1` bouquets. Handle the colors one after another, and for each number of bouquets up to this limit, keep the largest number of flowers so far. A color with c flowers that makes j bouquets can contribute j * size + size - 1 flowers, but not more than c. The answer is one more than the best result. First check that all flowers together make enough bouquets.
     time_complexity: O(n + k * (m + t))
     space_complexity: O(k + m)
-    trade_offs: It needs no insight about which color is best, because it tries every split of the k bouquets over the m colors. With t complete bouquets in the room, each of up to k totals is improved about m + t times, which is far too slow for small bouquets.
+    trade_offs: It needs no insight about which color is best, because it tries every split of the k bouquets over the m colors. If the flowers in the room make at most t bouquets, each of up to k totals is improved about m + t times, which is far too slow for small bouquets.
     expected_verdict: time_limit_exceeded
     code:
       python: |
