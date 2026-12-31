@@ -1,0 +1,180 @@
+topic: dynamic-programming
+questions:
+  - id: rf-0600
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      In this plain recursion, how many times is `f(2)` called while computing `f(6)`?
+
+      ```python
+      def f(n):
+          if n < 2:
+              return 1
+          return f(n - 1) + f(n - 2)
+      ```
+    answer: "5"
+    distractors: ["4", "6", "8"]
+    explanation: f(2) is called once by each call of f(3) and of f(4). f(4) is called twice and f(3) three times, so there are 5 calls. A cache would compute f(2) once.
+    lesson: dynamic-programming
+  - id: rf-0601
+    format: multiple_choice
+    difficulty: easy
+    prompt: You climb a stair by steps of 1 or 3. In how many ordered ways can you reach step 6 exactly?
+    answer: "6"
+    distractors: ["3", "9", "13"]
+    explanation: Use ways(n) = ways(n - 1) + ways(n - 3) with ways(0) = 1, which gives 1, 1, 1, 2, 3, 4, 6. Counting only the mixes of steps, without their order, gives 3.
+    lesson: dynamic-programming
+  - id: rf-0602
+    format: multiple_choice
+    difficulty: easy
+    prompt: You collect values from `[6, 9, 5, 1, 7]` without taking two neighbors. What is the largest total?
+    answer: "18"
+    distractors: ["13", "16", "28"]
+    explanation: Take 6, 5 and 7. Taking the largest value first gives 9 and 7 for 16, because 9 blocks both 6 and 5. The table keeps the better of skipping or taking each item.
+    lesson: dynamic-programming
+  - id: rf-0603
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      What does this print?
+
+      ```python
+      t = [[0] * 3] * 2
+      t[0][0] = 1
+      print(t)
+      ```
+    answer: "`[[1, 0, 0], [1, 0, 0]]`"
+    distractors:
+      - "`[[1, 0, 0], [0, 0, 0]]`"
+      - "`[[1, 1, 1], [0, 0, 0]]`"
+      - "`[[1, 1, 1], [1, 1, 1]]`"
+    explanation: "`* 2` repeats the reference to one row, so both rows are the same list. Build a table with `[[0] * 3 for _ in range(2)]`."
+    lesson: dynamic-programming-in-two-dimensions
+  - id: rf-0604
+    format: true_false
+    difficulty: easy
+    prompt: In Python, `functools.lru_cache` can memoize a function that receives a list as an argument. Give a reason.
+    answer: "false"
+    explanation: The cache is a dictionary keyed by the arguments, so they must be hashable, and a list raises `TypeError`. Pass a tuple, or better, an index into a list that doesn't change.
+    lesson: dynamic-programming
+  - id: rf-0605
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      There is one item of weight 3 and value 5. What is `best[9]` after this loop?
+
+      ```python
+      best = [0] * 10
+      for c in range(3, 10):
+          best[c] = max(best[c], best[c - 3] + 5)
+      ```
+    answer: "15"
+    distractors: ["0", "5", "10"]
+    explanation: Going upward, `best[c - 3]` already includes the item, so it is used three times. That solves the unlimited version. To use each item once, loop c from 9 down to 3.
+    lesson: dynamic-programming
+  - id: rf-0606
+    format: multiple_choice
+    difficulty: medium
+    prompt: With coins of 4 and 7, each usable any number of times, what is the fewest coins that make exactly 22?
+    answer: "4"
+    distractors: ["3", "5", "No such set exists"]
+    explanation: Two 7s and two 4s make 22. Taking the most 7s first gives 21 and leaves 1, which no coin fills, so the table has to try every last coin.
+    lesson: dynamic-programming
+  - id: rf-0607
+    format: multiple_choice
+    difficulty: medium
+    prompt: What is the largest sum of adjacent items in `[4, -6, 3, -1, 5, -8, 2]`?
+    answer: "7"
+    distractors: ["5", "9", "14"]
+    explanation: The stretch 3, -1, 5 gives 7. The best sum ending here either extends the previous one or starts again at the current item. 14 adds only the positives, which aren't adjacent.
+    lesson: dynamic-programming
+  - id: rf-0608
+    format: multiple_choice
+    difficulty: medium
+    prompt: What is the length of the longest common subsequence of `BRIDGE` and `BADGER`?
+    answer: "4"
+    distractors: ["2", "3", "5"]
+    explanation: "`BDGE` appears in order in both words. A subsequence may skip letters but keeps their order, so the R, which both contain, can't be added to it."
+    lesson: dynamic-programming-in-two-dimensions
+  - id: rf-0609
+    format: multiple_choice
+    difficulty: medium
+    prompt: With insert, delete and replace each costing 1, what is the edit distance from `bread` to `beard`?
+    answer: "2"
+    distractors: ["1", "3", "4"]
+    explanation: Delete the r to get `bead`, then insert an r before the d. One operation can't do it, since swapping neighbors isn't an operation here.
+    lesson: dynamic-programming-in-two-dimensions
+  - id: rf-0610
+    format: multiple_choice
+    difficulty: medium
+    prompt: A grid has 3 rows and 4 columns. You move right or down from the top left to the bottom right. The cell in the second row and second column is blocked. How many paths remain?
+    answer: "4"
+    distractors: ["6", "8", "10"]
+    explanation: There are 10 paths without the block. 2 ways lead to the blocked cell and 3 lead on from it, so 6 paths use it. In the table, the blocked cell simply holds 0.
+    lesson: dynamic-programming-in-two-dimensions
+  - id: rf-0611
+    format: multiple_choice
+    difficulty: medium
+    prompt: Each day a hiker walks that day's trail for points or rests, and can't walk more than two days in a row. Which state does a DP for the most points need?
+    answer: The day and how many days in a row were just walked
+    distractors:
+      - The day and how many days were walked so far in total
+      - The day and the best single trail that was walked so far
+      - The day alone, since each choice depends on that day
+    explanation: Whether you may walk today depends on the length of the current run, 0, 1 or 2. Two histories with the same day and run length have the same future, which is what a state must guarantee.
+    lesson: dynamic-programming
+  - id: rf-0612
+    format: true_false
+    difficulty: medium
+    prompt: The 0/1 knapsack table with n items and capacity W runs in time that is polynomial in the length of the input. Give a reason.
+    answer: "false"
+    explanation: It takes O(nW), but W is written with only about log W digits. Doubling the number of digits of W can square the running time, so this is called pseudo-polynomial.
+    lesson: dynamic-programming
+  - id: rf-0613
+    format: true_false
+    difficulty: medium
+    prompt: For the same recurrence, memoized recursion never computes more distinct states than a bottom-up table that fills every entry. Give a reason.
+    answer: "true"
+    explanation: Memoization computes only the states that the answer reaches, each once. A full table computes unreachable ones too. The table can still run faster, because it has no call overhead.
+    lesson: dynamic-programming
+  - id: rf-0614
+    format: complexity
+    difficulty: medium
+    prompt: A table has one entry for each stretch i..j of n items, and each entry tries every split point between i and j at constant cost. What is the total time?
+    answer: O(n³)
+    distractors: [O(n²), O(n² log n), O(2ⁿ)]
+    explanation: There are about n²/2 stretches, and a stretch of length L has L - 1 split points. Summed over all stretches this is about n³/6.
+    lesson: dynamic-programming-in-two-dimensions
+  - id: rf-0615
+    format: multiple_choice
+    difficulty: hard
+    prompt: "`pal[i][j]` says whether `s[i..j]` is a palindrome, and depends on `pal[i + 1][j - 1]`. Which fill order works?"
+    answer: By increasing length of the stretch
+    distractors:
+      - By increasing i, then by increasing j
+      - By decreasing length of the stretch
+      - By decreasing j, then by increasing i
+    explanation: The entry needed is two characters shorter, so shorter stretches must come first. Increasing i or decreasing j reads an entry that isn't filled yet.
+    lesson: dynamic-programming-in-two-dimensions
+  - id: rf-0616
+    format: multiple_choice
+    difficulty: hard
+    prompt: "The O(n log n) method for the longest strictly increasing subsequence keeps `tails`, the smallest last value for each length. What is `tails` after `[6, 2, 8, 4, 5, 1]`?"
+    answer: "`[1, 4, 5]`"
+    distractors: ["`[2, 4, 5]`", "`[1, 2, 4, 5]`", "`[6, 8]`"]
+    explanation: Each value replaces the first tail that is at least as large, or extends the list. The final 1 replaces 2, so `tails` isn't itself a subsequence. Only its length is the answer.
+    lesson: dynamic-programming
+  - id: rf-0617
+    format: flashcard
+    difficulty: hard
+    prompt: Why can't a DP whose state is only the current vertex find the longest simple path in a general graph?
+    answer: The best way onward depends on which vertices were already used, so two paths to the same vertex don't share the same future.
+    explanation: Adding the used set to the state gives a correct but exponential algorithm. The problem is NP-hard. In a directed acyclic graph the vertex alone is enough.
+    lesson: dynamic-programming
+  - id: rf-0618
+    format: flashcard
+    difficulty: medium
+    prompt: How does splitting positive integers into two groups with equal sums turn into a subset sum DP?
+    answer: If the total is odd, the answer is no. Otherwise, ask whether some subset adds up to half of the total, with a table of yes or no for each sum up to it.
+    explanation: The numbers left out then make the other half. With n numbers and total S this takes O(nS) time and O(S) space.
+    lesson: dynamic-programming
