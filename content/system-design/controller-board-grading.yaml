@@ -110,7 +110,8 @@ sample_answer:
       **Bad bench or bad code.** Every 30 minutes and after every hang, a bench runs a known program. If that fails, the bench is taken out and the results since its last good check are withdrawn. For each student, only the newest of those is queued again, and only if nothing newer exists, so no result waits forever for a retest. If it passes, a timeout is the code's fault. A failed marked submission runs once more, excluding the first bench. If the two disagree, a third run on another decides. That is at most 600 extra runs after a deadline, about 22 minutes.
 
       **A bench computer stops.** When heartbeats cease, the run becomes inactive and the job returns to `waiting`, unless a newer one is already there. A job that has lost two runs is held for staff, so it can't take out bench after bench.
-      **Not losing work.** A submission is confirmed once a synchronous standby has it, and its code and receipt time are written to separate storage too. Only that standby is promoted, with the old primary cut off. After a restore from backup, reload missing submissions from that storage with their old numbers, move the sequence past them, and queue the newest without a result. Results for unknown runs are refused.
+
+      **Not losing work.** A submission is confirmed once a synchronous standby has it, and its code and receipt time are written to separate storage too, as are staff changes to deadlines and tests. Only that standby is promoted, with the old primary cut off. After a restore from backup, reapply those changes, reload missing submissions from that storage with their old numbers, move the sequence past them, and queue the newest without a result. Results for unknown runs are refused.
     trade_offs: |
       Replaced submissions never get feedback, which students must be told. Health checks take about 5 percent of capacity, and reruns some more.
 

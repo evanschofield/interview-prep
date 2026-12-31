@@ -95,7 +95,7 @@ sample_answer:
 
       `POST /huts/{id}/sync` is used by the tablet, signed in for its hut. It sends the tablet's number and the operations that haven't been answered, each with a random ID: a walk-in or phone sale or cancellation, beds `release`d to the website, a request to `take` more, or beds of its share `remove`d as unusable. The server refuses a number older than the hut's current tablet. The reply answers each one and lists all moves of beds to the warden, the upcoming online guests and the server's time.
 
-      Club staff set beds and the split with `PUT /huts/{id}/nights/{date}`, which before the season sets both and afterward only adds online beds or removes unsold ones.
+      Club staff set beds and the split with `POST /huts/{id}/nights/{date}/beds` and a request key. Before the season it sets both, and afterward it only adds online beds or removes unsold ones.
     data_model: |
       On the server:
 
@@ -137,7 +137,7 @@ sample_answer:
 
       **Lost beds**, such as a flooded room, are removed from the tablet's share first and then from unsold online beds. If more are sold online than remain, staff contact walkers.
 
-      **Recovery.** A promoted standby must be the synchronous one, with the old primary cut off first. Every online booking and cancellation is also written to a journal outside the database before the walker gets the reply. After a restore from backup, a hut's online sales and close job stay stopped until the journal has been replayed and its tablet has resent its operations and applied moves with their outcomes, which the server records as they happened instead of deciding again.
+      **Recovery.** A promoted standby must be the synchronous one, with the old primary cut off first. Every online booking, cancellation and staff change of beds or tablets is also written to a journal outside the database before it is confirmed. After a restore from backup, a hut's online sales and close job stay stopped until the journal has been replayed and its tablet has resent its operations and applied moves with their outcomes, which the server records as they happened instead of deciding again.
 
       A deposit would add a held state: the tour takes the beds, and a payment deadline releases them unless the payment is recorded on the same rows first.
   alternatives:

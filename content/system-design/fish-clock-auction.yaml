@@ -109,7 +109,7 @@ sample_answer:
 
       The error of each screen's clock estimate shifts when its owner sees a price, by some tens of milliseconds. It can't be removed.
 
-      **Recovery.** Promote only the synchronous standby, after cutting off the old primary. After a restore from backup, set new epochs higher than any used and check the sales against printed labels and buyers' records before reopening.
+      **Recovery.** Promote only the synchronous standby, after cutting off the old primary. After a restore from backup, set new epochs higher than any used, check the sales against printed labels and buyers' records, recompute committed amounts and re-enter limits changed since the backup, all before reopening.
 
       Watch refused late presses by buyer, lots restarted, connection delays and how far behind schedule each clock is.
   alternatives:
