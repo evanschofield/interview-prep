@@ -9,7 +9,8 @@
   - `llm-engineer` runs the final evaluation of `small`, `8gb` and `12gb`. Don't merge its commit `07a1988` before Gemma's cases have run again.
   - `dataset-importer`: the bank is down to 345 problems (321 easy, 20 medium, 4 hard) after the first review, and waits for a new independent sample. Leaving out trivial exercises gives 150. The user must decide on the size: the brief asks for 1,000, which this dataset can't provide in good quality.
   - Rapid fire: 275 questions on the 15 remaining data structure and algorithm topics are reviewed. All 251 blind answers matched. One author is fixing the findings in both sets. Open for a lesson author: `simple-sorts` or `merge-sort` should explain counting and radix sort, which three questions use.
-  - Core computer science lessons `lesson-096` to `lesson-102`: written, in review.
+  - Core computer science lessons `lesson-096` to `lesson-102`: reviewed, author is fixing the findings, and adds counting and radix sort to a sorting lesson.
+  - Core problems batch 2 (`core-0043` to `core-0048`, `core-0060` to `core-0068`): being written.
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
 - Merged after review: 18 core problems besides the 3 samples, 66 lessons besides the sample (5 pilot, 3 foundations, 16 data structures, 19 algorithms, 4 interview, 13 system design, 6 core computer science), 25 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - All 26 design prompts are merged. Easy ones are still scarce (4 of 26). After the last review of batch 3, `sd-016` was redesigned and `sd-020` to `sd-026` got small fixes. The lead read `sd-016`, `sd-022` and `sd-024` in full, but no reviewer saw these last changes.

@@ -63,6 +63,10 @@ Cover these in order: what it is and why interviewers ask, intuition with a conc
 - When you recommend a security setting, name the safe value and the value that turns it off. For a leaked secret, name everything to replace and revoke.
 - When the programs in four languages do a step differently, the introduction must be true for all four.
 - Run programs that start workers or child processes in the sandbox before the review. Never write the state of your own checks into a lesson.
+- Run each command that undoes or recovers work with an uncommitted edit, a staged edit and an untracked file present. Say what happens to each.
+- When you state a measurement, name the other indexes, settings and data that were present. Explain a query plan from its own counters.
+- When a lesson says that two databases agree, run every query in both.
+- When a class protects a rule, try `NaN` in TypeScript, and change the argument after the call.
 
 ### Coverage and length
 
