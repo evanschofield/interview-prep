@@ -61,7 +61,7 @@ The expression `i & -i` works because negating a two's complement number flips e
 
 ### Which operations need an inverse
 
-A prefix query combines blocks. An update pushes a change into the blocks that contain a position. Neither needs to undo anything, so an associative, commutative operation such as sum, maximum or greatest common divisor works for **prefix queries where updates only combine** a new value into a position.
+A prefix query combines blocks. An update pushes a change into the blocks that contain a position. Neither needs to undo anything, so an operation such as sum, maximum or greatest common divisor works. It must be associative and commutative, which means that neither the grouping nor the order of the values changes the result. That is enough for **prefix queries where updates only combine** a new value into a position.
 
 You need an inverse for two things:
 
@@ -72,7 +72,7 @@ Maximum has no inverse. A plain Fenwick tree of maximums can answer "largest val
 
 ### Counting inversions
 
-Read an array from right to left. For each value, ask how many smaller values you have already seen, with a prefix count over values, then add 1 at that value. If values are large, first replace each by its rank in sorted order.
+An inversion is a pair of positions whose values are in the wrong order. Checking every pair takes O(n²). Instead, first replace each value by its **rank**, its position among the sorted distinct values, which also handles large, negative and non-integer values. Then read the array from right to left. For each value, count the smaller ranks already seen with a prefix query, and add 1 at its rank. The total takes O(n log n) time and O(n) space.
 
 ## Code
 
@@ -275,7 +275,7 @@ The constructor builds in O(n): each entry adds itself once to the next larger b
 
 A query removes one set bit per step, and an index up to n has at most floor(log2 n) + 1 bits. An update at least doubles the lowest set bit at every step, so it also stops after at most that many.
 
-**Space** is n + 1 entries. A segment tree in array form needs 2n.
+**Space** is n + 1 entries, plus n more if you keep the original values in order to replace them. You can instead recover one value with `range_sum(i, i + 1)` in O(log n). A segment tree in array form needs 2n entries, which include the values.
 
 ## Fenwick tree or segment tree
 
