@@ -404,6 +404,8 @@ func TestSnippets(t *testing.T) {
 		{"cpp", "int main() { std::cout << 1; }", "compile_error", "", "solution.cpp:1:19: error"},
 		{"javascript", "const os = require('node:os'); console.log(typeof os.cpus);", "ok", "function\n", ""},
 		{"typescript", "const x: number = await Promise.resolve(3); console.log(x);", "ok", "3\n", ""},
+		{"typescript", "import { Worker } from \"node:worker_threads\";\n" +
+			"new Worker(\"console.log('from the worker')\", { eval: true }).on('exit', (code) => console.log('exit', code));", "ok", "from the worker\nexit 0\n", ""},
 		{"typescript", "const x: number = 'a';", "compile_error", "", "solution.ts(1,7)"},
 	} {
 		t.Run(tt.language+"/"+tt.status, func(t *testing.T) {
