@@ -57,7 +57,7 @@ A **tree** is a connected undirected graph with no cycles.
 
 ### Sparse and dense
 
-Let V be the number of vertices and E the number of edges. A **simple graph** has no self-loops and no repeated edges. It has at most V(V - 1)/2 edges when undirected and V(V - 1) when directed. A **dense** graph has a number of edges close to V². A **sparse** graph has far fewer, often close to a constant times V. Road networks and social networks are sparse.
+Let V be the number of vertices and E the number of edges. A **simple graph** has no self-loops and no repeated edges. It has at most V(V - 1)/2 edges when undirected and V(V - 1) when directed. A **dense** graph has a number of edges proportional to V². A **sparse** graph has far fewer, often close to a constant times V. Road networks and social networks are sparse.
 
 ### Representations
 
@@ -80,7 +80,7 @@ Let V be the number of vertices and E the number of edges. A **simple graph** ha
 3    .  .  .  .
 ```
 
-**Edge list:** a list of (from, to, weight) entries. It is how input often arrives, and some algorithms, such as Kruskal's for minimum spanning trees, sort it directly.
+**Edge list:** a list of (from, to, weight) entries. It is how input often arrives, and some algorithms sort it directly. An example is Kruskal's algorithm for a **minimum spanning tree**, the cheapest set of edges that connects all vertices.
 
 A **set of neighbors** per vertex in place of a list gives average O(1) edge tests, at the cost of more memory and no repeated edges.
 
@@ -115,25 +115,25 @@ def adjacency_matrix(n, edges, directed):
 
 def in_degrees(graph):
     degrees = [0] * len(graph)
-    for neighbours in graph:
-        for v, _ in neighbours:
+    for neighbors in graph:
+        for v, _ in neighbors:
             degrees[v] += 1
     return degrees
 
 
 edges = [(0, 1, 5), (0, 2, 2), (2, 1, 1), (1, 3, 4)]
 graph = adjacency_list(4, edges, directed=True)
-for u, neighbours in enumerate(graph):
-    print(f"{u}:" + "".join(f" {v}({weight})" for v, weight in neighbours))
+for u, neighbors in enumerate(graph):
+    print(f"{u}:" + "".join(f" {v}({weight})" for v, weight in neighbors))
 print("in", *in_degrees(graph))
-print("out", *(len(neighbours) for neighbours in graph))
+print("out", *(len(neighbors) for neighbors in graph))
 
 matrix = adjacency_matrix(4, edges, directed=True)
 for u, v in ((0, 2), (2, 0)):
     print(f"{u}->{v}", "no" if matrix[u][v] is None else "yes")
 
 both_ways = adjacency_list(4, edges, directed=False)
-print("degree", *(len(neighbours) for neighbours in both_ways))
+print("degree", *(len(neighbors) for neighbors in both_ways))
 ```
 
 ```java
@@ -166,8 +166,8 @@ public class Main {
 
     static int[] inDegrees(List<List<Arc>> graph) {
         var degrees = new int[graph.size()];
-        for (var neighbours : graph) {
-            for (Arc arc : neighbours) degrees[arc.to()]++;
+        for (var neighbors : graph) {
+            for (Arc arc : neighbors) degrees[arc.to()]++;
         }
         return degrees;
     }
@@ -184,7 +184,7 @@ public class Main {
         for (int degree : inDegrees(graph)) in.append(" " + degree);
         System.out.println(in);
         var out = new StringBuilder("out");
-        for (var neighbours : graph) out.append(" " + neighbours.size());
+        for (var neighbors : graph) out.append(" " + neighbors.size());
         System.out.println(out);
 
         var matrix = adjacencyMatrix(4, edges, true);
@@ -193,7 +193,7 @@ public class Main {
         }
 
         var degrees = new StringBuilder("degree");
-        for (var neighbours : adjacencyList(4, edges, false)) degrees.append(" " + neighbours.size());
+        for (var neighbors : adjacencyList(4, edges, false)) degrees.append(" " + neighbors.size());
         System.out.println(degrees);
     }
 }
@@ -213,7 +213,7 @@ struct Edge {
     int weight;
 };
 
-using AdjacencyList = std::vector<std::vector<std::pair<int, int>>>;  // (neighbour, weight)
+using AdjacencyList = std::vector<std::vector<std::pair<int, int>>>;  // (neighbor, weight)
 using Matrix = std::vector<std::vector<std::optional<int>>>;          // empty means "no edge"
 
 AdjacencyList adjacency_list(int n, const std::vector<Edge>& edges, bool directed) {
@@ -236,8 +236,8 @@ Matrix adjacency_matrix(int n, const std::vector<Edge>& edges, bool directed) {
 
 std::vector<int> in_degrees(const AdjacencyList& graph) {
     std::vector<int> degrees(graph.size());
-    for (const auto& neighbours : graph) {
-        for (auto [v, weight] : neighbours) ++degrees[v];
+    for (const auto& neighbors : graph) {
+        for (auto [v, weight] : neighbors) ++degrees[v];
     }
     return degrees;
 }
@@ -253,7 +253,7 @@ int main() {
     std::cout << "in";
     for (int degree : in_degrees(graph)) std::cout << " " << degree;
     std::cout << "\nout";
-    for (const auto& neighbours : graph) std::cout << " " << neighbours.size();
+    for (const auto& neighbors : graph) std::cout << " " << neighbors.size();
     std::cout << "\n";
 
     auto matrix = adjacency_matrix(4, edges, true);
@@ -262,7 +262,7 @@ int main() {
     }
 
     std::cout << "degree";
-    for (const auto& neighbours : adjacency_list(4, edges, false)) std::cout << " " << neighbours.size();
+    for (const auto& neighbors : adjacency_list(4, edges, false)) std::cout << " " << neighbors.size();
     std::cout << "\n";
 }
 ```
@@ -292,26 +292,26 @@ function adjacencyMatrix(n: number, edges: Edge[], directed: boolean): (number |
 
 function inDegrees(graph: AdjacencyList): number[] {
   const degrees = new Array<number>(graph.length).fill(0);
-  for (const neighbours of graph) {
-    for (const [v] of neighbours) degrees[v]++;
+  for (const neighbors of graph) {
+    for (const [v] of neighbors) degrees[v]++;
   }
   return degrees;
 }
 
 const edges: Edge[] = [[0, 1, 5], [0, 2, 2], [2, 1, 1], [1, 3, 4]];
 const graph = adjacencyList(4, edges, true);
-graph.forEach((neighbours, u) => {
-  console.log(`${u}:` + neighbours.map(([v, weight]) => ` ${v}(${weight})`).join(""));
+graph.forEach((neighbors, u) => {
+  console.log(`${u}:` + neighbors.map(([v, weight]) => ` ${v}(${weight})`).join(""));
 });
 console.log(`in ${inDegrees(graph).join(" ")}`);
-console.log(`out ${graph.map((neighbours) => neighbours.length).join(" ")}`);
+console.log(`out ${graph.map((neighbors) => neighbors.length).join(" ")}`);
 
 const matrix = adjacencyMatrix(4, edges, true);
 for (const [u, v] of [[0, 2], [2, 0]]) {
   console.log(`${u}->${v} ${matrix[u][v] === null ? "no" : "yes"}`);
 }
 
-console.log(`degree ${adjacencyList(4, edges, false).map((neighbours) => neighbours.length).join(" ")}`);
+console.log(`degree ${adjacencyList(4, edges, false).map((neighbors) => neighbors.length).join(" ")}`);
 ```
 
 All four print:
@@ -363,6 +363,6 @@ Test with one vertex and no edges, two separate parts, and a cycle.
 
 ## When to use it
 
-Use an adjacency list by default. It fits sparse graphs and suits traversals. Use a matrix for dense or small graphs, or for algorithms that need constant-time edge tests, such as Floyd-Warshall for shortest paths between all pairs. Use an edge list when you only process edges one by one or in sorted order.
+Use an adjacency list by default. It fits sparse graphs and suits traversals. Use a matrix for dense or small graphs, or when you need constant-time edge tests. Floyd-Warshall, for shortest paths between all pairs, uses a V by V table in any case, because it keeps a distance for every pair. Use an edge list when you only process edges one by one or in sorted order.
 
-If every item has one parent and there are no cycles, a tree is enough. If you only ask whether two items are in the same group as edges arrive, union-find does it without storing the graph.
+If every item except one root has exactly one parent, and there are no cycles, a tree is enough. If you only ask whether two items are in the same group as edges arrive, union-find does it without storing the graph.
