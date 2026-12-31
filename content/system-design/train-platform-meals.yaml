@@ -15,7 +15,7 @@ clarifications:
   - question: How long do the steps take?
     answer: Cooking takes 20 minutes and the walk to the platform 5. A meal is good for 30 minutes after it is cooked.
   - question: How is a train's position known?
-    answer: The railway sends a report each time a train passes a reporting point, every 2 to 15 minutes. It holds the time observed, a number that rises for each train and day, the predicted arrival and platform at later stations, and when the train is due at its next point. A train that is held sends nothing.
+    answer: The railway sends a report each time a train passes a reporting point, every 2 to 15 minutes. It holds the time observed, a number that rises for each train and day, the predicted arrival and platform at later stations, any stops now skipped or already left, and when the train is due at its next point. A train that is held sends nothing.
   - question: How reliable is that feed?
     answer: Reports can be late, repeated or out of order, and now and then the whole feed stops for a while.
   - question: How good are the predictions?
@@ -91,9 +91,9 @@ sample_answer:
     estimates: |
       20,000 meals in the busiest hour are under 6 a second. 2,000 trains reporting every 2 minutes are at most 17 reports a second. 400 kitchen screens polling every 10 seconds add 40 requests a second, and 10,000 passengers watching every 30 seconds about 330. At 1.5 KB an order with its history, a year is about 110 GB. One relational database with a synchronous standby handles all of it.
     api: |
-      `POST /orders` with a request key stores the order as unpaid and asks the payment service to charge it. `POST /orders/{id}/cancel` answers `canceled` or `already cooking`. `GET /orders/{id}` returns state, predicted arrival, platform and the age of the last report.
+      `POST /orders` with a request key stores the order as unpaid and asks the payment service to charge it, and is refused within 60 minutes of the predicted arrival. `POST /orders/{id}/cancel` answers `canceled` or `already cooking`. `GET /orders/{id}` returns state, predicted arrival, platform and the age of the last report.
 
-      The kitchen screen reads `GET /kitchens/{id}/orders`, with each order's start time, and sends `start {order, attempt}`. The runner sends `handed over {order, code, time}`.
+      The kitchen screen reads `GET /kitchens/{id}/orders`, with each order's start time, and sends `start {order, attempt}`. The runner's phone reads `GET /stations/{id}/handovers`, with coach, platform and code, and sends `handed over {order, time}` after checking the code, also without coverage.
 
       A feed consumer applies a report only if its number is above the stored one for that train and day, updating the run and its later stops in one transaction.
     data_model: |
@@ -116,13 +116,13 @@ sample_answer:
 
       **Races and outages.** Start and cancel are both `UPDATE ... WHERE id = :id AND state = 'waiting'`, so only one succeeds. An offline screen keeps showing its last list and sends taps later with their time. A cancel can then succeed for a meal already on the stove. The passenger isn't charged, and the waste is counted.
 
-      **Missed meals.** Two hours after the train departed, an order not handed over becomes missed. The wait lets a runner's phone upload. A job asks for the refund until it is confirmed. A handover that arrives afterward goes to staff, and the company bears it.
+      **Missed meals.** Two hours after the train departed, an order not handed over becomes missed. The wait lets a runner's phone upload. If no departure is ever reported, staff are alerted and settle the order that day. A job asks for the refund until it is confirmed. A handover that arrives afterward goes to staff, and the company bears it.
     trade_offs: |
       A fixed 35 minutes is simple and leaves some meals cold or missed. Tune it by station and train from recorded arrivals, and watch missed meals, second cooks and the age of each train's last report.
 
       **Limited kitchens.** If only 30 meals fit at once, limit orders per kitchen and quarter hour, list meals by how soon their train arrives, and start some early when trains bunch, using up the margin for late trains.
 
-      **Recovery.** Only the synchronous standby is promoted, after cutting off the old primary. After a restore from backup, hold the refund job until screens and phones have resent their taps and the payment service's references are matched to orders. Otherwise delivered meals are refunded and paid orders are lost.
+      **Recovery.** Only the synchronous standby is promoted, after cutting off the old primary. After a restore from backup, hold the refund job until screens and phones, which keep a day's taps, have resent them and the payment service's references are matched to orders. Otherwise delivered meals are refunded and paid orders are lost.
   alternatives:
     - choice: A stored start job for each order in a delay queue, replaced on every change
       when_better: Predictions change rarely and no screen asks for a list. Each job must then check the order and the latest prediction when it runs.
