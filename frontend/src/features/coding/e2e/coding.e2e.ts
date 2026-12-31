@@ -110,7 +110,7 @@ test.describe("problem list", () => {
     await expect(page).toHaveURL(/q=seat(\+|%20)holds/);
   });
 
-  test("filters 1,300 problems in less than 50 ms", async ({ page }) => {
+  test("filters 1,300 problems in less than 50 ms", { tag: "@speed" }, async ({ page }) => {
     const topics = ["trees", "dp-1d", "math-geometry", "arrays-hashing"];
     const problems = Array.from({ length: 1300 }, (_, i) => ({
       slug: `problem-${String(i)}`,

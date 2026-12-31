@@ -1,0 +1,150 @@
+id: sd-024
+slug: mountain-hut-bookings
+title: Bed bookings for mountain huts
+difficulty: medium
+categories: [booking]
+prompt: |
+  An alpine club runs 60 mountain huts along its walking routes. Walkers book a tour online as a chain of nights in different huts. Each hut has a warden, who also takes bookings by phone and gives beds to people who walk in.
+
+  Many huts have an internet connection for only a short while each day, and some not for days. The club doesn't want to promise one bed to two people.
+
+  Design the booking system.
+clarifications:
+  - question: How large is it?
+    answer: A hut has 30 to 120 beds, 75 on average, and the season is 120 days. Walkers book about 40,000 tours online each season, on average 3 nights for 2 or 3 people. Wardens sell about another 150,000 bed nights.
+  - question: When is it busiest?
+    answer: On the morning booking opens, about 20,000 people try in the first hour.
+  - question: How often is a hut connected?
+    answer: Most huts at least once a day. In bad weather the worst are cut off for 4 days.
+  - question: Can a warden wait to be online before accepting a booking?
+    answer: No. A caller or a person at the door needs an answer at once. Each hut has one tablet, which the warden and helpers share.
+  - question: Must a tour be booked as a whole?
+    answer: Yes. A walker gets every night of the tour or none of it.
+  - question: Can walkers cancel?
+    answer: Online, free of charge, any night that is at least 3 days away.
+  - question: Until when can a walker book online?
+    answer: Until 18:00 on the day before the night.
+  - question: What happens if a hut is full and someone arrives anyway?
+    answer: Nobody is sent back into the mountains. Each hut has a few emergency mattresses that are never sold. Using them because the system sold a bed twice is a serious failure.
+  - question: Is payment part of this?
+    answer: No. Walkers pay at the hut.
+stage_guidance:
+  requirements: List what walkers, wardens and club staff must be able to do, and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the request rates at the busiest time and the amount of data.
+  api: Describe the operations that walkers and wardens use, including what can go wrong with each.
+  data_model: Decide what you keep on the club's server and what on the tablet.
+  high_level: Name the main components and follow one tour booking and one phone booking.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: offline
+    stage: requirements
+    criterion: Sees that two sellers can't see each other's sales
+    look_for: "Required: the website and an offline warden both sell beds, and checking one shared count at the moment of sale is impossible. Extra: says that resolving a double sale afterward isn't acceptable."
+  - id: size
+    stage: estimates
+    criterion: Shows that the load is small
+    look_for: "Required: calculates a rate for the opening hour, a few bookings a second, and concludes that one database is enough. Extra: page views and the size of a season's data."
+  - id: whole-tour
+    stage: api
+    criterion: Books a tour as one request that is safe to repeat
+    look_for: "Required: all nights succeed or none, and a repeat after a lost reply doesn't book twice. Extra: says which night was full."
+  - id: inventory
+    stage: data_model
+    criterion: Keeps a limit for each hut and night that the server can check
+    look_for: "Required: something like beds available and beds sold for each hut and night, changed in one transaction with the booking. Extra: counts beds, not numbered bunks, or says why bunks are needed."
+  - id: ownership
+    stage: high_level
+    criterion: Stops the warden and the website selling the same bed while the hut is offline
+    look_for: "Required: at any moment each free bed can be sold by only one side without asking the other, for example by splitting each night's beds or by passing the right to sell from one side to the other at a set time that both know. Extra: adjusts the split by hut or date."
+  - id: moving
+    stage: deep_dives
+    criterion: Moves beds between the sellers safely when messages are lost
+    look_for: "Required: the side giving up beds does so before the other can sell them, and a repeated message doesn't move them twice. A design that never moves beds after the season opens meets this if it says so and names the cost."
+  - id: last-beds
+    stage: deep_dives
+    criterion: Handles many walkers booking the last beds
+    look_for: "Required: a condition checked as part of the write, a lock or a serializable transaction, across all nights of the tour. Extra: avoids deadlocks between tours that share huts."
+  - id: sync
+    stage: deep_dives
+    criterion: Brings tablet and server together after days apart
+    look_for: "Required: the warden's sales are stored on the tablet and sent later, repeats are harmless, and new online bookings reach the tablet. Extra: what a lost or broken tablet loses."
+  - id: cost
+    stage: trade_offs
+    criterion: Names what offline selling costs
+    look_for: "Required: a bed can stay empty because the right to sell it is with the side that has no buyer. Extra: a measure to watch, such as age of last contact or beds refused and then left empty."
+follow_ups:
+  - A hut has been cut off for three days. The warden's beds are all sold, a caller wants one, and the warden believes online beds are free. What can the warden do?
+  - The tablet falls into a stream. What is lost, and how does the warden carry on?
+  - A walker cancels the middle night of a tour while that hut is offline. What do the walker and the warden see?
+  - The club now wants a deposit paid online when booking. What changes?
+sample_answer:
+  stages:
+    requirements: |
+      Walkers see free beds, book a tour of several nights at once and cancel. Wardens record phone and walk-in guests, with or without a connection, and see who is coming. Club staff set each hut's beds. Payment and route planning are out of scope.
+
+      A bed isn't sold twice. Because a warden sells while offline, no single count can be checked at every sale, so each free bed needs one side that is allowed to sell it.
+    estimates: |
+      There are 60 × 120 = 7,200 hut nights with 75 beds each, 540,000 bed nights. Online tours take 40,000 × 2.5 × 3 = 300,000 and wardens 150,000.
+
+      In the opening hour, 20,000 people looking at 20 pages each is about 110 page views a second, and 20,000 bookings would be about 6 a second. Allow several times that in the first minutes. A season of bookings is under 100 MB. One relational database with a synchronous standby is far more than enough, and the difficulty is the offline tablet.
+    api: |
+      `GET /availability?huts=&from=&to=` returns the beds that can be booked online. It may be a few seconds old.
+
+      `POST /tours` takes a key made by the app, the walker's name and contact, the party size and the list of hut nights. It returns a confirmation with a code, or says which nights are full. A repeat with the same key returns the same booking. `DELETE /tours/{secret}/nights/{date}` cancels one night. The secret is long and random, and arrives with the confirmation.
+
+      `POST /huts/{id}/sync` is used by the tablet, signed in for its hut. It sends the tablet's number and the operations that haven't been answered, each with a random ID: a walk-in or phone sale or cancellation, beds `release`d to the website, a request to `take` more, or beds of its share `remove`d as unusable. The server refuses a number older than the hut's current tablet. The reply answers each one and lists all moves of beds to the warden, the upcoming online guests and the server's time.
+
+      Club staff set beds and the split with `POST /huts/{id}/nights/{date}/beds` and a request key. Before the season it sets both, and afterward it only adds online beds or removes unsold ones.
+    data_model: |
+      On the server:
+
+      - `night(hut, date, sellable, online_beds, online_sold, closes_at, online_closed)`. The warden's share is `sellable − online_beds`.
+      - `tour` with its unique request key, and `tour_night` for each night with the party size and state.
+      - `move(id, hut, date, beds, direction, outcome)`, a row for every transfer between the shares.
+      - `warden_sale`, uploaded from the tablet, for guest lists and reports.
+
+      On the tablet: its share for each night, its own sales, its unanswered operations, the moves it has applied, and a copy of the online guests.
+    high_level: |
+      A web app and one application server use the database. The tablet runs an app that works without a connection.
+
+      **The split.** When the season opens, each night's beds are divided, for example two thirds online. The website sells only from `online_beds`. The tablet sells only from its own share, and needs no connection for that.
+
+      **A tour** is one transaction. For each night, ordered by hut and date:
+
+      `UPDATE night SET online_sold = online_sold + :n WHERE hut = :h AND date = :d AND NOT online_closed AND now() < closes_at AND online_beds - online_sold >= :n`
+
+      If any update changes no row, roll everything back. **A phone booking** reduces the free beds in the tablet's share and is uploaded at the next sync.
+
+      The guest list on an offline tablet can lack recent online bookings and still show cancelled ones. That is harmless for beds, because the warden never sells the website's share. The walker shows the confirmation.
+    deep_dives: |
+      **Moving beds.** The rule is that a share grows only after the other one has durably shrunk.
+
+      - *Warden to website:* the tablet subtracts the beds from its share and stores a `release` before sending it. The server adds them to `online_beds`. If it refuses, because online sales for that night have closed, the tablet adds them back.
+      - *Website to warden:* the server lowers `online_beds` only if that many are unsold, and records the move in the same transaction. The tablet adds them when it hears of it.
+
+      A lost message leaves beds that neither side sells until the next sync, never beds that both sell. The server stores the outcome of each operation ID and returns it again. Each sync lists every move to the warden, and the tablet applies an ID once. The tablet never overwrites its share with a total from the server, which might not include its latest release.
+
+      At 18:00 on the day before, a job closes online sales for the night and moves the unsold beds to the warden, as one transaction for each night. It retries until no open night is overdue. An offline tablet simply doesn't get them yet. Closing and booking both change the same row, so a booking can't slip in after the close.
+
+      **Last beds.** Under read committed, a waiting update rereads the row and applies its condition again, so two tours can't both get the last bed. Taking rows in a fixed order prevents deadlocks. A popular night takes perhaps 100 attempts a second, which a row lock of a few milliseconds handles.
+
+      A cancellation changes `tour_night` only if it is still booked, and lowers `online_sold` in the same transaction.
+    trade_offs: |
+      A bed can stay empty: the warden turns a caller away while online beds are unsold. Give poorly connected huts a larger warden share, and release it early on nights that are filling online. Watch each hut's time since last sync and the beds left empty on nights when the other side was full. A warden who can phone the valley can ask staff to book the caller on the website, from the online share.
+
+      **A broken tablet** loses sales that weren't uploaded. A replacement computes its share from the server's moves, releases and sales, so wardens also keep a paper book and enter missing guests before selling again. The server refuses the old tablet's operations if it turns up, and staff check them by hand.
+
+      **Lost beds**, such as a flooded room, are removed from the tablet's share first and then from unsold online beds. If more are sold online than remain, staff contact walkers.
+
+      **Recovery.** A promoted standby must be the synchronous one, with the old primary cut off first. Every server change, including tablet operations with their outcomes and the close job's moves, also goes to a journal outside the database. Its row is written in the same transaction, and a worker copies it, in order for each night, until it succeeds. Only then is a walker or tablet told of it, so bookings and syncs wait while the journal is down. After a restore from backup, replay the journal, then open. The tablet resends only unanswered operations.
+
+      A deposit would add a held state: the tour takes the beds, and a payment deadline releases them unless the payment is recorded on the same rows first.
+  alternatives:
+    - choice: The right to sell passes in time, with the website selling until a few days before the night and only the warden afterward
+      when_better: Few people phone early and every hut syncs within that time. No shares have to be guessed or moved.
+    - choice: Online bookings are requests that the warden confirms
+      when_better: Huts are small and walkers can wait some days for an answer. The warden's book is then the only record that counts.
+    - choice: A satellite link for every hut and one shared count
+      when_better: The club can pay for reliable links. It removes the split, but a failed link then needs a rule for selling anyway.
+related_lessons: [concurrency]
