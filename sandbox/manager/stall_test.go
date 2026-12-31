@@ -184,7 +184,13 @@ func TestTotalTimeout(t *testing.T) {
 		p, _ := fakeDocker(t, false, func(f *fakeRunner) {
 			f.compile()
 			// The inputs must be read, because the connection has no buffer.
-			go func() { _, _ = io.Copy(io.Discard, f.in) }()
+			read := make(chan struct{})
+			go func() {
+				defer close(read)
+				_, _ = io.Copy(io.Discard, f.in)
+			}()
+			// The fake reads the rest itself afterward, so this reader must be finished.
+			defer func() { <-read }()
 			for range 70 {
 				time.Sleep(2 * time.Second)
 				f.send(protocol.FrameTest, protocol.Test{Status: protocol.StatusOK})
