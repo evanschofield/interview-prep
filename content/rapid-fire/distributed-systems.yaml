@@ -1,0 +1,169 @@
+topic: distributed-systems
+questions:
+  - id: rf-0800
+    format: multiple_choice
+    difficulty: hard
+    prompt: A linearizable register holds 1. One client writes 2, and the write starts at 0 ms and returns at 10 ms. Two later reads by other clients don't overlap each other. Which outcome is impossible?
+    answer: A read at 2 to 3 ms gets 2, and one at 4 to 5 ms gets 1
+    distractors:
+      - A read at 2 to 3 ms gets 1, and one at 4 to 5 ms gets 2
+      - A read at 2 to 3 ms gets 1, and one at 4 to 5 ms gets 1
+      - A read at 2 to 3 ms gets 2, and one at 4 to 5 ms gets 2
+    explanation: The write takes effect at one instant between 0 and 10 ms. A read during that time can see either side of it. But once one read has seen 2, the instant has passed, so a read that starts later can't see 1.
+    lesson: consistency-and-cap
+  - id: rf-0801
+    format: multiple_choice
+    difficulty: easy
+    prompt: A store keeps 7 replicas of each key. A write waits for 5 of them to confirm. What is the smallest number of replicas a read must ask so that every read set shares a replica with every write set?
+    answer: "3"
+    distractors: ["2", "4", "5"]
+    explanation: The read and write counts must add up to more than 7, so 5 + R > 7 gives R = 3. With R = 2, the read could ask exactly the two replicas that the write didn't reach.
+    lesson: consistency-and-cap
+  - id: rf-0802
+    format: multiple_choice
+    difficulty: hard
+    prompt: A leaderless store has 5 replicas, with writes waiting for 2 and reads asking 4. Reads always overlap writes. What can still happen that a write size of 3 would rule out?
+    answer: Two writes succeed on sets that share no replica
+    distractors:
+      - A read asks only replicas that missed the last write
+      - A write succeeds while no replica at all has stored it
+      - A read fails although only one replica is unreachable
+    explanation: Two sets of 2 out of 5 can be disjoint, so two concurrent writers can each succeed without meeting. Write sets always overlap when W is more than half of N. Overlapping writes still need versions to decide which one wins.
+    lesson: consistency-and-cap
+  - id: rf-0803
+    format: multiple_choice
+    difficulty: easy
+    prompt: A cluster has 6 voting nodes and commits a write only when a majority of all 6 accept it. A network fault splits it into two groups of 3. Which group can commit writes?
+    answer: Neither group
+    distractors: [Both groups, Only the group with the old leader, Only the group that noticed the fault first]
+    explanation: A majority of 6 is 4, and each side has 3. This is why clusters usually have an odd number of voters. A cluster of 5 also survives 2 failures, the same as 6 does.
+    lesson: consistency-and-cap
+  - id: rf-0804
+    format: multiple_choice
+    difficulty: medium
+    prompt: Two servers resolve conflicts by "last writer wins", using their own clocks. Server A's clock is 5 s fast. A client writes `red` through A. Two seconds later, another writes `blue` through B, whose clock is correct. Which value survives?
+    answer: "`red`, because its timestamp is the larger one"
+    distractors:
+      - "`blue`, because it was written later in real time"
+      - "`blue`, because the newest arrival replaces the rest"
+      - Both, because the store keeps concurrent values
+    explanation: A stamps `red` 5 s ahead of real time, so `blue`, stamped 2 s after the real time of the first write, looks older. The later write is silently lost. Physical clocks don't give a reliable order between machines.
+    lesson: consistency-and-cap
+  - id: rf-0805
+    format: multiple_choice
+    difficulty: medium
+    prompt: A producer sends an event, the broker stores it, and the reply is lost. The producer, which isn't idempotent, sends it again, so it is stored twice. What should the consumer compare to skip the second copy?
+    answer: An ID that the producer assigned before the first send
+    distractors:
+      - The ID that the broker assigned to each stored message
+      - The time at which the broker received each message
+      - The position of each message within the queue
+    explanation: The broker sees two sends and gives them two IDs, times and positions. Only something fixed by the producer before the first attempt is the same in both copies.
+    lesson: message-queues
+  - id: rf-0806
+    format: multiple_choice
+    difficulty: easy
+    prompt: An Amazon SQS queue has a visibility timeout of 30 s. A consumer needs 90 s per message, deletes it only when done and never extends the timeout. What can happen?
+    answer: Another consumer receives the message while the first still works
+    distractors:
+      - The queue deletes the message after 30 s, so its work is lost
+      - The queue stops the first consumer and passes its progress on
+      - The message goes straight to the dead-letter queue at 30 s
+    explanation: After 30 s the message becomes visible again, because the queue can't tell a slow consumer from a dead one. Extend the timeout while working, and make the work safe to run twice.
+    lesson: message-queues
+  - id: rf-0807
+    format: multiple_choice
+    difficulty: medium
+    prompt: A Kafka topic has 12 partitions and one classic consumer group. Each consumer handles one message at a time and needs 100 ms for it. What is the most messages per second the group can finish with 20 consumers, if every partition has a backlog?
+    answer: "120"
+    distractors: ["10", "200", "240"]
+    explanation: Each partition goes to one consumer of the group, so only 12 consumers work and 8 wait idle. Each finishes 10 messages per second. More partitions, not more consumers, would raise the limit.
+    lesson: message-queues
+  - id: rf-0808
+    format: multiple_choice
+    difficulty: medium
+    prompt: A Kafka consumer in a classic group processes one partition in order. One malformed message makes it fail every time, and it retries that message without limit. What happens?
+    answer: All later messages in that partition wait behind it
+    distractors:
+      - Kafka drops the message after a fixed number of failures
+      - Kafka moves the message to the end of the partition
+      - Another consumer of the group skips past the message
+    explanation: A partition is a log read from a committed position, and nothing removes a bad entry for you. After a few attempts, the consumer should record the message elsewhere, such as a dead-letter topic, and move on.
+    lesson: message-queues
+  - id: rf-0809
+    format: true_false
+    difficulty: easy
+    prompt: In Apache Kafka, when a second consumer group subscribes to a topic, each new message goes to only one of the two groups. Give a reason.
+    answer: "false"
+    explanation: Each group keeps its own offsets and reads all the messages. Sharing the work happens between the consumers inside one group. This is why a log suits several systems that need the same events.
+    lesson: message-queues
+  - id: rf-0810
+    format: multiple_choice
+    difficulty: medium
+    prompt: A consumer takes a batch of messages, commits the offset past the whole batch, and then processes them one by one. It crashes halfway. What happens after a restart from the committed offset?
+    answer: The unfinished messages of the batch are never processed
+    distractors:
+      - The whole batch is processed again from its first message
+      - Only the unfinished messages of the batch are delivered again
+      - The batch moves to a dead-letter queue for a later retry
+    explanation: The committed offset says that the batch is done, so reading resumes after it. This is at-most-once delivery. Committing after the work gives at-least-once, and then repeats must be harmless.
+    lesson: message-queues
+  - id: rf-0811
+    format: true_false
+    difficulty: medium
+    prompt: Adding partitions to a Kafka topic, with the default hashing of message keys, can send new messages of an existing key to a different partition than before. Give a reason.
+    answer: "true"
+    explanation: The partition is computed from the key's hash and the number of partitions, so changing the number moves many keys. Old messages stay where they are, and new ones for the same key can be processed before them.
+    lesson: message-queues
+  - id: rf-0812
+    format: multiple_choice
+    difficulty: hard
+    prompt: A publisher polls an outbox table with `WHERE id > last_seen`, then raises `last_seen` to the highest ID it found. IDs come from a sequence, and many transactions write at once. How can a row never be published?
+    answer: A row with a lower ID commits after a higher one was read
+    distractors:
+      - Two transactions receive the same ID from the sequence
+      - The poll reads a row before its transaction has committed
+      - The publisher crashes before it saves the new `last_seen`
+    explanation: An ID is taken at insert time, but the row is visible only after commit. If ID 8 commits first, the poll moves past 7. Mark each sent row instead. A crash before saving `last_seen` only publishes rows twice.
+    lesson: message-queues
+  - id: rf-0813
+    format: multiple_choice
+    difficulty: hard
+    prompt: In two-phase commit, a participant has voted yes, and then the coordinator crashes before telling it the outcome. No other participant knows the outcome either. What must the participant do?
+    answer: Keep its locks and wait until it learns the outcome
+    distractors:
+      - Commit after a timeout, because its own vote was yes
+      - Abort after a timeout, because no commit has arrived
+      - Commit if a majority of participants voted yes
+    explanation: By voting yes it promised to commit if told to. The coordinator may already have decided either way, so acting alone could split the result. This blocking is the main cost of the protocol.
+    lesson: sharding
+  - id: rf-0814
+    format: multiple_choice
+    difficulty: medium
+    prompt: Ana posts a question, and Ben reads it and replies. A third user's replica shows Ben's reply but not yet Ana's question. Which consistency model rules this out?
+    answer: Causal consistency
+    distractors: [Eventual consistency, Read your writes, Monotonic reads]
+    explanation: Ben's reply depends on the question that he read, and causal consistency shows dependent writes in that order to everyone. Read your writes and monotonic reads concern one client's own writes and earlier reads.
+    lesson: consistency-and-cap
+  - id: rf-0815
+    format: multiple_choice
+    difficulty: medium
+    prompt: A user reads a stranger's new comment. She refreshes, a different replica answers, and the comment is gone, although nobody deleted it. Which guarantee was broken?
+    answer: Monotonic reads
+    distractors: [Read your writes, Eventual consistency, Durability]
+    explanation: Having seen a value, the same client later saw an older state. Read your writes is about the client's own writes. Eventual consistency allows this, and the comment isn't lost, only missing on one replica.
+    lesson: consistency-and-cap
+  - id: rf-0816
+    format: flashcard
+    difficulty: medium
+    prompt: In PACELC, what does the part after "else" say that the CAP theorem leaves out?
+    answer: Even without a partition, a replicated system trades latency against consistency, for example by waiting for distant replicas or answering from a near one.
+    explanation: CAP speaks only about what happens when messages are lost. Waiting for a replica costs time on every write in normal operation too, which is often the bigger design concern.
+    lesson: consistency-and-cap
+  - id: rf-0817
+    format: true_false
+    difficulty: medium
+    prompt: With a sloppy quorum, stand-in nodes accept writes when the usual replicas are unreachable, and `R + W > N` still guarantees that each read reaches the newest write. Give a reason.
+    answer: "false"
+    explanation: The overlap argument needs reads and writes to draw from the same N replicas. Stand-ins are outside that set, so a read of the usual replicas can miss a confirmed write until it is handed back.
+    lesson: consistency-and-cap
