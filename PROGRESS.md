@@ -5,12 +5,12 @@
 ## Phase 2
 
 - Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The design review shows the drawing.
-- Running again since 2026-12-31, after a usage limit. The user chose the full content plan. The work is in the worktrees of the agents. State when it stopped:
-  - `llm-engineer` (evaluates `small` and `8gb`): unfinished, uncommitted changes to `guard.go` and `prompt.go`, and a temporary test. No results reported. The container `tutor-eval` is stopped.
-  - `dataset-importer`: 6 commits, plus an uncommitted import and report. Its last run ended before a safety check, so review its work closely. The strict filters left 534 problems, and the brief asks for at least 1,000. The agent finishes this import, then looks at the subsets that the brief doesn't exclude.
-  - Algorithm lessons batch 2 (`lesson-051` to `lesson-059`): 5 committed, `dynamic-programming` started. Needs a review.
-  - Design prompts batch 3 (`sd-020` to `sd-026`): written and reviewed. No fix is committed yet. The findings include `sd-016`, which is already merged: a crash could leave a withdrawn photo visible.
-  - Core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`): written. The review stopped before it reported.
+- The user chose the full content plan on 2026-12-31. State of the running work, none of it merged:
+  - `llm-engineer` evaluates `small` and `8gb`. It had unfinished changes to `guard.go` and `prompt.go` when a usage limit stopped it, so Gemma's results may need a rerun.
+  - `dataset-importer`: the first import is committed on its branch, with 534 problems. The brief asks for at least 1,000, so the agent now looks at the subsets that the brief doesn't exclude. An earlier run ended before a safety check, so review its work closely.
+  - Algorithm lessons batch 2 (`lesson-051` to `lesson-059`): written, in review.
+  - Design prompts batch 3 (`sd-020` to `sd-026`) and `sd-016`: findings fixed, second check running. Until the merge, `sd-016` has a mistake: a crash could leave a withdrawn photo visible.
+  - Core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`): reviewed, author is fixing the findings.
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
 - Merged after review: 8 pilot problems, 34 lessons (5 pilot, 3 foundations, 16 data structures, 10 algorithms), 18 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
