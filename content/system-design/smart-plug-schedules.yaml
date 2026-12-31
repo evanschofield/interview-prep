@@ -127,7 +127,7 @@ sample_answer:
     trade_offs: |
       Every switch depends on the network and these servers. A heater left on because of an outage is not prevented by any schedule, so the hardware needs its own cut-off.
 
-      A button pressed while a delayed command is on its way can be overridden, because `age` was set before the press reached anyone.
+      A button pressed while a delayed command is on its way can be overridden, because `age` was set before the press reached anyone. So can a press that a short power cut erased, by an "on" at most 5 minutes late.
 
       Holding all schedules twice in memory costs little and avoids loading during a failure.
 
