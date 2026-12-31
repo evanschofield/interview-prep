@@ -1,0 +1,499 @@
+schema_version: 1
+id: core-0028
+slug: smudged-ledger
+title: The smudged ledger
+difficulty: medium
+topics: [arrays-hashing]
+patterns: [matrix-rows-and-columns, queue]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A bakery keeps a paper ledger. `table[r][c]` is the number of loaves of kind `r` that were sold on day `c`. Rain has smudged some of the figures, and those are `null`. The totals at the edge are all readable: `rowTotals[r]` is the sum of row `r`, and `columnTotals[c]` is the sum of column `c`. They include the smudged figures.
+
+  The baker restores figures with one rule: if a row or a column has exactly one smudged figure, it can be worked out from the total and the other figures. A restored figure is readable from then on, so it can help to restore others. The baker goes on until the rule can't be used anywhere, and never uses any other reasoning.
+
+  Return the figure in row `row` and column `column` after that. If it is still smudged, return no value (`null`, or `None` in Python). If it was never smudged, return it as it is.
+
+  You may change `table`.
+examples:
+  - test_id: one-leads-to-another
+    explanation: "The figure at row 0 and column 1 is the only smudged one in its column, and it must be 4. After that, row 0 has a single smudged figure left, which must be 10 - 3 - 4 = 3."
+  - test_id: four-in-a-square
+    explanation: "Both rows and both columns have two smudged figures, so the rule can't be used at all."
+  - test_id: readable-figure
+    explanation: This figure was never smudged. That the others can't be restored doesn't matter.
+  - test_id: totals-would-force-zeros
+    explanation: Columns 0 and 1 have a total of 0, so all their figures must be 0. But each of these rows and columns has two smudged figures, and the baker uses no other reasoning. The figure stays smudged.
+constraints:
+  - "`1 <= rows * columns <= 200000`"
+  - All rows of `table` have the same length.
+  - "Every figure, also a smudged one, is from 0 to 10000."
+  - All totals are correct.
+  - "`0 <= row < rows` and `0 <= column < columns`"
+signature:
+  kind: function
+  name: restoredFigure
+  params:
+    - { name: table, type: { kind: list, of: { kind: list, of: { kind: nullable, of: { kind: int } } } } }
+    - { name: rowTotals, type: { kind: list, of: { kind: int } } }
+    - { name: columnTotals, type: { kind: list, of: { kind: int } } }
+    - { name: row, type: { kind: int } }
+    - { name: column, type: { kind: int } }
+  returns: { kind: nullable, of: { kind: int } }
+tests:
+  - { id: one-leads-to-another, visibility: sample, args: [[[null, null, 3], [null, 5, 1], [null, 2, 2]], [10, 8, 9], [10, 11, 6], 0, 0], expected: 3 }
+  - { id: four-in-a-square, visibility: sample, args: [[[null, null, 4], [null, null, 6]], [9, 10], [6, 3, 10], 1, 0], expected: null }
+  - { id: readable-figure, visibility: sample, args: [[[null, null, 4], [null, null, 6]], [9, 10], [6, 3, 10], 1, 2], expected: 6 }
+  - { id: single-smudged-figure, visibility: hidden, purpose: Smallest input, args: [[[null]], [7], [7], 0, 0], expected: 7 }
+  - { id: single-readable-figure, visibility: hidden, args: [[[7]], [7], [7], 0, 0], expected: 7 }
+  - { id: restored-zero, visibility: hidden, purpose: Fails code that treats the figure 0 as smudged or missing, args: [[[null, 4], [2, 1]], [4, 3], [2, 5], 0, 0], expected: 0 }
+  - { id: zero-helps-others, visibility: hidden, purpose: "Fails code that counts the figure 0 as smudged when it looks for the only one", args: [[[0, null, null], [3, null, 0], [1, null, 2]], [6, 5, 4], [4, 6, 5], 0, 2], expected: 3 }
+  - { id: whole-row-smudged, visibility: hidden, purpose: The columns restore a row without any readable figure, args: [[[null, null, null, null], [1, 2, 3, 4]], [22, 10], [6, 7, 8, 11], 0, 3], expected: 7 }
+  - { id: whole-column-smudged, visibility: hidden, purpose: "Fails code that mixes up rows and columns", args: [[[8, null], [6, null], [4, null]], [9, 8, 7], [18, 6], 2, 1], expected: 3 }
+  - { id: only-row-with-many-smudges, visibility: hidden, args: [[[null, 5, null, 2]], [16], [3, 5, 6, 2], 0, 2], expected: 6 }
+  - id: totals-would-force-zeros
+    visibility: sample
+    args: [[[null, null, 2], [null, null, 3]], [2, 3], [0, 0, 5], 0, 0]
+    expected: null
+  - id: bridge-between-two-squares
+    visibility: hidden
+    purpose: "Subtracting whole rows and columns would give this figure, but the baker's rule doesn't"
+    args: [[[null, null, 0, 0], [null, null, null, 0], [0, 0, null, null], [0, 0, null, null]], [3, 12, 7, 11], [4, 6, 13, 10], 1, 2]
+    expected: null
+  - id: other-part-is-stuck
+    visibility: hidden
+    purpose: Fails code that gives up when some figures can't be restored
+    args: [[[null, null, 1, 5], [null, null, 2, 6], [1, 2, null, null], [3, 4, 9, null]], [8, 13, 13, 23], [8, 9, 15, 25], 2, 2]
+    expected: 3
+  - id: asked-figure-in-the-stuck-part
+    visibility: hidden
+    args: [[[null, null, 1, 5], [null, null, 2, 6], [1, 2, null, null], [3, 4, 9, null]], [8, 13, 13, 23], [8, 9, 15, 25], 1, 1]
+    expected: null
+  - id: stairs-upward
+    visibility: hidden
+    purpose: "Fails code that passes the rows and columns only a few times, because the chain starts in the last row"
+    args: [[[null, null, 6, 10, 0, 1, 13], [null, null, null, 9, 0, 14, 8], [3, 0, null, null, 6, 1, 3], [1, 8, 6, null, null, 9, 1], [3, 10, 10, 9, null, null, 9], [6, 0, 3, 0, 8, null, null], [4, 6, 2, 8, 1, 9, null]], [37, 45, 20, 38, 50, 32, 34], [30, 27, 33, 42, 28, 56, 40], 1, 2]
+    expected: 5
+  - id: stairs-downward
+    visibility: hidden
+    purpose: The chain starts in the first row
+    args: [[[null, 13, 10, 2, 1, 9, 9], [null, null, 5, 1, 8, 11, 1], [9, null, null, 3, 7, 10, 8], [6, 12, null, null, 9, 14, 7], [5, 4, 3, null, null, 11, 12], [3, 1, 9, 4, null, null, null], [5, 11, 7, 4, 9, null, null]], [52, 39, 46, 60, 49, 46, 38], [46, 44, 48, 33, 44, 63, 52], 5, 4]
+    expected: 8
+  - id: long-stairs
+    visibility: hidden
+    purpose: "Fails code that stops after a fixed number of passes, because each pass restores only two figures"
+    args: [[[null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3], [null, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2], [2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1], [1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0], [0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3], [3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2], [2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1], [1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0], [0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3], [3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2], [2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1], [1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0], [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3], [3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2], [2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1], [1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0], [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3], [3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2], [2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null], [1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null]], [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30], [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30], 1, 2]
+    expected: 1
+  - { id: figures-above-nine, visibility: hidden, purpose: Several figures of a row are needed at once, args: [[[10, 9, null, 100], [null, null, 9, 10], [5, 0, null, 1000]], [130, 40, 1011], [25, 20, 26, 1110], 1, 2], expected: 9 }
+  - id: large-long-row
+    visibility: hidden
+    purpose: Searching the whole table again after every restored figure is too slow
+    generator:
+      name: compose
+      params:
+        seed: 2801
+        args:
+          - kind: concat
+            parts:
+              - { kind: list, count: 1, of: { kind: repeat, count: 100000, value: null } }
+              - { kind: list, count: 1, of: { kind: concat, parts: [{ kind: repeat, count: 99999, value: 7 }, { kind: value, value: [null] }] } }
+          - { kind: value, value: [400002, 700004] }
+          - { kind: concat, parts: [{ kind: repeat, count: 99999, value: 11 }, { kind: value, value: [17] }] }
+          - { kind: value, value: 0 }
+          - { kind: value, value: 99999 }
+    expected: 6
+  - id: large-tall-table
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 2802
+        args:
+          - kind: concat
+            parts:
+              - { kind: repeat, count: 99999, value: [null, 7] }
+              - { kind: value, value: [[null, null]] }
+          - { kind: concat, parts: [{ kind: repeat, count: 99999, value: 11 }, { kind: value, value: [17] }] }
+          - { kind: value, value: [400002, 700004] }
+          - { kind: value, value: 99999 }
+          - { kind: value, value: 0 }
+    expected: 6
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Restoring a figure changes the situation of only one row and one column. Everything else in the table stays as it was, so only those two lines can become ready for the rule.
+  common_mistakes:
+    - Going over the table once and missing figures that become restorable only later.
+    - Treating a figure of 0 as if it were smudged, or a restored 0 as if there were no answer.
+    - Using a row or column twice after its last smudged figure is already restored through the other direction.
+    - Reasoning beyond the rule, for example that a total of 0 leaves only zeros.
+    - Mixing up the number of rows and the number of columns in a table that is not square.
+  hints:
+    - The baker's rule looks at how many figures are smudged in one row or column, not at their size. What exactly makes a row ready, and what makes it finished?
+    - After each restored figure, you could search the whole table for the next row or column that is ready. How much of the table has changed since the last search?
+    - A restored figure lies in one row and one column. Which lines can become ready because of it, and which numbers would tell you so without reading those lines again?
+    - Keep a small summary for each row and each column, and a list of lines that wait for their turn. Think about what happens if a line on that list is finished before its turn comes.
+    - "Take two rows and three columns where the first row is completely smudged and the second one has only its last figure smudged. Write the number of smudged figures next to each line, restore one figure, and correct the numbers. Which of them did you have to touch?"
+solutions:
+  - name: Search again after every figure
+    explanation: Look through the rows and then the columns for one with exactly one smudged figure. Restore this figure from the total, and start the search again from the beginning. Stop when no row or column is ready.
+    time_complexity: O(s * r * c)
+    space_complexity: O(1)
+    trade_offs: It is the baker's rule written down directly. Each of the s smudged figures can cost a search through the whole table. Going over all rows and all columns again and again until nothing changes is a good middle way. It takes O(r * c * min(r, c)) time, because every pass except the first and the last completes at least one row and one column.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def restored_figure(
+                self,
+                table: list[list[int | None]],
+                row_totals: list[int],
+                column_totals: list[int],
+                row: int,
+                column: int,
+            ) -> int | None:
+                rows, columns = len(table), len(table[0])
+
+                def restore_one() -> bool:
+                    for r in range(rows):
+                        if table[r].count(None) == 1:
+                            c = table[r].index(None)
+                            table[r][c] = row_totals[r] - sum(value for value in table[r] if value is not None)
+                            return True
+                    for c in range(columns):
+                        smudged = [r for r in range(rows) if table[r][c] is None]
+                        if len(smudged) == 1:
+                            readable = sum(table[r][c] for r in range(rows) if r != smudged[0])
+                            table[smudged[0]][c] = column_totals[c] - readable
+                            return True
+                    return False
+
+                while restore_one():
+                    pass
+                return table[row][column]
+      java: |
+        class Solution {
+            public Integer restoredFigure(
+                    List<List<Integer>> table, int[] rowTotals, int[] columnTotals, int row, int column) {
+                while (restoreOne(table, rowTotals, columnTotals)) {
+                    // Each call restores one figure.
+                }
+                return table.get(row).get(column);
+            }
+
+            private boolean restoreOne(List<List<Integer>> table, int[] rowTotals, int[] columnTotals) {
+                for (int r = 0; r < rowTotals.length; r++) {
+                    int rest = rowTotals[r];
+                    int smudged = 0;
+                    int place = -1;
+                    for (int c = 0; c < columnTotals.length; c++) {
+                        Integer value = table.get(r).get(c);
+                        if (value == null) {
+                            smudged++;
+                            place = c;
+                        } else {
+                            rest -= value;
+                        }
+                    }
+                    if (smudged == 1) {
+                        table.get(r).set(place, rest);
+                        return true;
+                    }
+                }
+                for (int c = 0; c < columnTotals.length; c++) {
+                    int rest = columnTotals[c];
+                    int smudged = 0;
+                    int place = -1;
+                    for (int r = 0; r < rowTotals.length; r++) {
+                        Integer value = table.get(r).get(c);
+                        if (value == null) {
+                            smudged++;
+                            place = r;
+                        } else {
+                            rest -= value;
+                        }
+                    }
+                    if (smudged == 1) {
+                        table.get(place).set(c, rest);
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::optional<int> restoredFigure(std::vector<std::vector<std::optional<int>>>& table,
+                                              std::vector<int>& rowTotals, std::vector<int>& columnTotals, int row,
+                                              int column) {
+                while (restoreOne(table, rowTotals, columnTotals)) {
+                    // Each call restores one figure.
+                }
+                return table[row][column];
+            }
+
+        private:
+            bool restoreOne(std::vector<std::vector<std::optional<int>>>& table, const std::vector<int>& rowTotals,
+                            const std::vector<int>& columnTotals) {
+                for (std::size_t r = 0; r < rowTotals.size(); r++) {
+                    int rest = rowTotals[r];
+                    int smudged = 0;
+                    std::size_t place = 0;
+                    for (std::size_t c = 0; c < columnTotals.size(); c++) {
+                        if (table[r][c]) {
+                            rest -= *table[r][c];
+                        } else {
+                            smudged++;
+                            place = c;
+                        }
+                    }
+                    if (smudged == 1) {
+                        table[r][place] = rest;
+                        return true;
+                    }
+                }
+                for (std::size_t c = 0; c < columnTotals.size(); c++) {
+                    int rest = columnTotals[c];
+                    int smudged = 0;
+                    std::size_t place = 0;
+                    for (std::size_t r = 0; r < rowTotals.size(); r++) {
+                        if (table[r][c]) {
+                            rest -= *table[r][c];
+                        } else {
+                            smudged++;
+                            place = r;
+                        }
+                    }
+                    if (smudged == 1) {
+                        table[place][c] = rest;
+                        return true;
+                    }
+                }
+                return false;
+            }
+        };
+      typescript: |
+        export function restoredFigure(
+          table: (number | null)[][],
+          rowTotals: number[],
+          columnTotals: number[],
+          row: number,
+          column: number,
+        ): number | null {
+          const restoreOne = (): boolean => {
+            for (const [r, total] of rowTotals.entries()) {
+              const figures = table[r]!;
+              const place = figures.indexOf(null);
+              if (place !== -1 && figures.lastIndexOf(null) === place) {
+                figures[place] = total - figures.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+                return true;
+              }
+            }
+            for (const [c, total] of columnTotals.entries()) {
+              let rest = total;
+              const smudged: number[] = [];
+              for (const [r, figures] of table.entries()) {
+                const value = figures[c]!;
+                if (value === null) smudged.push(r);
+                else rest -= value;
+              }
+              if (smudged.length === 1) {
+                table[smudged[0]!]![c] = rest;
+                return true;
+              }
+            }
+            return false;
+          };
+
+          while (restoreOne()) {
+            // Each call restores one figure.
+          }
+          return table[row]![column]!;
+        }
+  - name: Follow the lines that change
+    explanation: Number the rows and then the columns as lines. For each line, keep the count of its smudged figures and the part of the total that is not yet explained by readable figures. Put every line with a single smudged figure into a queue. When a line has its turn and still has a smudged figure, find it. Its value is the rest of the line. Update the count and the rest of the line that crosses there, and add that line to the queue if exactly one figure is left in it.
+    time_complexity: O(r * c)
+    space_complexity: O(r + c)
+    trade_offs: Every line is searched for its last smudged figure at most once, so the whole work is about as much as reading the table a few times. It needs two numbers for each of the r rows and c columns, and they must be updated together with the table. The order of the queue doesn't matter, so a stack works too.
+    code:
+      python: |
+        from collections import deque
+
+
+        class Solution:
+            def restored_figure(
+                self,
+                table: list[list[int | None]],
+                row_totals: list[int],
+                column_totals: list[int],
+                row: int,
+                column: int,
+            ) -> int | None:
+                rows, columns = len(table), len(table[0])
+                # Lines 0 to rows - 1 are the rows, and the columns follow.
+                rest = row_totals + column_totals
+                smudged = [0] * (rows + columns)
+                for r, figures in enumerate(table):
+                    for c, value in enumerate(figures):
+                        for line in (r, rows + c):
+                            if value is None:
+                                smudged[line] += 1
+                            else:
+                                rest[line] -= value
+
+                queue = deque(line for line, count in enumerate(smudged) if count == 1)
+                while queue:
+                    line = queue.popleft()
+                    if smudged[line] == 0:
+                        continue  # The crossing line has restored the figure in the meantime.
+                    if line < rows:
+                        r, c = line, table[line].index(None)
+                        crossing = rows + c
+                    else:
+                        c = line - rows
+                        r = next(r for r in range(rows) if table[r][c] is None)
+                        crossing = r
+                    value = rest[line]
+                    table[r][c] = value
+                    for changed in (line, crossing):
+                        smudged[changed] -= 1
+                        rest[changed] -= value
+                    if smudged[crossing] == 1:
+                        queue.append(crossing)
+                return table[row][column]
+      java: |
+        class Solution {
+            public Integer restoredFigure(
+                    List<List<Integer>> table, int[] rowTotals, int[] columnTotals, int row, int column) {
+                int rows = rowTotals.length;
+                int columns = columnTotals.length;
+                // Lines 0 to rows - 1 are the rows, and the columns follow.
+                int[] rest = Arrays.copyOf(rowTotals, rows + columns);
+                System.arraycopy(columnTotals, 0, rest, rows, columns);
+                int[] smudged = new int[rows + columns];
+                for (int r = 0; r < rows; r++) {
+                    for (int c = 0; c < columns; c++) {
+                        Integer value = table.get(r).get(c);
+                        if (value == null) {
+                            smudged[r]++;
+                            smudged[rows + c]++;
+                        } else {
+                            rest[r] -= value;
+                            rest[rows + c] -= value;
+                        }
+                    }
+                }
+
+                Queue<Integer> queue = new ArrayDeque<>();
+                for (int line = 0; line < smudged.length; line++) {
+                    if (smudged[line] == 1) queue.add(line);
+                }
+                while (!queue.isEmpty()) {
+                    int line = queue.remove();
+                    if (smudged[line] == 0) continue; // The crossing line has restored the figure in the meantime.
+                    int r = line < rows ? line : 0;
+                    int c = line < rows ? 0 : line - rows;
+                    while (table.get(r).get(c) != null) {
+                        if (line < rows) c++;
+                        else r++;
+                    }
+                    int crossing = line < rows ? rows + c : r;
+                    int value = rest[line];
+                    table.get(r).set(c, value);
+                    smudged[line]--;
+                    rest[line] -= value;
+                    smudged[crossing]--;
+                    rest[crossing] -= value;
+                    if (smudged[crossing] == 1) queue.add(crossing);
+                }
+                return table.get(row).get(column);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::optional<int> restoredFigure(std::vector<std::vector<std::optional<int>>>& table,
+                                              std::vector<int>& rowTotals, std::vector<int>& columnTotals, int row,
+                                              int column) {
+                int rows = std::ssize(rowTotals);
+                int columns = std::ssize(columnTotals);
+                // Lines 0 to rows - 1 are the rows, and the columns follow.
+                std::vector<int> rest = rowTotals;
+                rest.insert(rest.end(), columnTotals.begin(), columnTotals.end());
+                std::vector<int> smudged(rows + columns, 0);
+                for (int r = 0; r < rows; r++) {
+                    for (int c = 0; c < columns; c++) {
+                        for (int line : {r, rows + c}) {
+                            if (table[r][c]) rest[line] -= *table[r][c];
+                            else smudged[line]++;
+                        }
+                    }
+                }
+
+                std::queue<int> queue;
+                for (int line = 0; line < rows + columns; line++) {
+                    if (smudged[line] == 1) queue.push(line);
+                }
+                while (!queue.empty()) {
+                    int line = queue.front();
+                    queue.pop();
+                    if (smudged[line] == 0) continue;  // The crossing line has restored the figure in the meantime.
+                    bool isRow = line < rows;
+                    int r = isRow ? line : 0;
+                    int c = isRow ? 0 : line - rows;
+                    while (table[r][c]) (isRow ? c : r)++;
+                    int crossing = isRow ? rows + c : r;
+                    int value = rest[line];
+                    table[r][c] = value;
+                    for (int changed : {line, crossing}) {
+                        smudged[changed]--;
+                        rest[changed] -= value;
+                    }
+                    if (smudged[crossing] == 1) queue.push(crossing);
+                }
+                return table[row][column];
+            }
+        };
+      typescript: |
+        export function restoredFigure(
+          table: (number | null)[][],
+          rowTotals: number[],
+          columnTotals: number[],
+          row: number,
+          column: number,
+        ): number | null {
+          const rows = rowTotals.length;
+          // Lines 0 to rows - 1 are the rows, and the columns follow.
+          const rest = [...rowTotals, ...columnTotals];
+          const smudged = new Array<number>(rest.length).fill(0);
+          table.forEach((figures, r) => {
+            figures.forEach((value, c) => {
+              for (const line of [r, rows + c]) {
+                if (value === null) smudged[line]!++;
+                else rest[line]! -= value;
+              }
+            });
+          });
+
+          const queue: number[] = [];
+          smudged.forEach((count, line) => {
+            if (count === 1) queue.push(line);
+          });
+          // The queue grows during the loop, which visits every added line too.
+          for (const line of queue) {
+            if (smudged[line] === 0) continue; // The crossing line has restored the figure in the meantime.
+            const isRow = line < rows;
+            const r = isRow ? line : table.findIndex((figures) => figures[line - rows] === null);
+            const c = isRow ? table[line]!.indexOf(null) : line - rows;
+            const crossing = isRow ? rows + c : r;
+            const value = rest[line]!;
+            table[r]![c] = value;
+            for (const changed of [line, crossing]) {
+              smudged[changed]!--;
+              rest[changed]! -= value;
+            }
+            if (smudged[crossing] === 1) queue.push(crossing);
+          }
+          return table[row]![column]!;
+        }

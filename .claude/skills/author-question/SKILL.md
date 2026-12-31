@@ -63,6 +63,13 @@ Use `content/rapid-fire/hash-tables.yaml` as the model and `schemas/rapid-fire.s
 - The explanation teaches why, including the step that people miss.
 - Mix true and false answers. A `true_false` prompt asks for a reason.
 - Check language-specific claims in the documentation or source code.
+- The app shuffles options. Quote an option, and never refer to its position.
+- Use Θ in complexity questions, or ask for the tightest bound. A looser O bound is also true.
+- Recompute the numbers in explanations too, including those about wrong options.
+- For a lookup, say whether the item is present.
+- Compare with the lesson's `self_check` and example data. Renamed letters are still a copy. Then search all topic files for the same idea.
+- The linked lesson must cover the idea.
+- Don't use a dash as a colon, above all near numbers.
 
 ## Validate
 

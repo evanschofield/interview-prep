@@ -1,0 +1,318 @@
+schema_version: 1
+id: core-0025
+slug: dark-spots-on-the-panel
+title: Dark spots on the panel
+difficulty: easy
+topics: [arrays-hashing]
+patterns: [matrix-rows-and-columns]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A light panel has small lamps in rows and columns. One wire feeds each row, and one wire feeds each column. A lamp shines only if the lamp itself, the wire of its row and the wire of its column all work.
+
+  The whole panel is switched on. `shining[r][c]` is `true` if the lamp in row `r` and column `c` shines, and `false` if it is dark.
+
+  Lamps and wires can be broken, and nothing else can be wrong. Return the smallest number of broken parts that explains exactly what you see. Each lamp and each wire counts as one part.
+examples:
+  - test_id: wires-and-a-lamp
+    explanation: The wires of row 1 and column 2 are broken, and so is the lamp in row 3 and column 0. Two parts could not explain all the dark lamps.
+  - test_id: everything-is-dark
+    explanation: Two broken row wires are enough to turn off the whole panel.
+  - test_id: nearly-dark-row
+    explanation: The wire of row 0 must work, because its last lamp shines. The two dark lamps are broken themselves.
+constraints:
+  - "`1 <= rows * columns <= 1000000`"
+  - All rows have the same length.
+signature:
+  kind: function
+  name: brokenParts
+  params:
+    - { name: shining, type: { kind: list, of: { kind: list, of: { kind: bool } } } }
+  returns: { kind: int }
+tests:
+  - { id: wires-and-a-lamp, visibility: sample, args: [[[true, true, false, true], [false, false, false, false], [true, true, false, true], [false, true, false, true]]], expected: 3 }
+  - { id: everything-is-dark, visibility: sample, args: [[[false, false, false], [false, false, false]]], expected: 2 }
+  - { id: nearly-dark-row, visibility: sample, args: [[[false, false, true], [true, true, true]]], expected: 2 }
+  - { id: one-shining-lamp, visibility: hidden, purpose: Smallest input, args: [[[true]]], expected: 0 }
+  - { id: one-dark-lamp, visibility: hidden, purpose: Fails code that counts the dark row and the dark column, args: [[[false]]], expected: 1 }
+  - { id: all-shine, visibility: hidden, args: [[[true, true, true], [true, true, true], [true, true, true]]], expected: 0 }
+  - { id: dark-single-row, visibility: hidden, purpose: One row wire explains a dark panel with one row, args: [[[false, false, false, false, false]]], expected: 1 }
+  - { id: dark-single-column, visibility: hidden, purpose: One column wire explains a dark panel with one column, args: [[[false], [false], [false], [false]]], expected: 1 }
+  - { id: dark-and-tall, visibility: hidden, purpose: Fails code that always blames the row wires when everything is dark, args: [[[false, false], [false, false], [false, false], [false, false], [false, false]]], expected: 2 }
+  - { id: dark-square, visibility: hidden, args: [[[false, false, false], [false, false, false], [false, false, false]]], expected: 3 }
+  - { id: single-row-with-gaps, visibility: hidden, purpose: "Each dark lamp in a panel with one row is a dark column, and must be counted once", args: [[[true, false, false, true, false]]], expected: 3 }
+  - { id: single-column-with-gaps, visibility: hidden, args: [[[false], [true], [false]]], expected: 2 }
+  - { id: one-lamp-left, visibility: hidden, purpose: "All other rows and columns are dark, and both kinds of wire are needed", args: [[[false, false, false], [false, true, false], [false, false, false]]], expected: 4 }
+  - { id: one-lamp-left-in-a-corner, visibility: hidden, args: [[[false, false, false, false], [false, false, false, false], [false, false, false, true]]], expected: 5 }
+  - { id: broken-lamps-only, visibility: hidden, args: [[[true, false, true], [false, true, true], [true, true, false]]], expected: 3 }
+  - { id: checkerboard, visibility: hidden, purpose: Many dark lamps but no broken wire, args: [[[true, false, true, false], [false, true, false, true], [true, false, true, false], [false, true, false, true]]], expected: 8 }
+  - { id: two-rows-one-column, visibility: hidden, purpose: "Fails code that counts lamps where a dark row and a dark column cross, or misses the last row", args: [[[true, false, true, true, false], [false, false, false, false, false], [true, false, true, false, true], [false, false, false, false, false]]], expected: 5 }
+  - { id: nearly-dark-row-meets-dark-column, visibility: hidden, purpose: Row 2 has light only in its last column, args: [[[true, false, true], [true, false, true], [false, false, true]]], expected: 2 }
+  - { id: nearly-dark-column, visibility: hidden, purpose: Fails code that blames a wire when most lamps of a column are dark, args: [[[false, false, false], [false, true, true], [true, true, false], [false, true, true]]], expected: 4 }
+  - id: large-tall-panel
+    visibility: hidden
+    purpose: Checking the whole column again for each dark lamp is too slow
+    generator:
+      name: compose
+      params:
+        seed: 2501
+        args:
+          - kind: concat
+            parts:
+              - { kind: list, count: 8999, of: { kind: concat, parts: [{ kind: repeat, count: 99, value: false }, { kind: value, value: [true] }] } }
+              - { kind: list, count: 1, of: { kind: repeat, count: 100, value: true } }
+    expected: 890901
+  - id: large-wide-panel
+    visibility: hidden
+    purpose: Checking the whole row again for each dark lamp is too slow
+    generator:
+      name: compose
+      params:
+        seed: 2503
+        args:
+          - kind: concat
+            parts:
+              - { kind: list, count: 19, of: { kind: concat, parts: [{ kind: repeat, count: 44999, value: false }, { kind: value, value: [true] }] } }
+              - { kind: list, count: 1, of: { kind: repeat, count: 45000, value: true } }
+    expected: 854981
+  - id: large-all-dark
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 2502
+        args:
+          - { kind: list, count: 990, of: { kind: repeat, count: 850, value: false } }
+    expected: 850
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: A shining lamp proves that both of its wires work. Only a completely dark row or column can have a broken wire, and in a panel with at least one shining lamp, blaming the wire is never worse than blaming the lamps.
+  common_mistakes:
+    - Counting both the row wires and the column wires when the whole panel is dark, although one kind explains everything.
+    - Always choosing the row wires for a panel that is completely dark.
+    - Counting a dark lamp again although its row or column wire already explains it.
+    - Blaming a wire for a row that still has one shining lamp.
+  hints:
+    - The question asks for the fewest parts that explain the picture exactly. What does a single shining lamp tell you about its two wires?
+    - For each dark lamp, you could look along its whole row and column to see if a wire might be to blame. How often would you look at the same row?
+    - Try to say for which rows the wire can be broken, without thinking about any single lamp. Then ask what a row without any light costs if its wire works.
+    - One yes or no for each row and one for each column hold everything you need about the wires. Afterward, think about the panel without any light separately.
+    - "Draw three rows and three columns where only the lamp in the middle shines. Mark the wires that could be broken, cross out the lamps that they explain, and count. Then turn off the middle lamp too and see if you still need all of those wires."
+solutions:
+  - name: Look along the row and column of every dark lamp
+    explanation: "If the whole panel is dark, take the wires of the rows or of the columns, whichever are fewer. Otherwise, find the completely dark rows and columns and count one wire for each. Then visit every dark lamp and look along its row and its column. If both contain a shining lamp, both wires work, so the lamp itself is broken."
+    time_complexity: O(r * c * (r + c))
+    space_complexity: O(1)
+    trade_offs: It needs no memory for the r rows and c columns, but it reads the same rows and columns again for every dark lamp.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def broken_parts(self, shining: list[list[bool]]) -> int:
+                rows, columns = len(shining), len(shining[0])
+
+                def row_is_dark(r: int) -> bool:
+                    return not any(shining[r])
+
+                def column_is_dark(c: int) -> bool:
+                    return not any(shining[r][c] for r in range(rows))
+
+                dark_rows = sum(row_is_dark(r) for r in range(rows))
+                if dark_rows == rows:
+                    return min(rows, columns)
+                broken = dark_rows + sum(column_is_dark(c) for c in range(columns))
+                for r in range(rows):
+                    for c in range(columns):
+                        if not shining[r][c] and not row_is_dark(r) and not column_is_dark(c):
+                            broken += 1
+                return broken
+      java: |
+        class Solution {
+            public int brokenParts(List<boolean[]> shining) {
+                int rows = shining.size();
+                int columns = shining.get(0).length;
+                int broken = 0;
+                for (int r = 0; r < rows; r++) {
+                    if (rowIsDark(shining, r)) broken++;
+                }
+                if (broken == rows) return Math.min(rows, columns);
+                for (int c = 0; c < columns; c++) {
+                    if (columnIsDark(shining, c)) broken++;
+                }
+                for (int r = 0; r < rows; r++) {
+                    for (int c = 0; c < columns; c++) {
+                        if (!shining.get(r)[c] && !rowIsDark(shining, r) && !columnIsDark(shining, c)) broken++;
+                    }
+                }
+                return broken;
+            }
+
+            private boolean rowIsDark(List<boolean[]> shining, int r) {
+                for (boolean lamp : shining.get(r)) {
+                    if (lamp) return false;
+                }
+                return true;
+            }
+
+            private boolean columnIsDark(List<boolean[]> shining, int c) {
+                for (boolean[] row : shining) {
+                    if (row[c]) return false;
+                }
+                return true;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int brokenParts(std::vector<std::vector<bool>>& shining) {
+                int rows = std::ssize(shining);
+                int columns = std::ssize(shining[0]);
+                auto rowIsDark = [&](int r) {
+                    for (int c = 0; c < columns; c++) {
+                        if (shining[r][c]) return false;
+                    }
+                    return true;
+                };
+                auto columnIsDark = [&](int c) {
+                    for (int r = 0; r < rows; r++) {
+                        if (shining[r][c]) return false;
+                    }
+                    return true;
+                };
+
+                int broken = 0;
+                for (int r = 0; r < rows; r++) broken += rowIsDark(r);
+                if (broken == rows) return std::min(rows, columns);
+                for (int c = 0; c < columns; c++) broken += columnIsDark(c);
+                for (int r = 0; r < rows; r++) {
+                    for (int c = 0; c < columns; c++) {
+                        if (!shining[r][c] && !rowIsDark(r) && !columnIsDark(c)) broken++;
+                    }
+                }
+                return broken;
+            }
+        };
+      typescript: |
+        export function brokenParts(shining: boolean[][]): number {
+          const rows = shining.length;
+          const columns = shining[0]!.length;
+          const rowIsDark = (r: number): boolean => !shining[r]!.some((lamp) => lamp);
+          const columnIsDark = (c: number): boolean => !shining.some((row) => row[c]);
+
+          let broken = 0;
+          for (let r = 0; r < rows; r++) if (rowIsDark(r)) broken++;
+          if (broken === rows) return Math.min(rows, columns);
+          for (let c = 0; c < columns; c++) if (columnIsDark(c)) broken++;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < columns; c++) {
+              if (!shining[r]![c] && !rowIsDark(r) && !columnIsDark(c)) broken++;
+            }
+          }
+          return broken;
+        }
+  - name: Remember which rows and columns have light
+    explanation: "Go through the panel once and note for each row and each column if it has a shining lamp. Those wires work. If no lamp shines at all, the wires of the rows or of the columns are enough, whichever are fewer. Otherwise, some column has light, so a dark row contains a dark lamp in a column whose wire works. That lamp needs a part from its own row to explain it, and one row wire does this for the whole row. The same holds for dark columns. In a second pass, count every dark lamp whose row and column both have light."
+    time_complexity: O(r * c)
+    space_complexity: O(r + c)
+    trade_offs: It passes the panel twice and needs one flag for each of the r rows and c columns.
+    code:
+      python: |
+        class Solution:
+            def broken_parts(self, shining: list[list[bool]]) -> int:
+                rows, columns = len(shining), len(shining[0])
+                row_has_light = [any(row) for row in shining]
+                column_has_light = [any(column) for column in zip(*shining)]
+                if not any(row_has_light):
+                    return min(rows, columns)
+
+                broken = row_has_light.count(False) + column_has_light.count(False)
+                for r, row in enumerate(shining):
+                    if row_has_light[r]:
+                        for c, lamp in enumerate(row):
+                            if not lamp and column_has_light[c]:
+                                broken += 1
+                return broken
+      java: |
+        class Solution {
+            public int brokenParts(List<boolean[]> shining) {
+                int rows = shining.size();
+                int columns = shining.get(0).length;
+                boolean[] rowHasLight = new boolean[rows];
+                boolean[] columnHasLight = new boolean[columns];
+                for (int r = 0; r < rows; r++) {
+                    boolean[] row = shining.get(r);
+                    for (int c = 0; c < columns; c++) {
+                        rowHasLight[r] |= row[c];
+                        columnHasLight[c] |= row[c];
+                    }
+                }
+
+                int darkRows = countDark(rowHasLight);
+                if (darkRows == rows) return Math.min(rows, columns);
+                int broken = darkRows + countDark(columnHasLight);
+                for (int r = 0; r < rows; r++) {
+                    boolean[] row = shining.get(r);
+                    for (int c = 0; c < columns; c++) {
+                        if (!row[c] && rowHasLight[r] && columnHasLight[c]) broken++;
+                    }
+                }
+                return broken;
+            }
+
+            private int countDark(boolean[] hasLight) {
+                int dark = 0;
+                for (boolean light : hasLight) {
+                    if (!light) dark++;
+                }
+                return dark;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int brokenParts(std::vector<std::vector<bool>>& shining) {
+                int rows = std::ssize(shining);
+                int columns = std::ssize(shining[0]);
+                std::vector<bool> rowHasLight(rows, false);
+                std::vector<bool> columnHasLight(columns, false);
+                for (int r = 0; r < rows; r++) {
+                    for (int c = 0; c < columns; c++) {
+                        if (shining[r][c]) rowHasLight[r] = columnHasLight[c] = true;
+                    }
+                }
+
+                int darkRows = std::ranges::count(rowHasLight, false);
+                if (darkRows == rows) return std::min(rows, columns);
+                int broken = darkRows + std::ranges::count(columnHasLight, false);
+                for (int r = 0; r < rows; r++) {
+                    for (int c = 0; c < columns; c++) {
+                        if (!shining[r][c] && rowHasLight[r] && columnHasLight[c]) broken++;
+                    }
+                }
+                return broken;
+            }
+        };
+      typescript: |
+        export function brokenParts(shining: boolean[][]): number {
+          const rows = shining.length;
+          const columns = shining[0]!.length;
+          const rowHasLight = new Array<boolean>(rows).fill(false);
+          const columnHasLight = new Array<boolean>(columns).fill(false);
+          shining.forEach((row, r) => {
+            row.forEach((lamp, c) => {
+              if (lamp) rowHasLight[r] = columnHasLight[c] = true;
+            });
+          });
+
+          const countDark = (hasLight: boolean[]): number => hasLight.filter((light) => !light).length;
+          const darkRows = countDark(rowHasLight);
+          if (darkRows === rows) return Math.min(rows, columns);
+          let broken = darkRows + countDark(columnHasLight);
+          shining.forEach((row, r) => {
+            row.forEach((lamp, c) => {
+              if (!lamp && rowHasLight[r] && columnHasLight[c]) broken++;
+            });
+          });
+          return broken;
+        }

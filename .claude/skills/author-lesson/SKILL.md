@@ -51,6 +51,22 @@ Cover these in order: what it is and why interviewers ask, intuition with a conc
 - When data moves or ownership changes, check stale reads as well as stale writes, and what a failover of the old owner forgets.
 - Before you write "worst case", try every order of a small input. If a random placement shows a result, repeat it with other names or seeds.
 - For each way to pick a server, ask what it does with one that fails quickly.
+- When a process can be declared dead, ask what it does if it was only stalled and resumes at its next step.
+- Search for the worst case of an approximate method with a script before you write "slightly".
+- The wait in a backlog is the backlog divided by the service rate. It isn't the time that the overload has lasted.
+- When you write "normally" or "by default" about a kind of product, name one product and its setting.
+- Give each statement about a company's policy the month in which you read it.
+- Check a "better" sample answer as strictly as code: is it true, and does it answer the question?
+- After you introduce a structure such as STAR, label its parts in one example.
+- In a quoted dialogue, put an empty `>` line between speakers, because single line breaks disappear.
+- "Check first, then retry" isn't safe while the first request can still arrive.
+- When you recommend a security setting, name the safe value and the value that turns it off. For a leaked secret, name everything to replace and revoke.
+- When the programs in four languages do a step differently, the introduction must be true for all four.
+- Run programs that start workers or child processes in the sandbox before the review. Never write the state of your own checks into a lesson.
+- Run each command that undoes or recovers work with an uncommitted edit, a staged edit and an untracked file present. Say what happens to each.
+- When you state a measurement, name the other indexes, settings and data that were present. Explain a query plan from its own counters.
+- When a lesson says that two databases agree, run every query in both.
+- When a class protects a rule, try `NaN` in TypeScript, and change the argument after the call.
 
 ### Coverage and length
 

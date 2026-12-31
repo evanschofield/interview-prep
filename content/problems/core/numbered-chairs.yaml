@@ -1,0 +1,348 @@
+schema_version: 1
+id: core-0024
+slug: numbered-chairs
+title: Numbered chairs
+difficulty: easy
+topics: [arrays-hashing]
+patterns: [in-place-marking]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A workshop has as many chairs as guests. The chairs are numbered from `1` to `n`. The guests are numbered from `0` to `n - 1` and come in one after another, in this order. Guest `i` would like to sit on chair `wishes[i]`.
+
+  - If that chair is still free, the guest sits down on it at once.
+  - If the chair is taken, the guest waits by the wall.
+
+  When all guests have come in, the waiting guests take the chairs that are left. In the order in which they came in, each of them takes the free chair with the lowest number.
+
+  Return the number of the chair that guest `guest` gets.
+
+  You may change `wishes`. Can you do without a second list or set? The tests don't check this.
+examples:
+  - test_id: wait-for-the-rest
+    explanation: Guest 1 finds chair 2 taken and waits, although chair 1 is still free. Guest 2 then sits down on chair 1, so only chair 3 is left for guest 1.
+  - test_id: second-in-line
+    explanation: "Guests 0 and 2 get chairs 3 and 1. Guests 1 and 3 wait. Guest 1 takes chair 2, and guest 3 takes chair 4."
+  - test_id: wish-comes-true
+    explanation: Chair 1 is still free when guest 3 comes in.
+constraints:
+  - "`1 <= n <= 200000`, where `n` is the length of `wishes`"
+  - "`1 <= wishes[i] <= n`"
+  - "`0 <= guest < n`"
+signature:
+  kind: function
+  name: chairOf
+  params:
+    - { name: wishes, type: { kind: list, of: { kind: int } } }
+    - { name: guest, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: wait-for-the-rest, visibility: sample, args: [[2, 2, 1], 1], expected: 3 }
+  - { id: second-in-line, visibility: sample, args: [[3, 3, 1, 3], 3], expected: 4 }
+  - { id: wish-comes-true, visibility: sample, args: [[4, 4, 2, 1, 2], 3], expected: 1 }
+  - { id: one-guest, visibility: hidden, purpose: Smallest input, args: [[1], 0], expected: 1 }
+  - { id: two-want-the-last-chair, visibility: hidden, args: [[2, 2], 1], expected: 1 }
+  - { id: first-of-two, visibility: hidden, purpose: The first guest with a wish never waits, args: [[2, 2], 0], expected: 2 }
+  - { id: all-different, visibility: hidden, args: [[3, 5, 1, 2, 4], 4], expected: 4 }
+  - { id: all-want-the-middle, visibility: hidden, purpose: Fails code that gives waiting guests the chairs after the one they wanted, args: [[3, 3, 3, 3, 3], 2], expected: 2 }
+  - { id: skip-the-middle, visibility: hidden, purpose: The free chairs are not next to each other, args: [[3, 3, 3, 3, 3], 3], expected: 4 }
+  - { id: last-of-all, visibility: hidden, args: [[3, 3, 3, 3, 3], 4], expected: 5 }
+  - { id: later-guest-takes-the-lowest, visibility: hidden, purpose: Fails code that seats a waiting guest before the others have come in, args: [[5, 5, 5, 2, 1, 3], 2], expected: 6 }
+  - { id: other-guests-wait-too, visibility: hidden, purpose: Fails code that gives the lowest free chair to the guest in question and ignores those who waited longer, args: [[6, 1, 6, 1, 6, 1], 4], expected: 4 }
+  - { id: later-waiting-guests, visibility: hidden, purpose: Fails code that also counts guests who began to wait later, args: [[6, 1, 6, 1, 6, 1], 2], expected: 2 }
+  - { id: early-chairs-taken-late, visibility: hidden, purpose: Fails code that looks only at the chairs taken so far, args: [[4, 4, 3, 2, 1, 6, 6], 1], expected: 5 }
+  - { id: wish-is-own-number, visibility: hidden, purpose: "Fails marking in place that reads its own mark as a wish, or confuses guests and chairs", args: [[1, 2, 2, 4, 2, 6], 4], expected: 5 }
+  - { id: nine-and-ten, visibility: hidden, purpose: "Fails code that sorts the free chairs as text, where 10 comes before 9", args: [[1, 2, 3, 4, 5, 6, 7, 8, 8, 8, 11], 8], expected: 9 }
+  - { id: ask-the-first-guest, visibility: hidden, args: [[4, 1, 4, 4], 0], expected: 4 }
+  - id: large-same-wish
+    visibility: hidden
+    purpose: Looking for a free chair from the start for every waiting guest is too slow
+    generator:
+      name: compose
+      params:
+        seed: 2401
+        args:
+          - { kind: repeat, count: 200000, value: 150000 }
+          - { kind: value, value: 199999 }
+    expected: 200000
+  - id: large-random-wishes
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 2402
+        args:
+          - { kind: concat, parts: [{ kind: ints, count: 199999, min: 1, max: 200000 }, { kind: value, value: [200000] }] }
+          - { kind: value, value: 160001 }
+    expected: 184979
+  - id: large-every-wish-fulfilled
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 2403
+        args:
+          - { kind: concat, parts: [{ kind: value, value: [200000] }, { kind: ints, count: 199999, min: 1, max: 199999, distinct: true }] }
+          - { kind: value, value: 0 }
+    expected: 200000
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Nobody gets a leftover chair before all wishes are settled. After that, only two facts matter, which chairs are free and how many guests began to wait before the guest in question.
+  common_mistakes:
+    - Giving a guest whose chair is taken the lowest free chair at once, although a later guest may still wish for it.
+    - Forgetting the other guests who have waited longer.
+    - Counting guests who began to wait after the guest in question.
+    - Mixing up chair numbers, which start at one, with list positions, which start at zero.
+    - Marking a chair in the list of wishes and later reading the mark as part of a wish.
+  hints:
+    - There are two phases, and in the first one nobody takes a chair that they didn't wish for. Which guests are still standing when the second phase begins?
+    - You could act out the second phase and look through the chairs from the lowest number for each waiting guest. How many chairs do you look at if everyone wished for the same one?
+    - The guests in front of you in the waiting line take the lowest chairs. What single number about that line do you need?
+    - Something that remembers one yes or no for each chair is enough. The wishes have the same range as the chairs, so the list you were given has one place for every chair and could carry that information as well.
+    - "Take the wishes 2, 4, 2, 4 and guest 3. Write down who sits where after everyone has come in, cross out the chairs that are taken, and then let the waiting guests go one by one."
+solutions:
+  - name: Act out both phases
+    explanation: Go through the guests and mark every chair that is taken. Remember the guests who have to wait. Then seat them one by one. For each one, look at the chairs from the lowest number until there is a free one. Stop at the guest in question.
+    time_complexity: O(n^2)
+    space_complexity: O(n)
+    trade_offs: It follows the story step by step. When many guests wish for the same chair, every search passes all the chairs that earlier searches have filled.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def chair_of(self, wishes: list[int], guest: int) -> int:
+                taken = [False] * (len(wishes) + 1)
+                waiting = []
+                for i, chair in enumerate(wishes):
+                    if taken[chair]:
+                        waiting.append(i)
+                    else:
+                        taken[chair] = True
+                        if i == guest:
+                            return chair
+                for i in waiting:
+                    chair = 1
+                    while taken[chair]:
+                        chair += 1
+                    taken[chair] = True
+                    if i == guest:
+                        return chair
+                raise ValueError("guest is not in the list")
+      java: |
+        class Solution {
+            public int chairOf(int[] wishes, int guest) {
+                boolean[] taken = new boolean[wishes.length + 1];
+                List<Integer> waiting = new ArrayList<>();
+                for (int i = 0; i < wishes.length; i++) {
+                    if (taken[wishes[i]]) {
+                        waiting.add(i);
+                    } else {
+                        taken[wishes[i]] = true;
+                        if (i == guest) return wishes[i];
+                    }
+                }
+                for (int i : waiting) {
+                    int chair = 1;
+                    while (taken[chair]) chair++;
+                    taken[chair] = true;
+                    if (i == guest) return chair;
+                }
+                throw new IllegalArgumentException("guest is not in the list");
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int chairOf(std::vector<int>& wishes, int guest) {
+                std::vector<bool> taken(wishes.size() + 1, false);
+                std::vector<int> waiting;
+                for (int i = 0; i < std::ssize(wishes); i++) {
+                    if (taken[wishes[i]]) {
+                        waiting.push_back(i);
+                    } else {
+                        taken[wishes[i]] = true;
+                        if (i == guest) return wishes[i];
+                    }
+                }
+                for (int i : waiting) {
+                    int chair = 1;
+                    while (taken[chair]) chair++;
+                    taken[chair] = true;
+                    if (i == guest) return chair;
+                }
+                throw std::invalid_argument("guest is not in the list");
+            }
+        };
+      typescript: |
+        export function chairOf(wishes: number[], guest: number): number {
+          const taken = new Array<boolean>(wishes.length + 1).fill(false);
+          const waiting: number[] = [];
+          for (const [i, chair] of wishes.entries()) {
+            if (taken[chair]) {
+              waiting.push(i);
+            } else {
+              taken[chair] = true;
+              if (i === guest) return chair;
+            }
+          }
+          for (const i of waiting) {
+            let chair = 1;
+            while (taken[chair]) chair++;
+            taken[chair] = true;
+            if (i === guest) return chair;
+          }
+          throw new Error("guest is not in the list");
+        }
+  - name: Count the waiting guests
+    explanation: Mark the taken chairs in a list with one entry for each chair. If the guest in question finds a free chair, that chair is the answer. Otherwise, count how many guests began to wait before this one. If there are k of them, they take the k lowest free chairs, so the answer is the next free chair after those.
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: It passes the guests once and the chairs once, and it leaves the input unchanged. It needs an extra list with n entries.
+    code:
+      python: |
+        class Solution:
+            def chair_of(self, wishes: list[int], guest: int) -> int:
+                taken = [False] * (len(wishes) + 1)
+                ahead = 0
+                for i, chair in enumerate(wishes):
+                    if not taken[chair]:
+                        taken[chair] = True
+                        if i == guest:
+                            return chair
+                    elif i < guest:
+                        ahead += 1
+                free = [chair for chair in range(1, len(wishes) + 1) if not taken[chair]]
+                return free[ahead]
+      java: |
+        class Solution {
+            public int chairOf(int[] wishes, int guest) {
+                boolean[] taken = new boolean[wishes.length + 1];
+                int ahead = 0;
+                for (int i = 0; i < wishes.length; i++) {
+                    int chair = wishes[i];
+                    if (!taken[chair]) {
+                        taken[chair] = true;
+                        if (i == guest) return chair;
+                    } else if (i < guest) {
+                        ahead++;
+                    }
+                }
+                int chair = 1;
+                while (taken[chair] || ahead-- > 0) chair++;
+                return chair;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int chairOf(std::vector<int>& wishes, int guest) {
+                std::vector<bool> taken(wishes.size() + 1, false);
+                int ahead = 0;
+                for (int i = 0; i < std::ssize(wishes); i++) {
+                    int chair = wishes[i];
+                    if (!taken[chair]) {
+                        taken[chair] = true;
+                        if (i == guest) return chair;
+                    } else if (i < guest) {
+                        ahead++;
+                    }
+                }
+                int chair = 1;
+                while (taken[chair] || ahead-- > 0) chair++;
+                return chair;
+            }
+        };
+      typescript: |
+        export function chairOf(wishes: number[], guest: number): number {
+          const taken = new Array<boolean>(wishes.length + 1).fill(false);
+          let ahead = 0;
+          for (const [i, chair] of wishes.entries()) {
+            if (!taken[chair]) {
+              taken[chair] = true;
+              if (i === guest) return chair;
+            } else if (i < guest) {
+              ahead++;
+            }
+          }
+          let chair = 1;
+          while (taken[chair] || ahead-- > 0) chair++;
+          return chair;
+        }
+  - name: Mark the chairs in the list of wishes
+    explanation: Wishes are positive, so the sign of an entry is free to carry a second fact. The entry at position c - 1 becomes negative when chair c is taken, and its absolute value is still the wish of guest c - 1. Read each wish without its sign. Count the guests who began to wait before the guest in question, and then find that guest's chair among the positive entries.
+    time_complexity: O(n)
+    space_complexity: O(1)
+    trade_offs: It needs no memory apart from a few variables. The caller's list is changed, and it works only because every wish is a valid chair number and never zero. Making all entries positive again would restore the list.
+    code:
+      python: |
+        class Solution:
+            def chair_of(self, wishes: list[int], guest: int) -> int:
+                ahead = 0
+                for i in range(len(wishes)):
+                    chair = abs(wishes[i])
+                    if wishes[chair - 1] > 0:
+                        wishes[chair - 1] *= -1
+                        if i == guest:
+                            return chair
+                    elif i < guest:
+                        ahead += 1
+                chair = 1
+                while wishes[chair - 1] < 0 or ahead > 0:
+                    if wishes[chair - 1] > 0:
+                        ahead -= 1
+                    chair += 1
+                return chair
+      java: |
+        class Solution {
+            public int chairOf(int[] wishes, int guest) {
+                int ahead = 0;
+                for (int i = 0; i < wishes.length; i++) {
+                    int chair = Math.abs(wishes[i]);
+                    if (wishes[chair - 1] > 0) {
+                        wishes[chair - 1] *= -1;
+                        if (i == guest) return chair;
+                    } else if (i < guest) {
+                        ahead++;
+                    }
+                }
+                int chair = 1;
+                while (wishes[chair - 1] < 0 || ahead-- > 0) chair++;
+                return chair;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int chairOf(std::vector<int>& wishes, int guest) {
+                int ahead = 0;
+                for (int i = 0; i < std::ssize(wishes); i++) {
+                    int chair = std::abs(wishes[i]);
+                    if (wishes[chair - 1] > 0) {
+                        wishes[chair - 1] *= -1;
+                        if (i == guest) return chair;
+                    } else if (i < guest) {
+                        ahead++;
+                    }
+                }
+                int chair = 1;
+                while (wishes[chair - 1] < 0 || ahead-- > 0) chair++;
+                return chair;
+            }
+        };
+      typescript: |
+        export function chairOf(wishes: number[], guest: number): number {
+          let ahead = 0;
+          for (let i = 0; i < wishes.length; i++) {
+            const chair = Math.abs(wishes[i]!);
+            if (wishes[chair - 1]! > 0) {
+              wishes[chair - 1]! *= -1;
+              if (i === guest) return chair;
+            } else if (i < guest) {
+              ahead++;
+            }
+          }
+          let chair = 1;
+          while (wishes[chair - 1]! < 0 || ahead-- > 0) chair++;
+          return chair;
+        }

@@ -3,8 +3,10 @@
 "use strict";
 const { writeSync } = require("node:fs");
 const { Writable } = require("node:stream");
+const { isMainThread } = require("node:worker_threads");
 
-for (const [name, fd] of [["stdout", 1], ["stderr", 2]]) {
+// A worker thread loads this file too. Its own streams send everything to the main thread and must stay as they are.
+for (const [name, fd] of isMainThread ? [["stdout", 1], ["stderr", 2]] : []) {
   const stream = new Writable({
     decodeStrings: true,
     write(chunk, _encoding, done) {

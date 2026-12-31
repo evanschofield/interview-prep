@@ -1,0 +1,273 @@
+schema_version: 1
+id: core-0026
+slug: one-lock-for-several-doors
+title: One lock for several doors
+difficulty: medium
+topics: [arrays-hashing]
+patterns: [group-by-key, canonical-form]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  An office building replaces its badge readers with ordinary locks. To save money, doors that are used by exactly the same people should get the same lock.
+
+  You are given the log of the badge readers. Each item `[door, badge]` of `records` says that the badge opened the door once. The records are in no particular order, and a badge can open the same door many times.
+
+  Two doors belong together if every badge that opened one of them also opened the other. It doesn't matter how often or in which order. Return all groups of doors that belong together. A group has at least two doors and contains every door that belongs with them. Leave out doors that belong with no other door. Only doors that appear in the log count.
+
+  The groups can be in any order, and so can the doors in each group. If there is no group, return an empty list.
+examples:
+  - test_id: lab-and-storage
+    explanation: The lab and the storage room were both opened by badges `a7` and `k2` only. The office was opened by `k2` alone, and the roof also by `m1`.
+  - test_id: two-groups
+    explanation: Doors 1 and 3 were opened by the same two badges, and doors 2, 4 and 5 by one badge.
+  - test_id: part-of-the-badges
+    explanation: Every badge that opened the gate also opened the garage. Badge `z` opened only the garage, so the two doors don't belong together.
+constraints:
+  - "`0 <= records.length <= 200000`"
+  - Each door and each badge has 1 to 10 characters. All of them are lowercase letters or digits.
+  - A door and a badge can have the same name, which has no meaning.
+signature:
+  kind: function
+  name: doorsWithSameLock
+  params:
+    - { name: records, type: { kind: list, of: { kind: list, of: { kind: string } } } }
+  returns: { kind: list, of: { kind: list, of: { kind: string } } }
+tests:
+  - id: lab-and-storage
+    visibility: sample
+    args: [[["lab", "a7"], ["office", "k2"], ["storage", "k2"], ["lab", "k2"], ["roof", "m1"], ["storage", "a7"], ["roof", "a7"], ["lab", "a7"], ["roof", "k2"]]]
+    expected: [["lab", "storage"]]
+  - id: two-groups
+    visibility: sample
+    args: [[["1", "p"], ["2", "q"], ["3", "q"], ["1", "q"], ["4", "q"], ["3", "p"], ["5", "q"]]]
+    expected: [["1", "3"], ["2", "4", "5"]]
+  - { id: part-of-the-badges, visibility: sample, args: [[["gate", "x"], ["garage", "x"], ["garage", "z"], ["gate", "x"]]], expected: [] }
+  - { id: empty-log, visibility: hidden, purpose: Smallest input, args: [[]], expected: [] }
+  - { id: single-record, visibility: hidden, purpose: A single door is not a group, args: [[["hall", "b"]]], expected: [] }
+  - { id: same-door-again, visibility: hidden, purpose: Fails code that lists a door once for each record, args: [[["hall", "b"], ["hall", "b"], ["hall", "b"]]], expected: [] }
+  - { id: different-number-of-times, visibility: hidden, purpose: Fails code that compares lists of badges and doesn't remove repeats, args: [[["a", "x"], ["b", "x"], ["a", "x"], ["a", "y"], ["b", "y"], ["b", "y"], ["b", "y"]]], expected: [["a", "b"]] }
+  - { id: different-order, visibility: hidden, purpose: Fails code that compares badges in the order of the log, args: [[["a", "x"], ["a", "y"], ["a", "z"], ["b", "z"], ["b", "x"], ["b", "y"]]], expected: [["a", "b"]] }
+  - { id: joined-names-look-alike, visibility: hidden, purpose: Fails code that joins badge names without a separator, args: [[["a", "x"], ["a", "yz"], ["b", "xy"], ["b", "z"], ["c", "xyz"]]], expected: [] }
+  - { id: same-number-of-badges, visibility: hidden, purpose: Fails code that compares only how many badges opened a door, args: [[["a", "x"], ["a", "y"], ["b", "x"], ["b", "z"], ["c", "y"], ["c", "z"]]], expected: [] }
+  - { id: same-first-and-last-badge, visibility: hidden, purpose: Fails code that compares only some of the badges, args: [[["a", "p"], ["a", "q"], ["a", "s"], ["b", "p"], ["b", "r"], ["b", "s"]]], expected: [] }
+  - { id: same-letters-in-all-badges, visibility: hidden, purpose: "Fails code that adds up or combines characters, because both doors have the same letters", args: [[["a", "ab"], ["a", "cd"], ["b", "ad"], ["b", "cb"], ["c", "cd"], ["c", "ab"]]], expected: [["a", "c"]] }
+  - { id: chain-of-shared-badges, visibility: hidden, purpose: Fails code that groups doors as soon as they share a badge, args: [[["a", "1"], ["b", "1"], ["b", "2"], ["c", "2"], ["c", "3"], ["d", "3"]]], expected: [] }
+  - { id: smaller-set-inside-larger-one, visibility: hidden, purpose: Fails code that checks the badges in one direction only, args: [[["big", "1"], ["big", "2"], ["big", "3"], ["small", "3"], ["small", "1"], ["other", "2"], ["other", "3"], ["other", "1"]]], expected: [["big", "other"]] }
+  - { id: all-doors-together, visibility: hidden, args: [[["d", "m"], ["c", "m"], ["b", "m"], ["a", "m"]]], expected: [["a", "b", "c", "d"]] }
+  - { id: door-named-like-a-badge, visibility: hidden, purpose: Fails code that keeps doors and badges in one map, args: [[["a", "b"], ["b", "a"], ["c", "b"], ["a", "c"], ["c", "c"]]], expected: [["a", "c"]] }
+  - { id: last-record-decides, visibility: hidden, purpose: Fails code that groups doors before it has read the whole log, args: [[["a", "x"], ["b", "x"], ["c", "x"], ["b", "y"]]], expected: [["a", "c"]] }
+  - { id: badges-nine-and-ten, visibility: hidden, args: [[["n", "10"], ["n", "9"], ["m", "9"], ["m", "10"], ["o", "910"], ["p", "109"]]], expected: [["m", "n"]] }
+  - id: large-many-doors
+    visibility: hidden
+    purpose: Comparing each door with all others is too slow
+    generator:
+      name: compose
+      params:
+        seed: 2601
+        args:
+          - kind: concat
+            parts:
+              - { kind: value, value: [["front0", "b1"], ["back0", "b2"], ["front0", "b3"], ["side0", "b1"]] }
+              - kind: list
+                count: 75000
+                of:
+                  kind: concat
+                  parts:
+                    - { kind: list, count: 1, of: { kind: string, count: 4, alphabet: abcdefghijklmnopqr } }
+                    - { kind: list, count: 1, of: { kind: string, count: 6, alphabet: abcdefghijklmnopqrstuvwxyz0123456789 } }
+              - { kind: value, value: [["back0", "b1"], ["front0", "b2"], ["side0", "b3"], ["back0", "b3"]] }
+    expected: [["back0", "front0"], ["jkha", "jmri"]]
+  - id: large-few-doors
+    visibility: hidden
+    purpose: Every badge opens the same doors again and again
+    generator:
+      name: compose
+      params:
+        seed: 2602
+        args:
+          - kind: concat
+            parts:
+              - { kind: value, value: [["d", "extra"]] }
+              - kind: list
+                count: 160000
+                of:
+                  kind: concat
+                  parts:
+                    - { kind: list, count: 1, of: { kind: string, count: 1, alphabet: abcdefgh } }
+                    - { kind: list, count: 1, of: { kind: string, count: 2, alphabet: abcdefghijklmnopqrstuvwxyz } }
+              - { kind: value, value: [["g", "extra"], ["a", "other"]] }
+    expected: [["d", "g"], ["b", "c", "e", "f", "h"]]
+comparator: { kind: unordered, depth: 2 }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Belonging together depends only on the set of badges of each door. If equal sets always turn into equal keys, doors never have to be compared with each other.
+  common_mistakes:
+    - Treating repeated records as different, so that a door that was opened twice by one badge matches nothing.
+    - Comparing badges in the order in which they appear in the log.
+    - Joining badge names without a separator, which can make different sets look equal.
+    - Grouping doors that share only some of their badges.
+    - Returning doors that belong with no other door as groups of one.
+  hints:
+    - The log is about single openings, but the question is about doors. What do you need to know about a door, and which details of the log can you ignore?
+    - You could collect the badges of each door and compare every door with every other one. How many comparisons would a hundred thousand doors need, even if each one were quick?
+    - Being used by the same people is an equality between whole sets. When is it possible to find equal things without comparing all pairs?
+    - A hash map can put equal things together, if each set is turned into something that can serve as a key and doesn't depend on order or repeats.
+    - "Take door 1 with the badges y, x, y, door 2 with x, y, and door 3 with xy. Write down what you would use to describe each door, so that the first two descriptions are equal and the third is different."
+solutions:
+  - name: Compare each door with every group
+    explanation: Collect the set of badges for each door. Then take the doors one by one and compare the set with that of the first door of every group so far. If the sets are equal, the door joins this group. Otherwise it starts a new group. At the end, drop the groups with a single door.
+    time_complexity: O(n + d^2 * b)
+    space_complexity: O(n)
+    trade_offs: It needs only a test if two sets are equal, and no key. If most of the d doors are unique, there are about as many groups as doors, so almost all pairs are compared. The factor b is the largest number of badges at one door. Most comparisons are shorter in practice, because sets of different sizes can't be equal.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def doors_with_same_lock(self, records: list[list[str]]) -> list[list[str]]:
+                badges: dict[str, set[str]] = {}
+                for door, badge in records:
+                    badges.setdefault(door, set()).add(badge)
+                groups: list[list[str]] = []
+                for door, opened_by in badges.items():
+                    for group in groups:
+                        if badges[group[0]] == opened_by:
+                            group.append(door)
+                            break
+                    else:
+                        groups.append([door])
+                return [group for group in groups if len(group) > 1]
+      java: |
+        class Solution {
+            public List<List<String>> doorsWithSameLock(List<List<String>> records) {
+                Map<String, Set<String>> badges = new HashMap<>();
+                for (List<String> record : records) {
+                    badges.computeIfAbsent(record.get(0), door -> new HashSet<>()).add(record.get(1));
+                }
+                List<List<String>> groups = new ArrayList<>();
+                for (String door : badges.keySet()) {
+                    List<String> match = null;
+                    for (List<String> group : groups) {
+                        if (badges.get(group.get(0)).equals(badges.get(door))) {
+                            match = group;
+                            break;
+                        }
+                    }
+                    if (match == null) {
+                        match = new ArrayList<>();
+                        groups.add(match);
+                    }
+                    match.add(door);
+                }
+                groups.removeIf(group -> group.size() < 2);
+                return groups;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<std::vector<std::string>> doorsWithSameLock(std::vector<std::vector<std::string>>& records) {
+                std::unordered_map<std::string, std::set<std::string>> badges;
+                for (const auto& record : records) badges[record[0]].insert(record[1]);
+                std::vector<std::vector<std::string>> groups;
+                for (const auto& [door, openedBy] : badges) {
+                    auto match = std::ranges::find_if(groups, [&](const auto& group) {
+                        return badges[group[0]] == openedBy;
+                    });
+                    if (match == groups.end()) groups.push_back({door});
+                    else match->push_back(door);
+                }
+                std::erase_if(groups, [](const auto& group) { return group.size() < 2; });
+                return groups;
+            }
+        };
+      typescript: |
+        export function doorsWithSameLock(records: string[][]): string[][] {
+          const badges = new Map<string, Set<string>>();
+          for (const [door, badge] of records as [string, string][]) {
+            const openedBy = badges.get(door);
+            if (openedBy) openedBy.add(badge);
+            else badges.set(door, new Set([badge]));
+          }
+          const isEqual = (a: Set<string>, b: Set<string>): boolean => {
+            if (a.size !== b.size) return false;
+            for (const badge of a) if (!b.has(badge)) return false;
+            return true;
+          };
+          const groups: string[][] = [];
+          for (const [door, openedBy] of badges) {
+            const group = groups.find((candidate) => isEqual(badges.get(candidate[0]!)!, openedBy));
+            if (group) group.push(door);
+            else groups.push([door]);
+          }
+          return groups.filter((group) => group.length > 1);
+        }
+  - name: Use the set of badges as a key
+    explanation: Collect the set of badges for each door, which removes repeats. Turn each set into a key that is the same for equal sets and different for all others, and collect the doors with the same key in a hash map. Python can hash a frozen set, and a Java set has a hash code that doesn't depend on order. In C++ and TypeScript, the badges are sorted and joined with a space, which can't be part of a name. Return the groups with at least two doors.
+    time_complexity: "O(n log n) in C++ and TypeScript, O(n) on average in Python and Java"
+    space_complexity: O(n)
+    trade_offs: No door is ever compared with an unrelated one, so the time depends only on the n records. A joined key is easy to inspect, but it needs sorting and a safe separator. Hashing the set itself avoids both, but not every language offers it.
+    code:
+      python: |
+        class Solution:
+            def doors_with_same_lock(self, records: list[list[str]]) -> list[list[str]]:
+                badges: dict[str, set[str]] = {}
+                for door, badge in records:
+                    badges.setdefault(door, set()).add(badge)
+                groups: dict[frozenset[str], list[str]] = {}
+                for door, opened_by in badges.items():
+                    groups.setdefault(frozenset(opened_by), []).append(door)
+                return [group for group in groups.values() if len(group) > 1]
+      java: |
+        class Solution {
+            public List<List<String>> doorsWithSameLock(List<List<String>> records) {
+                Map<String, Set<String>> badges = new HashMap<>();
+                for (List<String> record : records) {
+                    badges.computeIfAbsent(record.get(0), door -> new HashSet<>()).add(record.get(1));
+                }
+                // The sets don't change anymore, so they are safe as keys.
+                Map<Set<String>, List<String>> groups = new HashMap<>();
+                badges.forEach((door, openedBy) ->
+                    groups.computeIfAbsent(openedBy, key -> new ArrayList<>()).add(door));
+                List<List<String>> result = new ArrayList<>(groups.values());
+                result.removeIf(group -> group.size() < 2);
+                return result;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<std::vector<std::string>> doorsWithSameLock(std::vector<std::vector<std::string>>& records) {
+                std::unordered_map<std::string, std::set<std::string>> badges;
+                for (const auto& record : records) badges[record[0]].insert(record[1]);
+
+                std::unordered_map<std::string, std::vector<std::string>> groups;
+                for (const auto& [door, openedBy] : badges) {
+                    std::string key;
+                    for (const auto& badge : openedBy) key += badge + ' ';
+                    groups[key].push_back(door);
+                }
+
+                std::vector<std::vector<std::string>> result;
+                for (auto& [key, group] : groups) {
+                    if (group.size() > 1) result.push_back(std::move(group));
+                }
+                return result;
+            }
+        };
+      typescript: |
+        export function doorsWithSameLock(records: string[][]): string[][] {
+          const badges = new Map<string, Set<string>>();
+          for (const [door, badge] of records as [string, string][]) {
+            const openedBy = badges.get(door);
+            if (openedBy) openedBy.add(badge);
+            else badges.set(door, new Set([badge]));
+          }
+          const groups = new Map<string, string[]>();
+          for (const [door, openedBy] of badges) {
+            const key = [...openedBy].sort().join(" ");
+            const group = groups.get(key);
+            if (group) group.push(door);
+            else groups.set(key, [door]);
+          }
+          return [...groups.values()].filter((group) => group.length > 1);
+        }
