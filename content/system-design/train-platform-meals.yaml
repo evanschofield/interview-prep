@@ -93,7 +93,7 @@ sample_answer:
     api: |
       `POST /orders` with a request key stores the order as unpaid and asks the payment service to charge it, and is refused within 60 minutes of the predicted arrival. `POST /orders/{id}/cancel` is accepted while the order is unpaid or waiting, and otherwise answers `already cooking`. `GET /orders/{id}` returns state, predicted arrival, platform and the age of the last report.
 
-      The kitchen screen reads `GET /kitchens/{id}/orders`, with each order's start time, and sends `start {order, attempt, time}`, with the time of the tap. The runner's phone reads `GET /stations/{id}/handovers`, with coach, platform and code, and sends `handed over {order, time}` after checking the code, also without coverage.
+      The kitchen screen reads `GET /kitchens/{id}/orders`, with each order's start time, and sends `start {order, attempt, time}`, with the time of the tap. The runner's phone reads `GET /stations/{id}/handovers`, with coach, platform, code and when each meal was cooked, and sends `handed over {order, time}` after checking the code, also without coverage.
 
       A feed consumer applies a report only if its number is above the stored one for that train and day, updating the run and its later stops in one transaction.
     data_model: |
@@ -114,7 +114,7 @@ sample_answer:
     deep_dives: |
       **Silence.** A held train sends nothing, so its prediction goes stale and looks good. If a train is more than 5 minutes overdue at its next point while other trains are still reporting, add that excess to its predicted arrival and departure wherever the kitchen rules use them, including cook again. Its meals then wait if the hold began well before their start time. A single lost report can cause the same delay, and a late meal, until the next one. If the whole feed is quiet, don't add anything: cook on the last predictions, stop taking orders for affected trains and alert staff.
 
-      **After cooking starts.** If the new predicted arrival is more than 30 minutes after the meal is cooked, the screen lists it again as "cook again" at the new start time. The tap increases `attempt` only from the number the screen saw, so two taps make one meal. If the train comes early, the runner is told to hurry. A skipped or canceled stop sets unstarted orders to canceled and cooking ones to missed, both owing a refund.
+      **After cooking starts.** If the new predicted arrival is more than 30 minutes after the meal is cooked, the screen lists it again as "cook again" at the new start time. The tap increases `attempt` only from the number the screen saw, so two taps make one meal. A meal more than 30 minutes old is never handed over. If no fresh one can be cooked, the order is missed and refunded. If the train comes early, the runner is told to hurry. A skipped or canceled stop sets unstarted orders to canceled and cooking ones to missed, both owing a refund.
 
       **Races and outages.** Start, cancel and the payment result are conditional updates of the order's state, so a start and a cancel can't both succeed. A canceled order is marked as owing a refund, and the refund job cancels its reference if it is unpaid and refunds it if it was paid. An offline screen keeps showing its last list and sends taps later with their time. A cancel can then succeed for a meal already on the stove. The passenger isn't charged, and the waste is counted.
 
