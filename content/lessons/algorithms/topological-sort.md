@@ -54,7 +54,7 @@ The **in-degree** of a node is the number of edges that point to it.
 3. Remove one, append it to the order, and lower the in-degree of each node it points to.
 4. Add the nodes that reach 0, and repeat.
 
-If the order ends up shorter than the number of nodes, there is a cycle. The missing nodes are those on cycles *and* those that can only be reached after a cycle, so don't report all of them as the cycle.
+If the order ends up shorter than the number of nodes, there is a cycle. The missing nodes are those on cycles *and* those that a cycle leads to, so don't report all of them as the cycle.
 
 ### Depth-first search
 

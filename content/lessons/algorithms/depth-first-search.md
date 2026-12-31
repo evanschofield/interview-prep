@@ -28,11 +28,11 @@ Interviewers ask about it because it is the base of many graph and tree answers:
 
 ## Intuition
 
-A hiker explores a cave with a ball of string. At each junction she takes a passage she hasn't tried and unrolls string behind her. At a dead end, or a place she has seen, she winds the string back to the previous junction. The string always shows one path from the entrance to where she is.
+A surveyor maps a river system by canoe, starting at the mouth. At each fork she takes a branch she hasn't tried and keeps paddling until the water gives out. Then she drifts back to the last fork that still has an untried branch. Her list of the forks between the mouth and the canoe grows as she goes up and shrinks as she comes back.
 
 ## How it works
 
-The recursive form is three lines: mark the node, then call the search on each neighbor that isn't marked. The call stack plays the part of the string.
+The recursive form is three lines: mark the node, then call the search on each neighbor that isn't marked. The call stack plays the part of her list of forks.
 
 ### Three states
 

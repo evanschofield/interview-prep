@@ -28,7 +28,7 @@ Interviewers ask about it because it's short to describe and full of consequence
 
 ## Intuition
 
-You're lining up a class by height. Ask one student to step forward. Everyone shorter moves to the left of them and everyone taller to the right. That student now stands in their final place, and the two groups can sort themselves without ever talking to each other.
+A seed bank has a tray of envelopes to put in order of harvest year. Pull one out. Move every older envelope to its left and every newer one to its right. The envelope you pulled now stands in its final place, and the two groups can be sorted separately, without ever being compared with each other.
 
 ## How it works
 
@@ -49,7 +49,7 @@ The equal group is finished. With many duplicate keys, that removes a large part
 
 ### Choosing the pivot
 
-The best pivot splits the range in half. Taking the first or last item fails badly on sorted input, which is common. A **random** pivot makes a bad run of splits unlikely for every input. The median of three samples is cheaper, but someone who knows the rule can build an input that defeats it.
+The best pivot splits the range in half. Taking the first or last item fails badly on sorted input, which is common. A **random** pivot makes a long run of bad splits unlikely for every input with distinct keys. The median of three samples is cheaper, but someone who knows the rule can build an input that defeats it.
 
 The programs below take the middle item, so that all four languages do the same steps. It handles sorted input well, but it is also a fixed rule.
 
