@@ -1,0 +1,152 @@
+id: sd-011
+slug: carrier-api-quota
+title: Staying under a shipping carrier's request limit
+difficulty: hard
+categories: [rate-limiting, reliability]
+prompt: |
+  An online retailer calls a shipping carrier's API to show delivery prices at checkout and to create parcel labels. About 200 application servers make these calls. The carrier allows a fixed number of requests in any one second, and blocks the retailer's account for 15 minutes when that is exceeded.
+
+  Checkout prices are needed at once, while labels can wait, but every label must be ready before the carrier collects the parcels.
+
+  Design the part of the system that keeps the retailer within the limit.
+clarifications:
+  - question: What is the limit exactly?
+    answer: At most 100 requests arriving in any period of one second, counted at the carrier. Rejected requests count too.
+  - question: How many calls are there?
+    answer: About 20 price requests a second on average, peaks of 70, and short bursts of 150 during sales. About 1.5 million labels a day.
+  - question: How long can checkout wait?
+    answer: 800 milliseconds. After that it shows a standard price from a table, which costs the company a little.
+  - question: When must labels be ready?
+    answer: The carrier collects at 18:00. All orders for that day are in by 16:00, and label requests arrive evenly between 06:00 and 16:00.
+  - question: Is it safe to repeat a label request?
+    answer: Yes, if it carries the same order reference. The carrier then returns the same label. A label can be voided.
+  - question: How long do requests take to reach the carrier?
+    answer: Usually 40 milliseconds, and in normal conditions they vary by less than 200 milliseconds. The network gives no guarantee.
+  - question: Is it better to be blocked rarely or to send less?
+    answer: A block stops all checkouts and labels for 15 minutes. The company is willing to leave some of the limit unused to avoid it.
+  - question: Do other programs use the same account?
+    answer: Today some teams call the carrier directly from their own scripts. You may change that.
+  - question: Where does the system run?
+    answer: In one region, across several data centers.
+stage_guidance:
+  requirements: List what the system must guarantee, what it may give up and which calls matter most. Ask about anything the description leaves open.
+  estimates: Estimate the demand for each kind of call and compare it with what is allowed.
+  api: Describe the operations that the application servers use, with their inputs, outputs and error cases.
+  data_model: Decide what has to be stored and what may be lost.
+  high_level: Name the main components and follow one price request and one label.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: hard-limit
+    stage: requirements
+    criterion: Treats the limit as something never to cross
+    look_for: "Required: prefers not sending over risking a block, including when a component fails. Extra: says the network prevents an absolute guarantee."
+  - id: window
+    stage: estimates
+    criterion: Understands a limit over any one second
+    look_for: "Required: shows that saved-up bursts or counters that reset each second can exceed it. Extra: notes that arrival time at the carrier is what counts."
+  - id: capacity
+    stage: estimates
+    criterion: Checks that both kinds of work fit
+    look_for: "Required: labels need about 42 a second over 10 hours, which fits beside average price requests under the chosen rate. Extra: price bursts above the limit can't all be served."
+  - id: margin
+    stage: estimates
+    criterion: Chooses a sending rate with a reasoned margin
+    look_for: "Required: a rate below 100 with a stated reason. Extra: relates the margin to the variation in travel time."
+  - id: fast-failure
+    stage: api
+    criterion: Refuses price requests that can't be served in time
+    look_for: "Required: a quick answer that lets checkout use the table. Extra: the caller's deadline travels with the request."
+  - id: jobs
+    stage: data_model
+    criterion: Stores label work durably and with a unique reference
+    look_for: "Required: labels survive restarts and are queued once per order. Extra: a state for a request sent with no answer."
+  - id: single-point
+    stage: high_level
+    criterion: Puts every call through one point of control
+    look_for: "Required: no server or script can call the carrier without it, for example because only it holds the key. Extra: spaces requests evenly."
+  - id: priority
+    stage: deep_dives
+    criterion: Shares capacity between prices and labels
+    look_for: "Required: prices go first and labels still finish by 18:00. Extra: watches whether the backlog can still finish."
+  - id: failover
+    stage: deep_dives
+    criterion: Replaces a failed limiter without two sending at once
+    look_for: "Required: a new sender waits until the old one must have stopped and its requests have arrived. Extra: names what a paused process could still do."
+  - id: unknown-label
+    stage: deep_dives
+    criterion: Handles a label request with no answer
+    look_for: "Required: repeats with the same reference and counts it against the limit. Extra: handles an order canceled meanwhile."
+  - id: rejection
+    stage: deep_dives
+    criterion: Reacts to being blocked
+    look_for: "Required: stops sending and alerts instead of retrying. Extra: checkout uses the table and labels resume afterward."
+  - id: limits
+    stage: trade_offs
+    criterion: Names what safety costs
+    look_for: "Required: unused capacity and short pauses on failover. Extra: what would be needed for more than one region."
+follow_ups:
+  - The sending process freezes for 10 seconds and then resumes. What can it send?
+  - A sale brings 150 price requests a second for 5 minutes. What happens to prices and labels?
+  - The label backlog at 15:00 is larger than usual. How do you know whether it will finish, and what can you do?
+  - The company opens a second region that also calls the carrier with the same account. What do you change?
+sample_answer:
+  stages:
+    requirements: |
+      All calls to the carrier pass through one system. Price requests answer within 800 ms or are refused quickly. Every label is created before 18:00.
+
+      The first rule is not to exceed the limit, also during failures. When in doubt, send nothing: checkout has a fallback and labels can wait. Because the carrier counts arrivals and the network can delay packets without bound, the design makes a block very unlikely rather than impossible.
+    estimates: |
+      1.5 million labels in 10 hours is 42 a second. With 20 price requests, the average demand is 62. At a price peak of 70 it is 112, over the limit, so labels must give way. A burst of 150 can't be served even without labels.
+
+      **Rate.** Send one request every 12.5 ms, 80 a second, with no saved-up burst. Suppose a request leaves within 20 ms of its slot and travel times vary by 200 ms. The requests that arrive within one second then come from slots spread over at most 1.22 seconds, which hold at most 98. That is under 100.
+
+      A token bucket with rate 100 and capacity 100 could send 200 in one second. A counter that resets each second can send 100 just before and 100 just after the reset.
+
+      With 80 a second, 20 for prices leaves 60 for labels, so 1.5 million need about 7 hours of sending, within the 10 available.
+    api: |
+      `POST /quotes` carries the parcel details and a deadline. The reply is the carrier's price, or `429` or a timeout, after which checkout uses the table. A request that can't get a slot before its deadline is refused at once.
+
+      `PUT /labels/{order}` queues a label. The order is the key, so repeats do nothing. Different details under the same reference are refused; a changed order gets a new reference, because the carrier would return the old label. `GET /labels/{order}` returns its state. `DELETE` cancels.
+
+      Only the gateway holds the carrier key. Change the key when the scripts move to the gateway, so a forgotten one fails instead of using up the limit.
+    data_model: |
+      `label_job`: order reference (unique), parcel details, state (`pending`, `sending`, `done`, `failed`, `void_pending`, `canceled`), attempts, last attempt time and label. Price requests are kept only in memory; losing one costs a standard price.
+
+      `sender_lease`: one row with owner, expiry and, after a block, the time until which nothing may be sent.
+
+      The database has two standbys, a commit waits for one of them and failover promotes the one with the newest log. A queued label then isn't lost, and two gateways can't both hold a lease. The cost is a round trip on each commit. If neither standby answers, all sending stops.
+    high_level: |
+      There is an active **gateway** and a standby. Application servers send their calls to the active one, which calls the carrier itself. It doesn't hand out permission for servers to send later, because then server pauses and network delays would add to the spread.
+
+      The gateway has one pacer. A missed slot is skipped, never made up later. Connections are kept open and carry one request at a time, so a lost packet can't hold back others that then arrive together. A request that isn't written within 20 ms of its slot waits for another, and automatic retries in the HTTP library are off. At each slot it takes the oldest price request that can still meet its deadline. If there is none, it takes a label job. The job is marked `sending` and committed before the call. Jobs are fetched and marked slightly ahead so that the pacer never waits for the database.
+
+      The standby refuses calls. 80 requests a second is tiny for one process. Redundancy, not throughput, is the reason for two.
+    deep_dives: |
+      **Failover.** The active gateway renews its lease every second. The database gives it 3 seconds. The gateway itself sends only until 2 seconds after it *began* its last successful renewal, measured with its own steady clock, so it stops before the database considers the lease free. The standby takes an expired lease and then stays silent for 1.5 seconds, so that the old requests have arrived. A normal deployment releases the lease and keeps the same quiet period.
+
+      If the gateway can't reach the database, it stops sending.
+
+      A process can freeze between checking the time and writing to the network, and send late after the standby started. The check sits next to the write, and one request is written at a time, which leaves at most one stray request, covered by the margin. The carrier can't check a lease number, so nothing closes this completely.
+
+      **Labels without an answer.** A job in `sending` for longer than the call timeout is sent again with the same reference, at a new slot. After repeated failures it goes to a person. After a database restore, the order system queues the day's orders again, and the same references return the same labels. A cancel of a `pending` job takes it to `canceled`. A cancel of a `sending` or `done` job sets `void_pending`: the gateway repeats the label call if needed, then voids the label, and both calls take slots. Cancel and send change the same row conditionally, so a late reply can't turn `void_pending` into `done`.
+
+      **Being blocked.** On a block response, store the end of the block in the lease row, so a standby that takes over respects it. Stop all sends for 15 minutes, answer prices with a refusal at once and alert. Then resume at a lower rate until the cause is known. Retrying during the block only adds rejected requests.
+    trade_offs: |
+      **Unused capacity.** 20 of every 100 are never used. Measured travel variation can justify a higher rate, but a mistake costs 15 minutes of everything.
+
+      **Priority.** During a long burst, prices take every slot and labels stop. Each minute, compare the backlog with the remaining time. If labels need more than the slots left over, reserve a share for them and let more checkouts use the table. Reusing a price for an identical route and weight for a few minutes lowers demand, if the carrier permits it.
+
+      **Failover** pauses calls for a few seconds. That is acceptable with a fallback price.
+
+      **A second region** can't share this pacer cheaply, since each slot would need a cross-region answer. Give each region a fixed share, such as 50 and 30, that adds up to 80, and change shares by lowering one before raising the other with a delay. The quiet period and formula must use the worst variation of either region.
+
+      Watch the sending rate, the carrier's rejections, price requests refused, label backlog against time left, and travel time variation, which the margin depends on.
+  alternatives:
+    - choice: A shared token store that servers ask for permission before calling the carrier themselves
+      when_better: Request bodies are large or the rate is far higher than one gateway handles. Delays between permission and arrival then need a much larger margin.
+    - choice: A fixed share of the rate for each server
+      when_better: The number of servers is small and stable and load is even. It needs no central component and wastes the shares of idle servers.
+    - choice: A token bucket that allows bursts
+      when_better: The other side's limit is defined as a bucket with a known burst size, or exceeding it only rejects the extra requests.
+related_lessons: [concurrency, consistency-and-cap]
