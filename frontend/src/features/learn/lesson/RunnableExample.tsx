@@ -55,6 +55,7 @@ export function RunnableExample({
 }) {
   const label = useId();
   const editor = useRef<EditorHandle>(null);
+  const runButton = useRef<HTMLButtonElement>(null);
   const [settings] = useSettings();
   const [editing, setEditing] = useState(false);
   const [edits, setEdits] = useState<ExampleCode>({});
@@ -135,7 +136,13 @@ export function RunnableExample({
         }))}
       />
       <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-1.5">
-        <Button shortcut="Mod+Enter" pending={run.isPending} disabled={sandboxDown} onClick={start}>
+        <Button
+          ref={runButton}
+          shortcut="Mod+Enter"
+          pending={run.isPending}
+          disabled={sandboxDown}
+          onClick={start}
+        >
           Run
         </Button>
         <Button
@@ -153,6 +160,9 @@ export function RunnableExample({
             onClick={() => {
               if (editing) editor.current?.replace(original);
               setEdits({ ...edits, [language]: original });
+              // This button goes away. Focus must stay in the example, or Ctrl+Enter stops working.
+              if (editing && editor.current) editor.current.focus();
+              else runButton.current?.focus();
             }}
           >
             Reset

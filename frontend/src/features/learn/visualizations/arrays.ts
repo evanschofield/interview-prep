@@ -335,7 +335,9 @@ export const arrayVisualizations: Record<string, Visualization> = {
   "insertion-sort": {
     title: "Insertion sort",
     legend: { active: "Moved in this step", chosen: "Sorted part" },
-    examples: [{ id: "sort", label: "6 values", steps: () => insertionSort([5, 2, 4, 6, 1, 3]) }],
+    examples: [
+      { id: "sort", label: "6 values", steps: () => insertionSort([31, 12, 44, 27, 8, 36]) },
+    ],
   },
   "merge-sort": {
     title: "Merge sort",
@@ -353,13 +355,13 @@ export const arrayVisualizations: Record<string, Visualization> = {
     examples: [
       {
         id: "found",
-        label: "Find 23",
-        steps: () => binarySearch([2, 5, 8, 12, 16, 23, 38, 41, 56, 72], 23),
+        label: "Find 45",
+        steps: () => binarySearch([4, 9, 13, 20, 27, 34, 45, 51, 68, 80], 45),
       },
       {
         id: "missing",
         label: "Find 40, which is missing",
-        steps: () => binarySearch([2, 5, 8, 12, 16, 23, 38, 41, 56, 72], 40),
+        steps: () => binarySearch([4, 9, 13, 20, 27, 34, 45, 51, 68, 80], 40),
       },
     ],
   },
@@ -367,11 +369,11 @@ export const arrayVisualizations: Record<string, Visualization> = {
     title: "Two pointers from both ends",
     legend: { active: "The two pointers", muted: "Ruled out" },
     examples: [
-      { id: "found", label: "Sum of 10", steps: () => twoPointers([1, 3, 4, 6, 8, 11], 10) },
+      { id: "found", label: "Sum of 27", steps: () => twoPointers([2, 5, 9, 14, 18, 23], 27) },
       {
         id: "missing",
-        label: "Sum of 16, which is missing",
-        steps: () => twoPointers([1, 3, 4, 6, 8, 11], 16),
+        label: "Sum of 24, which is missing",
+        steps: () => twoPointers([2, 5, 9, 14, 18, 23], 24),
       },
     ],
   },
