@@ -92,7 +92,7 @@ tutor_notes:
     - Suppose you go through the box once for each size. How often would you read the same glove if almost every glove has its own size?
     - Does it matter where in the box a glove lies? Think about what remains of one size when you ignore the order.
     - A structure that finds a few numbers by size fits well here. Then think about which gloves you would match first if you had to pair them on a table.
-    - "Take size 6 with two left gloves, one right glove and four gloves for either hand. Lay out the pairs by hand, first with the flexible gloves matched among themselves and then with them saved for last. Compare how many gloves are left over."
+    - "Take size 6 with three left gloves, one right glove and four gloves for either hand. Lay out the pairs by hand, first with the flexible gloves matched among themselves and then with them saved for last. Compare how many pairs you get."
 solutions:
   - name: Search the box for every size
     explanation: Collect the different sizes. For each one, go through all gloves and count those that fit only the left hand, only the right hand, and either hand. The number of pairs is limited in three ways. There must be a glove for each left hand, a glove for each right hand, and two gloves for each pair. The smallest of these three limits can always be reached.
