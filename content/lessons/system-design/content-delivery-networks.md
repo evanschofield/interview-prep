@@ -74,7 +74,7 @@ For the annotated parts, either send them from the origin with `Cache-Control: p
 ### A private file in a shared cache
 
 1. The app serves `/parts/mine.pdf`, choosing the file from the player's session cookie.
-2. The response has no `Cache-Control` header.
+2. The response has no `Cache-Control` header and sets no cookie.
 3. The CDN caches files that end in `.pdf`. Cloudflare's default behavior, for example, goes by file extension, and keeps a `200` response without cache headers for two hours.
 4. The next player asks for the same URL and receives the first player's part.
 

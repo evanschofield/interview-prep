@@ -273,7 +273,7 @@ mark before charging: 600 cents
 mark and charge together: 1000 cents
 ```
 
-Recording the ID separately fails both ways: after the charge it can double it, and before the charge it can lose it. In a database, "together" means one transaction, with the message ID under a unique constraint, so that two consumers at once can't both succeed. For a call to an outside service, pass an [idempotency key](/learn/api-design) instead.
+Recording the ID separately fails both ways: after the charge it can double it, and before the charge it can lose it. In a database, "together" means one transaction, with the message ID under a unique constraint, so that two consumers at once can't both succeed. Let the producer assign the ID, such as a cycle number from the machine: a message that is published twice can get two different broker IDs. For a call to an outside service, pass an [idempotency key](/learn/api-design) instead.
 
 Each delivery takes O(1) time on average here (a hash set), and the set grows with the number of messages. Delete old IDs only after no redelivery or replay can bring them back.
 
