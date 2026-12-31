@@ -41,7 +41,7 @@ Without the queue, a billing service that is down for an hour loses charges, unl
 
 In a **work queue**, such as a RabbitMQ queue or Amazon SQS, each message goes to one consumer and is removed after that consumer **acknowledges** it. Several consumers share the work.
 
-In a **log**, such as Apache Kafka, messages stay for a retention period, whether read or not. A topic is split into **partitions**. Within one consumer group, each partition is read by one consumer at a time, which records its position, the **offset**. Another group can read the same messages for another purpose, or replay them.
+In a **log**, such as Apache Kafka, messages stay for a retention period, whether read or not. A topic is split into **partitions**. Within a classic **consumer group**, each partition is read by one consumer at a time, which records its position, the **offset**. Another group can read the same messages for another purpose, or replay them. Kafka 4.2 also has production-ready **share groups**, whose consumers share a partition, so don't rely on processing order there.
 
 ### When to acknowledge
 
@@ -285,7 +285,7 @@ Each delivery takes O(1) time on average here (a hash set), and the set grows wi
 2. The service crashes before it publishes "balance changed".
 3. The database is right, and every consumer is unaware.
 
-Use an outbox, described in [choosing a database](/learn/choosing-a-database): commit the message as a row with the change, and publish it from there until the broker confirms. That can publish twice, which your consumers already handle.
+Use an outbox, described in [choosing a database](/learn/choosing-a-database): commit the message as a row with the change, and publish it from there until the broker confirms. That can publish twice, which your consumers already handle. Find unsent rows by a mark on each row, not by "IDs after the last one I saw": a lower ID can commit later and be skipped.
 
 ### Order
 
@@ -299,9 +299,9 @@ One malformed message fails, returns and fails again, forever, and in an ordered
 
 1. Arrivals reach 50 per second while consumers finish 40.
 2. The queue grows by 10 per second, 36,000 messages in an hour.
-3. Residents see charges an hour late, and then the broker fills its disk or expires messages.
+3. A new charge now waits behind 36,000 others, or 36,000 / 40 = 900 seconds. After four hours it waits an hour, and in the end the broker fills its disk or expires messages.
 
-A queue moves a spike in time; it doesn't add capacity. Alarm on the **age of the oldest message**, set a length limit, and decide what happens at the limit: slow the producer, reject, or drop what has lost its value. Before adding consumers, check that the database behind them isn't the limit. In Kafka, consumers beyond the partition count in one group sit idle.
+A queue moves a spike in time; it doesn't add capacity. Alarm on the **age of the oldest message**, set a length limit, and decide what happens at the limit: slow the producer, reject, or drop what has lost its value. Before adding consumers, check that the database behind them isn't the limit. In a classic Kafka consumer group, consumers beyond the partition count sit idle. Choose enough partitions at the start: adding more changes where keys go (from 6 to 8 with hash modulo, 75% move), so old and new events of one machine can be processed out of order. To add them safely, stop producing until consumers have caught up, or move to a new topic.
 
 ## Cost
 

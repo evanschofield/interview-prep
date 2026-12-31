@@ -5,7 +5,7 @@ title: Estimation
 section: system-design
 order: 1
 summary: Turn stated assumptions into rates, sizes and bandwidth, and use the result to make a design decision.
-minutes: 6
+minutes: 5
 has_code: false
 related_lessons: [scaling, caching]
 related_problems: []
@@ -120,10 +120,11 @@ For capacity, assume these cautious figures for one ordinary server until you ha
 |---|---|
 | Small indexed queries on a relational database | 10,000 per second |
 | Rows read through an index | 100,000 per second |
-| Durable commits | 1,000 per second |
+| Durable commits, one after another | about 1,000 per second |
+| Durable commits from many concurrent clients | 10,000 per second or more |
 | Small responses served from memory by a web server | 20,000 per second |
 
-Query shape, row size and hardware change them many times over.
+Concurrent commits can share one wait for the disk, which is called **group commit**. Query shape, row size and hardware change all these figures many times over.
 
 A day has 86,400 seconds, so a million events per day average about 12 per second.
 

@@ -5,7 +5,7 @@ title: Rate limiting
 section: system-design
 order: 10
 summary: Limit how much each caller can do, choose how bursts are treated, and count correctly across several servers.
-minutes: 8
+minutes: 9
 has_code: true
 related_lessons: [reliability, api-design, caching]
 related_problems: []
@@ -18,7 +18,7 @@ self_check:
   - question: A limit of 60 per minute is enforced separately on 4 servers. What does a caller get?
     answer: Up to 240 per minute if requests spread over all four. Count in a shared store, or give each server a share and accept that uneven traffic is then rejected early.
   - question: Why is "read the counter, compare, then add one" wrong on a shared store?
-    answer: Two servers can read the same value and both accept. Make the increment atomic and decide from the value that it returns, or run the whole step as one script.
+    answer: Two servers can read the same value and both accept. Use one atomic step. For a fixed window, increment and decide from the returned value. For other methods, check and add in one script.
 ---
 
 **Rate limiting** caps how many requests, or how much work, a caller may use in a period. Requests over the limit are rejected or delayed.
@@ -51,7 +51,9 @@ A limit protects against overuse and shares capacity fairly. It isn't a full def
 
 A **token bucket** holds up to `b` tokens and gains `r` per second. Each request takes one. So a period of t seconds admits at most `b + r x t` requests. A leaky bucket instead holds back excess requests and releases them at a fixed pace. nginx's `limit_req` module uses a leaky bucket, allows no burst unless you set one and rejects with status 503 by default.
 
-The **sliding counter** adds the current window's count to a share of the previous one, as if its requests had been spread evenly. It can accept slightly too many or too few.
+The **sliding counter** adds the current window's count to a share of the previous one, as if its requests had been spread evenly. Requests are rarely that even, so it can accept too many or too few.
+
+Only the sliding log guarantees at most 10 requests in any 60 seconds. In our search over request patterns with a limit of 10, the fixed window and the sliding counter each let a caller through 20 times within 60 seconds, and the token bucket of this lesson 19 times.
 
 ## Code
 
@@ -348,7 +350,7 @@ A shared store such as Redis fixes this. The count must change **atomically**:
 2. Server B reads 9.
 3. Both accept and write 10. Eleven requests have passed.
 
-Use an atomic increment and decide from the returned number. A token bucket reads and writes two values, so run it as one script. The Redis documentation warns about a related gap: if a client increments a key and dies before setting its expiry, the key stays. A script does both together.
+For a fixed window, use an atomic increment and decide from the returned number. It also counts rejected requests, which is harmless there because the next window starts at zero. A sliding counter that did this would keep a busy caller blocked in later minutes. For it, and for a token bucket, check and add in one script. The Redis documentation warns about a related gap: if a client increments a key and dies before setting its expiry, the key stays. A script does both together.
 
 Each check costs a round trip. For very high rates, servers can take small batches of tokens from the store, at the price of exactness.
 
@@ -357,7 +359,7 @@ Each check costs a round trip. For very high rates, servers can take small batch
 - **The store is down.** **Fail open** (accept) and the protection is gone; **fail closed** (reject) and the limiter takes the API down. Choose per endpoint: open for reads, closed for login attempts, perhaps with a rough local limit as a fallback.
 - **Clocks differ.** Servers with different times disagree about the window. Use the store's clock, and measure durations with a clock that never jumps.
 - **A failover loses counts.** With asynchronous replication, a promoted replica can allow some requests again. Usually acceptable, not for a paid quota.
-- **Everyone returns at once.** If all windows reset at the minute, waiting clients retry together.
+- **Everyone returns at once.** If all windows reset at the minute, waiting clients retry together. Start each caller's window at a different second, or have clients add jitter.
 
 ## What the caller sees
 
@@ -382,4 +384,4 @@ The limiter adds latency to every request, a store to run and support questions 
 
 ## When to use it
 
-Limit public APIs, login and code-sending endpoints, and anything that costs money per call. Between internal services, concurrency limits and load shedding often fit better, since they follow actual capacity. A tool used by a few trusted people may need no limiter.
+Limit public APIs, login and code-sending endpoints, and anything that costs money per call. For logins, don't lock an account on its own count alone, or an attacker can lock out its owner: limit by account and source together, and prefer delays or an extra check. Between internal services, concurrency limits and load shedding often fit better, since they follow actual capacity. A tool used by a few trusted people may need no limiter.

@@ -292,7 +292,7 @@ Members don't all update the app. The server renames `glaze` to `glaze_name`.
 2. An old app reads `glaze`, finds nothing and saves the request with an empty glaze.
 3. Kilns are loaded from that data.
 
-Add, don't rename: send both fields, move clients over, measure who still uses the old one, and remove it last. Removing or renaming a field, changing its meaning or type, adding a required input and adding a value to a list that clients treat as complete can all break callers. When a break is unavoidable, publish a new version, for example `/v2/`, and give a date for the old one.
+Add, don't rename: store one value, send it under both names, and accept either name as input. Treat a request with neither as "unchanged", or an old app that saves a whole record clears a field that it doesn't know. Move clients over, measure who still uses the old name, and remove it last. Removing or renaming a field, changing its meaning or type, adding a required input and adding a value to a list that clients treat as complete can all break callers. When a break is unavoidable, publish a new version, for example `/v2/`, and give a date for the old one.
 
 ### The lost update
 

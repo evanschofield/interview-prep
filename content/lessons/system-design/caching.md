@@ -5,7 +5,7 @@ title: Caching
 section: system-design
 order: 4
 summary: Keep copies of costly results close to the reader, and control how old, how large and how risky they are.
-minutes: 10
+minutes: 9
 has_code: true
 related_lessons: [lru-cache, consistency-and-cap, replication, content-delivery-networks]
 related_problems: []

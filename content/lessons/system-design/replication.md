@@ -66,7 +66,7 @@ Ways to fix it, with their costs:
 
 - Read from the primary for data that must be current, such as the check-in itself. This uses the primary's capacity.
 - After a write, send that member's reads to the primary for a while. Pick a period, but lag can exceed it.
-- Remember the log position of the write and read a replica only if it has applied at least that far. This is exact only for a reader that has the position, so it must travel with the request or be stored where every desk looks. After a failover, a position alone doesn't show that the new primary has the write: you must also compare the **timeline**, PostgreSQL's number for the history that the position belongs to.
+- Remember the log position of the write and read a replica only if it has applied at least that far. This is exact only for a reader that has the position, so it must travel with the request or be stored where every desk looks. After a failover, a position alone isn't enough. The new primary starts a new **timeline**, PostgreSQL's number for a branch of history, at some position. A write from the old timeline survived only if its position isn't after that branch point.
 
 Keeping a user on one replica stops values from going back and forth, but doesn't make them current. Never subtract a visit based on a replica's number. Let the primary do it in one statement that checks that visits remain.
 

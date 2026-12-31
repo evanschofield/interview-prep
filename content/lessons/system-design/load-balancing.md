@@ -5,7 +5,7 @@ title: Load balancing
 section: system-design
 order: 3
 summary: Spread requests over several servers, detect the broken ones, and avoid turning one failure into many.
-minutes: 10
+minutes: 9
 has_code: true
 related_lessons: [scaling, sharding, reliability]
 related_problems: []

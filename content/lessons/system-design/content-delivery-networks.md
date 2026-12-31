@@ -5,14 +5,14 @@ title: Content delivery networks
 section: system-design
 order: 11
 summary: Serve files from caches near users, control what they keep with HTTP headers, and never share private responses.
-minutes: 6
+minutes: 7
 has_code: false
 related_lessons: [caching, load-balancing, reliability]
 related_problems: []
 rapid_fire_topics: [caching, networking]
 self_check:
   - question: A response has Cache-Control max-age=60, s-maxage=3600. How long is it fresh in a browser and in a CDN?
-    answer: 60 seconds in the browser, a private cache, and 3,600 seconds in the CDN, a shared cache, which uses s-maxage instead of max-age. The CDN's age counts towards the browser's 60 seconds.
+    answer: 60 seconds in the browser, a private cache, and 3,600 seconds in the CDN, a shared cache, which uses s-maxage instead of max-age. Time spent in the CDN counts toward the browser's 60 seconds, so a copy that the CDN has held longer arrives already stale, and the browser checks again.
   - question: What is the difference between no-cache and no-store?
     answer: no-cache allows a copy to be kept but requires the cache to check with the origin before each reuse. no-store says not to keep it.
   - question: You purge a changed file from the CDN, and some users still see the old one. Why?
@@ -27,13 +27,13 @@ Interviewers ask about CDNs whenever a design serves files or has users far away
 
 ## Intuition
 
-A youth orchestra puts its material online: a public concert programme, rehearsal recordings, and a sheet-music part for each player with that player's own fingering notes.
+A youth orchestra puts its material online: a public concert program, rehearsal recordings, and a sheet-music part for each player with that player's own fingering notes.
 
 ```text
 player in Perth ---> [ edge in Perth ] --- only on a miss ---> [ origin in Dublin ]
 ```
 
-A recording that 80 players download travels from Dublin once per edge that serves them, not 80 times. The network delay is shorter, and the origin sends less.
+A recording that 80 players download travels from Dublin about once per edge that serves them, not 80 times. The network delay is shorter, and the origin sends less.
 
 A player's annotated part is different. Only that player may see it.
 
@@ -41,9 +41,9 @@ A player's annotated part is different. Only that player may see it.
 
 ### Keys, hits and misses
 
-The edge looks up a **cache key**, normally built from the host, path and query string. On a miss it fetches from the origin, stores the response if allowed, and returns it. The **hit ratio** is the share of requests answered from the edge. It is high for few, popular files and low for many rarely requested ones.
+The edge looks up a **cache key**, built from the host and path, and often the query string. Defaults differ: Amazon CloudFront's default cache key leaves the query string out. On a miss it fetches from the origin, stores the response if allowed, and returns it. The **hit ratio** is the share of requests answered from the edge. It is high for few, popular files and low for many rarely requested ones.
 
-The `Vary` response header names request headers that also distinguish copies, such as `Accept-Encoding` for compression. Varying on a header with thousands of values destroys the hit ratio.
+The `Vary` response header names request headers that also distinguish copies, such as `Accept-Encoding` for compression. Varying on a header with thousands of values destroys the hit ratio. A CDN may also ignore `Vary`: Cloudflare by default doesn't consider it, apart from `Accept-Encoding`, so check yours before you rely on it.
 
 ### Cache headers
 
@@ -57,13 +57,15 @@ The `Vary` response header names request headers that also distinguish copies, s
 | `no-store` | Must not be stored |
 | `private` | A shared cache must not store it |
 | `stale-while-revalidate=N` | May be served stale for N seconds while being refreshed |
-| `stale-if-error=N` | May be served stale when the origin fails |
+| `stale-if-error=N` | May be served stale for N seconds when the origin fails |
 
 The last two are extensions from RFC 5861, so check that your CDN supports them. When a stored copy is stale, a cache can ask "has it changed?" by sending the copy's `ETag`. An unchanged file gets a small `304` answer without the body.
 
+Under RFC 9111, `s-maxage` also forbids a shared cache to serve a stale copy without checking, so don't combine it with the two stale directives. Cloudflare, for one, then ignores `stale-while-revalidate`.
+
 ### Versioned names
 
-Name a static file after its content, for example `programme.3f9c1a.pdf`, and let it be cached for a year. A change produces a new name, so nothing needs to be purged. Keep the old file while some cached page may still link to it. The page that links to it gets a short lifetime.
+Name a static file after its content, for example `program.3f9c1a.pdf`, and let it be cached for a year. A change produces a new name, so nothing needs to be purged. Keep the old file while some cached page may still link to it. The page that links to it gets a short lifetime.
 
 ### Private files
 
@@ -78,9 +80,9 @@ For the annotated parts, either send them from the origin with `Cache-Control: p
 3. The CDN caches files that end in `.pdf`. Cloudflare's default behavior, for example, goes by file extension, and keeps a `200` response without cache headers for two hours.
 4. The next player asks for the same URL and receives the first player's part.
 
-The URL didn't say whose file it was. Mark private responses `private` or `no-store`, give them distinct URLs, and test with two accounts. HTTP's own rule that shared caches don't reuse answers to requests with an `Authorization` header, unless the response allows it, doesn't cover cookies.
+The URL didn't say whose file it was. First mark every personal response `private, no-store`. Then make the CDN respect that header, without a rule that overrides it by file extension. Give private files distinct URLs, and test with two accounts. HTTP's own rule that shared caches don't reuse answers to requests with an `Authorization` header, unless the response allows it, doesn't cover cookies.
 
-A related attack requests `/account/x.css` in the hope that the origin returns the account page and the edge stores it as a stylesheet. Make unknown paths return "not found".
+A related attack requests `/account/x.css` in the hope that the origin returns the account page and the edge stores it as a stylesheet. The same two steps stop it. Returning "not found" for unknown paths is an extra protection.
 
 ### A purge that arrives late or not at all
 
@@ -90,7 +92,7 @@ A **purge** tells the CDN to drop or distrust a copy.
 2. Parents' browsers still hold it, fresh for an hour.
 3. They arrive at the old time.
 
-A purge takes a while to reach all edges, can fail, and never reaches browsers or other caches on the way. So choose `max-age` by how long wrong content is tolerable. Retry the purge until it is confirmed. Purge only after the origin serves the new version, or an edge can fetch the old one again right after the purge.
+A purge takes a while to reach all edges, can fail, and never reaches browsers or other caches on the way. So choose `max-age` by how long wrong content is tolerable. Retry the purge until it is confirmed. Purge only after the origin serves the new version, or an edge can fetch the old one again right after the purge. A slow fetch that began earlier can still store the old file afterward, so purge again a little later. With an origin shield, purge it before the edges.
 
 ### The miss storm
 
@@ -108,7 +110,7 @@ You pay per byte and per request, plus purge and configuration effort. A CDN can
 
 - **"What do you put on the CDN?"** Name the content, its lifetime and how you replace it.
 - **"How is paid or private content protected?"** Signed URLs or a check at the edge, not an unguessable name alone.
-- **"Does it help writes or API calls?"** Not by caching them. An edge can still end TLS close to the user and reuse a connection to the origin.
+- **"Does it help writes or API calls?"** Writes aren't cached. A public `GET` response can be, even for a few seconds, which absorbs bursts. For the rest, an edge can still end TLS close to the user and reuse a connection to the origin.
 
 ## Common mistakes
 

@@ -18,12 +18,12 @@ self_check:
   - question: A table is sharded by club. How can you keep email addresses unique over all clubs?
     answer: No single shard sees every row. Keep a separate table keyed and sharded by email with a unique constraint, claim the address there first, and handle claims left behind when the second step fails.
   - question: During a move, why is it not enough to update the router's table of shard locations?
-    answer: A router or a request can still hold the old table and write to the old shard after the copy ended. The old shard must reject reads and writes for data that it no longer owns, checked in the same transaction as each request.
+    answer: A router or a request can still hold the old table and write to the old shard after the copy ended. The old shard must reject requests for data that it no longer owns. A write checks this in its own transaction with a lock, and a read in the same snapshot as its data.
 ---
 
 **Sharding** splits one dataset over several databases, called **shards**, each holding part of the rows. [Replication](/learn/replication) copies all data; sharding divides it, so that writes and storage can grow past one server.
 
-Interviewers ask because it is the step with the most consequences. They want to hear how you choose the key, what stops working and whether you need it at all.
+Interviewers want to hear how you choose the key, what stops working and whether you need it at all.
 
 ## Intuition
 
@@ -295,11 +295,11 @@ ring, points=1: largest of 4 holds 3526, adding a 5th moves 1891
 ring, points=200: largest of 4 holds 2618, adding a 5th moves 1967
 ```
 
-Modulo spreads well but moves about 80% of clubs. The ring moves about 20%, the share that the new shard should own. With one point per shard, one shard holds 3,526 clubs where 2,500 is fair, and that is one draw. Over 200 other sets of names in our test, the largest share had a median of about 5,000, and the fifth shard took from almost none to three quarters of the clubs. With 200 points it took about 1,500 to 2,400.
+Modulo spreads well but moves about 80% of clubs. The ring moves about 20%, the share that the new shard should own. With one point per shard, one shard holds 3,526 clubs where 2,500 is fair, and that is one draw. Over 200 other sets of names in our test, the largest share had a median of about 5,000, and the fifth shard took from almost none to nearly four fifths of the clubs. With 200 points it took about 1,500 to 2,400.
 
 With s shards and p points each, building the ring costs O(sp log(sp)) time and O(sp) space, and a lookup costs O(log(sp)). Modulo takes O(1). All of them also hash the key, in time proportional to its length.
 
-Even key counts aren't even load: clubs differ in size.
+Even key counts aren't even load, because clubs differ in size.
 
 ## How it fails
 
@@ -323,7 +323,7 @@ To keep an address unique over all clubs, use a table sharded by email, with a u
 2. Create the member on the club's shard and store the claim ID.
 3. Mark the claim *confirmed*.
 
-A crash can leave a pending claim. A cleanup process looks for old ones. If the member exists, it confirms the claim. If not, it first records the claim ID as cancelled on the club's shard, under a unique constraint that step 2 also uses, and only then deletes the claim. A slow step 2 then fails instead of creating a second owner of the address.
+A crash can leave a pending claim. A cleanup process looks for old ones. If the member exists, it confirms the claim. If not, it first records the claim ID as canceled on the club's shard, under a unique constraint that step 2 also uses, and only then deletes the claim. A slow step 2 then fails instead of creating a second owner of the address.
 
 ### Losing writes while moving a club
 
@@ -332,13 +332,19 @@ A crash can leave a pending claim. A cleanup process looks for old ones. If the 
 3. One router still has the old directory and sends a write to A.
 4. A accepts it, and nothing copies it to B.
 
-A safe move records its progress in a durable place and goes like this:
+A safe move has a number and records its progress durably:
 
-1. Copy club 7 to B and follow the changes.
+1. Mark club 7 on A as moving. Copy it to B, where its row says *incoming*, and follow the changes.
 2. On A, mark club 7 as no longer owned. Commit this so that it survives A's failover, for example synchronously to A's standby.
-3. Apply the last changes to B, mark B as owner, and update the directory.
+3. Apply the last changes to B, change B's row from *incoming* to *owner*, and update the directory.
 
-Every request, reads too, checks the ownership row in its own transaction with a lock, such as `FOR SHARE` in PostgreSQL. So the change in step 2 waits for requests in progress, and later ones fail: a stale router reloads instead of writing to A or reading old data there. The lock costs a little on every request. Requests for that club pause briefly. If the mover dies, another process reads the recorded step and finishes, or cancels by giving ownership back to A, which is allowed only if B never accepted writes. Keep the old copy until you have compared the two.
+Each write checks the ownership row in its own transaction with a lock, such as `FOR SHARE` in PostgreSQL. So step 2 waits for writes in progress, and later ones fail: a stale router reloads instead of writing to A. A read needs no lock, but must check ownership in the same statement or snapshot as its data.
+
+A standby can lag and still show that A owns the club. So reads of a moving club go to A's primary: in step 1, wait until every standby that serves reads has applied the *moving* mark, and have it refuse such reads. A standby that you can't reach must be taken out of service.
+
+If the mover dies, another process finishes or cancels. To cancel, it first durably changes B's row from *incoming* to *canceled*. Step 3 changes the same row only if it still says *incoming*, so just one of the two can happen. Only then does A get the club back. A mover that was only stalled and resumes finds *canceled* on B and stops. Each step on A also names the move's number, so a late step 2 changes nothing.
+
+Writes for the club pause briefly. Keep the old copy until you have compared the two.
 
 ## Cost
 
@@ -347,7 +353,6 @@ You run N databases, each with its own replicas, backups, upgrades and alerts. A
 ## Questions that follow
 
 - **"What is your shard key, and which query does it hurt?"** Name both.
-- **"How do you add a shard?"** Describe the move, not only the hash.
 - **"What if one shard is down?"** Only its clubs should be affected. A query that needs all shards must fail or say that it is partial.
 
 ## Common mistakes

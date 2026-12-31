@@ -12,13 +12,13 @@ related_problems: []
 rapid_fire_topics: [reliability]
 self_check:
   - question: A call to a payment provider times out. What do you know about the payment?
-    answer: Not whether it happened. The request or the reply may be lost or late. Ask the provider for the status, or repeat with the same idempotency key if the provider supports one.
+    answer: Not whether it happened. The request or the reply may be lost or late. Ask the provider for the status with your own reference, but "not found" isn't proof, because the request can still arrive. Repeat with the same idempotency key, so that both can't charge.
   - question: A request passes through 4 layers, and each makes up to 3 attempts. How many calls can reach the database for one request?
     answer: Up to 3 to the power of 4, which is 81. Retry at one layer only, and limit retries to a small share of all traffic.
   - question: A request needs 3 services in turn, and each is available 99.9% of the time, failing independently. What is the best availability of the whole?
     answer: About 0.999 x 0.999 x 0.999, or 99.7%. Each required dependency lowers it, which is a reason to make some of them optional.
   - question: Why is a replica not enough to protect against data loss?
-    answer: It copies mistakes such as a wrong delete at once. You need backups kept apart from the database, and you know that they work only after restoring one.
+    answer: It soon copies mistakes such as a wrong delete. You need backups kept apart from the database, and you know that they work only after restoring one.
 ---
 
 **Reliability** is how consistently a system does its job, including when parts of it are broken or overloaded. Machines, networks and people fail, so the design says what happens then.
@@ -54,7 +54,7 @@ Without a **timeout**, a call to a stuck service holds a thread and a connection
 
 Base it on measured latency: somewhat above that of the slowest normal requests. Pass the remaining time down as a **deadline**, so that a service doesn't work for a caller who has given up.
 
-A timeout means that you don't know the outcome. The charge may have succeeded. Store "started" before the call, then confirm the result by asking the provider.
+A timeout means that you don't know the outcome. Store "started" with your own reference before the call, and send that reference as the idempotency key. Then ask for the status. "Not found" isn't proof, because the delayed request can still arrive, so repeat with the same key.
 
 ### Retries
 
@@ -62,7 +62,7 @@ Retry only failures that can pass, such as a timeout or "unavailable", and only 
 
 - **Back off**: wait longer after each attempt, up to a cap.
 - **Add jitter**: randomize the wait, for example a random time between zero and the backoff. Otherwise clients that failed together retry together.
-- **Limit**: a few attempts per request, and a **retry budget** for the client, such as retries at most 10% of requests, which is the figure in Google's SRE book.
+- **Limit**: a few attempts per request, all within the caller's deadline, and a **retry budget** for the client, such as retries at most 10% of requests, which is the figure in Google's SRE book.
 - **Retry in one layer.** Three attempts at each of five layers can mean `3^5 = 243` calls to the database for one request.
 
 ### Circuit breakers and limits
@@ -76,6 +76,10 @@ A **bulkhead** gives each dependency its own limited pool of connections or thre
 Sort dependencies into required and optional. The wash needs payment and the bay controller. The stamp can be recorded and added later through a [queue](/learn/message-queues). When the account service is down, you might let known devices wash with a small spending limit. That is a business decision about risk, so say so.
 
 ## How it fails
+
+### Paid, but no water
+
+The card is charged and the bay doesn't start. Record both steps under one wash ID. Repeat the start command, which the controller must treat as harmless when seen twice. If it still fails, check the bay's state, then refund with its own idempotency key. A background job finds washes that are paid but neither started nor refunded. Give the start command an expiry that the controller checks, so that a delayed command can't start water after the refund.
 
 ### The retry storm
 

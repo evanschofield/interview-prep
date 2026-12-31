@@ -39,7 +39,7 @@ A bakery takes orders online for pickup the next morning. One evening a customer
 | **Logs** | Records of single events, best as fields, not free text | What happened in this case? |
 | **Traces** | The timed steps of one request across services | Where did the time go? |
 
-Give each request an ID and pass it on, also inside queue messages. The W3C Trace Context standard defines a `traceparent` header for this. Then one slow payment leads from the metric to its trace and its log lines.
+Give each request an ID and pass it on, also inside queue messages. The W3C Trace Context standard defines a `traceparent` header for this. Then one slow payment leads from the metric to its log lines, and to its trace if that was kept.
 
 Google's SRE book suggests four **golden signals** for a user-facing service: **latency** (time taken), **traffic** (demand), **errors** and **saturation** (how full the scarcest resource is). For a queue, add the age of the oldest message. Measure latency of failures apart, since a fast error can make the numbers look good.
 
@@ -226,7 +226,7 @@ At 200 checkouts an hour, 3 failures are 1.5%, a burn rate of 15 against a 99.9%
 
 ## Cost
 
-Records cost storage, network and money, and can exceed the cost of the service. A metric label with many values, such as a customer ID, multiplies the number of stored series. Put such values in logs or traces, keep a **sample** of traces, and set retention periods. Never log passwords or card numbers, and limit who can read logs.
+Records cost storage, network and money, and can exceed the cost of the service. A metric label with many values, such as a customer ID, multiplies the number of stored series. Put such values in logs or traces, keep a **sample** of traces, and set retention periods. Sampling at random when a request starts drops most slow ones. **Tail sampling** decides after the request ends, so it can keep every slow or failed trace, but it must hold each request's steps until then and bring them all to the same place. Never log passwords or card numbers, and limit who can read logs.
 
 ## Questions that follow
 
