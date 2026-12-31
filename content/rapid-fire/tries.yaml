@@ -84,8 +84,8 @@ questions:
   - id: rf-0329
     format: true_false
     difficulty: hard
-    prompt: A Java trie that makes one node for each `char` of a word stores the single emoji `🙂` in one node below the root. Give a reason.
-    answer: "false"
+    prompt: A Java trie that makes one node for each `char` of a word uses two nodes below the root for the single emoji `🙂`. Give a reason.
+    answer: "true"
     explanation: A Java `char` is a UTF-16 code unit, and this code point lies above U+FFFF, so it takes a surrogate pair of two. Walk code points if one character must be one node.
     lesson: tries
   - id: rf-0330
@@ -99,10 +99,10 @@ questions:
   - id: rf-0331
     format: complexity
     difficulty: medium
-    prompt: A sorted array holds n words. Using binary search and comparing characters from the start, what is the time to find the first word that begins with a given prefix of length L?
-    answer: O(L log n)
-    distractors: [O(L + log n), O(L · n), O(log L · log n)]
-    explanation: Binary search takes about log n steps, and each string comparison can read L characters. A trie walks to the prefix in O(L), but the array is more compact.
+    prompt: A trie stores lowercase English words. You search for a pattern of length L that starts with one `.`, which matches any letter, followed by ordinary letters. What is the worst-case time?
+    answer: O(L)
+    distractors: [O(L²), O(26^L), O(n · L) for n words]
+    explanation: The dot splits the search into at most 26 paths, and each ordinary letter follows at most one child. That is at most 26 · L steps, and 26 is a constant. Every further dot could multiply the paths by 26 again.
     lesson: tries
   - id: rf-0332
     format: which_structure

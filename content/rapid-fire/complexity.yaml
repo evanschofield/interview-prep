@@ -160,7 +160,7 @@ questions:
     difficulty: hard
     prompt: A primality test tries every divisor from 2 to the square root of n. Treat each division as one step. For a prime n written with b bits, how does the number of steps grow with b?
     answer: Θ(2^(b/2))
-    distractors: [Θ(√b), Θ(b), Θ(b²)]
+    distractors: [Θ(√b), Θ(b²), Θ(2^b)]
     explanation: A b-bit number is about 2^b, so its square root is about 2^(b/2). The loop looks cheap in the value of n, but is exponential in the length of the input.
     lesson: complexity-analysis
   - id: rf-0055

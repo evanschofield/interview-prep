@@ -29,7 +29,7 @@ questions:
       before.next = node
       node.next = before.next
       ```
-    answer: The new node points to itself, and the old tail part is lost
+    answer: The new node points to itself, and the rest of the list is lost
     distractors:
       - The new node is skipped, and the list stays as it was before
       - The new node becomes the last node, and nothing points back

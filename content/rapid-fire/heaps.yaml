@@ -69,8 +69,8 @@ questions:
   - id: rf-0288
     format: true_false
     difficulty: easy
-    prompt: A for-each loop over a Java `PriorityQueue` of integers visits them from smallest to largest. Give a reason.
-    answer: "false"
+    prompt: A for-each loop over a Java `PriorityQueue` of integers may visit them out of sorted order. Give a reason.
+    answer: "true"
     explanation: The iterator walks the underlying heap array, and the documentation promises no particular order. Only repeated `poll` calls return the items in order, and they empty the queue.
     lesson: heaps
   - id: rf-0289
@@ -111,7 +111,7 @@ questions:
   - id: rf-0293
     format: which_structure
     difficulty: medium
-    prompt: Orders stay in a book while prices arrive and are cancelled by ID. You often need the lowest price and the next price above a given one. Which fits best, together with a map from ID to price?
+    prompt: An auction keeps open offers, which arrive and are cancelled by ID all the time. You often need the lowest price and the next price above a given one. Which fits best, together with a map from ID to price?
     answer: A balanced search tree
     distractors: [A binary min-heap, A sorted linked list, A hash set of prices]
     explanation: A balanced tree deletes any key and finds the minimum or a neighbor in O(log n). A heap only knows its minimum, and finding a neighbor or an arbitrary key takes a scan.

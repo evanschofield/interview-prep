@@ -86,8 +86,8 @@ questions:
   - id: rf-0208
     format: true_false
     difficulty: medium
-    prompt: In Java, calling `offer(null)` on an `ArrayDeque` returns `false` and leaves the deque unchanged. Give a reason.
-    answer: "false"
+    prompt: In Java, calling `offer(null)` on an `ArrayDeque` throws an exception instead of returning `false`. Give a reason.
+    answer: "true"
     explanation: "`ArrayDeque` rejects `null` with a `NullPointerException`. `poll` and `peek` use `null` to mean that the deque is empty, so a stored `null` would be ambiguous."
     lesson: queues
   - id: rf-0209

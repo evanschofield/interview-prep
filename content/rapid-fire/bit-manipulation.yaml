@@ -122,8 +122,8 @@ questions:
   - id: rf-0653
     format: true_false
     difficulty: hard
-    prompt: In Java, `x & -x` is a positive number for every nonzero `int` x. Give a reason.
-    answer: "false"
+    prompt: In Java, there is a nonzero `int` x for which `x & -x` is negative. Give a reason.
+    answer: "true"
     explanation: For `Integer.MIN_VALUE`, negation overflows back to the same value, and only the sign bit is set. The result is still the lowest set bit, but it reads as negative.
     lesson: bit-manipulation
   - id: rf-0654

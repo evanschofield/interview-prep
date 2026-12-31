@@ -74,9 +74,9 @@ questions:
   - id: rf-0248
     format: true_false
     difficulty: hard
-    prompt: In an AVL tree, one single or double rotation is always enough to restore balance after deleting a key. Give a reason.
-    answer: "false"
-    explanation: That is the rule for insertion. A rotation after a deletion can leave the subtree one level shorter, which unbalances an ancestor, so you may have to rotate at every level up to the root.
+    prompt: In an AVL tree, deleting a single key can require rotations at more than one level. Give a reason.
+    answer: "true"
+    explanation: Insertion needs at most one single or double rotation, but a rotation after a deletion can leave the subtree one level shorter. That can unbalance an ancestor, all the way up to the root.
     lesson: balanced-trees
   - id: rf-0249
     format: true_false

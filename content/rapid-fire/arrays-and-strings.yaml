@@ -106,8 +106,8 @@ questions:
   - id: rf-0087
     format: true_false
     difficulty: easy
-    prompt: In Python, `a[5:]` raises `IndexError` when the list `a` has only three items. Give a reason.
-    answer: "false"
+    prompt: In Python, `a[5:]` returns an empty list when the list `a` has only three items. Give a reason.
+    answer: "true"
     explanation: A slice clips its bounds to the length of the list, so the result is an empty list. Reading the single item `a[5]` does raise `IndexError`, so a wrong slice bound can pass unnoticed.
     lesson: arrays
   - id: rf-0088
@@ -173,7 +173,7 @@ questions:
     difficulty: hard
     prompt: The naive search tries every start position and compares left to right until a mismatch. For a text of n copies of `a` and a pattern of m − 1 copies of `a` followed by `b`, with m ≤ n, how many character comparisons does it make?
     answer: (n − m + 1) · m
-    distractors: [n · m, n + m, 2n − m]
+    distractors: [n · m, n + m, (n − m + 1) · (m − 1)]
     explanation: Each of the n − m + 1 start positions matches m − 1 characters and fails on the last one, so it costs m comparisons. KMP stays linear here by not rereading matched characters.
     lesson: string-matching
   - id: rf-0095
