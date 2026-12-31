@@ -50,7 +50,7 @@ rubric:
   - id: seen
     stage: estimates
     criterion: Sizes the record of known addresses and its load
-    look_for: "Required: billions of entries, with a stated capacity and a way to carry the link load, either splitting by a key or one database with a justified filter or batching. Extra: recovery time or the monthly rewrite of every record."
+    look_for: "Required: billions of entries, with a stated capacity and a way to carry the link load, either splitting by a key or one database with batching or a justified filter that can't silently drop a new address. Extra: recovery time or growth."
   - id: operator
     stage: api
     criterion: Gives operators control and a view of coverage
@@ -62,7 +62,7 @@ rubric:
   - id: partition
     stage: high_level
     criterion: Spreads the work with a deliberate key
-    look_for: "Required: a key for splitting addresses and a separate answer for how the per-server limit holds, or a key that makes the limit local, or one database with a justified filter. Extra: discovered links travel through a queue."
+    look_for: "Required: a key for splitting addresses and a separate answer for how the per-server limit holds, or a key that makes the limit local, or one database with batching or a justified filter that can't silently drop a new address. Extra: discovered links travel through a queue."
   - id: limiter
     stage: deep_dives
     criterion: Enforces the limit across many workers
@@ -93,7 +93,7 @@ sample_answer:
     estimates: |
       3 billion pages in 30 days is 1,160 a second, so plan for 2,000. With 100 links each, that is 200,000 links a second to check against what is known.
 
-      Assume one database primary does 50,000 single-link insert-if-absent operations a second. Batching many links in each statement could reach 200,000, and 98% are repeats (300 billion links, 5 billion addresses), which a 40 GB table of address hashes in memory could answer. So rate alone isn't decisive. The stronger reasons to split: every month rewrites all 5 billion records, 1 TB at 200 bytes each, and restoring 1 TB at an assumed 300 MB a second takes about an hour with nothing being fetched.
+      Assume one database primary does 50,000 single-link insert-if-absent operations a second. Batching many links in each statement could reach 200,000, and 98% are repeats (300 billion links, 5 billion addresses), which a 40 GB table of address hashes in memory could answer. Inserts, leases and done marks are only about 6,000 writes a second. One large primary could carry this size. We still split, as a choice for growth and smaller restores: 5 billion records of 200 bytes are 1 TB, about an hour to restore at an assumed 300 MB a second, against 2 minutes for one of 32 parts. That hour is only 0.13% of a month.
 
       Traffic at 1,160 pages is 116 MB a second. A month is 300 TB fetched. Storing identical pages once leaves 200 TB, and assumed 2:1 compression leaves 100 TB.
 
