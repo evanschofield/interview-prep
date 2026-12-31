@@ -1,0 +1,201 @@
+topic: two-pointers-and-windows
+questions:
+  - id: rf-0480
+    format: multiple_choice
+    difficulty: easy
+    prompt: "`[4, -1, 2, 6, -3, 5]` lists the daily changes of a balance. What is the largest total change over 3 days in a row?"
+    answer: "8"
+    distractors: ["6", "7", "12"]
+    explanation: The four windows total 5, 7, 5 and 8, each found from the one before by adding the new day and subtracting the one that left. 12 adds 4, 2 and 6, which aren't three days in a row.
+    lesson: sliding-window
+  - id: rf-0481
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      Both lists are sorted. What does this print?
+
+      ```python
+      a, b = [1, 2, 2, 4, 6], [2, 2, 2, 6]
+      i = j = 0
+      out = []
+      while i < len(a) and j < len(b):
+          if a[i] < b[j]:
+              i += 1
+          elif a[i] > b[j]:
+              j += 1
+          else:
+              out.append(a[i])
+              i += 1
+              j += 1
+      print(out)
+      ```
+    answer: "`[2, 2, 6]`"
+    distractors: ["`[2, 6]`", "`[2, 2, 2, 6]`", "`[2, 2]`"]
+    explanation: Each match uses up one item from each list, so 2 appears as often as in the list that has fewer copies. The last 2 of `b` is skipped when `a` moves on to 4, and then 6 matches.
+    lesson: two-pointers
+  - id: rf-0482
+    format: true_false
+    difficulty: easy
+    prompt: You remove zeros in place by copying each nonzero item, in reading order, to the next write position. The kept items stay in their original order. Give a reason.
+    answer: "true"
+    explanation: Items are read from left to right and written from left to right, so an earlier item is always written before a later one. The write position never passes the read position, so nothing unread is lost.
+    lesson: two-pointers
+  - id: rf-0483
+    format: true_false
+    difficulty: easy
+    prompt: "In an unsorted array, you can find two values with a given sum by starting at both ends and moving in the end with the larger value while the sum is too big, and the other while it is too small. Give a reason."
+    answer: "false"
+    explanation: The moves are justified only by order. In [2, 1, 4, 7] with target 5, the sum 2 + 7 drops 7 and then 2 + 4 drops 4, so the pair 1 + 4 is never tried.
+    lesson: two-pointers
+  - id: rf-0484
+    format: which_structure
+    difficulty: easy
+    prompt: You must count the contiguous stretches of an array whose sum is exactly k. Values may be negative. Which approach fits best?
+    answer: A hash map that counts prefix sums seen so far
+    distractors:
+      - A sliding window that shrinks while the sum exceeds k
+      - A sorted copy of the array searched with two pointers
+      - A monotonic deque that keeps the largest recent values
+    explanation: A stretch sums to k when two prefix sums differ by k. With negative values a sum can fall as the window grows, so shrinking a window loses answers, and sorting destroys adjacency.
+    lesson: sliding-window
+  - id: rf-0485
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      Two pointers look for two values with sum 10. They start at both ends, move `hi` left when the sum is above 10 and `lo` right when it is below. Which is the fourth pair of values that they add?
+
+      ```text
+      [1, 3, 4, 6, 8, 11]
+      ```
+    answer: 3 and 6
+    distractors: [3 and 8, 4 and 6, 4 and 8]
+    explanation: The pairs are 1 and 11 (too big), 1 and 8 (too small), 3 and 8 (too big), 3 and 6 (too small), and then 4 and 6, which is 10.
+    lesson: two-pointers
+  - id: rf-0486
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      What is the whole list `a` after this loop, if it starts as `[2, 2, 3, 3, 3, 5]`?
+
+      ```python
+      write = 1
+      for read in range(1, len(a)):
+          if a[read] != a[write - 1]:
+              a[write] = a[read]
+              write += 1
+      ```
+    answer: "`[2, 3, 5, 3, 3, 5]`"
+    distractors:
+      - "`[2, 3, 5, 2, 3, 3]`"
+      - "`[2, 3, 5]`"
+      - "`[2, 3, 5, 0, 0, 0]`"
+    explanation: The loop only overwrites positions 1 and 2. The other positions keep their old values, so the caller must use `write`, here 3, as the new length.
+    lesson: two-pointers
+  - id: rf-0487
+    format: multiple_choice
+    difficulty: medium
+    prompt: How many non-empty contiguous stretches of `[2, 1, 3]` have a sum of at most 3?
+    answer: "4"
+    distractors: ["3", "5", "6"]
+    explanation: "Grow the right end and shrink while the sum is above 3. Each right end then adds the window's length: 1 for [2], 2 for [2, 1] and 1 for [3]. There are 6 stretches in total, and two are too big."
+    lesson: sliding-window
+  - id: rf-0488
+    format: multiple_choice
+    difficulty: medium
+    prompt: Which condition on a stretch of adjacent items can the usual longest-window loop handle, growing on the right and dropping items on the left while invalid?
+    answer: It has at most three different values
+    distractors:
+      - It has exactly three different values
+      - Its average is at least 5
+      - Its sum is an even number
+    explanation: The loop needs every part of a valid stretch to be valid. Removing items can't add a distinct value. It can change a count from exactly three to two, lower an average or make a sum odd.
+    lesson: sliding-window
+  - id: rf-0489
+    format: multiple_choice
+    difficulty: medium
+    prompt: What is the length of the longest substring of `aabacbbb` that has at most two different letters?
+    answer: "4"
+    distractors: ["3", "5", "6"]
+    explanation: "`aaba` has only a and b. Adding c forces the window to shrink until only one other letter remains. The later stretch `cbbb` also has length 4."
+    lesson: sliding-window
+  - id: rf-0490
+    format: complexity
+    difficulty: medium
+    prompt: For each window of k items in an array of n items, a program calls `max` on a fresh slice of k items. With k = n/2, what is the running time?
+    answer: O(n²)
+    distractors: [O(n), O(n log n), O(n³)]
+    explanation: There are n - k + 1 windows, about n/2, and each scan reads k = n/2 items. The running sum trick doesn't work for a maximum, which needs a monotonic deque.
+    lesson: deques
+  - id: rf-0491
+    format: flashcard
+    difficulty: medium
+    prompt: You test whether string s is a subsequence of string t, meaning that s can be made by deleting letters of t. How do two pointers do it, and at what cost?
+    answer: Walk through t with one pointer. Advance the pointer in s only when the letters match. The answer is yes if s runs out. It takes O(length of t) time and O(1) memory.
+    explanation: Matching each letter of s at its earliest possible place is safe, because it leaves the longest rest of t for the letters that follow.
+    lesson: two-pointers
+  - id: rf-0492
+    format: flashcard
+    difficulty: medium
+    prompt: How can a fixed-size window find every place in a long text where some rearrangement of a short word of lowercase letters starts, without sorting each piece?
+    answer: Keep letter counts for the window, add the entering letter and remove the leaving one, and compare them with the word's counts.
+    explanation: Rearrangements are exactly the pieces with the same letter counts. With 26 letters, each step costs constant time, so the scan is linear in the text.
+    lesson: sliding-window
+  - id: rf-0493
+    format: multiple_choice
+    difficulty: medium
+    prompt: A deque holds indices for a sliding window maximum with k = 3. After processing all of `[5, 3, 4, 1, 2]`, which values do its indices point to, from front to back?
+    answer: 4, 2
+    distractors: ["4, 1, 2", "5, 4, 2", "2"]
+    explanation: 5 leaves because it falls out of the window, and each newcomer removes smaller values from the back, so 2 removes 1. The deque stays decreasing, with the maximum, 4, at the front.
+    lesson: deques
+  - id: rf-0494
+    format: complexity
+    difficulty: medium
+    prompt: A program sorts n numbers, then for each of them as the first, uses two pointers on the rest to count pairs that keep the total below T. What is the total time?
+    answer: O(n²)
+    distractors: [O(n log n), O(n² log n), O(n³)]
+    explanation: Each of the n rounds is one linear pass, and the sort costs only O(n log n). Counting `hi - lo` triples at once avoids listing them.
+    lesson: two-pointers
+  - id: rf-0495
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      This should return the length of the longest substring without a repeated letter. Which input gives a wrong result?
+
+      ```python
+      def longest(s):
+          last, left, best = {}, 0, 0
+          for right, ch in enumerate(s):
+              if ch in last:
+                  left = last[ch] + 1
+              last[ch] = right
+              best = max(best, right - left + 1)
+          return best
+      ```
+    answer: "`\"abba\"`"
+    distractors: ["`\"abab\"`", "`\"aabb\"`", "`\"abca\"`"]
+    explanation: At the last a, its earlier position is 0, so `left` jumps back from 2 to 1 and the window `bba` counts as valid. The fix is `left = max(left, last[ch] + 1)`.
+    lesson: sliding-window
+  - id: rf-0496
+    format: multiple_choice
+    difficulty: hard
+    prompt: In how many ways can you choose two positions i < j in `[1, 2, 2, 3, 3, 3, 4]` so that the two values add up to 5?
+    answer: "7"
+    distractors: ["2", "3", "6"]
+    explanation: Value 1 pairs with the single 4, and the two 2s pair with each of the three 3s, so 1 + 6 = 7. With equal values, two pointers must multiply the run lengths instead of moving one step each.
+    lesson: two-pointers
+  - id: rf-0497
+    format: true_false
+    difficulty: hard
+    prompt: With all numbers positive, one pass of a sliding window can count the contiguous stretches whose sum is below S. Give a reason.
+    answer: "true"
+    explanation: For each right end, shrink until the sum is below S. Every start from `left` to `right` then works, so add `right - left + 1`. Both ends only move forward, which is O(n) in total.
+    lesson: sliding-window
+  - id: rf-0498
+    format: multiple_choice
+    difficulty: hard
+    prompt: "Walls of heights `[3, 9, 4, 8, 2]` stand one unit apart. Two walls hold water equal to their distance times the lower height. What is the most any pair holds?"
+    answer: "16"
+    distractors: ["12", "24", "32"]
+    explanation: The walls of heights 9 and 8 are two units apart and hold 2 × 8 = 16. A wider pair is limited by a short wall, such as 3 × 4 = 12 or 4 × 2 = 8.
+    lesson: two-pointers
