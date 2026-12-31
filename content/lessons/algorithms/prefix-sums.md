@@ -63,7 +63,7 @@ add 2 to stations 2..4        0   0  +2   0   0   (end mark past the array)
 running sum                   0   4   6   6   2
 ```
 
-Make the array one longer than the data, so that `r + 1` always exists. If you must read between updates, use a **Fenwick tree**, a compact array of partial sums,, which does both in O(log n).
+Make the array one longer than the data, so that `r + 1` always exists. If you must read between updates, use a **Fenwick tree**, a compact array of partial sums, which does both in O(log n).
 
 ### Two dimensions
 
