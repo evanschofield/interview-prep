@@ -11,7 +11,7 @@ Use `content/lessons/data-structures/hash-tables.md` as the model, and `schemas/
 
 Cover these in order: what it is and why interviewers ask, intuition with a concrete example, how it works, code, complexity with reasoning, common mistakes, when to use it and when not to. The self-check goes in the front matter.
 
-- Write everything originally. Don't follow another site's or book's structure or examples.
+- Write everything originally. Don't follow another site's or book's structure or examples. This includes the program: don't reuse the calls, values, capacity or order of a published problem's example.
 - Active voice, second person, present tense and sentence-case headings. Explain a term where it first appears.
 - When a topic has code, include complete programs in `python`, `java` (class `Main`), `cpp` and `typescript` that print the same output. After the four blocks, write `All four print:` and the exact output in a `text` block. The checker compares it.
 - Separate average, amortized and worst cases, and say what each depends on.
@@ -27,13 +27,18 @@ Cover these in order: what it is and why interviewers ask, intuition with a conc
 - Name the page that says it when you write "the documentation says".
 - When a table defines terms, check every later example, and the lessons that you link to, against it.
 - Check that the story of an example and its numeric limits can both be true.
+- Run each counterexample in the text through the lesson's own algorithm.
+- For "costs O(...) on input X", check whether the code stops early, and count the steps.
+- Say what an expected bound assumes about the whole history, including deletions.
+- When a library feature is optional, say so.
+- In C++, delete copying, or define it, for a class that stores iterators or pointers into its own members.
 - For a theorem, state its model and read its corollaries, not only the headline.
 - In a space claim, count every allocation, including copies, the output and the call stack. State the base case with any recursion count.
 - Write each language's code as that language's users would. Explain the differences, such as an overflow check that Python doesn't need.
 
 ### Coverage and length
 
-- First list the three to five questions that interviewers ask most often on the topic. Cover each in the text, the code or the complexity table.
+- First list the three to five questions that interviewers ask most often on the topic. Cover each in the body with a method and its cost.
 - Explain in the body, with its complexity, anything that the self-check tests.
 - Define abbreviations and search terms at first use, such as CAS or CRDT. Give a short gloss for a structure that a later lesson explains.
 - Say each point once. "Common mistakes" adds something new.

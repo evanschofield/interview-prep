@@ -9,6 +9,8 @@ import { difficultyRank, labelOf } from "../../shell/format";
 import { Page } from "../../shell/Page";
 import { QueryView } from "../../shell/QueryView";
 
+const STATUS_ORDER = ["not_started", "in_progress", "reviewed"];
+
 const COLUMNS: Column<Schemas["DesignSummary"]>[] = [
   {
     id: "title",
@@ -39,7 +41,7 @@ const COLUMNS: Column<Schemas["DesignSummary"]>[] = [
     id: "status",
     header: "Status",
     cell: (row) => labelOf(row.status),
-    sortValue: (row) => row.status,
+    sortValue: (row) => STATUS_ORDER.indexOf(row.status),
   },
 ];
 
@@ -51,6 +53,10 @@ export default function SystemDesign() {
   });
   return (
     <Page title="System design">
+      <p className="max-w-prose text-text-secondary">
+        Work through a prompt in seven stages, with notes and a canvas. Then compare your design
+        with a rubric and a sample answer.
+      </p>
       <QueryView query={prompts} loading="Loading prompts" error="Can't load the prompts">
         {(rows) => (
           <Table

@@ -1,0 +1,422 @@
+schema_version: 1
+id: core-0022
+slug: canal-lock-handovers
+title: Handovers at the canal lock
+difficulty: hard
+topics: [arrays-hashing]
+patterns: [prefix-sum, frequency-count, circular-array]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A canal lock works around the clock and follows the same timetable every day. The day is divided into `n` slots of equal length. In slot `i`, the lock lifts `up[i]` boats and lowers `down[i]` boats. Slot `0` begins at midnight. After slot `n - 1`, the next day begins with slot `0` again.
+
+  The lock is run by `crews` crews, and each crew works one shift per day at the same time every day. To plan the shifts, the operator picks exactly `crews` different slots. A handover takes place at the beginning of each picked slot. The crew that takes over works until the next handover, which can be after midnight. Shifts can have different lengths.
+
+  A plan is fair if all shifts lift the same number of boats and all shifts lower the same number of boats.
+
+  Return the number of fair plans. Two plans are different if they don't pick the same set of slots. It doesn't matter which crew gets which shift. The number can be very large, so return it modulo `1000000007`. If no fair plan exists, return `0`.
+examples:
+  - test_id: quiet-slot-gives-choices
+    explanation: "Each shift must lift 1 boat and lower 1 boat. The handovers can be at slots 0 and 2, at slots 0 and 3, or at slots 1 and 4. The first two plans differ only in the shift that gets the quiet slot 2."
+  - test_id: odd-number-lowered
+    explanation: The 4 lifted boats could be shared equally, but the 3 lowered boats can't be split between two shifts.
+  - test_id: three-equal-slots
+    explanation: Every slot is a shift of its own, so there is a handover at each of the three slots.
+constraints:
+  - "`2 <= n <= 100000`, where `n` is the length of both `up` and `down`"
+  - "`0 <= up[i], down[i] <= 100`"
+  - "`2 <= crews <= n`"
+  - At least one boat passes the lock each day.
+signature:
+  kind: function
+  name: countFairPlans
+  params:
+    - { name: up, type: { kind: list, of: { kind: int } } }
+    - { name: down, type: { kind: list, of: { kind: int } } }
+    - { name: crews, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: quiet-slot-gives-choices, visibility: sample, args: [[1, 0, 0, 1, 0], [0, 1, 0, 0, 1], 2], expected: 3 }
+  - { id: odd-number-lowered, visibility: sample, args: [[2, 2], [1, 2], 2], expected: 0 }
+  - { id: three-equal-slots, visibility: sample, args: [[4, 4, 4], [1, 1, 1], 3], expected: 1 }
+  - { id: two-slots, visibility: hidden, purpose: Smallest timetable, args: [[3, 3], [0, 0], 2], expected: 1 }
+  - { id: two-different-slots, visibility: hidden, args: [[3, 4], [2, 1], 2], expected: 0 }
+  - { id: several-rotations, visibility: hidden, purpose: Fails code that always has a handover at slot 0, args: [[1, 1, 1, 1], [2, 2, 2, 2], 2], expected: 2 }
+  - { id: shift-over-midnight, visibility: hidden, purpose: Fails code that never lets a shift cross midnight, args: [[1, 3, 2], [1, 3, 2], 2], expected: 1 }
+  - { id: quiet-before-midnight, visibility: hidden, purpose: Fails code that misses handovers after the last boat of the day, args: [[1, 1, 0, 0], [0, 0, 0, 0], 2], expected: 3 }
+  - { id: quiet-around-midnight, visibility: hidden, args: [[0, 5, 0, 5, 0], [0, 1, 0, 1, 0], 2], expected: 6 }
+  - { id: only-lowered-boats, visibility: hidden, purpose: Fails code that uses only the lifted boats to decide where a plan starts, args: [[0, 0, 0, 0, 0, 0], [2, 0, 2, 0, 2, 0], 3], expected: 8 }
+  - { id: lifting-ends-first, visibility: hidden, purpose: A handover can come after all lifted boats but before the last lowered ones, args: [[1, 1, 0, 0], [1, 1, 1, 1], 2], expected: 1 }
+  - { id: directions-disagree, visibility: hidden, purpose: "Each direction alone could be shared, but not with the same handovers", args: [[2, 1, 1], [1, 2, 1], 2], expected: 0 }
+  - { id: same-sum-other-directions, visibility: hidden, purpose: Fails code that adds lifted and lowered boats together, args: [[3, 1], [1, 3], 2], expected: 0 }
+  - { id: packed-with-the-slot-limit, visibility: hidden, purpose: Fails code that combines both counts into one number as 101 * lifted + lowered, args: [[2, 0, 0, 0], [0, 100, 100, 2], 2], expected: 0 }
+  - { id: packed-with-a-round-number, visibility: hidden, purpose: Fails code that combines both counts into one number as 1000 * lifted + lowered, args: [[2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100], 2], expected: 0 }
+  - { id: one-busy-slot, visibility: hidden, purpose: A total that can be divided isn't enough, args: [[100, 0, 0, 0], [0, 0, 0, 0], 4], expected: 0 }
+  - { id: light-slots-together, visibility: hidden, args: [[2, 1, 0, 1, 2], [0, 0, 0, 0, 0], 3], expected: 1 }
+  - { id: as-many-crews-as-slots, visibility: hidden, args: [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], 5], expected: 1 }
+  - { id: unequal-choices, visibility: hidden, purpose: Choices multiply instead of adding up, args: [[3, 0, 3, 0, 0, 3, 0, 0, 0], [1, 0, 1, 0, 0, 1, 0, 0, 0], 3], expected: 24 }
+  - id: large-long-quiet-times
+    visibility: hidden
+    purpose: "Walking through the day from every slot is too slow, and the count exceeds the modulus"
+    generator:
+      name: compose
+      params:
+        seed: 1
+        args:
+          - kind: concat
+            parts:
+              - { kind: value, value: [1] }
+              - { kind: repeat, count: 33332, value: 0 }
+              - { kind: value, value: [1] }
+              - { kind: repeat, count: 33332, value: 0 }
+              - { kind: value, value: [1] }
+              - { kind: repeat, count: 33332, value: 0 }
+          - kind: concat
+            parts:
+              - { kind: value, value: [2] }
+              - { kind: repeat, count: 33332, value: 0 }
+              - { kind: value, value: [2] }
+              - { kind: repeat, count: 33332, value: 0 }
+              - { kind: value, value: [2] }
+              - { kind: repeat, count: 33332, value: 0 }
+          - { kind: value, value: 3 }
+    expected: 925677792
+  - id: large-many-crews
+    visibility: hidden
+    purpose: Fails code that takes time proportional to the number of crews for every slot
+    generator:
+      name: compose
+      params:
+        seed: 1
+        args:
+          - { kind: repeat, count: 100000, value: 100 }
+          - { kind: repeat, count: 100000, value: 99 }
+          - { kind: value, value: 50000 }
+    expected: 2
+  - id: large-one-slot-lifts
+    visibility: hidden
+    purpose: Fails code that combines both counts into one number with any factor up to 49999
+    generator:
+      name: compose
+      params:
+        seed: 1
+        args:
+          - { kind: concat, parts: [{ kind: value, value: [2] }, { kind: repeat, count: 99998, value: 0 }] }
+          - { kind: concat, parts: [{ kind: value, value: [0] }, { kind: repeat, count: 99998, value: 1 }] }
+          - { kind: value, value: 2 }
+    expected: 0
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Measure the boats that pass between midnight and the beginning of each slot. In a fair plan, the measurements at the handovers are evenly spaced, and slots with the same measurement can replace each other.
+  common_mistakes:
+    - Treating midnight as a fixed handover, so that plans with a shift across midnight are missed.
+    - Overlooking that the last handover can lie in the quiet slots after the last boat of the day.
+    - Checking lifted and lowered boats separately, although both must match at the same handovers.
+    - Combining both counts into one number in a way that gives two different pairs the same number.
+    - Counting the same set of slots once for every crew.
+    - Adding the choices of the separate handovers instead of multiplying them.
+  hints:
+    - The answer counts sets of slots, and midnight is not special. Look again at the slots without boats, because moving a handover across one changes the set but not the fairness.
+    - You could fix one handover and walk through the day to find where the others can go. What does that cost for one hundred thousand slots, and what do you measure again each time?
+    - Describe each slot by the boats that pass between midnight and its beginning. How do the descriptions of two neighboring handovers in a fair plan relate to each other?
+    - Running totals of both directions, together with a count of how often each pair of totals occurs, hold everything you need. Think about how large the totals at the first handover of the day can be.
+    - "Take lifted boats 1, 0, 1, 0, no lowered boats and two crews. Write the boats before each of the four slots, starting with slot 0. Then mark which slots can be exchanged for each other, and list the fair pairs."
+solutions:
+  - name: Walk from every slot
+    explanation: Fix the earliest handover of the day and walk through the slots after it while adding up both kinds of boats. Each time the totals reach the next multiple of one share, count the slots that begin with exactly those totals. Multiply these counts for all remaining handovers. The last shift, which crosses midnight, then gets what is left, and that is also one share. Every plan is counted once, at its earliest handover.
+    time_complexity: O(n^2)
+    space_complexity: O(1)
+    trade_offs: It needs no extra memory, and fixing the earliest handover avoids any special treatment of midnight. Quiet slots make the walks long, so it is too slow for a timetable with many slots.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def count_fair_plans(self, up: list[int], down: list[int], crews: int) -> int:
+                modulus = 1_000_000_007
+                up_share, up_rest = divmod(sum(up), crews)
+                down_share, down_rest = divmod(sum(down), crews)
+                if up_rest or down_rest:
+                    return 0
+                total = 0
+                for earliest in range(len(up)):
+                    ways, handovers, choices = 1, 1, 0
+                    u = d = 0
+                    for slot in range(earliest, len(up) - 1):
+                        u += up[slot]
+                        d += down[slot]
+                        if choices and (u > handovers * up_share or d > handovers * down_share):
+                            ways = ways * choices % modulus
+                            handovers += 1
+                            choices = 0
+                        if u > handovers * up_share or d > handovers * down_share:
+                            break
+                        if handovers < crews and u == handovers * up_share and d == handovers * down_share:
+                            choices += 1
+                    if choices:
+                        ways = ways * choices % modulus
+                        handovers += 1
+                    if handovers == crews:
+                        total += ways
+                return total % modulus
+      java: |
+        class Solution {
+            private static final int MODULUS = 1_000_000_007;
+
+            public int countFairPlans(int[] up, int[] down, int crews) {
+                int upTotal = Arrays.stream(up).sum();
+                int downTotal = Arrays.stream(down).sum();
+                if (upTotal % crews != 0 || downTotal % crews != 0) return 0;
+                long total = 0;
+                for (int earliest = 0; earliest < up.length; earliest++) {
+                    total += plansFrom(earliest, up, down, crews, upTotal / crews, downTotal / crews);
+                }
+                return (int) (total % MODULUS);
+            }
+
+            private long plansFrom(int earliest, int[] up, int[] down, int crews, int upShare, int downShare) {
+                long ways = 1;
+                int handovers = 1;
+                int choices = 0;
+                int u = 0;
+                int d = 0;
+                int upTarget = upShare;
+                int downTarget = downShare;
+                for (int slot = earliest; slot < up.length - 1; slot++) {
+                    u += up[slot];
+                    d += down[slot];
+                    if (choices > 0 && (u > upTarget || d > downTarget)) {
+                        ways = ways * choices % MODULUS;
+                        handovers++;
+                        choices = 0;
+                        upTarget += upShare;
+                        downTarget += downShare;
+                    }
+                    if (u > upTarget || d > downTarget) return 0;
+                    if (handovers < crews && u == upTarget && d == downTarget) choices++;
+                }
+                if (choices > 0) {
+                    ways = ways * choices % MODULUS;
+                    handovers++;
+                }
+                return handovers == crews ? ways : 0;
+            }
+        }
+      cpp: |
+        class Solution {
+            static constexpr int kModulus = 1'000'000'007;
+
+            static long long plansFrom(int earliest, const std::vector<int>& up, const std::vector<int>& down,
+                                       int crews, int upShare, int downShare) {
+                long long ways = 1;
+                int handovers = 1;
+                int choices = 0;
+                int u = 0;
+                int d = 0;
+                int upTarget = upShare;
+                int downTarget = downShare;
+                for (int slot = earliest; slot + 1 < static_cast<int>(up.size()); slot++) {
+                    u += up[slot];
+                    d += down[slot];
+                    if (choices > 0 && (u > upTarget || d > downTarget)) {
+                        ways = ways * choices % kModulus;
+                        handovers++;
+                        choices = 0;
+                        upTarget += upShare;
+                        downTarget += downShare;
+                    }
+                    if (u > upTarget || d > downTarget) return 0;
+                    if (handovers < crews && u == upTarget && d == downTarget) choices++;
+                }
+                if (choices > 0) {
+                    ways = ways * choices % kModulus;
+                    handovers++;
+                }
+                return handovers == crews ? ways : 0;
+            }
+
+        public:
+            int countFairPlans(std::vector<int>& up, std::vector<int>& down, int crews) {
+                int upTotal = std::accumulate(up.begin(), up.end(), 0);
+                int downTotal = std::accumulate(down.begin(), down.end(), 0);
+                if (upTotal % crews != 0 || downTotal % crews != 0) return 0;
+                long long total = 0;
+                for (int earliest = 0; earliest < static_cast<int>(up.size()); earliest++) {
+                    total += plansFrom(earliest, up, down, crews, upTotal / crews, downTotal / crews);
+                }
+                return static_cast<int>(total % kModulus);
+            }
+        };
+      typescript: |
+        const MODULUS = 1_000_000_007;
+
+        export function countFairPlans(up: number[], down: number[], crews: number): number {
+          const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
+          const upShare = sum(up) / crews;
+          const downShare = sum(down) / crews;
+          if (!Number.isInteger(upShare) || !Number.isInteger(downShare)) return 0;
+
+          const plansFrom = (earliest: number): number => {
+            let ways = 1;
+            let handovers = 1;
+            let choices = 0;
+            let u = 0;
+            let d = 0;
+            for (let slot = earliest; slot < up.length - 1; slot++) {
+              u += up[slot]!;
+              d += down[slot]!;
+              if (choices > 0 && (u > handovers * upShare || d > handovers * downShare)) {
+                ways = (ways * choices) % MODULUS;
+                handovers++;
+                choices = 0;
+              }
+              if (u > handovers * upShare || d > handovers * downShare) return 0;
+              if (handovers < crews && u === handovers * upShare && d === handovers * downShare) choices++;
+            }
+            if (choices > 0) {
+              ways = (ways * choices) % MODULUS;
+              handovers++;
+            }
+            return handovers === crews ? ways : 0;
+          };
+
+          let total = 0;
+          for (let earliest = 0; earliest < up.length; earliest++) {
+            total = (total + plansFrom(earliest)) % MODULUS;
+          }
+          return total;
+        }
+  - name: Count running totals
+    explanation: Give each slot a mark, which is the number of lifted and lowered boats between midnight and the beginning of that slot. Count how many slots have each mark. The marks of a fair plan are a first mark and then that mark plus one share, two shares and so on. The shift that crosses midnight is then fair as well, because it gets what is left. A first mark is at most one share in both directions. It can be exactly one share, and then the last handover comes after all boats of the day. For each possible first mark, multiply the counts of all its marks, and add up the products. Both counts are packed into one number. This works because the factor for the lifted boats is larger than any number of lowered boats.
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: "Each mark belongs to at most two sequences, and a sequence ends at the first missing mark, so all the lookups together stay linear even with many crews. It needs a hash map with up to n entries. The limit for the first mark and the factor for packing are easy to get wrong."
+    code:
+      python: |
+        from collections import Counter
+
+
+        class Solution:
+            def count_fair_plans(self, up: list[int], down: list[int], crews: int) -> int:
+                modulus = 1_000_000_007
+                up_share, up_rest = divmod(sum(up), crews)
+                down_share, down_rest = divmod(sum(down), crews)
+                if up_rest or down_rest:
+                    return 0
+
+                base = down_share * crews + 1
+                share = up_share * base + down_share
+                slots: Counter[int] = Counter()
+                mark = 0
+                for u, d in zip(up, down):
+                    slots[mark] += 1
+                    mark += u * base + d
+
+                total = 0
+                for first in slots:
+                    if first // base > up_share or first % base > down_share:
+                        continue
+                    ways = 1
+                    for shift in range(crews):
+                        choices = slots.get(first + shift * share, 0)
+                        if choices == 0:
+                            ways = 0
+                            break
+                        ways = ways * choices % modulus
+                    total += ways
+                return total % modulus
+      java: |
+        class Solution {
+            private static final int MODULUS = 1_000_000_007;
+
+            public int countFairPlans(int[] up, int[] down, int crews) {
+                int upTotal = Arrays.stream(up).sum();
+                int downTotal = Arrays.stream(down).sum();
+                if (upTotal % crews != 0 || downTotal % crews != 0) return 0;
+                int upShare = upTotal / crews;
+                int downShare = downTotal / crews;
+
+                long base = downTotal + 1L;
+                long share = upShare * base + downShare;
+                Map<Long, Integer> slots = new HashMap<>();
+                long mark = 0;
+                for (int i = 0; i < up.length; i++) {
+                    slots.merge(mark, 1, Integer::sum);
+                    mark += up[i] * base + down[i];
+                }
+
+                long total = 0;
+                for (long first : slots.keySet()) {
+                    if (first / base > upShare || first % base > downShare) continue;
+                    long ways = 1;
+                    for (int shift = 0; shift < crews && ways > 0; shift++) {
+                        ways = ways * slots.getOrDefault(first + shift * share, 0) % MODULUS;
+                    }
+                    total += ways;
+                }
+                return (int) (total % MODULUS);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int countFairPlans(std::vector<int>& up, std::vector<int>& down, int crews) {
+                constexpr int kModulus = 1'000'000'007;
+                int upTotal = std::accumulate(up.begin(), up.end(), 0);
+                int downTotal = std::accumulate(down.begin(), down.end(), 0);
+                if (upTotal % crews != 0 || downTotal % crews != 0) return 0;
+                int upShare = upTotal / crews;
+                int downShare = downTotal / crews;
+
+                long long base = downTotal + 1LL;
+                long long share = upShare * base + downShare;
+                std::unordered_map<long long, int> slots;
+                long long mark = 0;
+                for (std::size_t i = 0; i < up.size(); i++) {
+                    slots[mark]++;
+                    mark += up[i] * base + down[i];
+                }
+
+                long long total = 0;
+                for (const auto& [first, count] : slots) {
+                    if (first / base > upShare || first % base > downShare) continue;
+                    long long ways = count;
+                    for (int shift = 1; shift < crews && ways > 0; shift++) {
+                        auto found = slots.find(first + shift * share);
+                        ways = found == slots.end() ? 0 : ways * found->second % kModulus;
+                    }
+                    total += ways;
+                }
+                return static_cast<int>(total % kModulus);
+            }
+        };
+      typescript: |
+        const MODULUS = 1_000_000_007;
+
+        export function countFairPlans(up: number[], down: number[], crews: number): number {
+          const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
+          const upShare = sum(up) / crews;
+          const downShare = sum(down) / crews;
+          if (!Number.isInteger(upShare) || !Number.isInteger(downShare)) return 0;
+
+          // Marks stay below 2^53, because both totals are at most 10^7.
+          const base = downShare * crews + 1;
+          const share = upShare * base + downShare;
+          const slots = new Map<number, number>();
+          let mark = 0;
+          for (let i = 0; i < up.length; i++) {
+            slots.set(mark, (slots.get(mark) ?? 0) + 1);
+            mark += up[i]! * base + down[i]!;
+          }
+
+          let total = 0;
+          for (const first of slots.keys()) {
+            if (Math.floor(first / base) > upShare || first % base > downShare) continue;
+            let ways = 1;
+            for (let shift = 0; shift < crews && ways > 0; shift++) {
+              ways = (ways * (slots.get(first + shift * share) ?? 0)) % MODULUS;
+            }
+            total = (total + ways) % MODULUS;
+          }
+          return total;
+        }

@@ -238,6 +238,9 @@ func TestDesign(t *testing.T) {
 		t.Errorf("home = %+v", h)
 	}
 	r := ok[DesignReview](a, 200, "POST", base+"/review", nil)
+	if r.Canvas == nil || (*r.Canvas)["elements"] == nil {
+		t.Errorf("the review has no canvas: %+v", r)
+	}
 	if r.Notes.Requirements != "one" || len(r.Rubric) == 0 || r.SampleAnswer.HighLevel == "" || len(r.Marks) != 0 || len(r.Alternatives) == 0 {
 		t.Errorf("review = %+v", r)
 	}

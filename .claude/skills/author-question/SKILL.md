@@ -29,6 +29,15 @@ Check the sample answer against these questions, because this is where mistakes 
 14. **States:** what moves an entity out of every state?
 15. **Isolation:** if an argument needs a fresh read, which isolation level or constraint makes it true?
 16. **Devices:** does the design rely on a phone running a background task on time? Phones don't promise that.
+17. **Coverage:** does the sample answer handle every clarification?
+18. **Stalls:** is each expiry computed from when the data was read, and not from when it is used? A server can pause between any two lines.
+19. **Full updates:** does each request that replaces a list or a setting carry the version that it was based on?
+20. **Failover:** which standby may be promoted, and what stops the old primary from accepting writes and serving reads?
+21. **Handover:** when one part tells another, does it repeat until the work is done, or only until it was heard?
+22. **Size limits:** does a value with a limit still fit at its busiest, with everything that it retains?
+23. **Same instant:** what happens when two events have equal timestamps, for example when the clocks change?
+24. **Capacity:** does each stated capacity name its unit, such as commits or rows? Does "one database isn't enough" survive batching, a cache or a filter? If the gap is under 5 times, give a second reason.
+25. **Replay:** if safety depends on every server computing the same result, how does a code change roll out?
 
 A sample answer is what a strong candidate can explain in 45 minutes. If a part needs many special cases to be right, choose a simpler design and name its cost.
 
@@ -36,7 +45,7 @@ Never claim exactly-once delivery over a network.
 
 - **Estimates:** build record sizes from a list of fields plus row, index and copy overhead. Name any compression that you assume. Recompute every number with a script.
 - **Stage guidance** is neutral and doesn't point at rubric items or name the key insight. Clarifications don't name the solution.
-- **Rubric:** a person can mark each item from written notes. In `look_for`, separate what is required from what is extra.
+- **Rubric:** a person can mark each item from written notes. In `look_for`, separate what is required from what is extra. No required point may reject one of your own alternatives, or need a number that the prompt never gives.
 
 ## Rapid fire questions
 

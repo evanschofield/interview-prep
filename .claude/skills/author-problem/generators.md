@@ -30,7 +30,7 @@ Use the `compose` generator for inputs that are too large to write out. The same
 | `graph` | `nodes`, `count`, `connected`, `directed`, `acyclic`, `shape: path`, `renumber` | Adjacency lists |
 | `tree` | `count`, `min`, `max`, `shape` (`random`, `complete`, `left`, `right`), `order: search` for a search tree, `distinct` | Binary tree |
 
-One test holds at most 1,000,000 values. A `left` or `right` tree is one long path, which is a good test for recursion depth. Keep it under 1,000 nodes unless the statement warns about depth.
+One test holds at most 1,000,000 values. A `left` or `right` tree is one long path, which is a good test for recursion depth. Keep it under 1,000 nodes unless the constraints state the depth.
 
 For graphs:
 

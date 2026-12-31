@@ -1,0 +1,250 @@
+schema_version: 1
+id: core-0140
+slug: camp-in-the-cave
+title: Camp in the cave
+difficulty: easy
+topics: [trees]
+patterns: [level-order-traversal]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A cave system has the shape of a binary tree. The root is the entrance chamber, and passages lead from each chamber to at most two deeper ones. The value of a chamber is the number of people who can sleep there.
+
+  A group of `people` cavers wants to spend the night together in one chamber. They want to walk through as few passages as possible from the entrance chamber. The entrance chamber itself needs no passages.
+
+  You are given `root`, the entrance chamber. Among the chambers that have room for the whole group, find those that need the fewest passages. Return the values of all of these chambers, in any order. If several of them have the same value, include it once for each chamber. If no chamber is large enough, or the cave has no chambers, return an empty list.
+examples:
+  - test_id: two-on-the-same-level
+    explanation: The entrance has room for only 2 people. One passage further, the chambers for 6 and 4 people are both large enough. The chamber for 9 people is deeper, so it isn't in the result.
+  - test_id: only-deep-enough
+    explanation: Only the chamber for 8 people has room for 7, although it is two passages away.
+  - test_id: nobody-fits
+    explanation: No chamber has room for 5 people.
+constraints:
+  - The cave has 0 to 1000 chambers.
+  - "`0 <= chamber value <= 1000`"
+  - "`1 <= people <= 1000`"
+signature:
+  kind: function
+  name: nearestCamps
+  params:
+    - { name: root, type: { kind: binary_tree } }
+    - { name: people, type: { kind: int } }
+  returns: { kind: list, of: { kind: int } }
+tests:
+  - { id: two-on-the-same-level, visibility: sample, args: [[2, 6, 4, 9], 4], expected: [6, 4] }
+  - { id: only-deep-enough, visibility: sample, args: [[3, 5, 6, null, 8, 1], 7], expected: [8] }
+  - { id: nobody-fits, visibility: sample, args: [[4, 2, 3], 5], expected: [] }
+  - { id: empty-cave, visibility: hidden, purpose: No root at all, args: [[], 1], expected: [] }
+  - { id: entrance-fits, visibility: hidden, purpose: The entrance needs no passages and wins against larger chambers, args: [[5, 10, 20], 5], expected: [5] }
+  - { id: single-chamber-too-small, visibility: hidden, args: [[0], 1], expected: [] }
+  - { id: exact-fit, visibility: hidden, purpose: Fails code that wants more room than people, args: [[1, 3, 7], 7], expected: [7] }
+  - { id: same-value-twice, visibility: hidden, purpose: Fails code that removes repeated values, args: [[1, 8, 8], 6], expected: [8, 8] }
+  - { id: deeper-chamber-found-first, visibility: hidden, purpose: Fails a depth-first search that stops at the first large chamber, args: [[1, 2, 9, 12], 9], expected: [9] }
+  - { id: not-the-largest, visibility: hidden, purpose: The nearest chamber matters and not the largest one, args: [[1, 4, 2, 50, 60, 70, 80], 3], expected: [4] }
+  - { id: whole-level, visibility: hidden, args: [[1, 1, 1, 5, 6, 7, 8], 5], expected: [5, 6, 7, 8] }
+  - { id: different-parents, visibility: hidden, purpose: Fails code that returns only the chambers below one parent, args: [[1, 2, 2, 9, 3, 2, 10, 30], 8], expected: [9, 10] }
+  - { id: left-chain, visibility: hidden, args: [[1, 2, null, 3, null, 4, null, 5], 4], expected: [4] }
+  - { id: right-chain, visibility: hidden, args: [[1, null, 2, null, 3, null, 4], 4], expected: [4] }
+  - { id: uneven-branches, visibility: hidden, purpose: The nearest chamber is the deepest on its side, args: [[1, 2, 3, 4, null, null, 11, 12, 13], 11], expected: [11] }
+  - { id: better-level-replaces-earlier-finds, visibility: hidden, purpose: Fails a depth-first search that keeps chambers from a deeper level, args: [[1, 2, 9, 20, 20], 9], expected: [9] }
+  - { id: largest-values, visibility: hidden, args: [[999, 1000, 999, 1000, 1000], 1000], expected: [1000] }
+  - { id: nine-or-ten-passages, visibility: hidden, purpose: "Fails code that sorts distances as text, where 10 comes before 9", args: [[1, 1, 1, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 1, null, 8, null, 9], 8], expected: [8] }
+  - id: full-cave
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 140
+        args:
+          - { kind: tree, count: 1000, min: 0, max: 1000, shape: complete }
+          - { kind: value, value: 900 }
+    expected: [971]
+  - id: one-long-passage
+    visibility: hidden
+    purpose: The only fitting chamber is at the end of a path with 1000 chambers
+    generator:
+      name: compose
+      params:
+        seed: 141
+        args:
+          - { kind: tree, count: 1000, min: 1, max: 1000, shape: right, order: search }
+          - { kind: value, value: 1000 }
+    expected: [1000]
+comparator: { kind: unordered, depth: 1 }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: The number of passages to a chamber is its level in the tree. The answer therefore comes from a single level, the first one with a chamber that is large enough.
+  common_mistakes:
+    - Stopping at the first large chamber of a depth-first search, although another one can be closer to the entrance.
+    - Returning only one chamber when several on the same level are large enough.
+    - Requiring strictly more room than people, although an exact fit is enough.
+    - Reading the entrance chamber before checking that the cave isn't empty.
+  hints:
+    - The result can hold several chambers, but all of them need the same number of passages. What should it be when the entrance chamber is already large enough?
+    - You could note every chamber that is large enough, together with its distance, and compare them at the end. Which parts of the cave would you visit without need?
+    - Think about how the number of passages relates to the position of a chamber in the tree. Once you know a chamber that fits, which others can still matter?
+    - Exploring the cave in groups of equal distance from the entrance suits this question. Carrying the distance along in a different kind of search is possible too.
+    - "Draw an entrance for 1 person with branches for 2 and 6 people, and put a chamber for 9 below the 2. For a group of 5, write down the chambers at each distance and find the first distance where someone could stay."
+solutions:
+  - name: Level by level
+    explanation: Start with the entrance chamber as the first level. Pick all chambers on the current level that are large enough. If there are any, they are the answer, because every later level needs more passages. Otherwise, collect the children of the whole level and continue with them.
+    time_complexity: O(n)
+    space_complexity: O(w)
+    trade_offs: It stops at the first level that fits, so it can skip most of a large cave. Memory depends on w, the widest level.
+    code:
+      python: |
+        class Solution:
+            def nearest_camps(self, root: TreeNode | None, people: int) -> list[int]:
+                level = [root] if root else []
+                while level:
+                    camps = [chamber.val for chamber in level if chamber.val >= people]
+                    if camps:
+                        return camps
+                    level = [child for chamber in level for child in (chamber.left, chamber.right) if child]
+                return []
+      java: |
+        class Solution {
+            public int[] nearestCamps(TreeNode root, int people) {
+                List<TreeNode> level = new ArrayList<>();
+                if (root != null) level.add(root);
+                while (!level.isEmpty()) {
+                    int[] camps = level.stream().mapToInt(chamber -> chamber.val).filter(room -> room >= people).toArray();
+                    if (camps.length > 0) return camps;
+                    List<TreeNode> deeper = new ArrayList<>();
+                    for (TreeNode chamber : level) {
+                        if (chamber.left != null) deeper.add(chamber.left);
+                        if (chamber.right != null) deeper.add(chamber.right);
+                    }
+                    level = deeper;
+                }
+                return new int[0];
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> nearestCamps(TreeNode* root, int people) {
+                std::vector<TreeNode*> level;
+                if (root) level.push_back(root);
+                while (!level.empty()) {
+                    std::vector<int> camps;
+                    std::vector<TreeNode*> deeper;
+                    for (TreeNode* chamber : level) {
+                        if (chamber->val >= people) camps.push_back(chamber->val);
+                        if (chamber->left) deeper.push_back(chamber->left);
+                        if (chamber->right) deeper.push_back(chamber->right);
+                    }
+                    if (!camps.empty()) return camps;
+                    level = std::move(deeper);
+                }
+                return {};
+            }
+        };
+      typescript: |
+        export function nearestCamps(root: TreeNode | null, people: number): number[] {
+          let level: TreeNode[] = root ? [root] : [];
+          while (level.length > 0) {
+            const camps = level.map((chamber) => chamber.val).filter((room) => room >= people);
+            if (camps.length > 0) return camps;
+            level = level.flatMap((chamber) => [chamber.left, chamber.right].filter((child) => child !== null));
+          }
+          return [];
+        }
+  - name: Depth-first with the best distance
+    explanation: Visit the chambers depth-first and carry the number of passages along. Remember the smallest distance at which a chamber was large enough, and the values found at that distance. A closer chamber replaces the list, and one at the same distance is added to it. Don't go deeper below a chamber that fits or beyond the best distance, because nothing there can be nearer.
+    time_complexity: O(n)
+    space_complexity: O(h)
+    trade_offs: The call stack depends on h, the height of the cave, which is small for a wide, shallow cave. It can explore deep branches before it finds a near chamber, and it must be able to discard earlier finds.
+    code:
+      python: |
+        class Solution:
+            def nearest_camps(self, root: TreeNode | None, people: int) -> list[int]:
+                nearest = float("inf")
+                camps: list[int] = []
+
+                def visit(chamber: TreeNode | None, passages: int) -> None:
+                    nonlocal nearest, camps
+                    if not chamber or passages > nearest:
+                        return
+                    if chamber.val < people:
+                        visit(chamber.left, passages + 1)
+                        visit(chamber.right, passages + 1)
+                    elif passages < nearest:
+                        nearest = passages
+                        camps = [chamber.val]
+                    else:
+                        camps.append(chamber.val)
+
+                visit(root, 0)
+                return camps
+      java: |
+        class Solution {
+            private final List<Integer> camps = new ArrayList<>();
+            private int nearest = Integer.MAX_VALUE;
+
+            public int[] nearestCamps(TreeNode root, int people) {
+                visit(root, people, 0);
+                return camps.stream().mapToInt(Integer::intValue).toArray();
+            }
+
+            private void visit(TreeNode chamber, int people, int passages) {
+                if (chamber == null || passages > nearest) return;
+                if (chamber.val < people) {
+                    visit(chamber.left, people, passages + 1);
+                    visit(chamber.right, people, passages + 1);
+                    return;
+                }
+                if (passages < nearest) {
+                    nearest = passages;
+                    camps.clear();
+                }
+                camps.add(chamber.val);
+            }
+        }
+      cpp: |
+        class Solution {
+            std::vector<int> camps;
+            int nearest = std::numeric_limits<int>::max();
+
+            void visit(TreeNode* chamber, int people, int passages) {
+                if (!chamber || passages > nearest) return;
+                if (chamber->val < people) {
+                    visit(chamber->left, people, passages + 1);
+                    visit(chamber->right, people, passages + 1);
+                    return;
+                }
+                if (passages < nearest) {
+                    nearest = passages;
+                    camps.clear();
+                }
+                camps.push_back(chamber->val);
+            }
+
+        public:
+            std::vector<int> nearestCamps(TreeNode* root, int people) {
+                visit(root, people, 0);
+                return camps;
+            }
+        };
+      typescript: |
+        export function nearestCamps(root: TreeNode | null, people: number): number[] {
+          let nearest = Infinity;
+          let camps: number[] = [];
+
+          const visit = (chamber: TreeNode | null, passages: number): void => {
+            if (!chamber || passages > nearest) return;
+            if (chamber.val < people) {
+              visit(chamber.left, passages + 1);
+              visit(chamber.right, passages + 1);
+            } else if (passages < nearest) {
+              nearest = passages;
+              camps = [chamber.val];
+            } else {
+              camps.push(chamber.val);
+            }
+          };
+
+          visit(root, 0);
+          return camps;
+        }

@@ -1037,7 +1037,9 @@ export interface components {
         DesignAttempt: {
             notes: components["schemas"]["DesignStages"];
             /** @description Excalidraw scene */
-            canvas: Record<string, never> | null;
+            canvas: {
+                [key: string]: unknown;
+            } | null;
         };
         DesignPrompt: {
             slug: string;
@@ -1060,6 +1062,10 @@ export interface components {
         };
         DesignReview: {
             notes: components["schemas"]["DesignStages"];
+            /** @description Excalidraw scene of the finished attempt */
+            canvas: {
+                [key: string]: unknown;
+            } | null;
             rubric: {
                 id: string;
                 stage: string;

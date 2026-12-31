@@ -1,0 +1,577 @@
+schema_version: 1
+id: core-0141
+slug: ridge-walk
+title: Ridge walk
+difficulty: medium
+topics: [trees]
+patterns: [tree-paths, rerooting]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  Mountain cabins are connected by trails in the shape of a binary tree. There is one trail between each cabin and each of its children, and trails can be walked in both directions. The value of a cabin is its altitude in meters.
+
+  A *ridge walk* starts at any cabin, follows trails and never visits a cabin twice. The altitudes along the way first rise at every step and then fall at every step. Either part may be missing, so a walk that only rises, a walk that only falls, and a stay at a single cabin are ridge walks too. Two neighboring cabins at the same altitude can't both be on a ridge walk.
+
+  You are given `root`, one of the cabins and the root of the tree. Return the largest number of cabins on a ridge walk. If there are no cabins, return `0`.
+examples:
+  - test_id: summit-below-the-root
+    explanation: "The walk 3, 4, 7, 5 rises twice and then falls once. Its highest cabin is a child of the root. No ridge walk visits all five cabins."
+  - test_id: only-rising
+    explanation: The altitudes 1, 2 and 3 rise at every step, and the falling part is missing.
+  - test_id: same-altitude
+    explanation: Neighbors at the same altitude neither rise nor fall, so each walk is a single cabin.
+constraints:
+  - There are 0 to 50000 cabins.
+  - "`0 <= altitude <= 1000000000`"
+  - The tree can be a single long path, so a recursive solution must handle a depth of 50000.
+signature:
+  kind: function
+  name: longestRidgeWalk
+  params:
+    - { name: root, type: { kind: binary_tree } }
+  returns: { kind: int }
+tests:
+  - { id: summit-below-the-root, visibility: sample, args: [[4, 7, 3, 2, 5]], expected: 4 }
+  - { id: only-rising, visibility: sample, args: [[1, 2, null, 3]], expected: 3 }
+  - { id: same-altitude, visibility: sample, args: [[6, 6, 6]], expected: 1 }
+  - { id: no-cabins, visibility: hidden, purpose: No root at all, args: [[]], expected: 0 }
+  - { id: one-cabin, visibility: hidden, args: [[0]], expected: 1 }
+  - { id: valley, visibility: hidden, purpose: Fails code that also accepts falling before rising, args: [[1, 5, 5]], expected: 2 }
+  - { id: summit-at-the-root, visibility: hidden, args: [[9, 6, 8, 2, 7, null, 3]], expected: 5 }
+  - { id: three-ways-down, visibility: hidden, purpose: A walk can use only two of the three trails at its summit, args: [[2, 9, 1, 4, 5, null, null, 3, null, null, 1]], expected: 5 }
+  - { id: better-way-through-the-parent, visibility: hidden, purpose: Fails code that only looks below the summit, args: [[3, 10, 2, 4, null, 1]], expected: 5 }
+  - { id: rising-through-the-root, visibility: hidden, purpose: Fails code that only looks at walks from a cabin to its descendants, args: [[5, 3, 8, 1, 4, 7, 9]], expected: 5 }
+  - { id: flat-summit, visibility: hidden, purpose: Fails code that joins two cabins at the same altitude, args: [[7, 7, 3, 5, null, null, 1]], expected: 3 }
+  - { id: flat-steps-on-the-side, visibility: hidden, args: [[5, 4, 4, 4, 3, 3, 4]], expected: 5 }
+  - { id: up-and-down, visibility: hidden, purpose: Only one change of direction is allowed, args: [[1, 3, null, 2, null, 4, null, 3, null, 5]], expected: 3 }
+  - { id: lower-neighbor-leads-further, visibility: hidden, purpose: Fails code that always continues to the highest cabin below, args: [[20, 15, 10, 14, 3, null, null, null, null, 2, null, 1]], expected: 6 }
+  - { id: sides-of-different-length, visibility: hidden, purpose: "Fails code that sorts altitudes as text, where 10 comes before 9", args: [[10, 9, 5, 1, null, 4, null, null, null, 3]], expected: 6 }
+  - { id: longest-walk-far-from-the-root, visibility: hidden, purpose: Fails code that only considers walks through the root, args: [[5, 5, null, 5, null, 8, null, 6, 7, 4, null, 2]], expected: 5 }
+  - { id: extreme-altitudes, visibility: hidden, args: [[1000000000, 0, 999999999]], expected: 3 }
+  - id: large-falling-path
+    visibility: hidden
+    purpose: Exploring the way down from every cabin is too slow
+    generator:
+      name: compose
+      params: { seed: 142, args: [{ kind: tree, count: 50000, min: 0, max: 1000000000, shape: left, order: search }] }
+    expected: 50000
+  - id: large-rising-path
+    visibility: hidden
+    purpose: The longest walk starts at the root and only rises
+    generator:
+      name: compose
+      params: { seed: 143, args: [{ kind: tree, count: 50000, min: 0, max: 1000000000, shape: right, order: search }] }
+    expected: 50000
+  - id: large-random
+    visibility: hidden
+    generator:
+      name: compose
+      params: { seed: 144, args: [{ kind: tree, count: 50000, min: 0, max: 1000 }] }
+    expected: 13
+  - id: large-random-path
+    visibility: hidden
+    generator:
+      name: compose
+      params: { seed: 145, args: [{ kind: tree, count: 50000, min: 0, max: 1000000, shape: left }] }
+    expected: 12
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Every ridge walk has one highest cabin. From there, both parts only go down, so the walk is made of two falling walks that leave the highest cabin along different trails.
+  common_mistakes:
+    - Assuming that the highest cabin of the walk is also the one closest to the root.
+    - Forgetting the trail to the parent, which can lead down as well.
+    - Combining all three trails of a cabin, although a walk can use only two of them.
+    - Treating equal altitudes as rising or falling.
+    - Relying on recursion without considering that a path of fifty thousand cabins needs a call stack of the same depth.
+  hints:
+    - Look at the definition again and notice that the walk can start at any cabin and move toward the root as well as away from it. What is the answer for a tree with a single cabin?
+    - You could choose each cabin as the highest point and explore everything that lies downhill. On which shape of tree would you explore the same trails again and again?
+    - Consider the longest way down from one cabin. How is it related to the longest ways down from its lower neighbors, and why can this relation never go in a circle?
+    - Storing one result per cabin avoids repeated exploration. Think about an order of the cabins in which everything that a cabin needs is already known.
+    - "Draw a root at 4 with children at 7 and 3, and give the 7 children at 2 and 5. Write next to each cabin how many cabins its longest way down has, and then look at the three neighbors of the 7."
+solutions:
+  - name: Explore from every summit
+    explanation: Try each cabin as the highest one. For each of its lower neighbors, explore all trails that keep falling and note the largest number of cabins on the way. The two best neighbors give the longest walk with this summit.
+    time_complexity: O(n^2)
+    space_complexity: O(n)
+    trade_offs: It follows the definition closely and is fast enough when falling walks are short. On a long path that keeps falling, almost every cabin explores almost all others.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def longest_ridge_walk(self, root: TreeNode | None) -> int:
+                altitude: list[int] = []
+                neighbors: list[list[int]] = []
+                waiting = [(root, -1)] if root else []
+                while waiting:
+                    cabin, parent = waiting.pop()
+                    index = len(altitude)
+                    altitude.append(cabin.val)
+                    neighbors.append([])
+                    if parent >= 0:
+                        neighbors[parent].append(index)
+                        neighbors[index].append(parent)
+                    waiting += [(child, index) for child in (cabin.left, cabin.right) if child]
+
+                def longest_fall(start: int) -> int:
+                    longest = 0
+                    paths = [(start, 1)]
+                    while paths:
+                        cabin, length = paths.pop()
+                        longest = max(longest, length)
+                        for other in neighbors[cabin]:
+                            if altitude[other] < altitude[cabin]:
+                                paths.append((other, length + 1))
+                    return longest
+
+                best = 0
+                for summit in range(len(altitude)):
+                    falls = [longest_fall(other) for other in neighbors[summit] if altitude[other] < altitude[summit]]
+                    best = max(best, 1 + sum(sorted(falls)[-2:]))
+                return best
+      java: |
+        class Solution {
+            private final List<Integer> altitude = new ArrayList<>();
+            private final List<List<Integer>> neighbors = new ArrayList<>();
+
+            public int longestRidgeWalk(TreeNode root) {
+                collect(root);
+                int best = 0;
+                for (int summit = 0; summit < altitude.size(); summit++) {
+                    int first = 0;
+                    int second = 0;
+                    for (int other : neighbors.get(summit)) {
+                        if (altitude.get(other) >= altitude.get(summit)) continue;
+                        int fall = longestFall(other);
+                        if (fall > first) {
+                            second = first;
+                            first = fall;
+                        } else if (fall > second) {
+                            second = fall;
+                        }
+                    }
+                    best = Math.max(best, 1 + first + second);
+                }
+                return best;
+            }
+
+            private void collect(TreeNode root) {
+                if (root == null) return;
+                List<TreeNode> cabins = new ArrayList<>(List.of(root));
+                altitude.add(root.val);
+                neighbors.add(new ArrayList<>());
+                for (int i = 0; i < cabins.size(); i++) {
+                    for (TreeNode child : new TreeNode[] {cabins.get(i).left, cabins.get(i).right}) {
+                        if (child == null) continue;
+                        neighbors.get(i).add(cabins.size());
+                        neighbors.add(new ArrayList<>(List.of(i)));
+                        altitude.add(child.val);
+                        cabins.add(child);
+                    }
+                }
+            }
+
+            private int longestFall(int start) {
+                int longest = 0;
+                Deque<int[]> paths = new ArrayDeque<>();
+                paths.push(new int[] {start, 1});
+                while (!paths.isEmpty()) {
+                    int[] path = paths.pop();
+                    longest = Math.max(longest, path[1]);
+                    for (int other : neighbors.get(path[0])) {
+                        if (altitude.get(other) < altitude.get(path[0])) paths.push(new int[] {other, path[1] + 1});
+                    }
+                }
+                return longest;
+            }
+        }
+      cpp: |
+        class Solution {
+            std::vector<int> altitude;
+            std::vector<std::vector<int>> neighbors;
+
+            void collect(TreeNode* root) {
+                if (!root) return;
+                std::vector<TreeNode*> cabins{root};
+                altitude.push_back(root->val);
+                neighbors.emplace_back();
+                for (std::size_t i = 0; i < cabins.size(); i++) {
+                    for (TreeNode* child : {cabins[i]->left, cabins[i]->right}) {
+                        if (!child) continue;
+                        neighbors[i].push_back(static_cast<int>(cabins.size()));
+                        neighbors.push_back({static_cast<int>(i)});
+                        altitude.push_back(child->val);
+                        cabins.push_back(child);
+                    }
+                }
+            }
+
+            int longestFall(int start) const {
+                int longest = 0;
+                std::vector<std::pair<int, int>> paths{{start, 1}};
+                while (!paths.empty()) {
+                    auto [cabin, length] = paths.back();
+                    paths.pop_back();
+                    longest = std::max(longest, length);
+                    for (int other : neighbors[cabin]) {
+                        if (altitude[other] < altitude[cabin]) paths.emplace_back(other, length + 1);
+                    }
+                }
+                return longest;
+            }
+
+        public:
+            int longestRidgeWalk(TreeNode* root) {
+                collect(root);
+                int best = 0;
+                for (int summit = 0; summit < static_cast<int>(altitude.size()); summit++) {
+                    int first = 0;
+                    int second = 0;
+                    for (int other : neighbors[summit]) {
+                        if (altitude[other] >= altitude[summit]) continue;
+                        int fall = longestFall(other);
+                        if (fall > first) {
+                            second = std::exchange(first, fall);
+                        } else {
+                            second = std::max(second, fall);
+                        }
+                    }
+                    best = std::max(best, 1 + first + second);
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function longestRidgeWalk(root: TreeNode | null): number {
+          const altitude: number[] = [];
+          const neighbors: number[][] = [];
+          const cabins: TreeNode[] = [];
+          const add = (cabin: TreeNode, linked: number[]): void => {
+            cabins.push(cabin);
+            altitude.push(cabin.val);
+            neighbors.push(linked);
+          };
+          if (root) add(root, []);
+          for (let i = 0; i < cabins.length; i++) {
+            for (const child of [cabins[i]!.left, cabins[i]!.right]) {
+              if (!child) continue;
+              neighbors[i]!.push(cabins.length);
+              add(child, [i]);
+            }
+          }
+
+          const lowerNeighbors = (cabin: number): number[] =>
+            neighbors[cabin]!.filter((other) => altitude[other]! < altitude[cabin]!);
+
+          const longestFall = (start: number): number => {
+            let longest = 0;
+            const paths: [number, number][] = [[start, 1]];
+            while (paths.length > 0) {
+              const [cabin, length] = paths.pop()!;
+              longest = Math.max(longest, length);
+              for (const other of lowerNeighbors(cabin)) paths.push([other, length + 1]);
+            }
+            return longest;
+          };
+
+          let best = 0;
+          for (let summit = 0; summit < cabins.length; summit++) {
+            const falls = lowerNeighbors(summit).map(longestFall).sort((a, b) => b - a);
+            best = Math.max(best, 1 + (falls[0] ?? 0) + (falls[1] ?? 0));
+          }
+          return best;
+        }
+  - name: From the lowest cabin to the highest
+    explanation: The longest fall from a cabin is one more than the longest fall from any of its lower neighbors. Handle the cabins in ascending order of altitude, so that the falls of all lower neighbors are known when a cabin is reached. The two best falls among the lower neighbors, plus the cabin itself, give the longest walk with that cabin as its summit.
+    time_complexity: O(n log n)
+    space_complexity: O(n)
+    trade_offs: Parents and children are treated alike, so there is no special case for the way up. The same idea works for any tree, not only binary ones. In a network with cycles, the two falls could share a cabin. Sorting takes more than linear time.
+    code:
+      python: |
+        class Solution:
+            def longest_ridge_walk(self, root: TreeNode | None) -> int:
+                neighbors: dict[TreeNode, list[TreeNode]] = {root: []} if root else {}
+                waiting = [root] if root else []
+                while waiting:
+                    cabin = waiting.pop()
+                    for child in (cabin.left, cabin.right):
+                        if child:
+                            neighbors[cabin].append(child)
+                            neighbors[child] = [cabin]
+                            waiting.append(child)
+
+                fall: dict[TreeNode, int] = {}
+                best = 0
+                for cabin in sorted(neighbors, key=lambda c: c.val):
+                    first = second = 0
+                    for other in neighbors[cabin]:
+                        if other.val < cabin.val:
+                            if fall[other] > first:
+                                first, second = fall[other], first
+                            elif fall[other] > second:
+                                second = fall[other]
+                    fall[cabin] = 1 + first
+                    best = max(best, 1 + first + second)
+                return best
+      java: |
+        class Solution {
+            public int longestRidgeWalk(TreeNode root) {
+                if (root == null) return 0;
+                Map<TreeNode, List<TreeNode>> neighbors = new HashMap<>();
+                neighbors.put(root, new ArrayList<>());
+                List<TreeNode> cabins = new ArrayList<>(List.of(root));
+                for (int i = 0; i < cabins.size(); i++) {
+                    TreeNode cabin = cabins.get(i);
+                    for (TreeNode child : new TreeNode[] {cabin.left, cabin.right}) {
+                        if (child == null) continue;
+                        neighbors.get(cabin).add(child);
+                        neighbors.put(child, new ArrayList<>(List.of(cabin)));
+                        cabins.add(child);
+                    }
+                }
+
+                cabins.sort(Comparator.comparingInt(cabin -> cabin.val));
+                Map<TreeNode, Integer> fall = new HashMap<>();
+                int best = 0;
+                for (TreeNode cabin : cabins) {
+                    int first = 0;
+                    int second = 0;
+                    for (TreeNode other : neighbors.get(cabin)) {
+                        if (other.val >= cabin.val) continue;
+                        int length = fall.get(other);
+                        if (length > first) {
+                            second = first;
+                            first = length;
+                        } else if (length > second) {
+                            second = length;
+                        }
+                    }
+                    fall.put(cabin, 1 + first);
+                    best = Math.max(best, 1 + first + second);
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int longestRidgeWalk(TreeNode* root) {
+                if (!root) return 0;
+                std::unordered_map<TreeNode*, std::vector<TreeNode*>> neighbors;
+                std::vector<TreeNode*> cabins{root};
+                for (std::size_t i = 0; i < cabins.size(); i++) {
+                    TreeNode* cabin = cabins[i];
+                    for (TreeNode* child : {cabin->left, cabin->right}) {
+                        if (!child) continue;
+                        neighbors[cabin].push_back(child);
+                        neighbors[child].push_back(cabin);
+                        cabins.push_back(child);
+                    }
+                }
+
+                std::ranges::sort(cabins, {}, &TreeNode::val);
+                std::unordered_map<TreeNode*, int> fall;
+                int best = 0;
+                for (TreeNode* cabin : cabins) {
+                    int first = 0;
+                    int second = 0;
+                    for (TreeNode* other : neighbors[cabin]) {
+                        if (other->val >= cabin->val) continue;
+                        int length = fall[other];
+                        if (length > first) {
+                            second = std::exchange(first, length);
+                        } else {
+                            second = std::max(second, length);
+                        }
+                    }
+                    fall[cabin] = 1 + first;
+                    best = std::max(best, 1 + first + second);
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function longestRidgeWalk(root: TreeNode | null): number {
+          const neighbors = new Map<TreeNode, TreeNode[]>();
+          const cabins: TreeNode[] = [];
+          if (root) {
+            neighbors.set(root, []);
+            cabins.push(root);
+          }
+          // The list grows during the loop, which visits every added cabin too.
+          for (const cabin of cabins) {
+            for (const child of [cabin.left, cabin.right]) {
+              if (!child) continue;
+              neighbors.get(cabin)!.push(child);
+              neighbors.set(child, [cabin]);
+              cabins.push(child);
+            }
+          }
+
+          cabins.sort((a, b) => a.val - b.val);
+          const fall = new Map<TreeNode, number>();
+          let best = 0;
+          for (const cabin of cabins) {
+            let first = 0;
+            let second = 0;
+            for (const other of neighbors.get(cabin)!) {
+              if (other.val >= cabin.val) continue;
+              const length = fall.get(other)!;
+              if (length > first) {
+                second = first;
+                first = length;
+              } else if (length > second) {
+                second = length;
+              }
+            }
+            fall.set(cabin, 1 + first);
+            best = Math.max(best, 1 + first + second);
+          }
+          return best;
+        }
+  - name: Two sweeps through the tree
+    explanation: List the cabins level by level, so that parents come before their children. Go through the list backward to find the longest fall into the left and the right side of each cabin. Then go through it forward to find the longest fall that starts with the trail to the parent. From the parent, that fall continues either to the parent's own parent or to the other child. The two best of the three directions, plus the cabin itself, give the longest walk with that cabin as its summit.
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: It avoids sorting and does a constant amount of work for each cabin. The way through the parent needs a second sweep and care not to turn back into the same child.
+    code:
+      python: |
+        class Solution:
+            def longest_ridge_walk(self, root: TreeNode | None) -> int:
+                cabins = [root] if root else []
+                parent = [-1]
+                for i, cabin in enumerate(cabins):
+                    for child in (cabin.left, cabin.right):
+                        if child:
+                            cabins.append(child)
+                            parent.append(i)
+
+                left = [0] * len(cabins)
+                right = [0] * len(cabins)
+                up = [0] * len(cabins)
+                for i in range(len(cabins) - 1, 0, -1):
+                    above = cabins[parent[i]]
+                    if cabins[i].val < above.val:
+                        side = left if above.left is cabins[i] else right
+                        side[parent[i]] = 1 + max(left[i], right[i])
+
+                best = 0
+                for i, cabin in enumerate(cabins):
+                    if i > 0 and cabins[parent[i]].val < cabin.val:
+                        p = parent[i]
+                        other_side = right[p] if cabins[p].left is cabin else left[p]
+                        up[i] = 1 + max(up[p], other_side)
+                    falls = (left[i], right[i], up[i])
+                    best = max(best, 1 + sum(falls) - min(falls))
+                return best
+      java: |
+        class Solution {
+            public int longestRidgeWalk(TreeNode root) {
+                if (root == null) return 0;
+                List<TreeNode> cabins = new ArrayList<>(List.of(root));
+                List<Integer> parent = new ArrayList<>(List.of(-1));
+                for (int i = 0; i < cabins.size(); i++) {
+                    for (TreeNode child : new TreeNode[] {cabins.get(i).left, cabins.get(i).right}) {
+                        if (child == null) continue;
+                        cabins.add(child);
+                        parent.add(i);
+                    }
+                }
+
+                int n = cabins.size();
+                int[] left = new int[n];
+                int[] right = new int[n];
+                int[] up = new int[n];
+                for (int i = n - 1; i > 0; i--) {
+                    int p = parent.get(i);
+                    if (cabins.get(i).val >= cabins.get(p).val) continue;
+                    int[] side = cabins.get(p).left == cabins.get(i) ? left : right;
+                    side[p] = 1 + Math.max(left[i], right[i]);
+                }
+
+                int best = 0;
+                for (int i = 0; i < n; i++) {
+                    int p = parent.get(i);
+                    if (p >= 0 && cabins.get(p).val < cabins.get(i).val) {
+                        int otherSide = cabins.get(p).left == cabins.get(i) ? right[p] : left[p];
+                        up[i] = 1 + Math.max(up[p], otherSide);
+                    }
+                    int smallest = Math.min(up[i], Math.min(left[i], right[i]));
+                    best = Math.max(best, 1 + left[i] + right[i] + up[i] - smallest);
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int longestRidgeWalk(TreeNode* root) {
+                if (!root) return 0;
+                std::vector<TreeNode*> cabins{root};
+                std::vector<int> parent{-1};
+                for (std::size_t i = 0; i < cabins.size(); i++) {
+                    for (TreeNode* child : {cabins[i]->left, cabins[i]->right}) {
+                        if (!child) continue;
+                        cabins.push_back(child);
+                        parent.push_back(static_cast<int>(i));
+                    }
+                }
+
+                int n = static_cast<int>(cabins.size());
+                std::vector<int> left(n, 0), right(n, 0), up(n, 0);
+                for (int i = n - 1; i > 0; i--) {
+                    int p = parent[i];
+                    if (cabins[i]->val >= cabins[p]->val) continue;
+                    auto& side = cabins[p]->left == cabins[i] ? left : right;
+                    side[p] = 1 + std::max(left[i], right[i]);
+                }
+
+                int best = 0;
+                for (int i = 0; i < n; i++) {
+                    int p = parent[i];
+                    if (p >= 0 && cabins[p]->val < cabins[i]->val) {
+                        int otherSide = cabins[p]->left == cabins[i] ? right[p] : left[p];
+                        up[i] = 1 + std::max(up[p], otherSide);
+                    }
+                    int smallest = std::min({left[i], right[i], up[i]});
+                    best = std::max(best, 1 + left[i] + right[i] + up[i] - smallest);
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function longestRidgeWalk(root: TreeNode | null): number {
+          const cabins: TreeNode[] = root ? [root] : [];
+          const parent = [-1];
+          for (let i = 0; i < cabins.length; i++) {
+            for (const child of [cabins[i]!.left, cabins[i]!.right]) {
+              if (!child) continue;
+              cabins.push(child);
+              parent.push(i);
+            }
+          }
+
+          const n = cabins.length;
+          const left = new Array<number>(n).fill(0);
+          const right = new Array<number>(n).fill(0);
+          const up = new Array<number>(n).fill(0);
+          for (let i = n - 1; i > 0; i--) {
+            const p = parent[i]!;
+            if (cabins[i]!.val >= cabins[p]!.val) continue;
+            const side = cabins[p]!.left === cabins[i] ? left : right;
+            side[p] = 1 + Math.max(left[i]!, right[i]!);
+          }
+
+          let best = 0;
+          for (let i = 0; i < n; i++) {
+            const p = parent[i]!;
+            if (p >= 0 && cabins[p]!.val < cabins[i]!.val) {
+              const otherSide = cabins[p]!.left === cabins[i] ? right[p]! : left[p]!;
+              up[i] = 1 + Math.max(up[p]!, otherSide);
+            }
+            const falls = [left[i]!, right[i]!, up[i]!];
+            best = Math.max(best, 1 + falls[0]! + falls[1]! + falls[2]! - Math.min(...falls));
+          }
+          return best;
+        }
