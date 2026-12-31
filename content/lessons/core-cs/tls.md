@@ -1,0 +1,124 @@
+---
+id: lesson-095
+slug: tls
+title: TLS
+section: core-cs
+order: 6
+summary: How a client and server agree on secret keys over a public network, and how certificates tell the client who it is talking to.
+minutes: 5
+has_code: false
+related_lessons: [networking, http]
+related_problems: []
+rapid_fire_topics: [security, networking]
+self_check:
+  - question: A server presents a certificate that is valid and signed by a trusted authority. Why does that alone not prove that you are talking to its owner?
+    answer: Certificates are public, so anyone can send a copy. The server must also prove that it holds the matching private key, which it does by signing the data of this handshake.
+  - question: Someone records your encrypted traffic today and steals the server's private key next year. Can they read the recording?
+    answer: Not if the keys came from an ephemeral key exchange, as in a full TLS 1.3 handshake. The long-term key only signs, and the temporary secrets are discarded. This property is called forward secrecy. Early data and resumption without a new key exchange lack it.
+  - question: A client fails with a certificate error in a test environment, and a colleague suggests turning verification off. What is wrong with that?
+    answer: The connection stays encrypted, but to anyone who answers, including an attacker in the middle. Trust the test authority's certificate explicitly instead, and keep the name check on.
+  - question: What can someone on the network still learn from a TLS connection?
+    answer: The addresses and ports, the timing and sizes of the traffic, and often the server name sent in the first message. They can also block or cut the connection.
+---
+
+**TLS** (Transport Layer Security) protects a connection between two programs. HTTPS is HTTP inside TLS. It gives you three things:
+
+- **Confidentiality:** others can't read the content.
+- **Integrity:** changes are detected.
+- **Authentication:** the client knows which server it reached.
+
+Interviewers ask because almost every system depends on it, and because "it's encrypted" skips the harder question: encrypted to whom?
+
+## Intuition
+
+Someone rings your bell and says that they have come to read the gas meter. They show a badge.
+
+The badge is signed by the gas company. You have never seen that signature, but the company shows a license signed by the city, and you know the city's seal. You check the name on the badge and its expiry date. A badge can be copied, so you also ask them to sign today's date in front of you and compare it with the signature on the badge.
+
+In TLS, the badge is the server's **certificate**, the city is a **root certificate authority** (CA) that your computer already trusts, the gas company is an **intermediate** CA, and signing in front of you is the proof that the server holds the **private key**.
+
+## How it works
+
+### Two kinds of cryptography
+
+**Symmetric** encryption uses one shared key and is fast. **Public-key** cryptography uses a pair: a private key that stays with its owner and a public key that anyone may see. A private key can **sign** data, and the public key verifies the signature. It is much slower.
+
+TLS uses public-key methods to set up the connection and symmetric keys for the data.
+
+### Agreeing on a key in public
+
+**Diffie-Hellman** lets two parties compute the same secret from messages that everyone can read. This example uses numbers far too small to be secure:
+
+```text
+public:     p = 29, g = 2
+client:     secret a = 5,   sends  2^5  mod 29 = 3
+server:     secret b = 12,  sends  2^12 mod 29 = 7
+client:     computes 7^5  mod 29 = 16
+server:     computes 3^12 mod 29 = 16
+```
+
+An observer sees 29, 2, 3 and 7. With real sizes, nobody knows a practical way for them to get the secret from these. TLS today usually does this on elliptic curves (**ECDHE**, the final E for ephemeral: new secrets each time).
+
+On its own, this exchange says nothing about identity. An attacker who sits between the two could run one exchange with each and pass messages along. Signatures and certificates close that gap.
+
+### The TLS 1.3 handshake
+
+```text
+client                                        server
+  ClientHello: versions, ciphers,
+  key share, server name        ------------>
+                                <------------  ServerHello: key share
+             (everything below is encrypted)
+                                <------------  EncryptedExtensions
+                                <------------  Certificate
+                                <------------  CertificateVerify
+                                <------------  Finished
+  Finished, then requests       ------------>
+```
+
+- Both sides derive keys from the two key shares.
+- `CertificateVerify` is the server's signature over the handshake so far. Changing or replaying earlier messages breaks it.
+- `Finished` confirms that both saw the same handshake with the same keys.
+
+The client can send its first request after one round trip.
+
+### What the client checks
+
+1. **A chain of signatures** from the server's certificate through intermediates to a root in the client's trust store.
+2. **The name:** the host that the client asked for must appear in the certificate's `subjectAltName`.
+3. **The dates and allowed uses** of each certificate.
+4. **Revocation**, a way to withdraw a certificate before it expires, through published lists or status queries. Client support varies.
+
+The server sends the intermediates. A common failure is a server that leaves one out: some clients then fail while others, which have it cached or can fetch it, succeed.
+
+In **mutual TLS**, the server also asks the client for a certificate. Services use it to identify each other.
+
+### Resumption and early data
+
+After a connection, the server can give the client a **ticket** that lets a later handshake skip the certificate. It also allows **0-RTT** data, sent with the first message. That data has no forward secrecy and can be **replayed** by an attacker, so send only requests that are harmless to repeat.
+
+### Defaults in your code
+
+Keep verification on, and check the library's defaults:
+
+- **Python:** `ssl.create_default_context()` verifies the certificate and the host name.
+- **Java:** `HttpsURLConnection` checks the host name by default. With a raw `SSLSocket`, you must set the endpoint identification algorithm.
+- **C++:** there is no standard library for TLS. With OpenSSL, set `SSL_VERIFY_PEER` and the expected host with `SSL_set1_host`. In `SSL_VERIFY_NONE` mode, a client continues whatever the check finds.
+- **Node:** `rejectUnauthorized` is on unless you set it to false.
+
+## Cost
+
+A full TLS 1.3 handshake adds one round trip after the TCP handshake, plus signature and key-exchange computation. Resumption saves computation, and 0-RTT also saves the round trip. QUIC merges the transport and TLS handshakes. Once connected, symmetric encryption adds little for most services, but measure rather than assume. Reusing connections is the simplest saving.
+
+## Common mistakes
+
+- **Disabling verification** to silence an error, and shipping it.
+- **Letting certificates expire.** Automate renewal and alert before the date.
+- **Committing a private key to a repository.** Removing the file later leaves it in the history, so replace the key.
+- **Assuming TLS secures the application.** It protects data in transit, not a server that returns another user's data.
+- **Forgetting the second hop.** A load balancer that ends TLS (**TLS termination**) sees plaintext. Decide whether the traffic behind it needs TLS too.
+- **Reading the padlock as "safe".** It says who controls the name, not whether they are honest.
+
+## When to use it
+
+Use TLS for all traffic over networks that you don't control, and by default inside your own. Use TLS 1.3, or 1.2 where you must support older clients. Don't design your own protocol or implement the cryptography yourself: use the platform's library and keep it updated.
