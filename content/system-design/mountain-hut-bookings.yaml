@@ -116,7 +116,7 @@ sample_answer:
 
       If any update changes no row, roll everything back. **A phone booking** reduces the free beds in the tablet's share and is uploaded at the next sync.
 
-      The guest list on an offline tablet can lack recent online bookings and still show cancelled ones. That is harmless for beds, because the warden never sells the website's share. The walker shows the confirmation.
+      The guest list on an offline tablet can lack recent online bookings and still show canceled ones. That is harmless for beds, because the warden never sells the website's share. The walker shows the confirmation.
     deep_dives: |
       **Moving beds.** The rule is that a share grows only after the other one has durably shrunk.
 
