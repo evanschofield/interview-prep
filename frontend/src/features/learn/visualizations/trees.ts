@@ -3,7 +3,7 @@ import { at, cells, type Figure, type Step, type Tone, type Visualization } from
 /** A binary tree in array order: the children of index i are at 2i + 1 and 2i + 2. */
 export type TreeValues = readonly (number | null)[];
 
-const TREE: TreeValues = [8, 3, 10, 1, 6, null, 14];
+const TREE: TreeValues = [20, 11, 32, null, 15, 27, 41];
 const WIDTH = 400;
 
 function place(index: number, levels: number) {

@@ -285,7 +285,7 @@ export const structureVisualizations: Record<string, Visualization> = {
   "linked-list-reversal": {
     title: "Reversing a linked list",
     legend: { active: "Current node", chosen: "Reversed" },
-    examples: [{ id: "reverse", label: "4 nodes", steps: () => reverseList([1, 2, 3, 4]) }],
+    examples: [{ id: "reverse", label: "4 nodes", steps: () => reverseList([14, 6, 21, 9]) }],
   },
   "hash-collisions": {
     title: "Hash collisions",
