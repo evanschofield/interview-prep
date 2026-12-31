@@ -17,7 +17,7 @@ self_check:
   - question: What are the first row and column of an edit distance table?
     answer: The cost of deleting every item of the first prefix, and of inserting every item of the second. They are zero only if those operations are free.
   - question: When you keep a single row, which value must you save before you overwrite a cell?
-    answer: The old value of that cell, because it is the diagonal neighbour of the next one.
+    answer: The old value of that cell, because it is the diagonal neighbor of the next one.
   - question: How much memory does reconstructing a longest common subsequence need with a plain table?
     answer: O(nm), because the walk back reads cells from all rows. Keeping two rows gives only the length.
 ---
@@ -54,7 +54,7 @@ The step-through figure fills this table for the words PLANE and PANEL:
     E   0  1  2  3  4  4
 ```
 
-To **recover** the letters, start at the bottom right. On a match, keep the letter and move diagonally. Otherwise move to the neighbour with the larger value. Here, as in the figure, a tie goes up. The result is PANE. Several longest answers can exist, and the tie rule picks one.
+To **recover** the letters, start at the bottom right. On a match, keep the letter and move diagonally. Otherwise move to the neighbor with the larger value. Here, as in the figure, a tie goes up. The result is PANE. Several longest answers can exist, and the tie rule picks one.
 
 ### Edit distance
 
@@ -137,7 +137,7 @@ first = ["depot", "mill", "quay", "ferry", "hill", "market", "school"]
 second = ["depot", "quay", "mill", "ferry", "market", "park", "school"]
 print("both report:", *common_subsequence(first, second))
 print("figure:", "".join(common_subsequence("PLANE", "PANEL")))
-print("harbour to habor:", edit_distance("harbour", "habor"))
+print("lantern to latrn:", edit_distance("lantern", "latrn"))
 print("quay to qauy:", edit_distance("quay", "qauy"))
 print("with dear replacing:", edit_distance("tram", "trim", replace=5))
 tiles = [[4, 7, 2, 9], [3, 8, 1, 4], [6, 2, 5, 3], [1, 9, 4, 2]]
@@ -215,7 +215,7 @@ public class Main {
         List<String> second = List.of("depot", "quay", "mill", "ferry", "market", "park", "school");
         System.out.println("both report: " + String.join(" ", commonSubsequence(first, second)));
         System.out.println("figure: " + String.join("", commonSubsequence(letters("PLANE"), letters("PANEL"))));
-        System.out.println("harbour to habor: " + editDistance("harbour", "habor", 1, 1, 1));
+        System.out.println("lantern to latrn: " + editDistance("lantern", "latrn", 1, 1, 1));
         System.out.println("quay to qauy: " + editDistance("quay", "qauy", 1, 1, 1));
         System.out.println("with dear replacing: " + editDistance("tram", "trim", 1, 1, 5));
         int[][] tiles = {{4, 7, 2, 9}, {3, 8, 1, 4}, {6, 2, 5, 3}, {1, 9, 4, 2}};
@@ -297,7 +297,7 @@ int main() {
     auto letters = common_subsequence(std::vector<char>(plane.begin(), plane.end()),
                                       std::vector<char>(panel.begin(), panel.end()));
     std::cout << "\nfigure: " << std::string(letters.begin(), letters.end()) << "\n";
-    std::cout << "harbour to habor: " << edit_distance("harbour", "habor") << "\n";
+    std::cout << "lantern to latrn: " << edit_distance("lantern", "latrn") << "\n";
     std::cout << "quay to qauy: " << edit_distance("quay", "qauy") << "\n";
     std::cout << "with dear replacing: " << edit_distance("tram", "trim", 1, 1, 5) << "\n";
     std::vector<std::vector<int>> tiles{{4, 7, 2, 9}, {3, 8, 1, 4}, {6, 2, 5, 3}, {1, 9, 4, 2}};
@@ -364,7 +364,7 @@ const first = ["depot", "mill", "quay", "ferry", "hill", "market", "school"];
 const second = ["depot", "quay", "mill", "ferry", "market", "park", "school"];
 console.log(`both report: ${commonSubsequence(first, second).join(" ")}`);
 console.log(`figure: ${commonSubsequence("PLANE", "PANEL").join("")}`);
-console.log(`harbour to habor: ${editDistance("harbour", "habor")}`);
+console.log(`lantern to latrn: ${editDistance("lantern", "latrn")}`);
 console.log(`quay to qauy: ${editDistance("quay", "qauy")}`);
 console.log(`with dear replacing: ${editDistance("tram", "trim", 1, 1, 5)}`);
 const tiles = [[4, 7, 2, 9], [3, 8, 1, 4], [6, 2, 5, 3], [1, 9, 4, 2]];
@@ -376,13 +376,13 @@ All four print:
 ```text
 both report: depot mill ferry market school
 figure: PANE
-harbour to habor: 2
+lantern to latrn: 2
 quay to qauy: 2
 with dear replacing: 2
 cheapest crossing: 23
 ```
 
-Swapping two neighbouring characters, as in "qauy", costs two operations here. A variant that counts it as one is the **Damerau-Levenshtein distance**. With replacing at 5, "tram" becomes "trim" by one deletion and one insertion for 2.
+Swapping two neighboring characters, as in "qauy", costs two operations here. A variant that counts it as one is the **Damerau-Levenshtein distance**. With replacing at 5, "tram" becomes "trim" by one deletion and one insertion for 2.
 
 Costs add up to billions at the largest sizes, so Java and C++ use 64 bits. The sentinel for "no way here" is never added to, because a cell beside an unreached one takes the finite value on its other side first.
 
@@ -392,7 +392,7 @@ n and m are the two lengths, or the grid's sides.
 
 | Function | Time | Extra space |
 |---|---|---|
-| Common subsequence with recovery | O(nm) | O(nm), O(n + m) for the walk's result |
+| Common subsequence with recovery | O(nm) | O(nm), at most min(n, m) items in the result |
 | Edit distance, one row | O(nm) | O(m) |
 | Grid crossing, one row | O(nm) | O(m) |
 
@@ -402,7 +402,7 @@ Each cell takes constant work, if comparing two items does. Stop names of length
 
 - **Building the Python table with `[[0] * m] * n`.** All rows are the same list. Here the PLANE table gives a wrong word.
 - **Zero borders in edit distance.** Leading characters then cost nothing: `abc` to `c` comes out as 0 instead of 2.
-- **Overwriting the diagonal before you save it.** "harbour" to "habor" then costs 7 instead of 2.
+- **Overwriting the diagonal before you save it.** If `diagonal = row[j]` runs before the line that computes `swap`, "lantern" to "latrn" costs 7 instead of 2.
 - **Letting the diagonal plus 1 compete on a mismatch.** The figure's words then give only P.
 - **Confusing substring with subsequence.** A common substring must be contiguous: reset the cell to 0 on a mismatch and take the largest cell.
 

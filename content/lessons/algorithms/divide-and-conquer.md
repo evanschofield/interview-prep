@@ -5,7 +5,7 @@ title: Divide and conquer
 section: algorithms
 order: 16
 summary: Split a problem into independent halves, solve each, combine the answers, and read the running time from the recurrence.
-minutes: 8
+minutes: 7
 has_code: true
 related_lessons: [recursion, merge-sort, quicksort, binary-search, segment-trees, dynamic-programming]
 related_problems: []
@@ -15,8 +15,8 @@ self_check:
     answer: The longest run can cross the middle. Each half must also report its length and the runs at its two ends.
   - question: Solve T(n) = 2T(n/2) + O(1) and T(n) = 2T(n/2) + O(n).
     answer: O(n) and O(n log n). In the first, the leaves dominate the total work. In the second, each of the log n levels costs O(n).
-  - question: While merging to count inversions, how many do you add when you take an item from the right half?
-    answer: The number of items still waiting in the left half, since each of them is larger and stood before it.
+  - question: Why does the wind summary take O(n log n) instead of O(n) if you pass slices of the log?
+    answer: Each call then copies its part, so combining costs as much as the part is long. All the calls on one level copy n items, over about log n levels.
   - question: How does divide and conquer differ from dynamic programming?
     answer: Its subproblems don't share work, so there is nothing to cache. Dynamic programming applies when the same subproblem comes up again and again.
 ---
@@ -57,11 +57,7 @@ A single left-to-right loop solves this problem too, with less code. The summary
 
 ### When the combine step does real work
 
-An **inversion** is a pair of items that stand in the wrong order. A bakery hands out numbered tickets, and each inversion in the order of service is a pair of customers served out of turn. Checking all pairs costs O(n²).
-
-[Merge sort](/learn/merge-sort) counts them for free. After sorting and counting each half, merge them. When the next item comes from the right half, it is smaller than every item still waiting on the left, and it stood after all of them. Add that many at once. Equal numbers aren't inversions, so take from the left on a tie.
-
-The same pattern, sort while you answer, counts pairs with other conditions, such as "earlier and more than twice as large", with a separate counting pass before each merge.
+Some combine steps read both parts in full. [Merge sort](/learn/merge-sort) merges two sorted halves in O(n), and the same merge can count the pairs that were out of order. That lesson shows how. The cost of this step decides the running time, as the next table shows.
 
 ### Reading the recurrence
 
@@ -72,14 +68,14 @@ A **recurrence** states the cost T(n) in terms of smaller sizes.
 | T(n) = T(n/2) + O(1) | O(log n) | [Binary search](/learn/binary-search), fast powers |
 | T(n) = 2T(n/2) + O(1) | O(n) | The wind summary |
 | T(n) = 2T(n/2) + O(n) | O(n log n) | Merge sort |
-| T(n) = 3T(n/2) + O(n) | O(n^1.585) | Karatsuba multiplication |
+| T(n) = 3T(n/2) + O(n) | O(n^1.585) | Karatsuba multiplication of n-digit numbers |
 | T(n) = T(n - 1) + O(n) | O(n²) | [Quicksort](/learn/quicksort) with the worst pivots |
 
 The **master theorem** covers T(n) = a·T(n/b) + Θ(nᵈ) with a ≥ 1, b > 1 and d ≥ 0. Compare d with log_b(a). If d is larger, the top level dominates: Θ(nᵈ). If they are equal, every level costs about the same: Θ(nᵈ log n). If d is smaller, the leaves dominate: Θ(n to the power log_b(a)). It doesn't apply to the last row, which shrinks by subtraction.
 
 ## Code
 
-The program summarizes the two halves and the whole log, then counts the customers served out of turn. One ticket number appears twice because the roll was changed.
+The program summarizes the two halves of the log and the whole of it.
 
 ```python
 def calm(readings, lo, hi, limit):
@@ -99,35 +95,13 @@ def join(left, right):
     return size_a + size_b, head, tail, max(best_a, best_b, tail_a + head_b)
 
 
-def sort_and_count(items):
-    """Returns (sorted copy, inversions)."""
-    if len(items) <= 1:
-        return list(items), 0
-    mid = len(items) // 2
-    left, in_left = sort_and_count(items[:mid])
-    right, in_right = sort_and_count(items[mid:])
-    merged, count, i, j = [], in_left + in_right, 0, 0
-    while i < len(left) and j < len(right):
-        if left[i] <= right[j]:
-            merged.append(left[i])
-            i += 1
-        else:
-            merged.append(right[j])
-            j += 1
-            count += len(left) - i
-    return merged + left[i:] + right[j:], count
-
-
 gusts = [31, 12, 9, 14, 28, 11, 8, 10, 13, 9, 27, 12]
 print("first half:", *calm(gusts, 0, 6, 15))
 print("second half:", *calm(gusts, 6, 12, 15))
 print("whole log:", *calm(gusts, 0, 12, 15))
-print("served out of turn:", sort_and_count([6, 4, 1, 7, 3, 5, 3])[1])
 ```
 
 ```java
-import java.util.Arrays;
-
 public class Main {
     record Run(int size, int head, int tail, int best) {
         @Override
@@ -153,43 +127,17 @@ public class Main {
         return new Run(a.size() + b.size(), head, tail, best);
     }
 
-    /** Sorts items[lo, hi) and returns its inversions. spare is as long as items. */
-    static long sortAndCount(int[] items, int[] spare, int lo, int hi) {
-        if (hi - lo <= 1) return 0;
-        int mid = (lo + hi) >>> 1;
-        long count = sortAndCount(items, spare, lo, mid) + sortAndCount(items, spare, mid, hi);
-        System.arraycopy(items, lo, spare, lo, hi - lo);
-        int i = lo, j = mid, out = lo;
-        while (i < mid && j < hi) {
-            if (spare[i] <= spare[j]) {
-                items[out++] = spare[i++];
-            } else {
-                items[out++] = spare[j++];
-                count += mid - i;
-            }
-        }
-        while (i < mid) items[out++] = spare[i++];
-        while (j < hi) items[out++] = spare[j++];
-        return count;
-    }
-
-    static long inversions(int[] items) {
-        return sortAndCount(items.clone(), new int[items.length], 0, items.length);
-    }
-
     public static void main(String[] args) {
         int[] gusts = {31, 12, 9, 14, 28, 11, 8, 10, 13, 9, 27, 12};
         System.out.println("first half: " + calm(gusts, 0, 6, 15));
         System.out.println("second half: " + calm(gusts, 6, 12, 15));
         System.out.println("whole log: " + calm(gusts, 0, 12, 15));
-        System.out.println("served out of turn: " + inversions(new int[] {6, 4, 1, 7, 3, 5, 3}));
     }
 }
 ```
 
 ```cpp
 #include <algorithm>
-#include <cstddef>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -214,32 +162,6 @@ Run calm(const std::vector<int>& readings, int lo, int hi, int limit) {
     return join(calm(readings, lo, mid, limit), calm(readings, mid, hi, limit));
 }
 
-// Sorts items[lo, hi) and returns its inversions. spare is as long as items.
-long long sort_and_count(std::vector<int>& items, std::vector<int>& spare, int lo, int hi) {
-    if (hi - lo <= 1) return 0;
-    int mid = lo + (hi - lo) / 2;
-    long long count = sort_and_count(items, spare, lo, mid);
-    count += sort_and_count(items, spare, mid, hi);
-    std::copy(items.begin() + lo, items.begin() + hi, spare.begin() + lo);
-    int i = lo, j = mid, out = lo;
-    while (i < mid && j < hi) {
-        if (spare[i] <= spare[j]) {
-            items[out++] = spare[i++];
-        } else {
-            items[out++] = spare[j++];
-            count += mid - i;
-        }
-    }
-    while (i < mid) items[out++] = spare[i++];
-    while (j < hi) items[out++] = spare[j++];
-    return count;
-}
-
-long long inversions(std::vector<int> items) {
-    std::vector<int> spare(items.size());
-    return sort_and_count(items, spare, 0, static_cast<int>(items.size()));
-}
-
 void show(const std::string& label, Run r) {
     std::cout << label << ": " << r.size << ' ' << r.head << ' ' << r.tail << ' ' << r.best << "\n";
 }
@@ -249,7 +171,6 @@ int main() {
     show("first half", calm(gusts, 0, 6, 15));
     show("second half", calm(gusts, 6, 12, 15));
     show("whole log", calm(gusts, 0, 12, 15));
-    std::cout << "served out of turn: " << inversions({6, 4, 1, 7, 3, 5, 3}) << "\n";
 }
 ```
 
@@ -275,29 +196,6 @@ function calm(readings: number[], lo: number, hi: number, limit: number): Run {
   return join(calm(readings, lo, mid, limit), calm(readings, mid, hi, limit));
 }
 
-/** Returns a sorted copy and the number of inversions. */
-function sortAndCount(items: number[]): [number[], number] {
-  if (items.length <= 1) return [[...items], 0];
-  const mid = Math.floor(items.length / 2);
-  const [left, inLeft] = sortAndCount(items.slice(0, mid));
-  const [right, inRight] = sortAndCount(items.slice(mid));
-  const merged: number[] = [];
-  let count = inLeft + inRight;
-  let i = 0;
-  let j = 0;
-  while (i < left.length && j < right.length) {
-    if (left[i]! <= right[j]!) {
-      merged.push(left[i++]!);
-    } else {
-      merged.push(right[j++]!);
-      count += left.length - i;
-    }
-  }
-  while (i < left.length) merged.push(left[i++]!);
-  while (j < right.length) merged.push(right[j++]!);
-  return [merged, count];
-}
-
 function show(label: string, r: Run): void {
   console.log(`${label}: ${r.size} ${r.head} ${r.tail} ${r.best}`);
 }
@@ -306,7 +204,6 @@ const gusts = [31, 12, 9, 14, 28, 11, 8, 10, 13, 9, 27, 12];
 show("first half", calm(gusts, 0, 6, 15));
 show("second half", calm(gusts, 6, 12, 15));
 show("whole log", calm(gusts, 0, 12, 15));
-console.log(`served out of turn: ${sortAndCount([6, 4, 1, 7, 3, 5, 3])[1]}`);
 ```
 
 All four print:
@@ -315,17 +212,13 @@ All four print:
 first half: 6 0 1 3
 second half: 6 4 1 4
 whole log: 12 0 1 5
-served out of turn: 12
 ```
-
-A list of n items can hold n(n - 1)/2 inversions, which no longer fits 32 bits from n = 65,537 on. So Java and C++ count in a 64-bit integer.
 
 ## Complexity
 
 n is the number of items.
 
 - **Wind summary:** 2n - 1 calls for n ≥ 1, each doing constant work: O(n) time and O(log n) stack. It passes index bounds. If you passed slices, each level would copy n items, and the time would rise to O(n log n).
-- **Counting inversions:** about log n levels, each merging n items in total: O(n log n) time in every case. The extra space is O(n) for the copies or the spare array, plus O(log n) stack. The Python and TypeScript versions allocate O(n log n) over the run but hold only O(n) at once.
 
 Halving keeps the depth at about log n. A split that removes one item gives depth n and can overflow the stack.
 
@@ -333,8 +226,6 @@ Halving keeps the depth at about log n. A split that removes one item gives dept
 
 - **Combining only the two best values.** A run that crosses a split is then never seen. Done at every level, this gives 1 instead of 5 for the log.
 - **Adding the right head to the left head always.** Only a part that is calm throughout lets the run continue.
-- **Counting one inversion per item taken from the right.** Each one passes every item left waiting, and here you would get 10 instead of 12.
-- **Taking from the right on a tie.** The two tickets with number 3 then count as a pair, giving 13 instead of 12.
 - **A split that doesn't shrink.** Check the sizes for two items, where `mid` must leave one on each side.
 
 ## When to use it

@@ -29,7 +29,7 @@ Interviewers ask about it because the simple method is easy to write and its was
 
 You write down a row of knitting as `k` for knit and `p` for purl, and you look for the motif `kkpkkkp`. You line the motif up at the first stitch and compare. After six matches, the seventh fails.
 
-The simple method slides one stitch and starts over. But you already know the six stitches you just read: `kkpkkk`. They end in `kk`, which is also how the motif starts. So you can keep those two matched and continue from the third stitch of the motif, without reading anything again.
+The simple method slides one stitch and starts over. But you already know the six stitches you just read: `kkpkkk`. They end in `kk`, which is also how the motif starts. So you can keep those two matched and continue from the third stitch of the motif, without rereading the first six.
 
 ## How it works
 
@@ -65,7 +65,7 @@ Compare hashes first and characters only when the hashes agree. Equal strings al
 - **Smallest repeating unit.** Let p = m - table[m - 1]. If p divides m, the string is its first p characters repeated. Otherwise it isn't a shorter unit repeated.
 - **Rotation.** b is a rotation of a if both have the same length and b occurs in a + a.
 - **Longest repeated substring.** [Binary search](/learn/binary-search) on the length and look for a repeated hash: O(n log n) expected.
-- **Many patterns at once.** Put them in a [trie](/learn/tries) and add fallback links: the **Aho-Corasick** algorithm, linear in the text, the patterns and the number of matches.
+- **Many patterns at once.** Put them in a [trie](/learn/tries) and add fallback links: the **Aho-Corasick** algorithm, linear in the text, the patterns and the number of matches for a fixed alphabet, or in expectation with children kept in hash maps.
 
 ## Code
 
@@ -486,7 +486,7 @@ n is the text length, m the pattern length, and z the number of matches.
 | KMP | O(n + m) always | O(m) for the table |
 | Rabin-Karp with checking | O(n + m + zm) expected with a random base; O(nm) worst case | O(1), plus a slice of m in Python |
 
-**Why KMP is linear.** `matched` rises by at most 1 per text character, and every fallback lowers it. It can't fall more often than it rose, so there are at most 2n comparisons. The same argument bounds the table by 2m.
+**Why KMP is linear.** `matched` rises by at most 1 per text character, and every fallback lowers it. It can't fall more often than it rose, so there are at most 2n comparisons. The same argument makes the table O(m). It takes at most 3m comparisons, since this code compares in the `while` test and again in the `if`.
 
 **The z term.** Each true match is checked character by character. With `kkk` in a row of all `k`, every position matches, and Rabin-Karp does O(nm) work even without one collision.
 

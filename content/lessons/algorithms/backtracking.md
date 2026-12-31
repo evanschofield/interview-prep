@@ -16,7 +16,7 @@ self_check:
   - question: With sorted input that has repeated values, which choices do you skip to avoid duplicate results?
     answer: A value equal to the one before it at the same depth, that is, when i > start. Using both copies along one branch is still allowed.
   - question: Why does recording all permutations of n distinct items take O(n times n!) time?
-    answer: There are n! results and each is n long, and the search tree above them has fewer than e times n! nodes, each with a loop over n items.
+    answer: There are n! results and each is n long, and the search tree above them has fewer than e times n! nodes, with e about 2.72, each with a loop over n items.
   - question: When is it wrong to stop the loop at the first choice that exceeds the remaining budget?
     answer: When the choices aren't sorted, since a later one may be smaller, or when values can be negative, since adding more can bring the sum back.
 ---
@@ -27,9 +27,9 @@ Interviewers ask for it when the answer is "all the ways", or when no shortcut i
 
 ## Intuition
 
-An aquarium shop has a row of tanks and one species for each. Some neighbours stress each other through the glass: a betta beside a gourami is a bad week for both. Which orders of the species are acceptable?
+An aquarium shop has a row of tanks and one species for each. Some neighbors stress each other through the glass: a betta beside a gourami is a bad week for both. Which orders of the species are acceptable?
 
-Fill the tanks from left to right. When the next species clashes with its left neighbour, don't put it there. Every order that starts that way is rejected in one step.
+Fill the tanks from left to right. When the next species clashes with its left neighbor, don't put it there. Every order that starts that way is rejected in one step.
 
 ## How it works
 
@@ -72,7 +72,7 @@ For permutations with repeats, skip an item if the equal item before it is unuse
 
 ### Pruning
 
-**Pruning** means rejecting a partial solution that can't be completed. It is safe only when no extension could repair the problem. A clash between two placed neighbours stays forever. An overspent budget stays overspent only if prices can't be negative.
+**Pruning** means rejecting a partial solution that can't be completed. It is safe only when no extension could repair the problem. A clash between two placed neighbors stays forever. An overspent budget stays overspent only if prices can't be negative.
 
 Better pruning looks ahead: stop if the items left can't reach the target even when you take all of them. It costs a little at each node and can remove large subtrees. It doesn't, in general, lower the worst case.
 
@@ -84,7 +84,7 @@ The program lists the acceptable orders of five species, with and without early 
 
 ```python
 def arrangements(names, clashes, prune=True):
-    """Orders of the distinct one-letter names with no clashing neighbours.
+    """Orders of the distinct one-letter names with no clashing neighbors.
 
     clashes holds two-letter strings. len(names) <= 8. Returns (orders, calls).
     """
@@ -336,7 +336,7 @@ int main() {
 ```
 
 ```typescript
-/** Orders of the distinct one-letter names with no clashing neighbours. names.length <= 8. */
+/** Orders of the distinct one-letter names with no clashing neighbors. names.length <= 8. */
 function arrangements(names: string, clashes: string[], prune: boolean): { found: string[]; calls: number } {
   const bad = new Set(clashes.flatMap((pair) => [pair, pair[1]! + pair[0]!]));
   const found: string[] = [];
@@ -415,15 +415,17 @@ The pruned search finds the same orders with far fewer calls. Python needs `list
 
 ## Complexity
 
-n is the number of items.
+n is the number of items, and e is the constant of about 2.72.
 
 | Search | Nodes in the worst case | Time to record every result |
 |---|---|---|
 | Subsets | 2ⁿ | O(n · 2ⁿ) |
 | Permutations | fewer than e · n! | O(n · n!) |
+| Tracing a word of length L from any of C cells | O(C · 3^L) | O(L · C · 3^L) |
 
 - **Subsets:** each set is one node, and copying it costs up to n. With duplicates skipped there are fewer.
 - **Permutations:** level k of the tree has n!/(n - k)! nodes, and their sum is below e · n!. Each node loops over n items, and each of n! results costs n to copy.
+- **Word tracing:** this is in a grid where each cell has four neighbors. The first step has up to four directions and every later one at most three, since you can't step back onto the path. So each start visits O(3^L) nodes. Copying a path that spells the word costs L more.
 - **The programs above:** `arrangements` has this bound, plus n per leaf when it checks late. `spends` makes at most 2ⁿ calls, each with a loop of up to n steps and possibly a copy, after an O(n log n) sort: O(n · 2ⁿ).
 - **Space:** O(n) for the stack and the current choices, plus the results. All n! permutations take n · n! characters.
 
@@ -435,7 +437,7 @@ Pruning changes how much of the tree you visit, not these bounds.
 - **Forgetting to undo.** Without clearing `used[i]`, the search finds 1 of the 12 orders.
 - **Writing `i > 0` for the duplicate test.** It also forbids the second 4 inside one branch, and `4+4+7` disappears.
 - **Breaking out of the loop on unsorted input.** A cheaper bundle later in the list is never tried, and `4+4+7` is lost here too.
-- **Restarting from 0 in a subset search,** which produces the same set in several orders.
+- **Restarting from 0 in a subset search.** The same set then appears in several orders, and `spends` also uses one bundle again and again: it reports `5+5+5` although only one 5 is for sale.
 
 ## When to use it
 

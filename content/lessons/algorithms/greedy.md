@@ -12,7 +12,7 @@ related_problems: []
 rapid_fire_topics: [greedy-and-intervals]
 self_check:
   - question: What are the steps of an exchange argument?
-    answer: Take any solution that differs from the greedy one, change one choice towards the greedy one, show that the result is no worse, and repeat until the two match.
+    answer: Take any solution that differs from the greedy one, change one choice toward the greedy one, show that the result is no worse, and repeat until the two match.
   - question: Jobs run one at a time and each charges a fee per hour until it finishes. In which order do you run them?
     answer: By hours divided by fee, smallest first, with fees of zero last. Compare a and b with a.hours * b.fee < b.hours * a.fee.
   - question: Why does taking the best value per kilogram fail for whole items with a weight limit?
@@ -27,7 +27,7 @@ Interviewers ask because greedy code is short and fast while the reasoning is th
 
 ## Intuition
 
-A harbour has one crane and a row of loaded barges. Each barge needs some hours under the crane, and its owner charges a fee for every hour until it is empty, waiting time included. In which order do you unload them?
+A harbor has one crane and a row of loaded barges. Each barge needs some hours under the crane, and its owner charges a fee for every hour until it is empty, waiting time included. In which order do you unload them?
 
 The quickest barge first sounds good. So does the most expensive one first. Each rule ignores half of the data.
 
@@ -41,15 +41,15 @@ Think about two barges, x and y, unloaded one after the other. Whichever goes fi
 x.hours * y.fee  <  y.hours * x.fee        (that is, x.hours / x.fee < y.hours / y.fee)
 ```
 
-Sort by hours per unit of fee, smallest first. In scheduling theory this is **Smith's rule**.
+Sort by hours per unit of fee, smallest first. In scheduling theory this is **Smith's rule**. With a fee of zero the ratio would divide by zero: such barges go last, and the multiplied form puts them there.
 
 ### Prove it with an exchange argument
 
-Take any order that doesn't follow the ratio. Somewhere two neighbours are the wrong way round: the first has the strictly larger ratio. Swapping them lowers the total by the difference between the two products, which is positive, and changes nothing else.
+Take any order that doesn't follow the ratio. Somewhere two neighbors are the wrong way around: the first has the strictly larger ratio. Swapping them lowers the total by the difference between the two products, which is positive, and changes nothing else.
 
-So an order with such a pair can't be optimal. There are finitely many orders, so one is cheapest, and it has no such pair. All orders without one differ only in how equal ratios are arranged, and swapping equal neighbours costs nothing. Every sorted order is therefore optimal.
+So an order with such a pair can't be optimal. There are finitely many orders, so one is cheapest, and it has no such pair. All orders without one differ only in how equal ratios are arranged, and swapping equal neighbors costs nothing. Every sorted order is therefore optimal.
 
-This is the shape of an **exchange argument**: turn any other solution into the greedy one, step by step, without ever making it worse. The related **staying ahead** argument compares step by step instead. To accept as many non-overlapping [intervals](/learn/intervals) as possible, take the one that ends first. After k picks, your k-th end is no later than the k-th end of any other selection, so whatever it can still add, you can too.
+This is the shape of an **exchange argument**: turn any other solution into the greedy one, step by step, without ever making it worse. The related **staying ahead** argument compares step by step instead. To accept as many non-overlapping [intervals](/learn/intervals) as possible, take, among those that don't collide with your earlier picks, the one that ends first. After k picks, your k-th end is no later than the k-th end of any other selection, so whatever it can still add, you can too.
 
 ### Where greed fails
 
@@ -444,7 +444,7 @@ The two exhaustive functions are for testing a rule on small inputs, not for pro
 - **Dividing with integers in the comparison.** Ranking by `fee // hours` gives A and E the same key, 7, so E stays ahead of A.
 - **Multiplying in 32 bits.** Take barges of 1 and 50,000 hours, both with fee 50,000. One product is 2,500,000,000, which wraps to a negative number in Java and is undefined in C++. The Java version then unloads the long barge first.
 - **Arguing from one example.** A rule that works on your sample can fail on three items.
-- **Reusing a proof after the problem changes.** With two cranes, or barges that arrive during the day, the neighbour swap no longer settles the question, and the general problems are NP-hard.
+- **Reusing a proof after the problem changes.** With two cranes and different fees, or barges that arrive during the day, the neighbor swap no longer settles the question, and the general problems are NP-hard. With equal fees, shortest first stays optimal on identical cranes.
 
 ## When to use it
 

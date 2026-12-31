@@ -27,7 +27,7 @@ Interviewers ask about it because "connect everything as cheaply as possible" tu
 
 ## Intuition
 
-A wetland reserve wants dry footpaths between its gate and five bird hides. A survey lists where a boardwalk could go and how many metres each one needs. Visitors may take detours, but every hide must be reachable, and the timber budget is small.
+A wetland reserve wants dry footpaths between its gate and five bird hides. A survey lists where a boardwalk could go and how many meters each one needs. Visitors may take detours, but every hide must be reachable, and the timber budget is small.
 
 No layout with a loop is worth building: remove any one boardwalk of the loop and everything stays reachable with less timber. So the cheapest layout is a tree.
 
@@ -47,7 +47,7 @@ Here is the reason. If T contains e, you're done. Otherwise, adding e to T close
 
 **Prim's algorithm** starts from any node and repeatedly adds the cheapest edge from the tree to a node outside it. The split is "tree against the rest". A [min-heap](/learn/heaps) holds the candidate edges. An edge whose far end has joined the tree in the meantime is **stale**, so you discard it when you pop it.
 
-On a dense graph, skip the heap. Keep, for every outside node, the cheapest edge that reaches it from the tree. Each step scans that array for the minimum, adds the node, and updates the entries of its neighbours.
+On a dense graph, skip the heap. Keep, for every outside node, the cheapest edge that reaches it from the tree. Each step scans that array for the minimum, adds the node, and updates the entries of its neighbors.
 
 ```text
 gate (0) ---70--- reed (1) ---110--- otter (3) ---120--- tern (5)
@@ -58,11 +58,11 @@ gate (0) ---70--- reed (1) ---110--- otter (3) ---120--- tern (5)
              '---------------------------------'
 ```
 
-The tree takes 40, 50, 60, 70 and 80, a total of 300 metres.
+The tree takes 40, 50, 60, 70 and 80, a total of 300 meters.
 
 ### It isn't a shortest path tree
 
-In that tree, the walk from the gate to the tern hide runs through every other hide and is 300 metres long. A route of 270 metres exists, over heron and otter. A [shortest path](/learn/shortest-paths) tree from the gate would keep such routes, but it needs 390 metres of boardwalk. Ask which quantity you're minimizing: the total built, or each distance from one start.
+In that tree, the walk from the gate to the tern hide runs through every other hide and is 300 meters long. A route of 270 meters exists, over heron and otter. A [shortest path](/learn/shortest-paths) tree from the gate would keep such routes, but it needs 390 meters of boardwalk. Ask which quantity you're minimizing: the total built, or each distance from one start.
 
 ### Questions that follow
 
@@ -480,9 +480,9 @@ Without parallel edges, E is below V², so O(log E) is the same as O(log V), and
 ## Common mistakes
 
 - **Linking the two nodes instead of their roots** in union-find. On the edges 0-1, 0-2 and 1-2 with weights 1, 2 and 3, overwriting `parent[0]` loses the first merge, all three edges are taken, and the program reports no tree.
-- **Skipping the count of accepted edges.** For the island input, you'd report 300 metres for a layout that misses a hide.
+- **Skipping the count of accepted edges.** For the island input, you'd report 300 meters for a layout that misses a hide.
 - **Forgetting the stale test in Prim.** An edge into a node that is already in the tree gets counted again, and the reserve comes out as not connected.
-- **Keying Prim's heap on the distance from the start.** That is Dijkstra's algorithm, and it builds the 390 metre layout.
+- **Keying Prim's heap on the distance from the start.** That is Dijkstra's algorithm, and it builds the 390 meter layout.
 - **Applying it to a directed graph.** The cheapest way to reach every node from a root along one-way edges is a different problem, solved by the Chu-Liu/Edmonds algorithm.
 
 ## When to use it

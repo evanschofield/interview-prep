@@ -45,7 +45,9 @@ Then "when are both Ana and Ben free?" is one instruction, `ana & ben`, and "whi
 | Union, intersection, difference | `a \| b`, `a & b`, `a & ~b` |
 | All n items | `(1 << n) - 1` |
 
-Keep the parentheses. In C++, Java and JavaScript, `==` and `!=` bind tighter than `&`, so `x & 1 == 0` means `x & (1 == 0)`. Java rejects it; C++ and JavaScript run it and give 0. Python reads it as `(x & 1) == 0`.
+For all n items, n must be smaller than the width, and at most 30 in JavaScript, where the subtraction leaves 32 bits. For a full word use `-1` or `~0`. Python has no width.
+
+Keep the parentheses. In C++, Java, JavaScript and TypeScript, `==` and `!=` bind tighter than `&`, so `x & 1 == 0` means `x & (1 == 0)`. Java and TypeScript reject it; C++ and JavaScript run it and give 0. Python reads it as `(x & 1) == 0`.
 
 ### Negative numbers
 
@@ -67,7 +69,7 @@ So `x > 0 && (x & (x - 1)) == 0` tests for a power of two, and clearing the lowe
 
 ### Subsets
 
-The masks from 0 to `(1 << n) - 1` are all subsets of n items, an alternative to [backtracking](/learn/backtracking). To visit only the subsets of one mask, use `sub = (sub - 1) & mask`. Subsets also serve as [dynamic programming](/learn/dynamic-programming) states, such as "the cities visited so far", for n up to about 20.
+The masks from 0 to `(1 << n) - 1` are all subsets of n items, an alternative to [backtracking](/learn/backtracking). To visit only the subsets of one mask, use `sub = (sub - 1) & mask`. Subsets also serve as [dynamic programming](/learn/dynamic-programming) states. A route through n cities needs the set visited and the last city: n · 2ⁿ states and O(n² · 2ⁿ) time. At n = 20 that is about 21 million states and 420 million steps, which is slow in Python.
 
 ### Adding without a plus sign
 
@@ -79,7 +81,7 @@ The masks from 0 to `(1 << n) - 1` are all subsets of n items, an alternative to
 |---|---|
 | Java | `int` is 32 bits and `long` 64. Shift counts wrap: `1 << 32` is 1. Write `1L << 40`. `>>` copies the sign bit; `>>>` shifts in zeros |
 | C++ | Shifting by the width or more, or by a negative count, is undefined. Use unsigned types for bit work, and `std::popcount` from `<bit>` |
-| JavaScript | Bit operators convert to 32-bit signed: `1 << 31` is negative and `2 ** 32 \| 0` is 0. `>>> 0` reads the bits as unsigned. Use `BigInt` for wider masks |
+| JavaScript | Bit operators convert to 32-bit signed. Shift counts wrap at 32, so `1 << 32` is 1. `1 << 31` is negative and `2 ** 32 \| 0` is 0. `>>> 0` reads the bits as unsigned. Use `BigInt` for wider masks |
 | Python | Integers have no width. `~5` is -6, `-5 >> 1` is -3, and you apply `& 0xFFFFFFFF` yourself to imitate 32 bits |
 
 ## Code
@@ -404,6 +406,6 @@ A mask saves memory and time by a constant factor. It doesn't make an exponentia
 
 ## When to use it
 
-Use masks for sets of up to 64 known items, for flags, and for subset states when n is about 20 or less. For larger sets, use a bit set from the library, or a [hash set](/learn/hash-tables) when the items are sparse.
+Use masks for sets of up to 64 known items, for flags, and for subset states when n is at most about 20, fewer if each state costs much work. For larger sets, use a bit set from the library, or a [hash set](/learn/hash-tables) when the items are sparse.
 
 Don't trade clarity for tricks. A compiler already turns multiplication by 8 into a shift.
