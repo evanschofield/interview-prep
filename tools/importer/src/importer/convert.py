@@ -6,13 +6,14 @@ import re
 from dataclasses import dataclass, field
 
 from . import complexity, examples, known, notes, patterns
+from . import limits as input_limits
 from . import solution as solutions
 from . import statement as statements
 from . import values as T
 from .config import DATASET, MAX_TEST_BYTES, MAX_TESTS, MAX_TESTS_BYTES, MIN_TESTS, REVISION
-from .literals import Unsupported
+from .literals import Unsupported, size
 from .names import camel_case, words
-from .pytest_parser import Case, parse_tests, size
+from .pytest_parser import Case, parse_tests
 
 # Tests that only fail to convert because they build a large input can be left out. Any other assertion that can't be
 # converted says something about the function that the result would lose.
@@ -58,6 +59,7 @@ class Candidate:
     code: str
     function: str
     headings: list[str]
+    constrained: bool = True  # Whether the dataset gives the constraints
     contradictions: list[str] = field(default_factory=list)
 
 
@@ -149,7 +151,7 @@ def convert(row: dict) -> Candidate:
         "tutor_notes": notes.tutor_notes(signature, text.text, tests, technique),
         "solutions": [notes.solution(technique, bound, code)],
     }
-    return Candidate(problem, passed, technique.main, code, checked.main.name, headings)
+    return Candidate(problem, passed, technique.main, code, checked.main.name, headings, bool(text.constraints))
 
 
 def _cases(row, checked) -> list[Case]:
@@ -312,9 +314,18 @@ def _examples(row, checked, types, returns) -> list[Case]:
     return found
 
 
+# An ID with one of these words could give the expected result away.
+_RESULTS = frozenset(
+    """true false yes no not none null draw tie tied win wins winner winning lose loses loss won lost pass passes fail
+    fails failed valid invalid success successful impossible possible found exists exist returns return result expected
+    correct incorrect accepted rejected positive negative zero one two three four five six seven eight nine ten
+    balanced unbalanced""".split()
+)
+
+
 def _test_id(name: str, function: str, used: set[str]) -> str:
     """Names a hidden test. The prefix makes the ID easy to find if it ever leaks, unlike a plain word such as "empty"."""
-    parts = [w for w in words(name.removeprefix("test")) if re.fullmatch(r"[a-z0-9]+", w)]
+    parts = [w for w in words(name.removeprefix("test")) if re.fullmatch(r"[a-z0-9]+", w) and w not in _RESULTS]
     for w in words(function):
         if w in parts:
             parts.remove(w)
@@ -345,6 +356,7 @@ def _tests(function, cases, found, types, returns, text, shown) -> list[dict]:
     relations = [(m[1], m[2] or m[3]) for m in _UP_TO_LENGTH.finditer(everything)]
     relations = [(shown.index(a), shown.index(b)) for a, b in relations if a in shown and b in shown]
     distinct = len(lists) == 1 == len(types) and any(_NO_REPEATS.search(c) for c in text.constraints)
+    promises = [s for s in input_limits.sentences(text.text, text.constraints) if s.strip()]
     out, seen, used, total = [], {}, set(), 0
     broken = False
     for c in [*found, *cases]:
@@ -361,6 +373,7 @@ def _tests(function, cases, found, types, returns, text, shown) -> list[dict]:
         seen[key] = T.key(expected)
         if (
             not _allowed(args, types, shown, limits, distinct)
+            or not input_limits.allowed(args, types, shown, promises)
             or (filled and any(a in ([], [[]], "") for a in args))
             or (
                 filled_items
@@ -528,25 +541,30 @@ def _allowed(args, types, shown, limits, distinct: bool) -> bool:
 
 
 def _ranges(signature, tests) -> list[str]:
-    """Describes the inputs of the tests when the dataset gives no constraints."""
+    """Limits the inputs when the dataset gives no constraints. All tests keep the limits.
+
+    A number gets the exact limits of the tests, because a wider one could promise a result that doesn't fit its type.
+    """
     out = []
     for i, p in enumerate(signature["params"]):
         kind, values = p["type"]["kind"], [t["args"][i] for t in tests]
         name = f"`{p['name']}`"
         if kind in ("int", "long", "float"):
             numbers = sorted(values, key=float)
-            out.append(f"In the tests, {name} is between {numbers[0]} and {numbers[-1]}.")
+            if float(numbers[0]) < float(numbers[-1]):
+                out.append(f"{name} is between {numbers[0]} and {numbers[-1]}.")
         elif kind in ("list", "map", "string", "linked_list", "binary_tree"):
-            what = {"string": "characters", "map": "entries"}.get(kind, "items")
-            if kind == "binary_tree":
-                sizes = [sum(x is not None for x in v) for v in values]
-                what = "nodes"
+            what = {"string": "characters", "map": "entries", "binary_tree": "nodes"}.get(kind, "items")
+            sizes = [sum(x is not None for x in v) if kind == "binary_tree" else len(v) for v in values]
+            if min(sizes) != max(sizes):
+                high = next(n for n in (10, 100, 1_000, 10_000) if max(sizes) <= n)
+                out.append(f"{name} has {min(sizes)} to {high} {what}.")
             else:
-                sizes = [len(v) for v in values]
-            size_text = f"{min(sizes)} to {max(sizes)}" if min(sizes) != max(sizes) else f"{max(sizes)}"
-            out.append(f"In the tests, {name} has {size_text} {what}.")
+                out.append(f"{name} has {max(sizes)} {what}.")
         else:
             out.append(f"{name} is either `true` or `false`.")
+    if not out:
+        raise Rejected("Tests", "all tests have the same numbers")
     return out
 
 

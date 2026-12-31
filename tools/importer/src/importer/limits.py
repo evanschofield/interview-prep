@@ -1,0 +1,161 @@
+"""Finds tests that break what a statement promises about its input.
+
+Every rule reads one sentence of the constraints or of the input section. A sentence that a rule misreads only costs a
+test, but a test that breaks a promise makes a correct solution fail, so the rules are strict.
+"""
+
+import re
+from collections.abc import Iterator
+
+_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "a": 1, "an": 1}
+_N = r"`?(\d[\d,]*(?:\s?\^\s?\d+)?|one|two|three|four|five)`?"
+_THINGS = (
+    r"(?:elements?|items?|characters?|words?|integers?|numbers?|entr(?:y|ies)|strings?|letters?|digits?|values?|rows?|"
+    r"columns?|lists?|pairs?|names?|records?|transactions?|scores?|products?|events?|tasks?|users?|books?|orders?)"
+)
+_EACH = re.compile(
+    r"\b(each|every|all|any|individual)\b|\b(strings|words|names|identifiers|elements|items|lists|rows) "
+    r"(are|is|will|have|contain|consist|must|can)\b|\w+\[i\]",
+    re.I,
+)
+# A sentence with one of these words allows something, or speaks about the result.
+_LOOSE = re.compile(
+    r"\b(may|might|not necessarily|can (be|contain|have|include)|could|if|return|returns|output|result|"
+    r"otherwise|e\.g\.|example|such as|unless|handle)\b",
+    re.I,
+)
+
+
+def _number(text: str) -> int:
+    text = text.replace(",", "").replace(" ", "").lower()
+    if text in _WORDS:
+        return _WORDS[text]
+    if "^" in text:
+        base, power = text.split("^")
+        return int(base) ** min(int(power), 30) if int(base) <= 10 else 10**30
+    return int(text)
+
+
+def sentences(statement: str, constraints: list[str]) -> Iterator[str]:
+    """The sentences that describe the input."""
+    for c in constraints:
+        yield from re.split(r"(?<=[a-z0-9)`])[.;]\s", c)
+    section = re.search(r"\*\*Input\*\*(.*?)(?=\n\*\*[A-Z][^*]*\*\*|\Z)", statement, re.S)
+    for line in (section[1] if section else "").splitlines():
+        yield from re.split(r"(?<=[a-z0-9)`])[.;]\s", line)
+
+
+def _alphabet(sentence: str) -> str | None:
+    """The characters that a sentence allows, as the inside of a regular expression."""
+    s = sentence.lower()
+    if not re.search(r"\b(only|consists? (?:solely |entirely |exclusively )?of|consisting (?:only |solely )?of|contains? just|composed)\b", s):  # fmt: skip
+        return None
+    if re.search(r"punctuation|printable|special|symbol|ascii|unicode|operator|parenthes|bracket|underscore|hyphen|"
+                 r"dash|dots?\b|periods?\b|comma|other|'[^a-z]'|\"[^a-z]\"|`[^a-z]`|considered|binary|\b[01]\b|hexa|sign|math", s):  # fmt: skip
+        return None
+    out = ""
+    if re.search(r"alphanumeric", s):
+        out = "a-zA-Z0-9"
+    else:
+        lower, upper = "lowercase" in s or "lower case" in s, "uppercase" in s or "upper case" in s
+        letters = re.search(r"\b(alphabet\w*|letters?|characters?)\b", s)
+        if lower or upper:
+            out = "a-z" * lower + "A-Z" * upper
+        elif letters and re.search(r"alphabet|letters?", s):
+            out = "a-zA-Z"
+        if re.search(r"\bdigits?\b|\bnumbers?\b|numeric", s) and "numeric representation" not in s:
+            out += "0-9"
+    if not out:
+        return None
+    return out + (r"\s" if re.search(r"space|sentence|words separated", s) else "")
+
+
+def _strings(value) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for v in value:
+            yield from _strings(v)
+
+
+def _numbers(value) -> Iterator[float]:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        yield value
+    elif isinstance(value, list):
+        for v in value:
+            yield from _numbers(v)
+
+
+def _repeats(value) -> bool:
+    return isinstance(value, list) and len({str(v) for v in value}) < len(value)
+
+
+def _targets(sentence: str, shown: list[str], types: list[dict]) -> list[int]:
+    """The parameters that a sentence is about."""
+    named = [i for i, n in enumerate(shown) if re.search(rf"`{re.escape(n)}\b", sentence)]
+    if named:
+        return named
+    holders = [i for i, t in enumerate(types) if t["kind"] in ("list", "string", "map", "linked_list")]
+    if len(holders) == 1:
+        return holders
+    texts = [i for i in holders if '"string"' in str(types[i]).replace("'", '"')]
+    if re.search(r"\b(both|strings|lists|arrays|inputs)\b", sentence, re.I):
+        return holders
+    return texts if len(texts) == 1 and re.search(r"string|word|character|letter", sentence, re.I) else []
+
+
+def breaks(sentence: str, value, kind: str) -> bool:
+    """Whether the value of a parameter breaks one sentence."""
+    s = sentence.replace("≤", "<=").replace("≥", ">=")
+    loose, each = bool(_LOOSE.search(s)), bool(_EACH.search(s))
+    levels = [v for v in value if isinstance(v, (str, list))] if isinstance(value, list) and each else [value]
+    if kind == "map" and isinstance(value, list):
+        levels = [v[1] for v in value if isinstance(v[1], (str, list))] if each else [value]
+    sized = [v for v in levels if isinstance(v, (str, list))] if kind != "binary_tree" else []
+    text = isinstance(value, str) or any(True for _ in _strings(value))
+
+    if (allowed := _alphabet(s)) and text and not re.search(r"\b(key|value)s?\b", s, re.I):
+        if any(not re.fullmatch(f"[{allowed}]*", x) for x in _strings(value)):
+            return True
+    if loose:
+        return False
+    if re.search(r"\bnon-?empty\b|\b(not|never) (be )?empty\b", s, re.I):
+        items = isinstance(value, list) and re.search(r"non-?empty (strings|words|lists)|(strings|words|lists) .{0,20}non-?empty", s, re.I)  # fmt: skip
+        if any(len(v) == 0 for v in ([x for x in value if isinstance(x, (str, list))] if items else sized)):
+            return True
+    if m := re.search(rf"\b(?:at least|minimum of|no fewer than) {_N} (?:\w+ )?{_THINGS}\b", s, re.I):
+        if any(len(v) < _number(m[1]) for v in sized):
+            return True
+    if m := re.search(rf"\b(?:at most|up to|maximum of|no more than|not exceed|exceeding) {_N} (?:\w+ )?{_THINGS}\b", s, re.I):  # fmt: skip
+        if any(len(v) > _number(m[1]) for v in sized):
+            return True
+    if m := re.search(
+        rf"\b(?:length|size|number of \w+)\b[^.]{{0,50}}\b(?:between|from|range)\b `?\[?{_N}(?:,| and| to) ?{_N}",
+        s,
+        re.I,
+    ):
+        if any(not _number(m[1]) <= len(v) <= _number(m[2]) for v in sized):
+            return True
+    if m := re.search(rf"{_N} ?(<=?) ?(?:the )?(?:length|size|number)\b[^<]{{0,40}}?(?:<=?) ?{_N}", s, re.I):
+        if any(not _number(m[1]) + (m[2] == "<") <= len(v) <= _number(m[3]) for v in sized):
+            return True
+    if re.search(r"\b(are|is|be|contains?|all|have|has|of)( \w+)? (unique|distinct)\b|\bno duplicates?\b|\bwithout duplicates\b", s, re.I):  # fmt: skip
+        if isinstance(value, list) and not re.search(r"\b(count|number of|times)\b", s, re.I):
+            keys = [v[0] if isinstance(v, list) and v and re.search(r"\b(id|ids|name|names|identifier)\b", s, re.I) else v for v in value]  # fmt: skip
+            if _repeats(keys):
+                return True
+    if m := re.search(r"\b(positive|non-negative|natural)\b (integers?|numbers?|floats?|values?|decimals?)", s, re.I):
+        if not re.search(r"negative (or|and)|(or|and) negative|zero or|or zero", s.replace("non-negative", ""), re.I):
+            low = 0 if m[1].lower() == "non-negative" else 1e-12
+            if any(x < low for x in _numbers(value)):
+                return True
+    return False
+
+
+def allowed(args: list, types: list[dict], shown: list[str], text: list[str]) -> bool:
+    """Whether a test keeps every promise about its input."""
+    for sentence in text:
+        for i in _targets(sentence, shown, types):
+            if breaks(sentence, args[i], types[i]["kind"]):
+                return False
+    return True

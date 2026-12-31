@@ -17,7 +17,7 @@ def quality(c: Candidate) -> float:
     score = c.passed
     score += 0.1 * min(sum(t["visibility"] == "sample" for t in p["tests"]), 3)
     score += 0.02 * min(len(p["tests"]), 15)
-    score += 0.2 * (not p["constraints"][0].startswith("In the tests"))
+    score += 0.2 * c.constrained
     score += 0.1 * ("**Input**" in p["statement"]) + 0.1 * ("**Output**" in p["statement"])
     score -= 0.2 * (len(p["statement"]) < 250)
     return score

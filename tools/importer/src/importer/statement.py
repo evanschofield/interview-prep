@@ -78,7 +78,10 @@ ABOUT_CODE = re.compile(
     r"\bfunction name\b|\b(rigorous|thorough)(ly)? test|\bensure handling of|\byou are expected to implement|"
     r"\bthe purpose of this|\bbelow description|\b(definition|signature|code|class|function) (given |provided )?below|\bimplementation challenges|\bgood luck\b|\bthis (task|problem|exercise|question) (will|is designed|tests|aims)|"
     r"\bcoding interviews?\b|\binput and output formats?|\binteger overflow|\bshould handle edge cases|"
-    r"\bhandle (all |various |any |potential )?(possible )?edge cases\W*$",
+    r"\bhandle (all |various |any |potential )?(possible )?edge cases\W*$|"
+    r"\b(match|adher\w+ to|achieve|satisf\w+|meet|fulfil+) the above|\bdescribed in the (analysis|text|article)|"
+    r"\bthis question (examines|assesses|evaluates|checks)|\bexistence of an? \W?\w+\W? class|"
+    r"\bvalidat(e|ing) (that )?(the |all |your |its )?inputs?\b|\binput validation\b",
     re.I,
 )
 # A list item that tells how to work instead of what the function does.
@@ -272,6 +275,8 @@ class _Cleaner:
             else:
                 out.append(self.prose(p))
         text = "".join(out).replace("``", "`")
+        # "- `dict`: A map with ..." names a type of Python where the name of a value belongs.
+        text = re.sub(r"^(\s*[-*+]\s+)\W{0,3}(dict|map|list|tuple|set|array)\W{0,3}:\W{0,2}\s+(?=[A-Z])", r"\1", text)
         return re.sub(r"(?<=\S) {2,}", " ", text).rstrip()
 
     def _whole_call(self, m: re.Match) -> str:
