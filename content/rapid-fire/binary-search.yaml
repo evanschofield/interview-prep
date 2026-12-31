@@ -41,13 +41,13 @@ questions:
   - id: rf-0444
     format: multiple_choice
     difficulty: easy
-    prompt: For which question about k = 1, 2, ..., 400 can binary search not be trusted to find the first k with the answer yes?
+    prompt: "You want the first k from 1 to 400 for which a yes-or-no question gets the answer yes. For which question can binary search give a wrong result?"
     answer: Does k divide 360 evenly?
     distractors:
       - Is k times k larger than 360?
       - Is 1 + 2 + ... + k at least 360?
       - Can k trucks a day move 360 loads in 5 days?
-    explanation: Binary search needs answers that change from no to yes only once. Divisibility switches back and forth, so one no tells you nothing about the larger values.
+    explanation: "Binary search needs answers that change from no to yes only once. Divisibility switches back and forth, so one answer of no tells you nothing about the larger values."
     lesson: binary-search
   - id: rf-0445
     format: multiple_choice
@@ -101,18 +101,21 @@ questions:
   - id: rf-0449
     format: complexity
     difficulty: medium
-    prompt: A sorted array is far longer than the position p of the value you want. You check indices 1, 2, 4, 8 and so on until the value there is large enough, then binary search. What is the running time?
-    answer: O(log p)
-    distractors: [O(p), O(√p), O(log² p)]
+    prompt: A sorted array is far longer than the position p of the value you want. You check indices 1, 2, 4, 8 and so on until the value there is large enough, then binary search. What is the worst-case running time?
+    answer: "Θ(log p)"
+    distractors: ["Θ(p)", "Θ(√p)", "Θ(log² p)"]
     explanation: It takes about log p doublings to pass p, and the range left to search then has fewer than 2p items, which costs about log p more steps.
     lesson: binary-search
   - id: rf-0450
     format: complexity
     difficulty: medium
-    prompt: You have n ropes, the longest of length M, and need the largest whole length L so that cutting can yield at least k pieces of length L. You binary search on L. What is the running time?
-    answer: O(n log M)
-    distractors: [O(n log n), O(M log n), O(n M)]
-    explanation: The search runs over the lengths 1 to M, not over the ropes, so it takes about log M steps. Each step adds up the number of pieces from all n ropes.
+    prompt: "A building has n radiators. The heat that one gives at a whole water temperature from 1 to M takes O(1) to compute, and never falls as the temperature rises. You binary search for the lowest temperature at which the total meets a demand that M does meet. What is the worst-case running time?"
+    answer: "Θ(n log M)"
+    distractors:
+      - "Θ(n log n)"
+      - "Θ(M log n)"
+      - "Θ(n · M)"
+    explanation: "The search runs over the temperatures 1 to M, not over the radiators, so it takes about log M steps. Each step adds up the heat of all n radiators. Trying every temperature in turn would cost Θ(n · M)."
     lesson: binary-search
   - id: rf-0451
     format: flashcard

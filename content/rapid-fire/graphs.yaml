@@ -49,15 +49,15 @@ questions:
     format: complexity
     difficulty: easy
     prompt: A graph with V vertices and E edges is stored as an adjacency matrix. What is the time of a breadth-first search that reaches every vertex?
-    answer: O(V²)
-    distractors: [O(V + E), O(E log V), O(VE)]
+    answer: "Θ(V²)"
+    distractors: ["Θ(V + E)", "Θ(E log V)", "Θ(VE)"]
     explanation: To find the neighbors of a vertex, you scan its whole row of V cells, and you do that once for each vertex. O(V + E) needs adjacency lists.
     lesson: graphs
   - id: rf-0364
     format: which_structure
     difficulty: easy
     prompt: Friendships are added one at a time and never removed. Between additions, you must often answer whether two people are linked through any chain of friends. Which structure fits best?
-    answer: A union-find
+    answer: A union-find, merged with each new friendship
     distractors:
       - An adjacency matrix, searched for every question
       - A min-heap of friendships, ordered by time added
@@ -161,9 +161,9 @@ questions:
   - id: rf-0373
     format: true_false
     difficulty: medium
-    prompt: In a connected undirected graph without cycles, a depth-first search from s first reaches each vertex along a path with the fewest edges. Give a reason.
+    prompt: "In a connected undirected graph without cycles, the path along which a depth-first search from s first reaches any vertex has the fewest possible edges. Give a reason."
     answer: "true"
-    explanation: A connected graph without cycles is a tree, so only one simple path joins two vertices, and any search must use it. In graphs with cycles, depth-first search can take a long way round.
+    explanation: "A connected graph without cycles is a tree, so only one simple path joins two vertices, and any search must use it. In a graph with cycles, depth-first search can reach a vertex by a longer path than necessary."
     lesson: depth-first-search
   - id: rf-0374
     format: flashcard
@@ -204,6 +204,6 @@ questions:
     difficulty: hard
     prompt: The E edges of a connected graph are already sorted by weight. Kruskal's algorithm uses union by size and path compression. What is the tightest of these bounds on its time?
     answer: O(E α(V))
-    distractors: [O(E log V), O(V²), O(VE)]
+    distractors: [O(E log V), O(E√V), O(VE)]
     explanation: With the sort gone, what remains is at most two finds and one union per edge, each O(α(V)) amortized. The usual O(E log V) comes from sorting.
     lesson: minimum-spanning-trees

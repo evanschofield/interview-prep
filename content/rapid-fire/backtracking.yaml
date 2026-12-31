@@ -85,14 +85,14 @@ questions:
       A search records every valid string of 3 pairs of parentheses. It tries `(` before `)`. Which string is recorded third?
     answer: "`(())()`"
     distractors: ["`()(())`", "`(()())`", "`()()()`"]
-    explanation: Trying ( first gives ((())), then (()()), then (())(), then ()(()) and last ()()(). A ) is allowed only while fewer ) than ( have been placed.
+    explanation: "Trying `(` first gives `((()))`, then `(()())`, then `(())()`, then `()(())` and last `()()()`. A `)` is allowed only while fewer `)` than `(` have been placed."
     lesson: backtracking
   - id: rf-0567
     format: complexity
     difficulty: medium
     prompt: You list and store every string of length n over an alphabet of k ≥ 2 letters. What is the running time?
-    answer: O(n·kⁿ)
-    distractors: [O(k·nᵏ), O(n·k), O(n²·k)]
+    answer: "Θ(n·kⁿ)"
+    distractors: ["Θ(k·nᵏ)", "Θ(n·k)", "Θ(n²·k)"]
     explanation: There are kⁿ strings, each of length n to copy. The search tree has fewer than twice kⁿ nodes when k is at least 2, so copying the results dominates.
     lesson: backtracking
   - id: rf-0568
@@ -121,7 +121,7 @@ questions:
   - id: rf-0571
     format: true_false
     difficulty: medium
-    prompt: In Python, if each recursive call receives `path + [x]` instead of appending `x` to `path`, you don't need to pop afterwards. Give a reason.
+    prompt: In Python, if each recursive call receives `path + [x]` instead of appending `x` to `path`, you don't need to pop afterward. Give a reason.
     answer: "true"
     explanation: "`path + [x]` builds a new list, so the caller's `path` never changes and there is nothing to undo. The price is a copy of the path on every call."
     lesson: backtracking
@@ -133,8 +133,8 @@ questions:
     distractors:
       - List every subset of a set of 15 different items
       - List the orders of 8 tasks that obey given rules
-      - Fill in one 9 by 9 Sudoku that has a single answer
-    explanation: The climbing count has about 4 × 10^16 paths but only 80 different subproblems, so caching removes almost all the work. The listing tasks must produce each result, and a Sudoku state rarely repeats.
+      - Count the ways to place 8 queens with no attacks
+    explanation: "The climbing count has about 4 × 10^16 paths but only 80 different subproblems, so caching removes almost all the work. The listing tasks must produce each result, and the queen search is small and rarely repeats a state."
     lesson: dynamic-programming
   - id: rf-0573
     format: flashcard

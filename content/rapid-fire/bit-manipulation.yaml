@@ -38,7 +38,7 @@ questions:
     prompt: A mask `need` lists required permissions. Which condition is true exactly when `mask` holds all of them, even if it holds more?
     answer: "`(mask & need) == need`"
     distractors: ["`(mask & need) != 0`", "`(mask | need) == need`", "`(mask ^ need) == 0`"]
-    explanation: The and keeps the required bits that are present, and they must be all of `need`. A nonzero result means at least one, and the other two tests reject or ignore extra permissions wrongly.
+    explanation: "The and keeps the required bits that are present, and they must be all of `need`. A nonzero result means only one or more. The `^` test rejects extra permissions. The `|` test rejects them too, and it accepts a mask that lacks some."
     lesson: bit-manipulation
   - id: rf-0644
     format: multiple_choice

@@ -3,10 +3,10 @@ questions:
   - id: rf-0320
     format: multiple_choice
     difficulty: medium
-    prompt: How many nodes, counting the root, does a plain trie have after you insert `to`, `tea`, `ten`, `in` and `inn`?
+    prompt: "How many nodes, counting the root, does a plain trie have after you insert `pin`, `pine`, `pit`, `so` and `sob`?"
     answer: "9"
-    distractors: ["8", "11", "14"]
-    explanation: Each distinct non-empty prefix is one node - `t`, `to`, `te`, `tea`, `ten`, `i`, `in` and `inn`. Add the root. Shared prefixes are stored once, so the 13 letters don't each need a node.
+    distractors: ["8", "11", "16"]
+    explanation: "Each distinct non-empty prefix is one node: `p`, `pi`, `pin`, `pine`, `pit`, `s`, `so` and `sob`. Add the root. Shared prefixes are stored once, so the 15 letters don't each need a node."
     lesson: tries
   - id: rf-0321
     format: multiple_choice
@@ -62,10 +62,10 @@ questions:
     lesson: tries
   - id: rf-0326
     format: true_false
-    difficulty: easy
-    prompt: In a trie, every node that marks the end of a word is a leaf. Give a reason.
+    difficulty: medium
+    prompt: "A trie's delete only clears the end mark and keeps every node. Searches for whole words and prefix tests both stay correct afterward. Give a reason."
     answer: "false"
-    explanation: A stored word can be the prefix of another one, such as `car` and `cart`. The node for `car` is marked and still has a child.
+    explanation: "Whole-word searches stay correct, because they check the mark. A prefix test only checks that the path exists, so a leftover branch still reports a prefix that no stored word has."
     lesson: tries
   - id: rf-0327
     format: true_false
@@ -77,13 +77,13 @@ questions:
   - id: rf-0328
     format: true_false
     difficulty: medium
-    prompt: For exact lookup of a word of length L, a trie has a better average time complexity than a hash set. Give a reason.
+    prompt: For exact lookup of a stored word of length L, a trie has a better average time complexity than a hash set. Give a reason.
     answer: "false"
     explanation: Both take O(L) on average, since a hash set must hash and compare the characters. A trie's advantage is in questions about prefixes.
     lesson: tries
   - id: rf-0329
     format: true_false
-    difficulty: hard
+    difficulty: medium
     prompt: A Java trie that makes one node for each `char` of a word uses two nodes below the root for the single emoji `🙂`. Give a reason.
     answer: "true"
     explanation: A Java `char` is a UTF-16 code unit, and this code point lies above U+FFFF, so it takes a surrogate pair of two. Walk code points if one character must be one node.
@@ -92,16 +92,16 @@ questions:
     format: complexity
     difficulty: easy
     prompt: You insert words with T characters in total into an empty trie over a fixed alphabet, with O(1) child lookup. What is the total time?
-    answer: O(T)
-    distractors: [O(T log T), O(T²), O(T log n) for n words]
+    answer: "Θ(T)"
+    distractors: ["Θ(T log T)", "Θ(T²)", "Θ(T log n) for n words"]
     explanation: Each character costs one child lookup and at most one new node. The number of words already stored doesn't change the cost of an insert.
     lesson: tries
   - id: rf-0331
     format: complexity
     difficulty: medium
     prompt: A trie stores lowercase English words. You search for a pattern of length L that starts with one `.`, which matches any letter, followed by ordinary letters. What is the worst-case time?
-    answer: O(L)
-    distractors: [O(L²), O(26^L), O(n · L) for n words]
+    answer: "Θ(L)"
+    distractors: ["Θ(L²)", "Θ(26^L)", "Θ(n · L) for n words"]
     explanation: The dot splits the search into at most 26 paths, and each ordinary letter follows at most one child. That is at most 26 · L steps, and 26 is a constant. Every further dot could multiply the paths by 26 again.
     lesson: tries
   - id: rf-0332
@@ -154,11 +154,11 @@ questions:
   - id: rf-0337
     format: multiple_choice
     difficulty: hard
-    prompt: An Aho-Corasick trie holds `he`, `she` and `hers`. Each node has a fallback link to the longest proper suffix of its string that is also in the trie. Where does the link of the node `she` point?
-    answer: To the node for `he`
+    prompt: "An Aho-Corasick trie holds `ring`, `string` and `rings`. Each node has a fallback link to the longest proper suffix of its string that is also a path in the trie. Where does the link of the node `string` point?"
+    answer: "To the node for `ring`"
     distractors:
-      - To the node for `her`
-      - To the node for `h`
-      - To the root node
-    explanation: The proper suffixes of `she` are `he` and `e`, and `he` is the longest one that is a path from the root. So after reading `she`, the match of `he` is also found and can continue to `hers`.
+      - "To the node for `rings`"
+      - "To the node for `r`"
+      - "To the root node"
+    explanation: "The proper suffixes of `string` are `tring`, `ring`, `ing`, `ng` and `g`, and `ring` is the longest one in the trie. So after reading `string`, the match of `ring` is found too, and an `s` can continue to `rings`."
     lesson: string-matching

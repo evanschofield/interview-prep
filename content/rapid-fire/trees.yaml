@@ -55,14 +55,14 @@ questions:
       - 3, 2
       - 3, 6, 12
       - 3, 5, 9
-    explanation: An update repeatedly adds the lowest set bit of the index - 3 + 1 = 4, 4 + 4 = 8, 8 + 8 = 16. Those entries hold the blocks that contain position 3. Removing bits instead is the query.
+    explanation: "An update repeatedly adds the lowest set bit of the index: 3 + 1 = 4, 4 + 4 = 8, 8 + 8 = 16. Those entries hold the blocks that contain position 3. Removing bits instead is the query."
     lesson: fenwick-trees
   - id: rf-0246
     format: true_false
     difficulty: medium
-    prompt: The preorder and postorder of a binary tree with distinct values are always enough to rebuild it. Give a reason.
-    answer: "false"
-    explanation: A root with only a left child and a root with only a right child have the same preorder and the same postorder. Neither list says which side a lone child is on.
+    prompt: The preorder of a binary search tree with distinct keys is always enough to rebuild it. Give a reason.
+    answer: "true"
+    explanation: "The inorder of a search tree is just its keys in sorted order, so you get both orders from the preorder. For a plain binary tree, the preorder alone isn't enough."
     lesson: trees
   - id: rf-0247
     format: true_false
@@ -88,9 +88,9 @@ questions:
   - id: rf-0250
     format: complexity
     difficulty: medium
-    prompt: A balanced binary search tree holds n keys. What is the time to list, in order, the k keys that lie between two bounds?
-    answer: O(log n + k)
-    distractors: [O(k log n), O(n), O(log n · log k)]
+    prompt: A balanced binary search tree holds n keys. What is the worst-case time to list, in order, the k keys that lie between two bounds?
+    answer: "Θ(log n + k)"
+    distractors: ["Θ(k log n)", "Θ(n)", "Θ(log n · log k)"]
     explanation: Finding the first key takes O(log n). An inorder walk from there visits each further key in amortized constant time, so the keys don't each need a new search from the root.
     lesson: binary-search-trees
   - id: rf-0251

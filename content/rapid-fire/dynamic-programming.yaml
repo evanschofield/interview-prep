@@ -19,37 +19,45 @@ questions:
   - id: rf-0601
     format: multiple_choice
     difficulty: easy
-    prompt: You climb a stair by steps of 1 or 3. In how many ordered ways can you reach step 6 exactly?
-    answer: "6"
-    distractors: ["3", "4", "9"]
-    explanation: Use ways(n) = ways(n - 1) + ways(n - 3) with ways(0) = 1, which gives 1, 1, 1, 2, 3, 4, 6. Counting only the mixes of steps, without their order, gives 3.
+    prompt: |
+      This should find the fewest coins for each total, but with coins `[1, 5]` it gives 0 for every total. Which change fixes it?
+
+      ```python
+      best = [0] * (total + 1)
+      for t in range(1, total + 1):
+          for c in coins:
+              if c <= t:
+                  best[t] = min(best[t], best[t - c] + 1)
+      ```
+    answer: "Start every entry after `best[0]` at infinity"
+    distractors:
+      - "Start every entry, `best[0]` too, at infinity"
+      - "Put the loop over coins outside the other loop"
+      - "Replace `min` with `max` in the last line"
+    explanation: "An entry that nothing has reached yet must lose against any real count. With 0, `min` always keeps the 0. `best[0]` must stay 0, because every finite count is built from it."
     lesson: dynamic-programming
   - id: rf-0602
     format: multiple_choice
-    difficulty: easy
-    prompt: You collect values from `[6, 9, 5, 1, 7]` without taking two neighbors. What is the largest total?
-    answer: "18"
-    distractors: ["13", "16", "28"]
-    explanation: Take 6, 5 and 7. Taking the largest value first gives 9 and 7 for 16, because 9 blocks both 6 and 5. The table keeps the better of skipping or taking each item.
+    difficulty: medium
+    prompt: "A program counts rows of n beads, each red or blue, using `ways(0) = 1`, `ways(1) = 2` and `ways(n) = ways(n - 1) + ways(n - 2)`. The task was to forbid three reds in a row. What does the program count?"
+    answer: "Rows with no two reds side by side"
+    distractors:
+      - "Rows with no three reds side by side"
+      - "Rows with no two equal colors side by side"
+      - "Rows with at most two reds in the whole row"
+    explanation: "A row ends in blue, or in one red after a blue, which gives the two terms. Forbidding three reds also allows two reds after a blue, so it needs a third term, `ways(n - 3)`. For n = 2 the task has 4 rows, not 3."
     lesson: dynamic-programming
   - id: rf-0603
     format: multiple_choice
-    difficulty: easy
-    prompt: |-
-      What does this print?
-
-      ```python
-      t = [[0] * 3] * 2
-      t[0][0] = 1
-      print(t)
-      ```
-    answer: "`[[1, 0, 0], [1, 0, 0]]`"
+    difficulty: medium
+    prompt: "A function `f(i, total)` chooses for item i of 30 whether to add its weight, 1, 2 or 3, to `total`, then calls itself for item i + 1. It starts at `f(0, 0)` and caches every result. How large can the number of different calls get?"
+    answer: "No more than a few thousand"
     distractors:
-      - "`[[1, 0, 0], [0, 0, 0]]`"
-      - "`[[1, 1, 1], [0, 0, 0]]`"
-      - "`[[1, 1, 1], [1, 1, 1]]`"
-    explanation: "`* 2` repeats the reference to one row, so both rows are the same list. Build a table with `[[0] * 3 for _ in range(2)]`."
-    lesson: dynamic-programming-in-two-dimensions
+      - "About a billion, one for each subset"
+      - "No more than 31, one for each value of i"
+      - "No more than 91, one for each total"
+    explanation: "A call is fixed by the pair (i, total). There are 31 values of i and at most 91 totals, so fewer than 3,000 pairs, although there are about 10^9 subsets. Many subsets reach the same pair."
+    lesson: dynamic-programming
   - id: rf-0604
     format: true_false
     difficulty: easy
@@ -83,10 +91,13 @@ questions:
   - id: rf-0607
     format: multiple_choice
     difficulty: medium
-    prompt: What is the largest sum of adjacent items in `[4, -6, 3, -1, 5, -8, 2]`?
-    answer: "7"
-    distractors: ["9", "12", "14"]
-    explanation: The stretch 3, -1, 5 gives 7. The best sum ending here either extends the previous one or starts again at the current item. 14 adds only the positives, which aren't adjacent.
+    prompt: "A grid has a nonnegative cost in each cell, and you want the cheapest path between two corners, moving up, down, left or right. Why can't a table of path costs be filled row by row from the top?"
+    answer: "A best path can go up, so a cell may need later ones"
+    distractors:
+      - "Costs can't be added up when moves go four ways"
+      - "One table can't be indexed by both row and column"
+      - "A table would need one entry for each whole path"
+    explanation: "Row by row works only if each entry depends on entries that are already final. With four directions, cells depend on each other in cycles. Dijkstra's algorithm settles them in order of cost instead."
     lesson: dynamic-programming
   - id: rf-0608
     format: multiple_choice
@@ -102,7 +113,7 @@ questions:
     prompt: With insert, delete and replace each costing 1, what is the edit distance from `bread` to `beard`?
     answer: "2"
     distractors: ["1", "3", "4"]
-    explanation: Delete the r to get `bead`, then insert an r before the d. One operation can't do it, since swapping neighbors isn't an operation here.
+    explanation: "Delete the r to get `bead`, then insert an r before the d. One operation isn't enough. The words have the same length, so it would have to be one replacement, and three positions differ."
     lesson: dynamic-programming-in-two-dimensions
   - id: rf-0610
     format: multiple_choice
@@ -128,7 +139,7 @@ questions:
     difficulty: medium
     prompt: The 0/1 knapsack table with n items and capacity W runs in time that is polynomial in the length of the input. Give a reason.
     answer: "false"
-    explanation: It takes O(nW), but W is written with only about log W digits. Doubling the number of digits of W can square the running time, so this is called pseudo-polynomial.
+    explanation: It takes O(nW), but W is written with only about log W digits. Doubling the number of digits of W can square W, and with it the W factor of the running time, so this is called pseudo-polynomial.
     lesson: dynamic-programming
   - id: rf-0613
     format: true_false
@@ -141,8 +152,8 @@ questions:
     format: complexity
     difficulty: medium
     prompt: A table has one entry for each stretch i..j of n items, and each entry tries every split point between i and j at constant cost. What is the total time?
-    answer: O(n³)
-    distractors: [O(n²), O(n² log n), O(2ⁿ)]
+    answer: "Θ(n³)"
+    distractors: ["Θ(n²)", "Θ(n² log n)", "Θ(2ⁿ)"]
     explanation: There are about n²/2 stretches, and a stretch of length L has L - 1 split points. Summed over all stretches this is about n³/6.
     lesson: dynamic-programming-in-two-dimensions
   - id: rf-0615

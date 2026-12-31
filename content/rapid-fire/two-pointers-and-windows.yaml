@@ -49,14 +49,14 @@ questions:
     lesson: two-pointers
   - id: rf-0484
     format: which_structure
-    difficulty: easy
-    prompt: You must count the contiguous stretches of an array whose sum is exactly k. Values may be negative. Which approach fits best?
-    answer: A hash map that counts prefix sums seen so far
+    difficulty: medium
+    prompt: "After each scan at a checkout, you must report how many different product codes are among the latest 1,000 scans. Which fits best?"
+    answer: "A queue of scans and a count for each code"
     distractors:
-      - A sliding window that shrinks while the sum exceeds k
-      - A sorted copy of the array searched with two pointers
-      - A monotonic deque that keeps the largest recent values
-    explanation: A stretch sums to k when two prefix sums differ by k. With negative values a sum can fall as the window grows, so shrinking a window loses answers, and sorting destroys adjacency.
+      - "A queue of scans and a set of their codes"
+      - "A set of codes and a total count of scans"
+      - "A stack of scans and a count for each code"
+    explanation: "The queue says which scan expires next, and its code's count goes down. A code leaves the tally only when its count reaches 0. A plain set can't tell whether another copy is still in the window."
     lesson: sliding-window
   - id: rf-0485
     format: multiple_choice
@@ -122,8 +122,8 @@ questions:
     format: complexity
     difficulty: medium
     prompt: For each window of k items in an array of n items, a program calls `max` on a fresh slice of k items. With k = n/2, what is the running time?
-    answer: O(n²)
-    distractors: [O(n), O(n log n), O(n³)]
+    answer: "Θ(n²)"
+    distractors: ["Θ(n)", "Θ(n log n)", "Θ(n³)"]
     explanation: There are n - k + 1 windows, about n/2, and each scan reads k = n/2 items. The running sum trick doesn't work for a maximum, which needs a monotonic deque.
     lesson: deques
   - id: rf-0491
@@ -151,9 +151,9 @@ questions:
   - id: rf-0494
     format: complexity
     difficulty: medium
-    prompt: A program sorts n numbers, then for each of them as the first, uses two pointers on the rest to count pairs that keep the total below T. What is the total time?
-    answer: O(n²)
-    distractors: [O(n log n), O(n² log n), O(n³)]
+    prompt: A program sorts n numbers, then for each of them as the first, uses two pointers on the rest to count pairs that keep the total below T. What is the worst-case total time?
+    answer: "Θ(n²)"
+    distractors: ["Θ(n log n)", "Θ(n² log n)", "Θ(n³)"]
     explanation: Each of the n rounds is one linear pass, and the sort costs only O(n log n). Counting `hi - lo` triples at once avoids listing them.
     lesson: two-pointers
   - id: rf-0495
@@ -193,9 +193,12 @@ questions:
     lesson: sliding-window
   - id: rf-0498
     format: multiple_choice
-    difficulty: hard
-    prompt: "Walls of heights `[3, 9, 4, 8, 2]` stand one unit apart. Two walls hold water equal to their distance times the lower height. What is the most any pair holds?"
-    answer: "16"
-    distractors: ["12", "24", "32"]
-    explanation: The walls of heights 9 and 8 are two units apart and hold 2 × 8 = 16. A wider pair is limited by a short wall, such as 3 × 4 = 12 or 4 × 2 = 8.
+    difficulty: medium
+    prompt: "Posts of heights `[4, 9, 3, 8, 6]` stand one meter apart. A sunshade between any two posts has an area of their distance times the lower height. What is the largest possible area?"
+    answer: "18"
+    distractors:
+      - "16"
+      - "24"
+      - "32"
+    explanation: "The posts of heights 9 and 6 are 3 meters apart, which gives 3 × 6 = 18. The two tallest posts give 2 × 8 = 16, and the two outer posts give 4 × 4 = 16. Neither the widest pair nor the tallest pair wins."
     lesson: two-pointers

@@ -143,8 +143,8 @@ questions:
     format: complexity
     difficulty: easy
     prompt: For each of n query strings, you scan a list of m stored strings and compare until one matches. Each string has at most L characters. What is the worst-case time?
-    answer: O(n · m · L)
-    distractors: ["O((n + m) · L)", O(n · m), O(n · m + L)]
+    answer: "Θ(n · m · L)"
+    distractors: ["Θ((n + m) · L)", "Θ(n · m)", "Θ(n · m + L)"]
     explanation: There can be n · m comparisons, and one string comparison can read up to L characters. Counting a comparison as constant time hides the factor L.
     lesson: complexity-analysis
   - id: rf-0053

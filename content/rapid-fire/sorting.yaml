@@ -45,10 +45,10 @@ questions:
   - id: rf-0404
     format: multiple_choice
     difficulty: easy
-    prompt: Exam scores are integers from 0 to 100, and you must sort ten million of them. Which method has the lowest time complexity?
+    prompt: Exam scores are integers from 0 to 100, and you must sort ten million of them. Which method has the lowest worst-case time complexity?
     answer: Counting sort
     distractors: [Merge sort, Heap sort, Insertion sort]
-    explanation: Counting how often each of the 101 scores occurs takes O(n + k), with k = 101. The other three learn about the values by comparing them, which needs at least n log n comparisons in the worst case.
+    explanation: "Counting sort keeps one counter for each of the 101 possible scores, adds 1 to a counter for every exam, then writes each score as often as it was counted. That is Θ(n + 101), so linear. The others compare scores, which needs at least about n log n comparisons in the worst case."
     lesson: merge-sort
   - id: rf-0405
     format: multiple_choice
@@ -124,14 +124,14 @@ questions:
     difficulty: medium
     prompt: Because every comparison sort needs Ω(n log n) comparisons in the worst case, no way of sorting can run faster than that. Give a reason.
     answer: "false"
-    explanation: The bound covers only sorts that learn about the keys by comparing them. Counting sort and radix sort use the values as indexes or digits, and can be linear when the range or the key length is bounded.
+    explanation: "The bound covers only sorts that learn about keys by comparing them. Counting sort counts each value in an array, using the value as the index. Radix sort groups keys by one digit at a time. With a small range of values or short keys, both take linear time."
     lesson: merge-sort
   - id: rf-0411
     format: flashcard
     difficulty: medium
     prompt: Radix sort orders three-digit numbers by the last digit, then the middle one, then the first. Why must the passes after the first be stable?
     answer: A later pass must keep the order of numbers with the same digit, because that order was set by the earlier, less significant digits.
-    explanation: With 21 and 23, the units pass puts 21 first. The tens digits are equal, so only a stable tens pass is sure to keep 21 ahead of 23.
+    explanation: "Each pass groups the numbers by one digit only. With 121 and 123, the pass on the last digit puts 121 first. Their other digits are equal, so the later passes must not swap them. A stable pass keeps items with equal digits in the order they already have."
     lesson: simple-sorts
   - id: rf-0412
     format: multiple_choice
@@ -181,7 +181,7 @@ questions:
     format: complexity
     difficulty: hard
     prompt: In a list of n distinct numbers, every number is at most 3 positions from its sorted position. What is the running time of insertion sort on it?
-    answer: O(n)
-    distractors: [O(n log n), O(n²), O(n³)]
+    answer: "Θ(n)"
+    distractors: ["Θ(n log n)", "Θ(n²)", "Θ(n³)"]
     explanation: Insertion sort takes about n steps plus one shift per pair in the wrong order. Each item can be out of order only with items near it, at most a constant number, so the shifts are O(n).
     lesson: simple-sorts

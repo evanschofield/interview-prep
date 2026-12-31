@@ -62,9 +62,9 @@ questions:
   - id: rf-0287
     format: true_false
     difficulty: medium
-    prompt: In a min-heap of distinct numbers stored in an array, the largest number is always in the last slot. Give a reason.
-    answer: "false"
-    explanation: The largest number must be a leaf, but about half the slots are leaves and the heap rule doesn't order them against each other. Finding it takes a scan of all of them.
+    prompt: In a min-heap of distinct numbers stored in an array, the largest number is always in a leaf. Give a reason.
+    answer: "true"
+    explanation: "A number with a child is smaller than that child, so it can't be the largest. About half the slots are leaves, though, and the heap rule doesn't order them against each other, so finding the largest takes a scan of them."
     lesson: heaps
   - id: rf-0288
     format: true_false
@@ -93,8 +93,8 @@ questions:
     format: complexity
     difficulty: medium
     prompt: You have an unordered array of n numbers. You build a min-heap bottom-up and pop k times, with 1 ≤ k ≤ n. What is the worst-case time?
-    answer: O(n + k log n)
-    distractors: [O(n log k), O(k + n log n), O(k log k)]
+    answer: "Θ(n + k log n)"
+    distractors: ["Θ(n log k)", "Θ(k + n log n)", "Θ(k log k)"]
     explanation: Building takes O(n), and each pop O(log n). A max-heap of size k gives O(n log k) with O(k) extra space, which is the better choice for data that doesn't fit in memory.
     lesson: heaps
   - id: rf-0292
@@ -111,7 +111,7 @@ questions:
   - id: rf-0293
     format: which_structure
     difficulty: medium
-    prompt: An auction keeps open offers, which arrive and are cancelled by ID all the time. You often need the lowest price and the next price above a given one. Which fits best, together with a map from ID to price?
+    prompt: An auction keeps open offers, which arrive and are canceled by ID all the time. You often need the lowest price and the next price above a given one. Which fits best, together with a map from ID to price?
     answer: A balanced search tree
     distractors: [A binary min-heap, A sorted linked list, A hash set of prices]
     explanation: A balanced tree deletes any key and finds the minimum or a neighbor in O(log n). A heap only knows its minimum, and finding a neighbor or an arbitrary key takes a scan.
@@ -139,7 +139,7 @@ questions:
     difficulty: hard
     prompt: Instead of updating priorities in a heap, you push a new entry each time and skip stale ones when popped. What does this cost in memory, and how can you limit it?
     answer: The heap grows with the number of updates, not the number of items. When stale entries outnumber live ones, rebuild the heap from the live entries in O(n).
-    explanation: A rebuild happens only after at least n stale pushes, so it adds constant amortized cost per update and keeps the size proportional to the live items.
+    explanation: "With n live entries, a rebuild happens only after more than n pushes have left that many stale ones. So it adds constant amortized cost per push and keeps the heap at about 2n entries or fewer."
     lesson: heaps
   - id: rf-0297
     format: multiple_choice

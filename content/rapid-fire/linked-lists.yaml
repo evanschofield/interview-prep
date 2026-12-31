@@ -126,12 +126,9 @@ questions:
   - id: rf-0170
     format: complexity
     difficulty: easy
-    prompt: You merge two sorted linked lists with m and n nodes into one sorted list by relinking the existing nodes in a loop. What are the time and extra space?
-    answer: O(m + n) time, O(1) space
-    distractors:
-      - O(m + n) time, O(m + n) space
-      - O(m · n) time, O(1) space
-      - O(log(m + n)) time, O(1) space
+    prompt: You merge two sorted linked lists with m and n nodes into one sorted list by relinking the existing nodes in a loop. What are the worst-case time and the extra space?
+    answer: "Θ(m + n) time, Θ(1) space"
+    distractors: ["Θ(m + n) time, Θ(m + n) space", "Θ(m · n) time, Θ(1) space", "Θ(log(m + n)) time, Θ(1) space"]
     explanation: Each step compares the two front nodes and links the smaller one to the result. It needs a few references and no new nodes, unlike merging two arrays.
     lesson: merge-sort
   - id: rf-0171

@@ -3,16 +3,14 @@ questions:
   - id: rf-0520
     format: multiple_choice
     difficulty: easy
-    prompt: |-
-      A booth can hold one session at a time. Sessions are half-open `[start, end)`. What is the largest number of these that it can hold?
-
-      ```text
-      [2,6)  [1,3)  [5,8)  [3,5)  [7,9)  [8,12)
-      ```
-    answer: "4"
-    distractors: ["2", "3", "5"]
-    explanation: Take sessions by earliest end among those that don't collide, which gives [1,3), [3,5), [5,8) and [8,12). The other two each overlap a chosen one, and no five sessions fit.
-    lesson: intervals
+    prompt: "Parcels of 4, 4, 6 and 6 kg arrive in that order. Each goes into the first box with room, and a box holds 10 kg. How many boxes does this use, and how few are possible?"
+    answer: "3 used, 2 possible"
+    distractors:
+      - "2 used, 2 possible"
+      - "3 used, 3 possible"
+      - "4 used, 2 possible"
+    explanation: "The two 4s share the first box, and then each 6 needs a box of its own. Pairing each 4 with a 6 fills two boxes exactly. A choice that looks good now can waste room that later parcels need."
+    lesson: greedy
   - id: rf-0521
     format: multiple_choice
     difficulty: easy
@@ -47,8 +45,8 @@ questions:
     format: complexity
     difficulty: easy
     prompt: You have n intervals that are already sorted by start. What is the time to merge all that overlap?
-    answer: O(n)
-    distractors: [O(n log n), O(n²), O(log n)]
+    answer: "Θ(n)"
+    distractors: ["Θ(n log n)", "Θ(n²)", "Θ(log n)"]
     explanation: One pass compares each interval with the block built so far and either stretches it or starts a new one. The usual O(n log n) is the sort, which is already done.
     lesson: intervals
   - id: rf-0525
@@ -62,10 +60,10 @@ questions:
   - id: rf-0526
     format: multiple_choice
     difficulty: medium
-    prompt: A cashier has coins of 1, 5 and 12 and always gives the largest coin that still fits. For which amount does this use more coins than necessary?
+    prompt: "A cashier has as many coins worth 1, 5 and 12 as needed, and always gives the largest coin that still fits. For which amount does this use more coins than necessary?"
     answer: "15"
     distractors: ["13", "17", "24"]
-    explanation: For 15, greed takes 12 and three 1s, which is four coins, while three 5s will do. For 13, 17 and 24 the greedy choice is optimal.
+    explanation: "For 15, the cashier gives 12 and three 1s, which is four coins, although three 5s are enough. For 13, 17 and 24 the largest-coin rule uses the fewest coins possible."
     lesson: greedy
   - id: rf-0527
     format: multiple_choice
@@ -130,13 +128,13 @@ questions:
   - id: rf-0534
     format: multiple_choice
     difficulty: medium
-    prompt: Each number says how many places you may jump forward from that position, at most. You start at the first position. From which list can you not reach the last one?
-    answer: "`[2, 3, 0, 1, 0, 2]`"
+    prompt: "Radio relays stand in a line, and relay i can pass a message to any relay at most `r[i]` places ahead. A message starts at the first relay. For which list `r` can it never reach the last one?"
+    answer: "`[2, 1, 2, 0, 0, 3]`"
     distractors:
       - "`[3, 0, 0, 2, 0, 1]`"
       - "`[1, 1, 1, 1, 1, 0]`"
       - "`[5, 0, 0, 0, 0, 0]`"
-    explanation: Track the farthest position that you can reach. In the first list it stops at 4, where the value is 0, so position 5 is out of reach. One pass in O(n) is enough.
+    explanation: "Track the farthest index that can be reached. In `[2, 1, 2, 0, 0, 3]` it stops at index 4, where the value is 0, so the last relay is out of reach. One pass in O(n) is enough."
     lesson: greedy
   - id: rf-0535
     format: flashcard
@@ -148,16 +146,16 @@ questions:
   - id: rf-0536
     format: true_false
     difficulty: hard
-    prompt: For the most non-overlapping half-open sessions, repeatedly taking the compatible session that starts last is also optimal. Give a reason.
-    answer: "true"
-    explanation: It is the earliest-end rule with time running backward. A late start leaves the most room before it, for the same reason that an early end leaves the most room after it.
+    prompt: "To put as few points as possible so that each closed interval holds one, you keep picking a point that lies in the most intervals not yet covered. This gives the fewest points. Give a reason."
+    answer: "false"
+    explanation: "Take [3,5], [4,8], [5,8], [6,10], [8,10] and [9,10]. The point 8 lies in four of them, but then [3,5] and [9,10] need one point each, three in all. The points 5 and 9 are enough."
     lesson: greedy
   - id: rf-0537
     format: true_false
     difficulty: hard
-    prompt: If coin values start at 1 and each value divides the next larger one, always taking the largest coin that fits uses the fewest coins. Give a reason.
+    prompt: "Coin values start at 1, and each value divides the next larger one. Always taking the largest coin that fits then uses the fewest coins. Give a reason."
     answer: "true"
-    explanation: In a best answer there are fewer of each smaller coin than would make the next one, or you could trade them for it. That forces the same count of each value as greed gives.
+    explanation: "With the fewest coins, you never hold enough coins of one value to equal the next value, or you could swap them for one larger coin. That rule fixes how many coins of each value there are, and they are the ones that the largest-coin rule takes."
     lesson: greedy
   - id: rf-0538
     format: flashcard
