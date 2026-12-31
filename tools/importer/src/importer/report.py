@@ -55,6 +55,7 @@ def write(problems: list[dict], counts: dict, rejected: Counter, starters: tuple
     notes, bad, lines = review["notes"], 0, []
     for p in chosen:
         verdict, note = notes.get(p["source"]["question_id"], ["not reviewed", ""])
+        # A fault that was found in the sample and then fixed still counts as a fault of the sample.
         bad += verdict != "ok"
         lines.append(f"| {p['id']} | {p['title']} | {verdict} | {note} |")
     faults, copies = reviewed()
@@ -78,8 +79,8 @@ A row counts at the first step that rejects it. If a problem is faulty or fails 
 of duplicates takes its place. If a problem copies a known one, its whole group goes.
 
 The goal was at least 1,000 problems. The filters leave fewer, because the dataset repeats itself: most candidates that
-pass all other steps are near-duplicates of each other. Weaker filters gave about 970 problems, but in a random sample
-more than 10% of them were broken, confusing or copies.
+pass all other steps are near-duplicates of each other. Weaker filters gave about 970 problems, but in random samples
+more than 5% of them were broken, confusing or copies.
 
 ## Bank by topic and difficulty
 
@@ -120,8 +121,8 @@ Problems that the sandbox rejects later are included in these numbers.
 
 ## Review of a random sample
 
-An agent read {len(chosen)} problems, chosen with the seed {review["seed"]}. {bad} of them have a fault that breaks or
-confuses the problem.
+An agent read the statement, tests, solution, bounds and notes of {len(chosen)} problems, chosen with the seed
+{review["seed"]}. It found {bad} with a fault that breaks or confuses the problem. The limit is 5%.
 
 | ID | Title | Verdict | Note |
 |---|---|---|---|
@@ -146,6 +147,8 @@ cleaned and translated the statements, converted the tests and wrote the titles,
 ## Repeat the import
 
 You need Docker, the sandbox images and about 1.5 GB of free space. All steps are cached in `tools/importer/.cache`.
+With the dataset already downloaded and four parallel runs, a complete run without other cached steps took 6 minutes and
+45 seconds on the computer that built the bank.
 
 ```bash
 . scripts/dev-env.sh

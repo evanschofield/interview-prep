@@ -202,7 +202,8 @@ def _result_size(text, shown, returns) -> dict:
 
 def _computed_size(checked, text, shown, types, returns) -> dict:
     """Widens a result if a product or sum of the largest inputs passes 32 bits."""
-    if returns not in ({"kind": "int"}, {"kind": "list", "of": {"kind": "int"}}):
+    matrix = returns == {"kind": "list", "of": {"kind": "list", "of": {"kind": "int"}}}
+    if not matrix and returns not in ({"kind": "int"}, {"kind": "list", "of": {"kind": "int"}}):
         return returns
     everything = text.text + "\n" + "\n".join(text.constraints)
     if re.search(r"modulo|\bmod\b", everything):
@@ -212,6 +213,8 @@ def _computed_size(checked, text, shown, types, returns) -> dict:
                or (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "sum") for n in nodes)  # fmt: skip
     multiplies = any(isinstance(n, (ast.BinOp, ast.AugAssign)) and isinstance(n.op, (ast.Mult, ast.Pow, ast.LShift))
                      and not isinstance(getattr(n, "left", None), (ast.List, ast.Constant)) for n in nodes)  # fmt: skip
+    # Rows of a matrix often hold positions and counts next to sums, so only products count there.
+    adds = adds and not matrix
     if not adds and not multiplies:
         return returns
     # The statement often limits "each element" without the name of the list, so all numbers count.
@@ -332,6 +335,13 @@ def _tests(function, cases, found, types, returns, text, shown) -> list[dict]:
     everything = "\n".join([text.text, *text.constraints])
     if len(several) == 1 and _NOT_EMPTY.search(everything):
         limits.append((shown[types.index(several[0])], "size", 1, float("inf")))
+    if len(several) == 1 and (m := _AT_LEAST.search(everything)):
+        number = {"two": 2, "three": 3}.get(m[1].lower()) or int(m[1])
+        limits.append((shown[types.index(several[0])], "size", number, float("inf")))
+    # Many tests try an empty list although the constraints start at 1, and the statement gives no result for it.
+    filled = bool(_FROM_ONE.search(everything)) and not _MENTIONS_EMPTY.search(everything)
+    relations = [(m[1], m[2] or m[3]) for m in _UP_TO_LENGTH.finditer(everything)]
+    relations = [(shown.index(a), shown.index(b)) for a, b in relations if a in shown and b in shown]
     distinct = len(lists) == 1 == len(types) and any(_NO_REPEATS.search(c) for c in text.constraints)
     out, seen, used, total = [], {}, set(), 0
     broken = False
@@ -347,7 +357,11 @@ def _tests(function, cases, found, types, returns, text, shown) -> list[dict]:
                 raise Rejected("Statement", "an example contradicts the tests")
             continue
         seen[key] = T.key(expected)
-        if not _allowed(args, types, shown, limits, distinct):
+        if (
+            not _allowed(args, types, shown, limits, distinct)
+            or (filled and any(a in ([], [[]], "") for a in args))
+            or any(_is_longer(args[a], args[b]) for a, b in relations)
+        ):
             broken = broken or c.name == "example"
             continue
         length = len(json.dumps([args, expected], ensure_ascii=False, separators=(",", ":")).encode())
@@ -415,7 +429,10 @@ def bounds(text: str, params: list[str]) -> list[tuple[str, str, float, float]]:
         for form, what in ((rf"(?:the length of )?{name}\.length|the length of {name}|\|{name}\|", "size"),
                            (rf"{name}\[i\](?:\[j\])?", "item"), (name, "value")):  # fmt: skip
             for m in re.finditer(rf"{_NUMBER}\s*(<=?)\s*(?:{form})(?![\w.\[])\s*(<=?)\s*{_NUMBER}", text):
-                if what == "value" and "length of" in text[max(0, m.start() - 30) : m.end()]:
+                if (
+                    what == "value"
+                    and "length of" in text[max(text.rfind("\n", 0, m.start()), m.start() - 30, 0) : m.end()]
+                ):
                     continue
                 low, high = _number(m[1]), _number(m[4])
                 out.append((p, what, low + (m[2] == "<") * 1e-9, high - (m[3] == "<") * 1e-9))
@@ -443,6 +460,30 @@ _NOT_EMPTY = re.compile(
     r"\b(is|be|are) (guaranteed to be |always )?non-?empty\b|\b(will|can|is|are) (not|never) (be )?empty\b",
     re.I,
 )
+
+
+# "The length of the list is at least 2" and "will contain at least two elements"
+_AT_LEAST = re.compile(
+    r"\b(?:length of [^.;\n]{0,40}\b(?:is|be)|(?:will|must|always|guaranteed to) (?:contain|have))"
+    r" at least `?([2-9]|two|three)\b(?! (?:distinct|unique|different))",
+    re.I,
+)
+_FROM_ONE = re.compile(
+    r"\b1`?\s*(<=|≤)\s*[`|]*((the )?(length|len|number|size)\b|[nm]\b|\w+[`|]*\.length|\w+\|)|"
+    r"\b(length|size|number|contains?|have|has)\b[^.;\n]{0,60}\b(between|from) `?1`? (and|to)\b|"
+    r"\bat least (one|1)\b|\b1\s?(x|\u00d7)\s?1\b|\brange `?\[1,",
+    re.I,
+)
+_MENTIONS_EMPTY = re.compile(r"\bempty\b|\b0`?\s*(<=|≤)\s*[`|]*((the )?(length|len|number|size)|[nm]\b|\w+[`|]*\.length)|"
+                             r"\bbetween `?0`? and|\brange `?\[0,|\bzero\b|\bnull\b", re.I)  # fmt: skip
+# "k <= arr.length" and "k <= the length of arr"
+_UP_TO_LENGTH = re.compile(r"\b(\w+)`?\s*(?:<=|≤)\s*(?:`?(\w+)`?\.length|(?:the )?length of `?(\w+)`?)", re.I)
+
+
+def _is_longer(value, other) -> bool:
+    return (
+        isinstance(value, int) and not isinstance(value, bool) and isinstance(other, (list, str)) and value > len(other)
+    )
 
 
 def _allowed(args, types, shown, limits, distinct: bool) -> bool:
@@ -492,7 +533,7 @@ def _ranges(signature, tests) -> list[str]:
 
 
 # Words that say how a function is written, not what it does.
-_FILLER = {"optimized", "enhanced", "improved", "custom", "modified", "efficient", "efficiently", "advanced", "optimal",
+_FILLER = {"optimized", "enhanced", "improved", "custom", "modified", "efficient", "efficiently", "advanced",
            "compute", "calculate", "get", "perform", "my", "solve", "implement", "simple"}  # fmt: skip
 _FIXED = {"bfs": "BFS", "dfs": "DFS", "gcd": "GCD", "lcm": "LCM", "bst": "BST", "xor": "XOR", "id": "ID", "ids": "IDs",
           "kth": "k-th", "nth": "n-th", "rpn": "RPN", "kmp": "KMP", "dna": "DNA", "url": "URL", "lis": "LIS",

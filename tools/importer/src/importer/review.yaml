@@ -1,4 +1,62 @@
 # The manual review of a random sample. The report shows it, so rerunning the import keeps it.
-seed: 1
-history: ""
-notes: {}
+seed: 606
+history: |
+  Earlier samples of 50 had more faults, so the filters were tightened and the import was repeated:
+
+  - **Seed 101:** the first bank of 972 problems had too many faults and copies.
+  - **Seeds 202 and 303:** about 10% of the problems had a fault. After that, an agent read every statement.
+  - **Seed 404:** 3 of 50 had a fault. Two didn't state a result or contradicted their tests, and the notes of one didn't
+    fit its solution. All tests with inputs that the constraints rule out were then removed by a rule.
+  - **Seed 505:** 3 of 50 had a fault. One test broke a minimum length, one problem copied a known one, and one range gave
+    results that fit no integer type. The whole bank was then searched for the same faults and for more copies.
+notes:
+  Algorithm_14935_I: [ok, ""]
+  Algorithm_46217_I: [ok, "The order of the neighbors isn't stated. The tests use the order of the edges."]
+  Algorithm_9725_I: [ok, ""]
+  Algorithm_45059_I: [ok, "The notes repeat some rules."]
+  Algorithm_22654_I: [ok, ""]
+  Data_Structure_16228_I: [ok, ""]
+  Data_Structure_2856_I: [ok, ""]
+  Data_Structure_15746_I: [ok, "The level hard is high for one standard algorithm."]
+  Algorithm_25491_I: [ok, ""]
+  Algorithm_28348_I: [ok, ""]
+  Algorithm_40468_I: [ok, ""]
+  Algorithm_11392_I: [ok, ""]
+  Algorithm_43779_I: [ok, ""]
+  Algorithm_7618_I: [ok, ""]
+  Algorithm_44132_I: [ok, ""]
+  Algorithm_19478_I: [ok, "The level hard is high for this task."]
+  Algorithm_5549_I: [ok, ""]
+  Algorithm_19313_I: [ok, ""]
+  Algorithm_7746_I: [ok, ""]
+  Algorithm_1644_I: [ok, ""]
+  Data_Structure_39060_I: [ok, ""]
+  Algorithm_31580_I: [ok, ""]
+  Data_Structure_42872_I: [ok, ""]
+  Algorithm_13350_I: [ok, "One test uses empty strings, and the constraints start at one character. The rules still give the result."]
+  Algorithm_23289_I: [ok, ""]
+  Algorithm_8975_I: [ok, ""]
+  Algorithm_8789_I: [ok, ""]
+  Algorithm_42776_I: [ok, ""]
+  Algorithm_22228_I: [ok, ""]
+  Algorithm_10097_I: [ok, ""]
+  Algorithm_17405_I: [ok, ""]
+  Algorithm_27878_I: [ok, ""]
+  Algorithm_9902_I: [ok, ""]
+  Algorithm_20517_I: [ok, ""]
+  Algorithm_46225_I: [ok, ""]
+  Algorithm_46380_I: [ok, "The notes repeat the rules."]
+  Algorithm_175_I: [ok, ""]
+  Algorithm_45871_I: [fixed, "Found that the product of two values can pass 32 bits. The importer now gives such matrices a 64-bit result."]
+  Algorithm_17112_I: [ok, ""]
+  Algorithm_14333_I: [ok, ""]
+  Algorithm_42918_I: [ok, ""]
+  Algorithm_40517_I: [ok, ""]
+  Algorithm_3287_I: [ok, "The input section starts at one character, and the constraints allow an empty string."]
+  Algorithm_44480_I: [ok, ""]
+  Algorithm_33987_I: [ok, "The largest input is unrealistic, but the constraints also show the range of the tests."]
+  Data_Structure_40421_I: [ok, ""]
+  Algorithm_29437_I: [ok, ""]
+  Algorithm_41903_I: [ok, ""]
+  Algorithm_1938_I: [ok, ""]
+  Data_Structure_10781_I: [ok, ""]
