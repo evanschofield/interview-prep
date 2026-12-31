@@ -21,7 +21,7 @@ examples:
   - test_id: nearly-dark-row
     explanation: The wire of row 0 must work, because its last lamp shines. The two dark lamps are broken themselves.
 constraints:
-  - "`1 <= rows, columns <= 1000`"
+  - "`1 <= rows * columns <= 1000000`"
   - All rows have the same length.
 signature:
   kind: function
@@ -49,9 +49,9 @@ tests:
   - { id: two-rows-one-column, visibility: hidden, purpose: "Fails code that counts lamps where a dark row and a dark column cross, or misses the last row", args: [[[true, false, true, true, false], [false, false, false, false, false], [true, false, true, false, true], [false, false, false, false, false]]], expected: 5 }
   - { id: nearly-dark-row-meets-dark-column, visibility: hidden, purpose: Row 2 has light only in its last column, args: [[[true, false, true], [true, false, true], [false, false, true]]], expected: 2 }
   - { id: nearly-dark-column, visibility: hidden, purpose: Fails code that blames a wire when most lamps of a column are dark, args: [[[false, false, false], [false, true, true], [true, true, false], [false, true, true]]], expected: 4 }
-  - id: large-almost-dark
+  - id: large-tall-panel
     visibility: hidden
-    purpose: Checking the whole row and column again for each dark lamp is too slow
+    purpose: Checking the whole column again for each dark lamp is too slow
     generator:
       name: compose
       params:
@@ -59,9 +59,22 @@ tests:
         args:
           - kind: concat
             parts:
-              - { kind: list, count: 989, of: { kind: concat, parts: [{ kind: repeat, count: 989, value: false }, { kind: value, value: [true] }] } }
-              - { kind: list, count: 1, of: { kind: repeat, count: 990, value: true } }
-    expected: 978121
+              - { kind: list, count: 8999, of: { kind: concat, parts: [{ kind: repeat, count: 99, value: false }, { kind: value, value: [true] }] } }
+              - { kind: list, count: 1, of: { kind: repeat, count: 100, value: true } }
+    expected: 890901
+  - id: large-wide-panel
+    visibility: hidden
+    purpose: Checking the whole row again for each dark lamp is too slow
+    generator:
+      name: compose
+      params:
+        seed: 2503
+        args:
+          - kind: concat
+            parts:
+              - { kind: list, count: 19, of: { kind: concat, parts: [{ kind: repeat, count: 44999, value: false }, { kind: value, value: [true] }] } }
+              - { kind: list, count: 1, of: { kind: repeat, count: 45000, value: true } }
+    expected: 854981
   - id: large-all-dark
     visibility: hidden
     generator:
