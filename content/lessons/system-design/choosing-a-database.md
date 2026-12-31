@@ -5,7 +5,7 @@ title: Choosing a database
 section: system-design
 order: 5
 summary: Pick a data store from the questions you ask and the rules you must keep, starting with one relational database.
-minutes: 7
+minutes: 6
 has_code: false
 related_lessons: [estimation, caching]
 related_problems: []
@@ -38,7 +38,7 @@ The questions it asks are these:
 
 And one rule matters: **a tool has at most one open loan**.
 
-This is small. A few hundred loans a day make a few writes per minute, and years of history fit on one server. So the choice depends on the shape of the questions and on the rule, not on scale.
+This is small. 150 loans and about as many returns make 300 writes a day, under one per minute over an 8-hour day, and years of history fit on one server. So the choice depends on the shape of the questions and on the rule, not on scale.
 
 ## How it works
 
