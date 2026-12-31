@@ -13,7 +13,7 @@ clarifications:
   - question: How big is it?
     answer: 30,000 schools. Staff upload about 5 million photos on a school day, mostly in the 3 hours after lessons, 3 MB each. There are 200 school days a year.
   - question: How busy is browsing?
-    answer: In the evening peak 500,000 parents are browsing at once. Each opens a new screen of about 30 small pictures every 30 seconds and now and then views one in full.
+    answer: In the evening peak 500,000 parents are browsing at once. Each opens a new screen of about 30 small pictures every 30 seconds and now and then views one in full. A small picture is about 30 KB and a screen-sized copy about 300 KB.
   - question: How fast must a withdrawal take effect?
     answer: Within 5 minutes, everywhere the service controls. What a parent has already saved is out of reach.
   - question: What about a photo with several children?
@@ -89,51 +89,53 @@ sample_answer:
 
       A withdrawal must take effect within 5 minutes. When in doubt, hide. Printing, face recognition and blurring are out of scope.
     estimates: |
-      500,000 parents opening a screen every 30 seconds is 16,700 screens a second and 500,000 small pictures a second. At 30 KB each that is 15 GB a second, 120 Gbit/s. One server can't send that, and checking permission in the database for each picture would be 500,000 reads a second, ten times an assumed 50,000 for one primary. Picture bytes must come from caches near users.
+      500,000 parents opening a screen every 30 seconds is 16,700 screens and 500,000 small pictures a second. At 30 KB each that is 15 GB a second, 120 Gbit/s. One server can't send that, and checking permission in the database for each picture would be 500,000 indexed reads a second, ten times an assumed 50,000 queries for one primary. Picture bytes must come from caches near users.
 
-      Originals are 5 million × 3 MB = 15 TB a day, 3 PB a year and 6 PB at two years. A small and a screen-sized copy, 30 and 300 KB, add 11 percent. Uploads are about 460 a second in the busy 3 hours.
+      Originals are 5 million × 3 MB = 15 TB a day, 3 PB a year and 6 PB at two years. The small and screen-sized copies add 11 percent. Uploads are about 460 a second in the busy 3 hours.
 
       Photo records with tags, at 500 bytes with indexes, are 500 GB a year. That fits one large database.
     api: |
       `POST /photos {album}` creates a record and returns a signed upload address for object storage. `POST /photos/{id}/uploaded` starts processing. Both can be repeated.
 
-      `PUT /photos/{id}/tags {children, confirmed}` and `PUT /children/{id}/consent {allowed}` are for staff and parents, with sign-in checks. The reply means the change is stored.
+      Staff read a photo's tags with their version, then `PUT /photos/{id}/tags {children, confirmed, ifVersion}`. Parents use `PUT /children/{id}/consent {allowed, ifVersion}` in the same way. A stale version gets a conflict, so an old form or a delayed retry can't remove a child or undo a withdrawal. The reply means the change is stored.
 
-      `GET /albums/{id}/photos?cursor=` returns a page of visible photos, each with picture addresses that expire in 4 minutes, or `403`, or `503` when permission data can't be read.
+      `GET /albums/{id}/photos?cursor=` returns visible photos with signed picture addresses and `validFor`, the seconds they still last. It can answer `403`, or `503` when permission data can't be read.
     data_model: |
-      `photo`: ID, school, album, time taken, state (`uploading`, `processing`, `review`, `published`, `failed`, `deleted`) and file names. `tag`: photo and child. `consent`: child, allowed, version. `membership`: child, class and family. `change_log`: an append-only copy of consent, tag and delete changes, kept in object storage.
+      `photo`: ID, school, album, time taken, state (`uploading`, `processing`, `review`, `published`, `failed`, `deleted`), tag version and file names. `tag`: photo and child. `consent`: child, allowed, version. `membership`: child, class and family.
 
-      Three things are cached: each school's set of withdrawn children, each album's published photos with their tags, and each parent's classes and children.
+      `change_log` is an append-only copy of consent, tag and delete changes in object storage. A `pending_log` row, written in the same transaction as each change and deleted once the change is in that log, tells a worker what is missing.
+
+      Two things are cached: each parent's classes and children, and each album's published photos with their tagged children and each child's consent, read in one statement. So a child who has changed school is still checked wherever a photo shows them.
     high_level: |
       1. The staff app uploads straight to object storage.
-      2. Image workers take job rows, written in the same transaction as the move to `processing`. They make the smaller copies, remove location and other metadata, and move the photo to `review`, or to `failed` after repeated errors. A job whose worker dies is taken again. They may fall behind after school, and staff see the state. A daily job deletes expired photos and uploads never completed.
+      2. Image workers take job rows, written in the same transaction as the move to `processing`. They make the smaller copies, remove location and other metadata, and move the photo to `review`, or to `failed` after repeated errors. A job whose worker dies is taken again. A daily job deletes expired photos and uploads never completed.
       3. Staff confirm tags, which publishes.
-      4. A parent's app asks for an album page. An API server checks the parent's classes, takes the album list and the school's withdrawn set, filters, and signs addresses for what is left.
+      4. A parent's app asks for an album page. An API server takes the parent entry and the album entry, filters for this family and signs addresses for what is left.
       5. The app fetches pictures from a **content delivery network**. At the edge it checks the signature and expiry, then serves its cached copy or fetches it from private storage.
 
       The edge can keep a picture for days, because holding the bytes gives nobody access. The signature is not part of the cache key.
     deep_dives: |
-      **The 5 minute bound.** No cache entry of permission data may be older than 30 seconds, *counted from when its database read started*. It gets a fixed expiry time of start plus 30 seconds. A slow server can then write an old value late, but it can't extend its life. Reads go to the primary, not a lagging replica.
+      **The 5 minute bound.** Each cache entry records when its database read started. An address expires at that start, taken from the older entry used, plus 270 seconds. It is never "now plus" something, so a server that stalls between reading and signing only hands out a shorter life. With 10 seconds for clock differences between servers and edge, the worst case is 280 seconds, under 300. Entries are reused for at most 30 seconds, so addresses last at least 240.
 
-      An address signed from that data lasts 240 seconds. With 10 seconds allowed for clock differences, the worst case is 280 seconds, under 300. The pictures are sent with `no-store`, so the browser keeps no copy, and the app removes a screen's pictures when their addresses expire and asks for the page again. After being in the background it checks the expiry before drawing anything, since a phone may not have run its timer.
+      Pictures are sent with `no-store`. The app doesn't compare with the phone's clock: it counts `validFor` from the start of its request, on a timer that includes sleep. It removes pictures when they run out, and also when it goes to the background, since the system can show a saved screen before the app's code runs.
 
       Nothing depends on an invalidation message. Deleting a cache entry on change only makes it quicker.
 
-      The reads this needs are small: 30,000 schools every 30 seconds is 1,000 a second for withdrawn sets. Parent entries add about 17,000 and album lists some thousands, within the 50,000 assumed for one primary.
+      One parent entry and one album entry each 30 seconds are about 17,000 and, with an assumed 300,000 albums in use, 10,000 queries a second. If the shared cache is down, servers read the database directly, about 33,000 queries a second for all screens, within the 50,000. Above that they return `503`.
 
-      **Failure and other doors.** If an entry is too old and the database can't be read, the API returns `503`. Album covers and counts use the same filter. Notifications and emails carry no pictures. Full-size downloads use the same short addresses. Storage accepts reads only from the edge.
-
-      A forwarded address works for anyone for up to 4 minutes. That is accepted and stated.
+      **Failure and other doors.** Album covers and counts use the same filter. Notifications and emails carry no pictures. Full-size downloads use the same short addresses. Storage accepts reads only from the edge. A forwarded address works for anyone for a few minutes, which is accepted.
     trade_offs: |
       Short addresses make every screen a fresh API call, and `no-store` downloads pictures again when a parent scrolls back. Both cost traffic to the edge, not to storage.
 
       The bound relies on tags being right. A child missing from the tags stays visible until someone adds the tag.
 
-      **Failover and restore.** A change is confirmed once a standby also has it. It is also added to the change log before the reply; a worker sends any entry left behind after a crash. After restoring a backup, keep parent access closed until the log has been replayed, keeping the highest version for each child and photo, and class lists have been reloaded from the schools. Otherwise a withdrawal made since the backup would be forgotten and the photos shown.
+      **Failover.** A change is confirmed once one of two standbys also has it. A primary serves reads and writes only while it holds a lease and has a standby. To fail over, wait for that lease to end, cut the old primary off and promote the standby furthest ahead. API servers then can't go on reading old consent.
 
-      The database is split by school when writes or size require it, since no page crosses schools.
+      **Restore.** Each change is added to the change log before the reply. After restoring a backup, keep parent access closed until the log has been replayed, keeping the highest version for each child and photo, and class lists have been reloaded from the schools.
 
-      Watch the age of permission entries when used, time from a withdrawal to the last address issued for that child's photos, edge hit rate, processing backlog and `503` responses.
+      If the database is split by school, each school keeps a consent copy for the children tagged in its photos, and a change is copied to all of them before the reply.
+
+      Watch the age of the data behind issued addresses, edge hit rate, processing backlog, unlogged changes and `503` responses.
   alternatives:
     - choice: Check permission at the edge on every picture request against a list pushed to it
       when_better: Withdrawal must take effect within seconds. The list, the pushes and what happens when one is lost then need care at every edge location.
