@@ -5,7 +5,7 @@ title: Heaps
 section: data-structures
 order: 11
 summary: Keep the smallest or largest item ready in an array, which powers priority queues, top k and merging.
-minutes: 8
+minutes: 9
 has_code: true
 visualization: heap-operations
 related_lessons: [trees, arrays, amortized-analysis, complexity-analysis]
@@ -63,6 +63,28 @@ To keep the k largest values, use a **min-heap** of size k. Its root is the smal
 ### Merging sorted lists
 
 Put the first item of each list in a min-heap. Pop the smallest, output it, and push the next item from the same list. The heap never holds more than one item per list.
+
+### Median of a stream
+
+The **median** is the middle value in sorted order, or the average of the two middle values. To keep it current while numbers arrive, split them into two halves:
+
+- `low`, a max-heap with the smaller half
+- `high`, a min-heap with the larger half
+
+For each new number, push it to `low` if `low` is empty or the number is at most the top of `low`, and to `high` otherwise. Then rebalance so that `low` holds as many items as `high`, or one more: if one heap has grown past that, move its top to the other.
+
+```text
+add    low (top first)    high (top first)    median
+ 7     7                                      7
+ 2     2                  7                   4.5    (7 moved to high)
+ 9     7 2                9                   7      (7 moved back to low)
+```
+
+Each insertion takes O(log n), reading the median takes O(1), and the two heaps use O(n) space.
+
+### Scheduling
+
+To run repeating jobs, keep a min-heap of (next run time, job). Take the root, run the job, and push it back with its following time. With n jobs, finding the next one takes O(1), and each run costs O(log n).
 
 ### What languages provide
 
@@ -333,26 +355,26 @@ The entries for merging carry the list number and position along with the value.
 
 Push and pop move along one path, and a complete tree with n nodes has height log2 n, rounded down. A push also pays for the array growing, which is O(1) amortized. To find an arbitrary item you must scan, because the heap order says nothing about where it is.
 
-**Top k** takes O(n log k) time and O(k) space for n values and k ≥ 2. Building a max-heap of all values and popping k times takes O(n + k log n) time, and O(n) space if you copy the input. Quickselect finds the k-th largest in O(n) average time, but needs all the data at once.
+**Top k** takes O(n log k) time and O(k) space for n values and k ≥ 2. Building a max-heap of all values and popping k times takes O(n + k log n) time, and O(n) space if you copy the input. Quickselect finds the k-th largest in O(n) average time, but needs all the data at once. Its worst case is O(n²), which a random pivot makes unlikely.
 
-**Merging** k lists with N items in total takes O(N log k) time, plus O(k) to set up. The heap uses O(k) space, and the output O(N).
+**Merging** k ≥ 2 lists with N items in total takes O(N log k) time, plus O(k) to set up. The heap uses O(k) space, and the output O(N).
 
 Sorting by popping everything, **heapsort**, takes O(n log n) in the worst case. It isn't stable: equal items can change their relative order.
 
-Java's documentation says that `offer` and `poll` take O(log n) and `remove(Object)` takes linear time. The C++ standard says that `make_heap` uses at most 3n comparisons.
+The `PriorityQueue` documentation says that `offer` and `poll` take O(log n) and `remove(Object)` takes linear time. The C++ standard says that `make_heap` uses at most 3n comparisons.
 
 ## Common mistakes
 
 - **Using the wrong heap for top k.** A max-heap of size k can't tell you cheaply which winner to drop.
 - **Forgetting the default order.** C++ gives the largest item first, Python and Java the smallest.
 - **Iterating a heap and expecting sorted output.** Only repeated popping gives order.
-- **Changing an item inside the heap.** The heap doesn't notice. Push a new entry and skip outdated ones when you pop them.
+- **Changing an item inside the heap.** The heap doesn't notice. Push a new entry in O(log n) and skip outdated ones when you pop them. The heap then grows with the number of changes, not only the number of items.
 - **Comparing tuples that tie.** In Python, two entries with equal priority compare their next fields, which raises `TypeError` for objects without an order. Add a counter before the object.
 
 Test with an empty heap, k = 0, k larger than the input, and duplicate values.
 
 ## When to use it
 
-Use a heap when items arrive over time and you keep taking the smallest or largest: task scheduling, shortest paths, event simulation. Two heaps, a max-heap for the lower half and a min-heap for the upper half, track a running median.
+Use a heap when items arrive over time and you keep taking the smallest or largest: task scheduling, shortest paths, event simulation.
 
 Sort instead when you have all the data and want all of it in order. Use a balanced tree when you also need to delete arbitrary keys or find neighbors. For only the single maximum of fixed data, one scan is enough.
