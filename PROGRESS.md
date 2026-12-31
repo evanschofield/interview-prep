@@ -15,6 +15,7 @@
   - `parcel-tracking-links` must be compared by hand with "System Design Drill Day 14" on c-sharpcorner.com, which also uses short links in order messages. The site refuses automated requests.
 - Check `sd-001`, `sd-002`, `sd-010` and `sd-012` against questions 10 to 16 of the `author-question` skill, which came from a later review.
 - The next design prompts need more variety: some must need partitioning, a queue or a cache. So far most answers rest on one relational database.
+- Replace stock test data in three merged lessons, in all four languages: the list 1 to 5 in `linked-lists`, `([)]` in `stacks` and listen/silent in `strings`.
 - When all lessons are merged, add the missing links between lessons, problems, prompts and questions.
 - The other model tiers can't be evaluated until the user approves their downloads.
 
