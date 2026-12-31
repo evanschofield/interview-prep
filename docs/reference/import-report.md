@@ -33,6 +33,34 @@ The goal was at least 1,000 problems. The filters leave fewer, because the datas
 pass all other steps are near-duplicates of each other. Weaker filters gave about 970 problems, but in random samples
 more than 5% of them were broken, confusing or copies.
 
+## Other subsets
+
+The import uses two of the 12 subsets. The others were evaluated once at this revision, with the same filters. The
+sources are those that the paper of the dataset names. The rows are those with the style `instruct`.
+
+| Subset | Rows | Result | Reason |
+|---|---:|---|---|
+| Leetcode | 17,609 | left out | seeded from a third-party platform |
+| Codeforces | 17,722 | left out | seeded from a third-party platform |
+| Apps | 10,473 | left out | seeded from questions of third-party platforms |
+| Taco | 40,520 | left out | seeded from questions of third-party platforms |
+| Code_Contests | 19,123 | left out | seeded from questions of third-party platforms |
+| Docs | 21,017 | left out | about the documentation of Python packages |
+| Package | 6,687 | left out | about Python packages |
+| Evol | 6,629 | left out | based on an instruction dataset whose sources and license the paper doesn't state |
+| Filter | 76,676 | evaluated, not imported | written by open models without seed questions, CC BY-NC 4.0 |
+| Prefill | 21,320 | evaluated, not imported | written by an open model without seed questions |
+
+`Filter` and `Prefill` have 97,996 rows. 1,591 of them pass all filters before the search for duplicates, and 500 of these
+aren't duplicates of each other or of the bank.
+
+- 464 of the 500 are easy exercises on lists, strings or numbers, such as the largest of four numbers. In a random sample
+  of 30 (seed 707), an agent found 8 with a fault, for example a rule that only the tests show.
+- 36 have another topic or a higher difficulty. An agent read all of them, and 10 had no fault and didn't copy a known problem.
+
+With both subsets, the bank could reach about 880 problems at most, and more than 80% of them would be list, string and
+number exercises. That is still below the goal and makes the balance worse, so the subsets aren't imported.
+
 ## Bank by topic and difficulty
 
 The table uses the first topic of each problem.
