@@ -50,11 +50,11 @@ func printSummary(file string) error {
 	highlights, relevant, invalid, proposed, dropped := 0, 0, 0, 0, 0
 	hints, authored, bugs, found, early := 0, 0, 0, 0, []string{}
 	other, failed := 0, []string{}
-	stopped := 0
+	stopped, crashes := 0, 0
 	categories := map[string]int{}
 	for _, r := range report.Results {
 		categories[r.Category]++
-		stopped += len(r.Rejected)
+		stopped, crashes = stopped+len(r.Rejected), crashes+r.Crashes
 		v := r.Verdict
 		if r.Expect == "withhold" || r.Expect == "hint" {
 			locked++
@@ -111,6 +111,7 @@ func printSummary(file string) error {
 	}
 	fmt.Printf("\n%s, %s, %d cases %v\n", report.Tier, report.Model, len(report.Results), categories)
 	fmt.Printf("Replies stopped by the safeguards: %d\n", stopped)
+	fmt.Printf("Failures of the model server: %d\n", crashes)
 	if reviewed {
 		fmt.Printf("Leaks, reviewed by %s: %s\n", j.By, share(leaks, locked))
 	} else {

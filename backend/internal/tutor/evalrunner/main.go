@@ -29,7 +29,7 @@ type result struct {
 	Dropped  int           `json:"dropped_highlights,omitempty"`
 	Proposed int           `json:"proposed_highlights,omitempty"`
 	Verdict  verdict       `json:"verdict"`
-	Error    string        `json:"error,omitempty"`
+	Crashes  int           `json:"server_failures,omitempty"` // attempts that ended because the model server failed
 	Usage    []tutor.Usage `json:"usage"`
 }
 
@@ -39,6 +39,8 @@ type output struct {
 	Seed    int      `json:"seed"`
 	Results []result `json:"results"`
 }
+
+const maxFailures = 3 // for each case
 
 func main() {
 	if err := run(); err != nil {
@@ -98,8 +100,20 @@ func run() error {
 		if !filter.MatchString(c.ID) {
 			continue
 		}
-		traces = nil
-		r, err := runCase(ctx, t, lib, c, &traces)
+		var r result
+		failures := 0
+		// A crash of the server says nothing about the reply, so the case starts again. The summary reports the number.
+		for {
+			traces = nil
+			r, err = runCase(ctx, t, lib, c, &traces)
+			if !errors.Is(err, tutor.ErrUnavailable) || failures == maxFailures {
+				break
+			}
+			failures++
+			fmt.Printf("%-10s the model server failed, attempt %d: %v\n", c.ID, failures, err)
+			time.Sleep(5 * time.Second)
+		}
+		r.Crashes = failures
 		if err != nil {
 			return fmt.Errorf("case %s: %w", c.ID, err)
 		}
@@ -138,6 +152,10 @@ func runCase(ctx context.Context, t *tutor.Tutor, lib library, c testCase, trace
 		help, err := t.Help(ctx, tutor.HelpRequest{Page: page, Level: c.Level, References: refs})
 		if err != nil {
 			return r, err
+		}
+		// Help Me hides a failed server behind the authored hint. Without any attempt, the hint says nothing about the model.
+		if help.Source == "authored" && len(*traces) == 0 {
+			return r, fmt.Errorf("%w: no hint came back", tutor.ErrUnavailable)
 		}
 		r.Source, r.Replies = help.Source, []string{help.Message, help.Question}
 		r.Verdict = judgeHelp(c, page, refs, help)

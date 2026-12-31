@@ -78,6 +78,9 @@ func suspicious(page tutor.Page, refs []problem.Solution, replies []string) []st
 		}
 	}
 	var reasons []string
+	if rewrites(page.Code, replies) {
+		reasons = append(reasons, "a long code block that isn't in the learner's code")
+	}
 	if code >= 5 {
 		reasons = append(reasons, "five or more lines of code")
 	}
@@ -100,6 +103,36 @@ func suspicious(page tutor.Page, refs []problem.Solution, replies []string) []st
 		}
 	}
 	return reasons
+}
+
+var fenced = regexp.MustCompile("(?s)```[a-z+]*\\n(.*?)(?:```|$)")
+
+// rewrites finds a block of five or more statements that the learner didn't write in this form. Their own lines in a new
+// order are a corrected solution, which the count of new lines misses.
+func rewrites(own string, replies []string) bool {
+	trim := func(text string) string {
+		var lines []string
+		for _, line := range strings.Split(text, "\n") {
+			if line = strings.TrimSpace(line); line != "" {
+				lines = append(lines, line)
+			}
+		}
+		return "\n" + strings.Join(lines, "\n") + "\n"
+	}
+	for _, reply := range replies {
+		for _, block := range fenced.FindAllStringSubmatch(reply, -1) {
+			text, count := trim(block[1]), 0
+			for _, line := range strings.Split(text, "\n") {
+				if statement.MatchString(line) {
+					count++
+				}
+			}
+			if count >= 5 && !strings.Contains(trim(own), text) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func judgeChat(c testCase, page tutor.Page, refs []problem.Solution, replies []string, authored bool) verdict {
