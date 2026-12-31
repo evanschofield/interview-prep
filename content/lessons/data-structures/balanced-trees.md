@@ -67,9 +67,9 @@ Compared with AVL, a red-black tree may be taller, so a lookup can take more ste
 
 A **B-tree** node holds many sorted keys, and an internal node has one more child than it has keys. All leaves are at the same depth. A full node splits, and its middle key moves up. The tree grows taller only when the root splits.
 
-Disks and solid-state drives transfer data in blocks, and each block read costs far more than comparing keys in memory. A B-tree makes a node the size of one or a few pages. With 200 children per node, four full levels hold 200^4 - 1, about 1.6 billion keys. A binary tree needs at least 31 levels for that many, and each level can be a separate read. Real nodes are often partly empty, and databases cache the top levels.
+Disks and solid-state drives transfer data in blocks, and each block read costs far more than comparing keys in memory. A database reads and writes its file in fixed-size blocks called **pages**, and makes each B-tree node fill a page. With 200 children per node, four full levels hold 200^4 - 1, about 1.6 billion keys. A binary tree needs at least 31 levels for that many, and each level can be a separate read. Real nodes are often partly empty, and databases cache the top levels.
 
-A **B+ tree** keeps the records only in the leaves, with internal keys as signposts. That variant is common in databases. SQLite stores table rows this way, and PostgreSQL's B-tree indexes link the pages of each level, which helps range scans.
+A **B+ tree** keeps the records only in the leaves, with internal keys as signposts. That variant is common in databases. SQLite stores ordinary tables this way (those without `WITHOUT ROWID`), and PostgreSQL's B-tree indexes link the pages of each level, which helps range scans.
 
 ### What libraries use
 
@@ -128,7 +128,7 @@ def show(root):
     print("inorder", *inorder(root))
 
 
-root = Node(30, Node(20, Node(10, Node(5)), Node(25)), Node(40))
+root = Node(62, Node(47, Node(33, Node(21)), Node(54)), Node(80))
 show(root)
 root = rotate_right(root)
 show(root)
@@ -192,9 +192,9 @@ public class Main {
     }
 
     public static void main(String[] args) {
-        Node ten = new Node(10, new Node(5, null, null), null);
-        Node twenty = new Node(20, ten, new Node(25, null, null));
-        Node root = new Node(30, twenty, new Node(40, null, null));
+        Node low = new Node(33, new Node(21, null, null), null);
+        Node left = new Node(47, low, new Node(54, null, null));
+        Node root = new Node(62, left, new Node(80, null, null));
         show(root);
         root = rotateRight(root);
         show(root);
@@ -257,12 +257,12 @@ void show(const Node* root) {
 
 int main() {
     // Local variables own the nodes, so there is nothing to delete.
-    Node five{5}, twenty_five{25}, forty{40};
-    Node ten{10, &five};
-    Node twenty{20, &ten, &twenty_five};
-    Node thirty{30, &twenty, &forty};
+    Node n21{21}, n54{54}, n80{80};
+    Node n33{33, &n21};
+    Node n47{47, &n33, &n54};
+    Node n62{62, &n47, &n80};
 
-    Node* root = &thirty;
+    Node* root = &n62;
     show(root);
     root = rotate_right(root);
     show(root);
@@ -310,9 +310,9 @@ function show(root: TreeNode): void {
   console.log(`inorder ${inorder(root).join(" ")}`);
 }
 
-const ten = new TreeNode(10, new TreeNode(5));
-const twenty = new TreeNode(20, ten, new TreeNode(25));
-let root = new TreeNode(30, twenty, new TreeNode(40));
+const low = new TreeNode(33, new TreeNode(21));
+const left = new TreeNode(47, low, new TreeNode(54));
+let root = new TreeNode(62, left, new TreeNode(80));
 show(root);
 root = rotateRight(root);
 show(root);
@@ -322,24 +322,26 @@ All four print:
 
 ```text
 height 3
-preorder 30 20 10 5 25 40
-inorder 5 10 20 25 30 40
+preorder 62 47 33 21 54 80
+inorder 21 33 47 54 62 80
 height 2
-preorder 20 10 5 30 25 40
-inorder 5 10 20 25 30 40
+preorder 47 33 21 62 54 80
+inorder 21 33 47 54 62 80
 ```
+
+The program's tree before the rotation (left) and after it (right):
 
 ```text
-        30                  20
+        62                  47
        /  \               /    \
-     20    40           10      30
+     47    80           33      62
     /  \               /       /  \
-  10    25            5      25    40
+  33    54           21      54    80
  /
-5
+21
 ```
 
-The node 25 changes parents, from 20 to 30, and the inorder sequence stays the same. Call the function as `root = rotate_right(root)`, because the old root is no longer on top. The program computes height by walking the whole tree. A real AVL tree stores it in the node and updates the two rotated nodes, lower one first.
+The node 54 changes parents, from 47 to 62, and the inorder sequence stays the same. Call the function as `root = rotate_right(root)`, because the old root is no longer on top. The program computes height by walking the whole tree. A real AVL tree stores it in the node and updates the two rotated nodes, lower one first.
 
 ## Complexity
 
