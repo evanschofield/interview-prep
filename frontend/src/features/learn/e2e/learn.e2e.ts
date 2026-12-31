@@ -21,7 +21,7 @@ import {
 import { VISUALIZATION_SLUGS } from "../visualizations/catalog";
 
 const LESSON = "/learn/hash-tables";
-const body = readFileSync("../content/lessons/data-structures/hash-tables.md", "utf8").replace(
+const body = readFileSync("src/features/learn/e2e/hash-tables.md", "utf8").replace(
   /^---\r?\n[\s\S]*?\r?\n---\r?\n/,
   "",
 );
