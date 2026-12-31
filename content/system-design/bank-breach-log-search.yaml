@@ -13,7 +13,7 @@ clarifications:
   - question: How much is logged?
     answer: 20,000 sources write 10 TB of text a day, in lines of about 500 bytes. The peak rate is 3 times the average.
   - question: What do investigators search for?
-    answer: About 50 searches a day, mostly for one exact value, such as an address, account number, user name or file hash. Sometimes for a text pattern over a few days. Engineers use a different system for daily debugging.
+    answer: About 50 searches a day, mostly for one exact value, which is a network address, account number, user name or file hash. Sometimes for a text pattern over a few days. Engineers use a different system for daily debugging.
   - question: How fast must a search be?
     answer: An exact value that occurs rarely, across 13 months, within 15 minutes. A pattern over 3 days within an hour.
   - question: How do logs leave a source?
@@ -93,37 +93,37 @@ sample_answer:
 
       395 days are about 4 PB raw. With an assumed 10:1 compression, 400 TB, which goes in object storage. Scanning it in 15 minutes means over 400 GB a second. A full-text index of even 30 percent of the raw size would be 1 PB on fast disks.
 
-      Cut the data into blocks of 128 MB raw, about 80,000 a day. Assume 100,000 distinct identifiers per block and 8 bytes to map each to it: about 60 GB a day and 25 TB in all, also in object storage.
+      Cut the data into blocks of 128 MB raw, about 80,000 a day. Index only the four kinds that investigators search for. Assume 100,000 distinct ones per block and 8 bytes to map each to it: about 60 GB a day and 25 TB in all, also in object storage. Indexing request IDs too, one for each line, would take it to about 90 TB.
     api: |
-      An agent sends `{source, incarnation, firstLine, lines}` with its own certificate, and every minute a heartbeat with its last line number, the time and the last time it had read to the end of all files, even when quiet. The collector acknowledges once the durable log holds the batch.
+      An agent sends `{source, file, offset, lines}` with its own certificate. Every minute, even when quiet, it sends a heartbeat: the newest **collector time** it had received before it last listed its files, the same for when it last read to the end of all of them, and how far it has read each file seen since the last answered heartbeat. The replies carry the collector's time. Collectors add the receipt time, put batches and heartbeats into one durable log and acknowledge once it holds them.
 
       `POST /searches` takes values or a pattern and a period. `GET /searches/{id}` returns progress, matches so far and finally `found` or `not found in covered data`, always with the coverage report. Only investigators can search, and every search is recorded.
     data_model: |
-      **Blocks** are compressed files of lines with source, incarnation, line number, source time and receipt time. A header lists the line ranges and heartbeats inside and the log offsets read.
+      **Blocks** are compressed files of lines with source, file ID, byte offset, source time and receipt time. A header lists the ranges and heartbeats inside and the log offsets read.
 
       **Index files** hold pairs of value hash and block, sorted by hash, one set per day of receipt. A small table of positions lets a search read only the needed part. A match is confirmed in the block itself. Values are normalized the same way when indexing and searching, for example to one spelling of an IPv6 address.
 
-      A replicated relational database holds the **catalog**: blocks with time ranges and extractor version, live index files, each log partition's next offset, and for each source and incarnation the stored line ranges and hourly heartbeat marks.
+      A replicated relational database holds the **catalog**: blocks with time ranges and extractor version, live index files, each log partition's next offset, and for each source the stored byte ranges of each file, hourly catch-up marks, its last listing time and the intervals when it wasn't watched.
     high_level: |
-      1. The agent numbers lines, giving a resent line its old number, and sends batches to **collectors**, which append them to a **durable log** of 3 copies, partitioned by source. They confirm after 2 copies, and only a replica that has all confirmed data may lead. The agent then saves its position and number.
-      2. **Block builders** fill a block for each of 200 partitions for up to 5 minutes, write it and its index entries to object storage, then in one transaction register the block and its index file, add its line ranges and advance the offset, only if the offset is still what they started from. A crash leaves unused files and the batch is read again. A stalled old builder commits nothing.
-      3. **Compaction** merges small index files and swaps the list in one transaction, keeping old files a while.
+      1. The agent gives each log file an ID and saves it before sending from the file, so a line that is sent again has the same file and offset. It sends batches to **collectors**, which append them to a **durable log** of 3 copies, partitioned by source. They confirm after 2 copies, and only a replica that has all confirmed data may lead. The agent then saves its position.
+      2. **Block builders** fill a block for each of 200 partitions for up to 5 minutes, write it and its index entries to object storage, then in one transaction register the block and its index file, add its ranges and advance the offset, only if the offset is still what they started from. A crash leaves unused files and the batch is read again. A stalled old builder commits nothing.
+      3. **Compaction** merges small index files, swaps the list in one transaction and deletes the old files a day later.
       4. A **search** reads the live lists and stored ranges in one snapshot, looks up each day's index, has workers fetch and scan the matching blocks, and builds the report.
     deep_dives: |
-      **What is missing.** For each source in the inventory, the report compares the period with the catalog:
+      **What is missing.** For each source in the inventory and each part of the period, the first rule that applies wins:
 
-      - *Complete:* a heartbeat shows that the agent had read to the end of its files after the period ended, and every line number up to there is stored. A lagging agent isn't complete.
-      - *Gap:* numbers are missing. The agent is asked to resend them while its files last.
-      - *Silent:* no heartbeat, so cut off or stopped. Nothing is claimed.
-      - *Possible loss:* a log file vanished or shrank before it was read, or a new incarnation started, for example after the agent lost its saved position.
-      - *Best effort:* a network device. A relay beside it helps, but that first hop is still unconfirmed.
-      - *No agent:* in the inventory and never heard from.
+      1. *No agent:* never heard from.
+      2. *Best effort:* a network device. A relay with an agent helps, but the first hop is unconfirmed.
+      3. *Possible loss:* a file vanished, shrank or changed before it was read, the agent lost its saved state, or it went without listing files for longer than a file there lives.
+      4. *Gap:* a range that the agent read isn't stored. It is asked to resend while the file lasts.
+      5. *Not caught up:* lagging, cut off or stopped. Nothing is claimed.
+      6. *Complete:* otherwise.
 
-      The report also gives the time up to which received lines are indexed, blocks that couldn't be read and blocks whose extractor didn't know this kind of value, which are scanned or listed.
+      **A file can come and go unseen.** An agent down for 9 days, where files live 7, later reads to the end without knowing what it missed. When a heartbeat arrives, the builder compares its receipt time with the collector time of the previous listing. If more than the shortest life of a file lies between, that whole interval is stored as possible loss. An agent that was only offline is flagged too. Shorter outages are listed in the report, since a file deleted by hand during one leaves no trace. Before each read the agent also compares a hash of the bytes before its position, which catches a file cut and grown again. Lines added after the last read and cut off before the next can't be detected.
 
-      **Time.** Source clocks can be wrong or forged. A search takes blocks whose line times *or* receipt times overlap the period, looks in their receipt days and flags sources whose clock differs from the server's. Late backlogs are thereby included.
+      **Time.** "Caught up after the period" means that the collector time echoed by that reading is later than the period's end. The source's clock plays no part. A search takes a source's lines whose own time is in the period, *or* that arrived between its start and the first such catch-up, or now if there is none. So a wrong clock and a late backlog together don't hide a line. An intruder who controls the agent can report anything, so nothing from that source after the break-in is proof.
 
-      **Tampering and recovery.** Storage is write-once until a retention date, and only a separate expiry job deletes. An intruder can add false lines as that server, but not remove stored ones. Lines deleted before shipping are gone, and show as silence or possible loss. After a catalog restore, searches report coverage as unknown until the entries newer than the backup are rebuilt from block headers and builders have replayed the log.
+      **Tampering and recovery.** Blocks are write-once until a retention date, and only an expiry job deletes them. Sources reach only the collectors. Index files can be rebuilt from blocks, so they are ordinary files. After a catalog restore, searches report coverage as unknown until builders have replayed the log, block and heartbeat records newer than the backup are reread from headers, and the index of those days is rebuilt.
     trade_offs: |
       Only whole extracted values are found quickly. Text inside a longer token needs a scan. A value in 1 percent of blocks means 310,000 blocks or 4 TB compressed, about 7 minutes for 100 worker machines that each scan 100 MB of compressed data a second, and a much more common one can't meet the target. Show counts early and let the investigator narrow it.
 
