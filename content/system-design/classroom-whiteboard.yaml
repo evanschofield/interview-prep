@@ -93,7 +93,7 @@ sample_answer:
     requirements: |
       Show changes to everyone on a board within half a second. Let the teacher close and reopen it, comment on a closed board, and save the exact board at each close and at the end. Voice, video and accounts are out of scope.
 
-      The key requirement is agreement: there is one order of events on a board, and "pens down" has a place in it. A server decides, and a pupil's own screen is only provisional until it does.
+      The key requirement is agreement: "pens down" has a place in one order of events, which a server decides.
     estimates: |
       Changes in: 100,000 boards × 3 drawing × 4 is 1.2 million a second. A record has IDs for the board (16 bytes), device session (16) and object (16), a counter (8), the opening number (4), a type (2), about 80 bytes of points and 58 of record overhead: 200 bytes, or 240 MB/s. With 3 copies that is 720 MB/s.
 
@@ -105,7 +105,7 @@ sample_answer:
     api: |
       A device sends `{board, session, counter, opening, object, change}`. The session ID is new on each page load, and the counter rises by 1 in it. The gateway adds the user and role from the sign-in. The teacher's `close`, `open` and `comment` have the same form. The platform sends `end` when the lesson ends, which also closes an open board.
 
-      Devices get `{from, to, changes, refused}`, where `from` and `to` are log positions, and a heartbeat every second. A device that sees a gap asks for the whole board. After 3 seconds without a heartbeat it shows "not up to date".
+      Devices get `{from, to, changes, refused}`, where `from` and `to` are log positions, and a heartbeat every second. A device that sees a gap asks for the whole board. After 3 seconds without a heartbeat it shows "not up to date", and after 3 more it reconnects.
 
       A device resends unconfirmed changes in order after reconnecting. A used counter isn't applied again, and the reply repeats whether it was applied or refused. A skipped counter is refused, and the device resends from the last applied one. A change with the wrong opening number, or a pupil's change to a closed board, is refused and uses up its counter. `comment` is accepted only from the teacher on a closed board.
 
@@ -122,15 +122,15 @@ sample_answer:
       The log keeps 3 copies in separate zones and confirms a write when the in-sync copies, at least 2, have it. No stale copy may become leader. The generation is raised if a log ever has to be recreated, because positions then restart.
     high_level: |
       1. The device draws the stroke at once, marked unconfirmed, and sends it.
-      2. The load balancer puts all devices of a board on one gateway, by a hash of the board ID. The gateway checks lesson membership, drops anyone removed and appends to the log.
+      2. The load balancer sends a board's devices to one gateway, by a hash of the board ID. The gateway checks lesson membership, drops anyone removed and appends to the log.
       3. A **board server** reads the stored record, applies it and sends the result to that board's gateway.
-      4. The gateway passes it to the devices. For the sender it is now confirmed.
+      4. That gateway passes it to the devices. For the sender it is now confirmed.
 
-      Sending once per board, not once per gateway holding one of its devices, keeps board servers at 500,000 messages a second in total. About 80 of them share the partitions, at an assumed 20,000 records applied a second each, so 60 would leave no room for a failure. The log service assigns partitions, with an assignment number that rises at each change.
+      Each gateway subscribes to its devices' boards, and the board server sends to every subscriber, normally one, so about 500,000 messages a second. After gateways are added, a board may have two until devices reconnect. About 80 of them share the partitions, at an assumed 20,000 records applied a second each, so 60 would leave no room for a failure. The log service assigns partitions, with an assignment number that rises at each change.
     deep_dives: |
       **Pens down.** Applying records in order, the board server reaches `close`, marks the board closed and tells devices at once, with a hash of the board. A stroke before the close is in; one after it is refused, however early it was drawn, and leaves the pupil's screen with a notice. After `open` the opening number is higher, so a stroke held offline is still refused.
 
-      The result file is written outside the read loop, and its address follows. A device downloads it only if its own board doesn't match the hash; 3.1 million downloads of 250 KB at once would be 775 GB. The partition's saved read position doesn't pass a `close` or `end` until its files exist, so a successor writes them after a crash. A server that finds the file already there takes the objects from it.
+      The result file is written outside the read loop, and its address follows. A device downloads it only if its own board doesn't match the hash; 3.1 million downloads of 250 KB at once would be 775 GB. The partition's saved read position doesn't pass a `close` or `end` until its files exist, so a successor writes them after a crash. If the file already exists, the rules version should make it equal to the server's board, so a difference raises an alarm.
 
       **Failover.** A server saves as its read position the oldest change not yet in a snapshot. A new owner starts there, loads each board's latest snapshot and applies what follows. Screens stop confirming while the failure is detected and replayed. A server with 25 partitions replays at most about 1.8 million records, a few seconds at an assumed 500,000 a second.
 
@@ -146,7 +146,7 @@ sample_answer:
 
       Every change waits for the replicated log, roughly 10 ms. With fewer than 2 in-sync copies, a partition's boards stop accepting changes.
 
-      A gateway failure disconnects whole lessons until their devices reconnect elsewhere. A board is never split, which is fine for small lessons.
+      A gateway failure disconnects whole lessons until their devices reconnect elsewhere.
 
       Replaying how an answer was built would need the log archived, up to 240 MB/s.
 
