@@ -97,11 +97,11 @@ sample_answer:
     high_level: |
       A web service, one relational database, **compile workers** and the 40 **bench computers**.
 
-      Compile workers run the compiler on the untrusted source in a throwaway environment with no network, secrets or tests, with time and memory limits. An error is the result. Success puts the job in `waiting`, replacing the row only if its `seq` is higher and **keeping `waiting_since`**, so resubmitting neither loses nor gains a place.
+      Compile workers run the compiler on the untrusted source in a throwaway environment with no network, secrets or tests, with time and memory limits. An error is the result. Success puts the job in `waiting`, replacing the row only if its `seq` is higher and **keeping `waiting_since`**, so resubmitting neither loses nor gains a place. An older job is also dropped if a later one with the same `late` value has already been tested.
 
       A bench takes the oldest row, on-time before late, of a student with nothing running, in one transaction with `FOR UPDATE SKIP LOCKED`. Then it erases the board, loads the program and runs the tests.
 
-      At most 600 students can be ahead on one assignment, about 600 × 90 / 40 = 22 minutes, however fast anyone submits.
+      At most 600 students can be ahead on one assignment, about 600 × 90 / 40 = 22 minutes of work, a little more with health checks, however fast anyone submits.
     deep_dives: |
       **Deadline.** The server's receipt time decides. Submissions after it use the `late` row, so they can't replace the one to be marked. Among on-time ones only a higher `seq` replaces, even if compiles finish out of order. The marked submission is the highest `seq` received by the deadline, and it always ends in a compile error or a test result.
 
@@ -109,7 +109,7 @@ sample_answer:
 
       **Bad bench or bad code.** Every 30 minutes and after every hang, a bench runs a known program. If that fails, the bench is taken out, and jobs since its last good check are queued again, their results marked as being retested. If it passes, a timeout is the code's fault. A failed marked submission runs once more on another bench. If the two disagree, a third run decides. That is at most 600 extra runs, 22 minutes after a deadline.
 
-      **A bench computer stops.** When heartbeats cease, the run becomes inactive and the job returns to `waiting`, unless a newer one is already there.
+      **A bench computer stops.** When heartbeats cease, the run becomes inactive and the job returns to `waiting`, unless a newer one is already there. A job that has lost two runs is held for staff, so it can't take out bench after bench.
     trade_offs: |
       Replaced submissions never get feedback, which students must be told. Health checks take about 5 percent of capacity, and reruns some more.
 
