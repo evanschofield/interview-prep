@@ -8,13 +8,14 @@
 - The user chose the full content plan on 2026-12-31. State of the running work, none of it merged:
   - `llm-engineer` evaluates `small` and `8gb`. It had unfinished changes to `guard.go` and `prompt.go` when a usage limit stopped it, so Gemma's results may need a rerun.
   - `dataset-importer`: the first import is committed on its branch, with 534 problems. The brief asks for at least 1,000, so the agent now looks at the subsets that the brief doesn't exclude. An earlier run ended before a safety check, so review its work closely.
-  - Algorithm lessons batch 2 (`lesson-051` to `lesson-059`): reviewed, author is fixing the findings.
-  - System design lessons batch 1 (`lesson-070` to `lesson-076`): being written.
+  - System design lessons batch 1 (`lesson-070` to `lesson-076`): written, in review. Batch 2 (`lesson-078` to `lesson-083`): being written.
   - Core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`): reviewed, author is fixing the findings.
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
-- Merged after review: 8 pilot problems, 34 lessons (5 pilot, 3 foundations, 16 data structures, 10 algorithms), 25 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
+- Merged after review: 8 pilot problems, 43 lessons (5 pilot, 3 foundations, 16 data structures, 19 algorithms), 25 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - All 26 design prompts are merged. Easy ones are still scarce (4 of 26). After the last review of batch 3, `sd-016` was redesigned and `sd-020` to `sd-026` got small fixes. The lead read `sd-016`, `sd-022` and `sd-024` in full, but no reviewer saw these last changes.
 - The user approved pushing and merging to GitHub on 2026-12-31. The repository is public. Push after `just check` passes.
+- The first run on GitHub (2026-12-31) failed in four places. Fixed: a data race in a manager test, and image scans that couldn't find their image. Open: the browser tests, and `backend/internal/execution` with the sandbox. The next run shows the failing tests as annotations.
+- Docker's engine stopped on this computer at 12:08 on 2026-12-31, probably a crash. The browser tests in a Linux container were still running then.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
 - Originality is partly checked by web search: the 8 pilot problems, 18 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1, and 4 of the new comparisons in the second data structure batch. The rest still needs a search before the release. Open points:
   - `holiday-rail-sale` (`sd-014`) shares its topic with the common "Design 12306" exercise. Compared with the one published text that could be read in full: seat model, entry, holds and payment all differ, so it stays.
