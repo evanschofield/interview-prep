@@ -10,7 +10,7 @@
 - Merged after review: 8 pilot problems, 24 lessons (5 pilot, 3 foundations, 16 data structures), 11 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
 - Originality is partly checked by web search: the 8 pilot problems, 18 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1, and 4 of the new comparisons in the second data structure batch. The rest still needs a search before the release. Open points:
-  - `holiday-rail-sale` (`sd-014`) resembles the common "Design 12306" exercise, which also resells a seat on separate legs. Compare the texts before the merge, and change the setting if more than the topic matches.
+  - `holiday-rail-sale` (`sd-014`) shares its topic with the common "Design 12306" exercise. Compared with the one published text that could be read in full: seat model, entry, holds and payment all differ, so it stays.
   - `parcel-tracking-links` must be compared by hand with "System Design Drill Day 14" on c-sharpcorner.com, which also uses short links in order messages. The site refuses automated requests.
 - Check `sd-001`, `sd-002`, `sd-010` and `sd-012` against questions 10 to 16 of the `author-question` skill, which came from a later review.
 - The next design prompts need more variety: some must need partitioning, a queue or a cache. So far most answers rest on one relational database.
