@@ -137,7 +137,7 @@ sample_answer:
 
       **Lost beds**, such as a flooded room, are removed from the tablet's share first and then from unsold online beds. If more are sold online than remain, staff contact walkers.
 
-      **Recovery.** A promoted standby must be the synchronous one, with the old primary cut off first. Every server change, including tablet operations with their outcomes and the close job's moves, also goes to a journal outside the database. Its row is written in the same transaction, and a worker copies it, in order for each night, until it succeeds. Only then is a walker or tablet told of it. After a restore from backup, replay the journal, then open. The tablet resends only unanswered operations.
+      **Recovery.** A promoted standby must be the synchronous one, with the old primary cut off first. Every server change, including tablet operations with their outcomes and the close job's moves, also goes to a journal outside the database. Its row is written in the same transaction, and a worker copies it, in order for each night, until it succeeds. Only then is a walker or tablet told of it, so bookings and syncs wait while the journal is down. After a restore from backup, replay the journal, then open. The tablet resends only unanswered operations.
 
       A deposit would add a held state: the tour takes the beds, and a payment deadline releases them unless the payment is recorded on the same rows first.
   alternatives:

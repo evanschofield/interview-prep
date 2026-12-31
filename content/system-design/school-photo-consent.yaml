@@ -140,7 +140,7 @@ sample_answer:
 
       **Failover.** A change is confirmed once one of two standbys also has it. A primary serves reads and writes only while it holds a lease and has a standby. To fail over, wait for that lease to end, cut the old primary off and promote the standby furthest ahead. API servers then can't go on reading old consent.
 
-      **Restore.** Each change is added to the change log before the reply. After restoring a backup, keep parent access to its schools closed until the log has been replayed, keeping the highest version for each child and photo, class lists have been reloaded from the schools and the directory has been filled in again.
+      **Restore.** Each change is added to the change log before the reply. After restoring a backup, keep parent access to its schools closed until the log has been replayed, keeping the highest version for each child and photo, class lists have been reloaded from the schools and the directory has been filled in again. Then raise every consent version, so that a form opened before the restore gets a conflict.
 
       Watch the age of the data behind issued addresses, edge hit rate, processing backlog, unlogged changes and `503` responses.
   alternatives:
