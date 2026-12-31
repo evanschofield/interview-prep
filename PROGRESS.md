@@ -5,9 +5,9 @@
 ## Phase 2
 
 - Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The design review shows the drawing.
-- **Paused at a usage limit on 2026-12-31. Continue only when the user says so.** All work so far is in the worktrees of the agents. Nothing below is merged:
+- Running again since 2026-12-31, after a usage limit. The user chose the full content plan. The work is in the worktrees of the agents. State when it stopped:
   - `llm-engineer` (evaluates `small` and `8gb`): unfinished, uncommitted changes to `guard.go` and `prompt.go`, and a temporary test. No results reported. The container `tutor-eval` is stopped.
-  - `dataset-importer`: 6 commits, plus an uncommitted import and report. Its last run ended before a safety check, so review its work closely.
+  - `dataset-importer`: 6 commits, plus an uncommitted import and report. Its last run ended before a safety check, so review its work closely. The strict filters left 534 problems, and the brief asks for at least 1,000. The agent finishes this import, then looks at the subsets that the brief doesn't exclude.
   - Algorithm lessons batch 2 (`lesson-051` to `lesson-059`): 5 committed, `dynamic-programming` started. Needs a review.
   - Design prompts batch 3 (`sd-020` to `sd-026`): written and reviewed. No fix is committed yet. The findings include `sd-016`, which is already merged: a crash could leave a withdrawn photo visible.
   - Core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`): written. The review stopped before it reported.
