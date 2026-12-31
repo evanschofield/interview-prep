@@ -41,12 +41,19 @@ Cover these in order: what it is and why interviewers ask, intuition with a conc
 - For a theorem, state its model and read its corollaries, not only the headline.
 - In a space claim, count every allocation, including copies, the output and the call stack. State the base case with any recursion count.
 - Write each language's code as that language's users would. Explain the differences, such as an overflow check that Python doesn't need.
+- For a recursive Python program, measure the longest input that works and state at most a third of it. The frames per level differ between versions.
+- When you give an exact operation count, count it in the program shown, including repeated tests.
+- Give the valid range for formulas in tables too, not only for functions.
+- When a common mistake gives a number, say exactly which line changes.
+- When a claim is about JavaScript, check whether TypeScript accepts the code.
 
 ### Coverage and length
 
 - First list the three to five questions that interviewers ask most often on the topic. Cover each in the body with a method and its cost.
 - Explain in the body, with its complexity, anything that the self-check tests.
 - Define abbreviations and search terms at first use, such as CAS or CRDT. Give a short gloss for a structure that a later lesson explains.
+- Use American spelling: neighbor, meters, color.
+- Before you add a second example, check that another lesson doesn't already have it.
 - Say each point once. "Common mistakes" adds something new.
 - Keep the body under about 1,300 words without code. `minutes` is the words without code divided by 200, plus 3 if there is code, rounded up. Table pipes and bare punctuation aren't words.
 - In the report, list every claim that you couldn't check against a source.
