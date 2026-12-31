@@ -5,7 +5,8 @@
 ## Phase 2
 
 - Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The design review shows the drawing.
-- Running: `llm-engineer` (evaluates `small` and `8gb`), `dataset-importer`, algorithm lessons batch 2 (`lesson-051` to `lesson-059`), design prompts batch 3 (`sd-020` to `sd-026`), core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`).
+- Running: `llm-engineer` (evaluates `small` and `8gb`), `dataset-importer`, algorithm lessons batch 2 (`lesson-051` to `lesson-059`).
+- In review: design prompts batch 3 (`sd-020` to `sd-026`, with `sd-016` again) and core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`).
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
 - Merged after review: 8 pilot problems, 34 lessons (5 pilot, 3 foundations, 16 data structures, 10 algorithms), 18 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
