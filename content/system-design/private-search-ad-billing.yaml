@@ -95,7 +95,7 @@ sample_answer:
 
       A click server opens the token and redirects to the advert's stored landing address. If the token can't be opened, because it is forged or its key is gone, or it has expired, the server redirects by `ad` without a charge. The result page and the redirect both send `Referrer-Policy: no-referrer`. Advertisers read `GET /reports` and `GET /invoices`.
     data_model: |
-      `click(day, token_id, campaign, ad, price, minute, flags)` with its key on day and token ID. `ad_hour` with impression and click counts, and `impression_batch(id)`, written with the counts and kept 8 days. `campaign_day(campaign, day, budget, spent)`, both amounts in money. `invalidation(campaign, ad, from, to, reason)`. `invoice(campaign, day, amount)`, unique on campaign and day, and `credit(campaign, day, amount)`.
+      `click(day, token_id, campaign, ad, price, minute, flags)` with its key on day and token ID. `ad_hour` with impression and click counts, and `impression_batch(id)`, written with the counts and kept 8 days. `campaign_day(campaign, day, budget, spent)`, both amounts in money. `invalidation(campaign, ad, from, to, reason)`. `invoice(campaign, day, amount)`, unique on campaign and day, and `credit(id, campaign, day, amount)`, where the ID keeps a replayed journal from adding one twice.
 
       The click row holds no issue time, which would group the adverts of one search, and only the minute of the click. Days of clicks are dropped after 90.
     high_level: |
