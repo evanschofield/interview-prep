@@ -1,0 +1,282 @@
+schema_version: 1
+id: core-0023
+slug: gloves-for-either-hand
+title: Gloves for either hand
+difficulty: easy
+topics: [arrays-hashing]
+patterns: [frequency-count]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A garden center keeps its loose work gloves in one large box. Each string in `gloves` describes one glove. It starts with the size, a whole number, and ends with one letter:
+
+  - `L` fits only the left hand.
+  - `R` fits only the right hand.
+  - `E` fits either hand.
+
+  For example, `"10L"` is a left glove of size 10. A pair is two gloves of the same size that one person can wear at the same time, one on each hand. A glove can belong to only one pair.
+
+  Return a map from each size to the largest number of pairs of that size. Leave out every size without a pair. If there are no pairs at all, return an empty map.
+examples:
+  - test_id: spare-gloves-help
+    explanation: In size 10, the left and the right glove make one pair, and the two `E` gloves make another. Two left gloves of size 7 can't be worn together.
+  - test_id: either-with-right
+    explanation: Two of the three `E` gloves of size 8 make a pair, and the third is left over. In size 9, the `E` glove goes on the left hand.
+  - test_id: no-pairs
+    explanation: The left and right gloves have different sizes.
+constraints:
+  - "`0 <= gloves.length <= 200000`"
+  - "`1 <= size <= 1000000000`, written without leading zeros"
+signature:
+  kind: function
+  name: glovePairs
+  params:
+    - { name: gloves, type: { kind: list, of: { kind: string } } }
+  returns: { kind: map, key: { kind: int }, value: { kind: int } }
+tests:
+  - { id: spare-gloves-help, visibility: sample, args: [["10L", "10E", "7L", "10R", "7L", "10E"]], expected: [[10, 2]] }
+  - { id: either-with-right, visibility: sample, args: [["8E", "9R", "8E", "8E", "9E"]], expected: [[8, 1], [9, 1]] }
+  - { id: no-pairs, visibility: sample, args: [["6L", "7R", "6L"]], expected: [] }
+  - { id: empty-box, visibility: hidden, purpose: Smallest input, args: [[]], expected: [] }
+  - { id: one-either-glove, visibility: hidden, purpose: One glove can't be worn on both hands, args: [["5E"]], expected: [] }
+  - { id: only-either-gloves, visibility: hidden, purpose: Fails code that uses gloves for either hand only to complete left or right ones, args: [["4E", "4E", "4E", "4E"]], expected: [[4, 2]] }
+  - { id: either-glove-counted-once, visibility: hidden, purpose: Fails code that adds the gloves for either hand to both sides, args: [["5L", "5R", "5E"]], expected: [[5, 1]] }
+  - { id: either-glove-left-over, visibility: hidden, args: [["5L", "5R", "5E", "5R", "5L"]], expected: [[5, 2]] }
+  - { id: more-left-than-help, visibility: hidden, purpose: Fails code that halves the number of gloves without looking at the hands, args: [["3L", "3L", "3E", "3L", "3L", "3R"]], expected: [[3, 2]] }
+  - { id: all-three-kinds-of-pair, visibility: hidden, purpose: "Needs left with right, left with either, and either with either", args: [["3L", "3E", "3L", "3E", "3R", "3E", "3L", "3E", "3E"]], expected: [[3, 4]] }
+  - { id: either-gloves-first, visibility: hidden, purpose: Fails code that pairs gloves for either hand with each other as soon as it sees them, args: [["4E", "4E", "4L", "4L"]], expected: [[4, 2]] }
+  - { id: do-not-waste-the-left-glove, visibility: hidden, purpose: Fails code that gives a glove for either hand to a left glove that has a right partner, args: [["4E", "4L", "4R", "4R"]], expected: [[4, 2]] }
+  - { id: sizes-with-the-same-start, visibility: hidden, purpose: Fails code that reads only the first digit of the size, args: [["1L", "10R", "12L", "2R", "12R", "1L"]], expected: [[12, 1]] }
+  - { id: odd-gloves-of-two-sizes, visibility: hidden, purpose: Fails code that adds up gloves over all sizes, args: [["3E", "4E", "3L", "3E", "4R", "4E"]], expected: [[3, 1], [4, 1]] }
+  - { id: largest-sizes, visibility: hidden, purpose: Sizes are too large to use as list positions, args: [["1000000000L", "1R", "1000000000R", "999999999E", "1E"]], expected: [[1, 1], [1000000000, 1]] }
+  - { id: right-gloves-in-surplus, visibility: hidden, args: [["9R", "9R", "9E", "9R", "9E", "9R", "9R"]], expected: [[9, 2]] }
+  - id: large-many-sizes
+    visibility: hidden
+    purpose: Going through the whole box again for every size is too slow
+    generator:
+      name: compose
+      params:
+        seed: 2301
+        args:
+          - kind: concat
+            parts:
+              - { kind: value, value: ["7E", "777R"] }
+              - { kind: list, count: 140000, of: { kind: concat, parts: [{ kind: string, count: 5, alphabet: "123456789" }, { kind: value, value: "L" }] } }
+              - { kind: value, value: ["7E", "777E", "7R", "777E", "777R"] }
+    expected: [[7, 1], [777, 2]]
+  - id: large-one-size
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 2302
+        args:
+          - kind: concat
+            parts:
+              - { kind: repeat, count: 30000, value: "42E" }
+              - { kind: repeat, count: 110000, value: "42R" }
+              - { kind: repeat, count: 60000, value: "42L" }
+    expected: [[42, 90000]]
+comparator: { kind: exact }
+limits: { time_ms: 1000, memory_mb: 256 }
+tutor_notes:
+  key_insight: Each size can be solved alone, and only three numbers matter for it. A glove for either hand is the most flexible one, so it should help only after the left and right gloves have been matched with each other.
+  common_mistakes:
+    - Counting a glove for either hand on both sides, so that it takes part in two pairs.
+    - Forgetting that two gloves for either hand make a pair without any left or right glove.
+    - Pairing gloves in the order of the list, which can waste a flexible glove.
+    - Reading only one digit of the size.
+    - Leaving sizes with zero pairs in the result.
+  hints:
+    - The letters describe the hands that a glove fits. Look again at which two letters can appear together in a pair, and at which sizes must not appear in the result.
+    - Suppose you go through the box once for each size. How often would you read the same glove if almost every glove has its own size?
+    - Does it matter where in the box a glove lies? Think about what remains of one size when you ignore the order.
+    - A structure that finds a few numbers by size fits well here. Then think about which gloves you would match first if you had to pair them on a table.
+    - "Take size 6 with three left gloves, one right glove and four gloves for either hand. Lay out the pairs by hand, first with the flexible gloves matched among themselves and then with them saved for last. Compare how many pairs you get."
+solutions:
+  - name: Search the box for every size
+    explanation: Collect the different sizes. For each one, go through all gloves and count those that fit only the left hand, only the right hand, and either hand. The number of pairs is limited in three ways. There must be a glove for each left hand, a glove for each right hand, and two gloves for each pair. The smallest of these three limits can always be reached.
+    time_complexity: O(s * n)
+    space_complexity: O(s)
+    trade_offs: It keeps only three counters at a time, apart from the s different sizes and the result. With many different sizes, it reads all n gloves far too often.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def glove_pairs(self, gloves: list[str]) -> dict[int, int]:
+                pairs: dict[int, int] = {}
+                for size in {glove[:-1] for glove in gloves}:
+                    left = right = either = 0
+                    for glove in gloves:
+                        if glove[:-1] != size:
+                            continue
+                        if glove[-1] == "L":
+                            left += 1
+                        elif glove[-1] == "R":
+                            right += 1
+                        else:
+                            either += 1
+                    count = min(left + either, right + either, (left + right + either) // 2)
+                    if count > 0:
+                        pairs[int(size)] = count
+                return pairs
+      java: |
+        class Solution {
+            public Map<Integer, Integer> glovePairs(List<String> gloves) {
+                Set<Integer> sizes = new HashSet<>();
+                for (String glove : gloves) sizes.add(sizeOf(glove));
+                Map<Integer, Integer> pairs = new HashMap<>();
+                for (int size : sizes) {
+                    int left = 0;
+                    int right = 0;
+                    int either = 0;
+                    for (String glove : gloves) {
+                        if (sizeOf(glove) != size) continue;
+                        switch (glove.charAt(glove.length() - 1)) {
+                            case 'L' -> left++;
+                            case 'R' -> right++;
+                            default -> either++;
+                        }
+                    }
+                    int count = Math.min((left + right + either) / 2, Math.min(left, right) + either);
+                    if (count > 0) pairs.put(size, count);
+                }
+                return pairs;
+            }
+
+            private int sizeOf(String glove) {
+                return Integer.parseInt(glove, 0, glove.length() - 1, 10);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::unordered_map<int, int> glovePairs(std::vector<std::string>& gloves) {
+                // std::stoi stops at the letter.
+                std::unordered_set<int> sizes;
+                for (const auto& glove : gloves) sizes.insert(std::stoi(glove));
+                std::unordered_map<int, int> pairs;
+                for (int size : sizes) {
+                    int left = 0;
+                    int right = 0;
+                    int either = 0;
+                    for (const auto& glove : gloves) {
+                        if (std::stoi(glove) != size) continue;
+                        if (glove.back() == 'L') left++;
+                        else if (glove.back() == 'R') right++;
+                        else either++;
+                    }
+                    int count = std::min({left + either, right + either, (left + right + either) / 2});
+                    if (count > 0) pairs[size] = count;
+                }
+                return pairs;
+            }
+        };
+      typescript: |
+        export function glovePairs(gloves: string[]): Map<number, number> {
+          const sizes = new Set(gloves.map((glove) => glove.slice(0, -1)));
+          const pairs = new Map<number, number>();
+          for (const size of sizes) {
+            let left = 0;
+            let right = 0;
+            let either = 0;
+            for (const glove of gloves) {
+              if (glove.slice(0, -1) !== size) continue;
+              if (glove.endsWith("L")) left++;
+              else if (glove.endsWith("R")) right++;
+              else either++;
+            }
+            const count = Math.min(left + either, right + either, Math.floor((left + right + either) / 2));
+            if (count > 0) pairs.set(Number(size), count);
+          }
+          return pairs;
+        }
+  - name: Count the three kinds per size
+    explanation: Go through the box once and keep three counters for each size in a hash map. Then handle each size alone. Match left with right gloves first. Use gloves for either hand to complete the left or right gloves that remain. Match the rest of them with each other. A left glove and a right glove can only be combined with each other or with a flexible glove, so saving the flexible ones never loses a pair.
+    time_complexity: O(n)
+    space_complexity: O(s)
+    trade_offs: It reads each of the n gloves once and needs three counters for each of the s sizes. The running time is an average, because it relies on hash map lookups. Sorting the gloves by size would avoid the hash map, but takes O(n log n) time.
+    code:
+      python: |
+        class Solution:
+            def glove_pairs(self, gloves: list[str]) -> dict[int, int]:
+                counts: dict[int, list[int]] = {}
+                for glove in gloves:
+                    kinds = counts.setdefault(int(glove[:-1]), [0, 0, 0])
+                    kinds["LRE".index(glove[-1])] += 1
+
+                pairs: dict[int, int] = {}
+                for size, (left, right, either) in counts.items():
+                    completed = min(abs(left - right), either)
+                    count = min(left, right) + completed + (either - completed) // 2
+                    if count > 0:
+                        pairs[size] = count
+                return pairs
+      java: |
+        class Solution {
+            public Map<Integer, Integer> glovePairs(List<String> gloves) {
+                Map<Integer, int[]> counts = new HashMap<>();
+                for (String glove : gloves) {
+                    int last = glove.length() - 1;
+                    int size = Integer.parseInt(glove.substring(0, last));
+                    counts.computeIfAbsent(size, key -> new int[3])["LRE".indexOf(glove.charAt(last))]++;
+                }
+
+                Map<Integer, Integer> pairs = new HashMap<>();
+                counts.forEach((size, kinds) -> {
+                    int either = kinds[2];
+                    int completed = Math.min(Math.abs(kinds[0] - kinds[1]), either);
+                    int count = Math.min(kinds[0], kinds[1]) + completed + (either - completed) / 2;
+                    if (count > 0) pairs.put(size, count);
+                });
+                return pairs;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::unordered_map<int, int> glovePairs(std::vector<std::string>& gloves) {
+                struct Kinds {
+                    int left = 0;
+                    int right = 0;
+                    int either = 0;
+                };
+                std::unordered_map<int, Kinds> counts;
+                for (const auto& glove : gloves) {
+                    // std::stoi stops at the letter.
+                    Kinds& kinds = counts[std::stoi(glove)];
+                    if (glove.back() == 'L') kinds.left++;
+                    else if (glove.back() == 'R') kinds.right++;
+                    else kinds.either++;
+                }
+
+                std::unordered_map<int, int> pairs;
+                for (const auto& [size, kinds] : counts) {
+                    int completed = std::min(std::abs(kinds.left - kinds.right), kinds.either);
+                    int count = std::min(kinds.left, kinds.right) + completed + (kinds.either - completed) / 2;
+                    if (count > 0) pairs[size] = count;
+                }
+                return pairs;
+            }
+        };
+      typescript: |
+        export function glovePairs(gloves: string[]): Map<number, number> {
+          const counts = new Map<number, { L: number; R: number; E: number }>();
+          for (const glove of gloves) {
+            const size = Number(glove.slice(0, -1));
+            let kinds = counts.get(size);
+            if (kinds === undefined) {
+              kinds = { L: 0, R: 0, E: 0 };
+              counts.set(size, kinds);
+            }
+            kinds[glove.slice(-1) as "L" | "R" | "E"]++;
+          }
+
+          const pairs = new Map<number, number>();
+          for (const [size, { L, R, E }] of counts) {
+            const completed = Math.min(Math.abs(L - R), E);
+            const count = Math.min(L, R) + completed + Math.floor((E - completed) / 2);
+            if (count > 0) pairs.set(size, count);
+          }
+          return pairs;
+        }

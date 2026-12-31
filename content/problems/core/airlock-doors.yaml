@@ -1,0 +1,316 @@
+schema_version: 1
+id: core-0042
+slug: airlock-doors
+title: Airlock doors
+difficulty: easy
+topics: [two-pointers, intervals]
+patterns: [merge-sorted-lists, sweep-line]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  An underwater lab has an airlock with an inner and an outer door. The two should never be open at the same time, so the lab checks the log.
+
+  Both doors are closed at second `0`. The list `inner` contains the seconds at which the inner door changed. At the first of them it opened, at the second it closed, at the third it opened again, and so on. The list `outer` contains the same for the outer door. Both lists are in ascending order.
+
+  The log ends at second `end`. A door that is still open at that moment counts as open until `end`. A door that opens at second `a` and closes at second `b` is open for `b - a` seconds.
+
+  Return for how many seconds both doors were open at the same time.
+examples:
+  - test_id: two-overlaps
+    explanation: The inner door is open from 2 to 8 and from 10 to 15. The outer door is open from 5 to 12. Both are open from 5 to 8 and from 10 to 12, which is 3 + 2 seconds.
+  - test_id: open-until-the-end
+    explanation: The inner door opens at 4 and the outer one at 7, and neither closes. Both are open from 7 to 20.
+  - test_id: one-closes-as-the-other-opens
+    explanation: The inner door closes in the same moment in which the outer one opens, so they are never open together.
+constraints:
+  - "`0 <= inner.length, outer.length <= 100000`"
+  - "`0 <= end <= 2000000000`"
+  - Every time in both lists is from 0 to `end`. No time appears twice in the same list.
+signature:
+  kind: function
+  name: bothOpen
+  params:
+    - { name: inner, type: { kind: list, of: { kind: int } } }
+    - { name: outer, type: { kind: list, of: { kind: int } } }
+    - { name: end, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: two-overlaps, visibility: sample, args: [[2, 8, 10, 15], [5, 12], 20], expected: 5 }
+  - { id: open-until-the-end, visibility: sample, args: [[4], [7], 20], expected: 13 }
+  - { id: one-closes-as-the-other-opens, visibility: sample, args: [[1, 6], [6, 9], 9], expected: 0 }
+  - { id: nothing-happens, visibility: hidden, purpose: Smallest input, args: [[], [], 0], expected: 0 }
+  - { id: only-one-door-opens, visibility: hidden, purpose: A door without entries stays closed, args: [[3], [], 50], expected: 0 }
+  - { id: other-door-only, visibility: hidden, args: [[], [0, 10, 12], 50], expected: 0 }
+  - { id: open-from-the-start, visibility: hidden, args: [[0], [0], 25], expected: 25 }
+  - { id: opened-at-the-very-end, visibility: hidden, purpose: The log ends in the moment in which a door opens, args: [[30], [10], 30], expected: 0 }
+  - { id: inside-each-other, visibility: hidden, purpose: "Fails code that starts from the first opening instead of the later one", args: [[10, 90], [40, 50], 100], expected: 10 }
+  - { id: one-long-many-short, visibility: hidden, purpose: Fails code that moves on in both lists after each overlap, args: [[0, 100], [10, 20, 30, 40, 50, 60], 100], expected: 30 }
+  - { id: same-moments, visibility: hidden, purpose: Both doors change in the same moments, args: [[5, 9, 12, 20], [5, 9, 12, 20], 40], expected: 12 }
+  - { id: swap-in-the-same-moment, visibility: hidden, purpose: Fails code that changes only one door for each different time, args: [[2, 6, 9], [6, 10], 14], expected: 1 }
+  - { id: one-list-ends-early, visibility: hidden, purpose: Fails code that stops when the first list has no entries left, args: [[3], [1, 5, 8, 11, 15], 18], expected: 8 }
+  - { id: other-list-ends-early, visibility: hidden, purpose: Fails code that stops when the second list has no entries left, args: [[1, 5, 8, 11, 15], [3], 18], expected: 8 }
+  - { id: closed-at-the-end-of-one-list, visibility: hidden, purpose: Fails code that treats a door as open after its last entry, args: [[2, 4], [1, 3, 5, 9], 12], expected: 1 }
+  - { id: take-turns, visibility: hidden, args: [[1, 2, 5, 6, 9, 10], [3, 4, 7, 8, 11, 12], 15], expected: 0 }
+  - { id: nine-and-ten, visibility: hidden, purpose: "Fails code that sorts all times as text, where 10 comes before 9", args: [[9, 11], [10, 12], 100], expected: 1 }
+  - { id: two-billion-seconds, visibility: hidden, purpose: Going through the log second by second is too slow, args: [[0, 1999999999], [1], 2000000000], expected: 1999999998 }
+  - { id: open-again-in-the-last-second, visibility: hidden, purpose: "The total plus the end doesn't fit in 32 bits, so the order of adding and subtracting matters", args: [[0, 1999999998, 1999999999], [0], 2000000000], expected: 1999999999 }
+  - id: large-many-changes
+    visibility: hidden
+    purpose: Comparing each opening of one door with all openings of the other is too slow
+    generator:
+      name: compose
+      params:
+        seed: 4201
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 2000000000, order: ascending, distinct: true }
+          - { kind: ints, count: 99999, min: 0, max: 2000000000, order: ascending, distinct: true }
+          - { kind: value, value: 2000000000 }
+    expected: 499908799
+  - id: large-crowded-log
+    visibility: hidden
+    purpose: Many changes fall in the same second
+    generator:
+      name: compose
+      params:
+        seed: 4202
+        args:
+          - { kind: ints, count: 99999, min: 0, max: 150000, order: ascending, distinct: true }
+          - { kind: ints, count: 100000, min: 0, max: 150000, order: ascending, distinct: true }
+          - { kind: value, value: 160000 }
+    expected: 37696
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: Between two neighboring changes, no matter at which door, nothing happens. So the log splits into parts in which both doors keep their state, and each part counts completely or not at all.
+  common_mistakes:
+    - Stopping as soon as one list has no entries left, although the other door still changes.
+    - Forgetting the time between the last change and the end of the log.
+    - Passing over the second of two changes when both doors change in the same second.
+    - Treating a door as open after its last entry without looking at whether that entry opened or closed it.
+  hints:
+    - The lists contain changes, not openings. What does the position of an entry in its list tell you about the state of the door?
+    - You could check both doors for every second. How long does that take if the log covers two billion seconds, and how many of these checks tell you something new?
+    - At which moments can the answer to the question "are both open now?" change? What do you know about the time between two such moments?
+    - Both lists are already sorted. Going through them together, like merging two sorted piles of cards, gives you the moments in the right order.
+    - "Take the inner door with 3 and 9, the outer door with 5, 7 and 8, and a log that ends at 10. Draw both doors as lines on one time axis, mark every change on the axis, and write open or closed for each door between the marks."
+solutions:
+  - name: Check every second
+    explanation: "Go through the log second by second. Whenever the current second is the next entry of a list, that door changes its state. If both doors are open after these changes, they stay open together until the next second, so add one."
+    time_complexity: O(e)
+    space_complexity: O(1)
+    trade_offs: It is hard to get wrong, because it follows the definition literally. The time depends on e, the length of the log in seconds, and not on the number of changes. A quiet log that covers many years takes the longest.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def both_open(self, inner: list[int], outer: list[int], end: int) -> int:
+                i = j = total = 0
+                for second in range(end):
+                    if i < len(inner) and inner[i] == second:
+                        i += 1
+                    if j < len(outer) and outer[j] == second:
+                        j += 1
+                    # After an odd number of changes, a door is open.
+                    if i % 2 == 1 and j % 2 == 1:
+                        total += 1
+                return total
+      java: |
+        class Solution {
+            public int bothOpen(int[] inner, int[] outer, int end) {
+                int i = 0;
+                int j = 0;
+                int total = 0;
+                for (int second = 0; second < end; second++) {
+                    if (i < inner.length && inner[i] == second) i++;
+                    if (j < outer.length && outer[j] == second) j++;
+                    // After an odd number of changes, a door is open.
+                    if (i % 2 == 1 && j % 2 == 1) total++;
+                }
+                return total;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int bothOpen(std::vector<int>& inner, std::vector<int>& outer, int end) {
+                std::size_t i = 0;
+                std::size_t j = 0;
+                int total = 0;
+                for (int second = 0; second < end; second++) {
+                    if (i < inner.size() && inner[i] == second) i++;
+                    if (j < outer.size() && outer[j] == second) j++;
+                    // After an odd number of changes, a door is open.
+                    if (i % 2 == 1 && j % 2 == 1) total++;
+                }
+                return total;
+            }
+        };
+      typescript: |
+        export function bothOpen(inner: number[], outer: number[], end: number): number {
+          let i = 0;
+          let j = 0;
+          let total = 0;
+          for (let second = 0; second < end; second++) {
+            if (inner[i] === second) i++;
+            if (outer[j] === second) j++;
+            // After an odd number of changes, a door is open.
+            if (i % 2 === 1 && j % 2 === 1) total++;
+          }
+          return total;
+        }
+  - name: Sort all changes
+    explanation: Put the entries of both lists into one list, each with the door that it belongs to, and sort it by time. Go through the changes in order. If both doors were open since the previous change, add the time that has passed. Then change the state of the door. The end of the log is one more entry that changes nothing.
+    time_complexity: O(n log n)
+    space_complexity: O(n)
+    trade_offs: It would work in the same way for unsorted lists or for more than two doors. It needs memory for all n changes, and it doesn't use that both lists are already sorted. Python's sort notices the sorted parts, so it is faster there than the bound suggests.
+    code:
+      python: |
+        class Solution:
+            def both_open(self, inner: list[int], outer: list[int], end: int) -> int:
+                changes = [(time, 0) for time in inner] + [(time, 1) for time in outer]
+                changes.sort()
+                is_open = [False, False]
+                total = previous = 0
+                for time, door in changes:
+                    if all(is_open):
+                        total += time - previous
+                    is_open[door] = not is_open[door]
+                    previous = time
+                return total + (end - previous if all(is_open) else 0)
+      java: |
+        class Solution {
+            public int bothOpen(int[] inner, int[] outer, int end) {
+                // The lowest bit is the door, and the bits above it are the time.
+                long[] changes = new long[inner.length + outer.length];
+                int size = 0;
+                for (int time : inner) changes[size++] = 2L * time;
+                for (int time : outer) changes[size++] = 2L * time + 1;
+                Arrays.sort(changes);
+
+                boolean[] isOpen = new boolean[2];
+                int total = 0;
+                int previous = 0;
+                for (long change : changes) {
+                    int time = (int) (change / 2);
+                    if (isOpen[0] && isOpen[1]) total += time - previous;
+                    isOpen[(int) (change % 2)] ^= true;
+                    previous = time;
+                }
+                return isOpen[0] && isOpen[1] ? total + (end - previous) : total;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int bothOpen(std::vector<int>& inner, std::vector<int>& outer, int end) {
+                std::vector<std::pair<int, int>> changes;
+                for (int time : inner) changes.emplace_back(time, 0);
+                for (int time : outer) changes.emplace_back(time, 1);
+                std::ranges::sort(changes);
+
+                std::array<bool, 2> isOpen{};
+                int total = 0;
+                int previous = 0;
+                for (auto [time, door] : changes) {
+                    if (isOpen[0] && isOpen[1]) total += time - previous;
+                    isOpen[door] = !isOpen[door];
+                    previous = time;
+                }
+                return isOpen[0] && isOpen[1] ? total + (end - previous) : total;
+            }
+        };
+      typescript: |
+        export function bothOpen(inner: number[], outer: number[], end: number): number {
+          const changes = [
+            ...inner.map((time) => ({ time, door: 0 })),
+            ...outer.map((time) => ({ time, door: 1 })),
+          ].sort((a, b) => a.time - b.time);
+          const isOpen = [false, false];
+          let total = 0;
+          let previous = 0;
+          for (const { time, door } of changes) {
+            if (isOpen[0] && isOpen[1]) total += time - previous;
+            isOpen[door] = !isOpen[door];
+            previous = time;
+          }
+          return isOpen[0] && isOpen[1] ? total + (end - previous) : total;
+        }
+  - name: Merge the two lists
+    explanation: Keep one position in each list. The next change is the smaller of the two next entries, or the end of the log if both lists are used up. A door is open if the number of its entries passed so far is odd. If both are open, add the time until the next change. Then move past the entries with this time, in both lists if they are equal.
+    time_complexity: O(n)
+    space_complexity: O(1)
+    trade_offs: It looks at each of the n changes once and needs only a few variables. It works only because both lists are sorted.
+    code:
+      python: |
+        class Solution:
+            def both_open(self, inner: list[int], outer: list[int], end: int) -> int:
+                i = j = total = now = 0
+                while i < len(inner) or j < len(outer):
+                    following = min(
+                        inner[i] if i < len(inner) else end,
+                        outer[j] if j < len(outer) else end,
+                    )
+                    if i % 2 == 1 and j % 2 == 1:
+                        total += following - now
+                    if i < len(inner) and inner[i] == following:
+                        i += 1
+                    if j < len(outer) and outer[j] == following:
+                        j += 1
+                    now = following
+                if i % 2 == 1 and j % 2 == 1:
+                    total += end - now
+                return total
+      java: |
+        class Solution {
+            public int bothOpen(int[] inner, int[] outer, int end) {
+                int i = 0;
+                int j = 0;
+                int now = 0;
+                int total = 0;
+                while (i < inner.length || j < outer.length) {
+                    int nextInner = i < inner.length ? inner[i] : end;
+                    int nextOuter = j < outer.length ? outer[j] : end;
+                    int next = Math.min(nextInner, nextOuter);
+                    if (i % 2 == 1 && j % 2 == 1) total += next - now;
+                    if (i < inner.length && nextInner == next) i++;
+                    if (j < outer.length && nextOuter == next) j++;
+                    now = next;
+                }
+                return i % 2 == 1 && j % 2 == 1 ? total + (end - now) : total;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int bothOpen(std::vector<int>& inner, std::vector<int>& outer, int end) {
+                std::size_t i = 0;
+                std::size_t j = 0;
+                int now = 0;
+                int total = 0;
+                while (i < inner.size() || j < outer.size()) {
+                    int nextInner = i < inner.size() ? inner[i] : end;
+                    int nextOuter = j < outer.size() ? outer[j] : end;
+                    int next = std::min(nextInner, nextOuter);
+                    if (i % 2 == 1 && j % 2 == 1) total += next - now;
+                    if (i < inner.size() && nextInner == next) i++;
+                    if (j < outer.size() && nextOuter == next) j++;
+                    now = next;
+                }
+                return i % 2 == 1 && j % 2 == 1 ? total + (end - now) : total;
+            }
+        };
+      typescript: |
+        export function bothOpen(inner: number[], outer: number[], end: number): number {
+          let i = 0;
+          let j = 0;
+          let now = 0;
+          let total = 0;
+          while (i < inner.length || j < outer.length) {
+            const next = Math.min(inner[i] ?? end, outer[j] ?? end);
+            if (i % 2 === 1 && j % 2 === 1) total += next - now;
+            if (inner[i] === next) i++;
+            if (outer[j] === next) j++;
+            now = next;
+          }
+          return i % 2 === 1 && j % 2 === 1 ? total + (end - now) : total;
+        }

@@ -128,7 +128,7 @@ for (const [width, height] of [...SIZES, PHONE]) {
     await expectAccessible(page);
     await expectNoSidewaysScroll(page);
     await page.getByRole("button", { name: "1", exact: true }).click();
-    await expect(page.getByText("Not right")).toBeVisible();
+    await expect(page.getByText("Not right", { exact: true })).toBeVisible();
     await shot("rapid-answer");
     await expectAccessible(page);
     await page.getByRole("button", { name: "End session" }).click();
@@ -177,7 +177,7 @@ test("a whole session works with the keyboard alone", async ({ page, log }) => {
   await expect(next).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Not right")).toBeVisible();
+  await expect(page.getByText("Not right", { exact: true })).toBeVisible();
   await next.focus();
   await page.keyboard.press("Enter");
 
