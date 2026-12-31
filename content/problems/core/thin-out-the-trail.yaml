@@ -1,0 +1,259 @@
+schema_version: 1
+id: core-0041
+slug: thin-out-the-trail
+title: Thin out the trail
+difficulty: easy
+topics: [two-pointers]
+patterns: [fast-and-slow-pointers, in-place-update]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A hiking watch records the altitude in meters every few seconds. Before it saves the trail, it removes readings that add little:
+
+  - The first reading always stays.
+  - After that, the watch looks at the readings in order. A reading stays if it differs from the last reading that stayed by at least `step` meters, up or down. Otherwise it is removed.
+  - The last reading of the trail always stays, even if the second rule would remove it.
+
+  Return the readings that stay, in their original order.
+
+  The watch has little memory. Try to change the list `altitudes` itself instead of filling a second one. The tests check only the returned list.
+examples:
+  - test_id: small-changes-add-up
+    explanation: "After 100, the readings 104 and 108 are too close, but 111 differs by 11 and stays. The reading 105 is too close to 111, and 101 is exactly 10 below it."
+  - test_id: last-reading-stays
+    explanation: No reading is 5 meters away from 20. The last one stays anyway.
+  - test_id: single-reading
+    explanation: The only reading is the first and the last one, and it is returned once.
+constraints:
+  - "`1 <= altitudes.length <= 200000`"
+  - "`-500 <= altitudes[i] <= 9000`"
+  - "`1 <= step <= 10000`"
+signature:
+  kind: function
+  name: thinOut
+  params:
+    - { name: altitudes, type: { kind: list, of: { kind: int } } }
+    - { name: step, type: { kind: int } }
+  returns: { kind: list, of: { kind: int } }
+tests:
+  - { id: small-changes-add-up, visibility: sample, args: [[100, 104, 108, 111, 105, 101], 10], expected: [100, 111, 101] }
+  - { id: last-reading-stays, visibility: sample, args: [[20, 22, 18, 21], 5], expected: [20, 21] }
+  - { id: single-reading, visibility: sample, args: [[640], 3], expected: [640] }
+  - { id: two-equal-readings, visibility: hidden, purpose: "The first and the last reading both stay, even if they are equal", args: [[7, 7], 1], expected: [7, 7] }
+  - { id: last-stays-by-the-second-rule, visibility: hidden, purpose: Fails code that adds the last reading twice, args: [[10, 11, 30], 5], expected: [10, 30] }
+  - { id: last-equals-the-one-before, visibility: hidden, purpose: Fails code that compares values to find out if the last reading is already there, args: [[10, 30, 30], 5], expected: [10, 30, 30] }
+  - { id: slow-climb, visibility: hidden, purpose: "Fails code that compares each reading with the one directly before it, because no single change is large", args: [[0, 2, 4, 6, 8, 10, 12, 13], 5], expected: [0, 6, 12, 13] }
+  - { id: up-and-down, visibility: hidden, purpose: "Fails code that compares with the neighbor in the original list, because every single change is large", args: [[50, 60, 50, 60, 50, 52], 10], expected: [50, 60, 50, 60, 50, 52] }
+  - { id: jump-and-return, visibility: hidden, purpose: A removed reading must not serve as the next reference, args: [[100, 109, 118, 109, 100], 10], expected: [100, 118, 100] }
+  - { id: descent, visibility: hidden, purpose: Fails code that forgets changes downward, args: [[90, 85, 80, 70, 69, 58], 10], expected: [90, 80, 70, 58] }
+  - { id: exactly-the-step, visibility: hidden, purpose: Fails code that asks for more than the step, args: [[0, 3, 6, 9], 3], expected: [0, 3, 6, 9] }
+  - { id: one-below-the-step, visibility: hidden, args: [[0, 2, 4, 6, 8], 3], expected: [0, 4, 8] }
+  - { id: below-sea-level, visibility: hidden, purpose: Fails code that compares absolute altitudes, args: [[-5, 5, -5, -400, 400, 401], 10], expected: [-5, 5, -5, -400, 400, 401] }
+  - { id: step-of-one, visibility: hidden, purpose: Only repeats are removed, args: [[3, 3, 3, 4, 4, 3, 3, 5], 1], expected: [3, 4, 3, 5] }
+  - { id: nothing-reaches-the-step, visibility: hidden, args: [[-500, 9000, -500, 9000], 10000], expected: [-500, 9000] }
+  - { id: last-back-at-the-start, visibility: hidden, args: [[200, 230, 201, 200], 25], expected: [200, 230, 201, 200] }
+  - { id: two-readings-far-apart, visibility: hidden, args: [[-500, 9000], 9500], expected: [-500, 9000] }
+  - id: large-flat-trail
+    visibility: hidden
+    purpose: Removing readings from the middle of the list one by one is too slow
+    generator:
+      name: compose
+      params:
+        seed: 4101
+        args:
+          - { kind: ints, count: 200000, min: 1000, max: 1049 }
+          - { kind: value, value: 50 }
+    expected: [1013, 1015]
+  - id: large-few-high-points
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 4102
+        args:
+          - kind: concat
+            parts:
+              - { kind: ints, count: 80000, min: 300, max: 700 }
+              - { kind: value, value: [1300] }
+              - { kind: ints, count: 60000, min: 900, max: 1700 }
+              - { kind: value, value: [2400, 1500] }
+              - { kind: ints, count: 59990, min: 1100, max: 1899 }
+              - { kind: value, value: [1500] }
+          - { kind: value, value: 640 }
+    expected: [643, 1300, 2400, 1500, 1500]
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: The decision about a reading depends only on the last reading that stayed. The readings that stay never need more room than the ones already looked at, so they fit at the front of the same list.
+  common_mistakes:
+    - Comparing a reading with its neighbor in the original list, which misses many small changes that add up.
+    - Forgetting the last reading, or adding it twice.
+    - Checking only for changes upward.
+    - Deciding by value if the last reading already stayed, although an equal reading may have stayed before it.
+    - Removing readings from the list while going through it, which skips readings and moves all later ones each time.
+  hints:
+    - Two readings follow special rules. For all others, look closely at which earlier reading they are compared with.
+    - You could take each unwanted reading out of the list at once. What happens to all the readings behind it, and how often does that happen on a flat trail?
+    - When you have looked at ten readings and four of them stayed, how much room at the front of the list is no longer needed?
+    - Two positions that move through the same list at different speeds can do this. Think about what each of them stands for before you write anything.
+    - "Take a step of 4 and the readings 10, 12, 15, 13, 10, 11. Go through them with one finger on the reading you look at and another on the last one that stayed. Write down what you compare each time, and what is special about the last reading."
+solutions:
+  - name: Remove readings one by one
+    explanation: Go through the list. If a reading is too close to the one in front of it, which is always the last one that stayed, take it out, so that all later readings move one place forward. Never take out the last reading.
+    time_complexity: O(n^2)
+    space_complexity: "O(1), but O(n) in Java for the returned array"
+    trade_offs: It works on the list itself, and the last reading that stayed is always right in front of the current one. Each removal moves up to n later readings, which is far too much work on a long flat trail.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def thin_out(self, altitudes: list[int], step: int) -> list[int]:
+                i = 1
+                while i < len(altitudes) - 1:
+                    if abs(altitudes[i] - altitudes[i - 1]) >= step:
+                        i += 1
+                    else:
+                        del altitudes[i]
+                return altitudes
+      java: |
+        class Solution {
+            public int[] thinOut(int[] altitudes, int step) {
+                int size = altitudes.length;
+                int i = 1;
+                while (i < size - 1) {
+                    if (Math.abs(altitudes[i] - altitudes[i - 1]) >= step) {
+                        i++;
+                    } else {
+                        for (int j = i; j < size - 1; j++) altitudes[j] = altitudes[j + 1];
+                        size--;
+                    }
+                }
+                return Arrays.copyOf(altitudes, size);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> thinOut(std::vector<int>& altitudes, int step) {
+                std::size_t i = 1;
+                while (i + 1 < altitudes.size()) {
+                    if (std::abs(altitudes[i] - altitudes[i - 1]) >= step) i++;
+                    else altitudes.erase(altitudes.begin() + i);
+                }
+                return altitudes;
+            }
+        };
+      typescript: |
+        export function thinOut(altitudes: number[], step: number): number[] {
+          let i = 1;
+          while (i < altitudes.length - 1) {
+            if (Math.abs(altitudes[i]! - altitudes[i - 1]!) >= step) i++;
+            else altitudes.splice(i, 1);
+          }
+          return altitudes;
+        }
+  - name: Fill a second list
+    explanation: Start a new list with the first reading. Go through the others and append each one that differs enough from the end of the new list. The last reading is appended in any case. Going by its position, not by its value, makes sure that it is there exactly once.
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: It is easy to read and leaves the input unchanged. If all readings stay, the second list is as long as the first.
+    code:
+      python: |
+        class Solution:
+            def thin_out(self, altitudes: list[int], step: int) -> list[int]:
+                kept = [altitudes[0]]
+                last = len(altitudes) - 1
+                for i in range(1, len(altitudes)):
+                    if i == last or abs(altitudes[i] - kept[-1]) >= step:
+                        kept.append(altitudes[i])
+                return kept
+      java: |
+        class Solution {
+            public int[] thinOut(int[] altitudes, int step) {
+                List<Integer> kept = new ArrayList<>();
+                kept.add(altitudes[0]);
+                int last = altitudes.length - 1;
+                for (int i = 1; i <= last; i++) {
+                    if (i == last || Math.abs(altitudes[i] - kept.get(kept.size() - 1)) >= step) kept.add(altitudes[i]);
+                }
+                return kept.stream().mapToInt(Integer::intValue).toArray();
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> thinOut(std::vector<int>& altitudes, int step) {
+                std::vector<int> kept{altitudes[0]};
+                for (std::size_t i = 1; i < altitudes.size(); i++) {
+                    bool isLast = i + 1 == altitudes.size();
+                    if (isLast || std::abs(altitudes[i] - kept.back()) >= step) kept.push_back(altitudes[i]);
+                }
+                return kept;
+            }
+        };
+      typescript: |
+        export function thinOut(altitudes: number[], step: number): number[] {
+          const last = altitudes.length - 1;
+          const kept = [altitudes[0]!];
+          for (let i = 1; i <= last; i++) {
+            const reading = altitudes[i]!;
+            if (i === last || Math.abs(reading - kept[kept.length - 1]!) >= step) kept.push(reading);
+          }
+          return kept;
+        }
+  - name: Write to the front of the same list
+    explanation: Use two positions in the same list. The fast one looks at every reading, and the slow one marks the last reading that stayed. When a reading stays, move the slow position forward by one and write the reading there. The slow position never overtakes the fast one, so no reading is overwritten before it has been looked at. At the end, cut the list off after the slow position.
+    time_complexity: O(n)
+    space_complexity: "O(1), but O(n) in Java for the returned array"
+    trade_offs: It needs only two positions of extra memory, and each reading is written at most once. The original trail is lost. A Java array can't be shortened, so the result must be copied there.
+    code:
+      python: |
+        class Solution:
+            def thin_out(self, altitudes: list[int], step: int) -> list[int]:
+                slow = 0
+                last = len(altitudes) - 1
+                for fast in range(1, len(altitudes)):
+                    if fast == last or abs(altitudes[fast] - altitudes[slow]) >= step:
+                        slow += 1
+                        altitudes[slow] = altitudes[fast]
+                del altitudes[slow + 1 :]
+                return altitudes
+      java: |
+        class Solution {
+            public int[] thinOut(int[] altitudes, int step) {
+                int slow = 0;
+                int last = altitudes.length - 1;
+                for (int fast = 1; fast <= last; fast++) {
+                    if (fast == last || Math.abs(altitudes[fast] - altitudes[slow]) >= step) {
+                        altitudes[++slow] = altitudes[fast];
+                    }
+                }
+                return Arrays.copyOf(altitudes, slow + 1);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> thinOut(std::vector<int>& altitudes, int step) {
+                std::size_t slow = 0;
+                for (std::size_t fast = 1; fast < altitudes.size(); fast++) {
+                    bool isLast = fast + 1 == altitudes.size();
+                    if (isLast || std::abs(altitudes[fast] - altitudes[slow]) >= step) {
+                        altitudes[++slow] = altitudes[fast];
+                    }
+                }
+                altitudes.resize(slow + 1);
+                return std::move(altitudes);
+            }
+        };
+      typescript: |
+        export function thinOut(altitudes: number[], step: number): number[] {
+          const last = altitudes.length - 1;
+          let slow = 0;
+          for (let fast = 1; fast <= last; fast++) {
+            const reading = altitudes[fast]!;
+            if (fast === last || Math.abs(reading - altitudes[slow]!) >= step) altitudes[++slow] = reading;
+          }
+          altitudes.length = slow + 1;
+          return altitudes;
+        }
