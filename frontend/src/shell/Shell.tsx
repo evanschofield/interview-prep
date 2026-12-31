@@ -210,7 +210,7 @@ export function Shell() {
             id="main"
             tabIndex={-1}
             data-scroll-restoration-id="main"
-            className="@container min-h-0 min-w-0 flex-1 overflow-auto outline-none"
+            className="relative @container min-h-0 min-w-0 flex-1 overflow-auto outline-none"
           >
             <Suspense fallback={<LoadingState label="Loading the page" />}>
               <Outlet />
@@ -242,7 +242,7 @@ export function Shell() {
                 }}
               />
             </div>
-            <div className="min-h-0 flex-1 overflow-auto">
+            <div className="relative min-h-0 flex-1 overflow-auto">
               {tutorOpen && (
                 <Suspense
                   fallback={

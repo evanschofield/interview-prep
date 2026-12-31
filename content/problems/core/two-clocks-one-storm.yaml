@@ -1,0 +1,329 @@
+schema_version: 1
+id: core-0029
+slug: two-clocks-one-storm
+title: Two clocks, one storm
+difficulty: medium
+topics: [arrays-hashing]
+patterns: [frequency-count, pairwise-differences]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  Two weather stations recorded the lightning flashes of the same storm. Each station used its own clock and wrote down times in whole seconds. The list `first` has the times of the first station, and `second` has those of the second one. Both lists are in ascending order without repeats.
+
+  The two clocks don't agree. They run equally fast, but one is a fixed number of seconds ahead of the other. Neither station noticed every flash, and some recorded times are not flashes at all.
+
+  To correct the second clock, the same whole number `shift` is added to every time in `second`. It can be negative or zero. The best shift is the one for which the largest number of corrected times also appear in `first`.
+
+  Return the best shift. If several are equally good, return the smallest of them. For example, `-5` is smaller than `-2`.
+examples:
+  - test_id: three-flashes-match
+    explanation: "With shift 7, the times 3, 10 and 21 become 10, 17 and 28, and all of them are in `first`. The time 16 becomes 23 and matches nothing."
+  - test_id: smallest-of-equal-shifts
+    explanation: "The shifts -6, -2, 1 and 5 each match one time, and no shift matches two."
+  - test_id: clocks-agree
+    explanation: Without a correction, two times match. No other shift matches more than one.
+constraints:
+  - "`1 <= first.length, second.length <= 1000`"
+  - "`0 <= time <= 1000000000`"
+signature:
+  kind: function
+  name: bestShift
+  params:
+    - { name: first, type: { kind: list, of: { kind: int } } }
+    - { name: second, type: { kind: list, of: { kind: int } } }
+  returns: { kind: int }
+tests:
+  - { id: three-flashes-match, visibility: sample, args: [[4, 10, 17, 28, 40], [3, 10, 16, 21]], expected: 7 }
+  - { id: smallest-of-equal-shifts, visibility: sample, args: [[2, 9], [4, 8]], expected: -6 }
+  - { id: clocks-agree, visibility: sample, args: [[5, 12, 20], [5, 14, 20]], expected: 0 }
+  - { id: single-times, visibility: hidden, purpose: Smallest input, args: [[30], [12]], expected: 18 }
+  - { id: second-clock-ahead, visibility: hidden, purpose: Fails code that subtracts in the wrong direction or allows no negative shift, args: [[1, 4, 6], [101, 104, 106]], expected: -100 }
+  - { id: one-against-many, visibility: hidden, args: [[50], [10, 40, 70]], expected: -20 }
+  - { id: many-against-one, visibility: hidden, args: [[10, 40, 70], [50]], expected: -40 }
+  - { id: first-times-do-not-match, visibility: hidden, purpose: Fails code that lines up the first time of each list, args: [[2, 50, 61, 75], [4, 10, 21, 35]], expected: 40 }
+  - { id: last-times-do-not-match, visibility: hidden, purpose: Fails code that lines up the last time of each list, args: [[8, 13, 29, 60], [1, 6, 22, 35]], expected: 7 }
+  - { id: gaps-differ-at-every-step, visibility: hidden, purpose: Fails code that compares the gaps between neighboring times, args: [[10, 15, 20, 30], [0, 3, 10, 13, 20]], expected: 10 }
+  - { id: positions-differ, visibility: hidden, purpose: Fails code that compares only times at the same position, args: [[1, 2, 3, 100, 200, 300], [90, 190, 290]], expected: 10 }
+  - { id: tie-of-minus-nine-and-minus-ten, visibility: hidden, purpose: "Fails code that orders shifts as text, by size without the sign, or by their first appearance", args: [[0, 1], [10]], expected: -10 }
+  - { id: tie-of-nine-and-ten, visibility: hidden, purpose: "Fails code that orders shifts as text, where 10 comes before 9", args: [[10], [0, 1]], expected: 9 }
+  - { id: tie-of-minus-one-and-plus-one, visibility: hidden, purpose: Fails code that prefers the smallest correction or a positive one, args: [[4, 6], [5]], expected: -1 }
+  - { id: tie-found-late, visibility: hidden, purpose: Fails code that returns the first of several best shifts that it finds, args: [[10, 20, 100, 103], [50, 53, 80, 90]], expected: -70 }
+  - { id: evenly-spaced, visibility: hidden, purpose: Three different shifts match all times of the second list, args: [[0, 5, 10, 15, 20], [5, 10, 15]], expected: -5 }
+  - { id: extreme-times, visibility: hidden, args: [[0, 999999999], [1, 1000000000]], expected: -1 }
+  - { id: largest-shift, visibility: hidden, args: [[1000000000], [0]], expected: 1000000000 }
+  - id: large-no-pattern
+    visibility: hidden
+    purpose: Testing every possible shift against the whole list is too slow
+    generator:
+      name: compose
+      params:
+        seed: 2901
+        args:
+          - { kind: ints, count: 1000, min: 0, max: 1000000000, order: ascending, distinct: true }
+          - { kind: ints, count: 1000, min: 0, max: 1000000000, order: ascending, distinct: true }
+    expected: -821294187
+  - id: large-dense
+    visibility: hidden
+    generator:
+      name: compose
+      params:
+        seed: 2902
+        args:
+          - { kind: ints, count: 1000, min: 500000, max: 504000, order: ascending, distinct: true }
+          - { kind: ints, count: 900, min: 0, max: 3000, order: ascending, distinct: true }
+    expected: 500814
+comparator: { kind: exact }
+limits: { time_ms: 1500, memory_mb: 256 }
+tutor_notes:
+  key_insight: Each pair of one time from either list fits exactly one shift. A shift therefore matches as many times as there are pairs that ask for it, so the pairs can vote.
+  common_mistakes:
+    - Assuming that the first times of both lists belong to the same flash.
+    - Comparing gaps between neighboring times, although a flash in between may be missing in one list.
+    - Subtracting in the wrong direction, which gives the correction for the other clock.
+    - Preferring the shift closest to zero when several are equally good.
+  hints:
+    - The shift is added to the second list. Which shift would turn a time of 30 in the second list into a time of 20 in the first?
+    - You could try every shift that makes at least one pair fit, and count the matches for each. How many shifts can that be for two lists of a thousand times, and what does each test cost?
+    - Look at a single pair with one time from each list. How many shifts make these two times equal, and what does that say about the total number of matches for a shift?
+    - This is a counting problem in disguise. Think about what you would count and which structure finds the most frequent value.
+    - "Take the times 5 and 9 in the first list and 1, 5 and 6 in the second. Write down the shift for each of the six pairs, and look for one that appears more than once. Then check it against the lists."
+solutions:
+  - name: Test every possible shift
+    explanation: A useful shift must match at least one time, so it is the difference of some pair. For each pair, take its difference as a shift and count how many corrected times are in a set with the times of the first list. Keep the shift with the most matches, and the smaller one if two are equal.
+    time_complexity: O(n * m^2)
+    space_complexity: O(n)
+    trade_offs: It needs memory only for the set with n times. It repeats the count over all m corrected times for each of the n * m pairs.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def best_shift(self, first: list[int], second: list[int]) -> int:
+                times = set(first)
+                most, best = 0, 0
+                for a in first:
+                    for b in second:
+                        shift = a - b
+                        matches = sum(time + shift in times for time in second)
+                        if matches > most or (matches == most and shift < best):
+                            most, best = matches, shift
+                return best
+      java: |
+        class Solution {
+            public int bestShift(int[] first, int[] second) {
+                Set<Integer> times = new HashSet<>();
+                for (int time : first) times.add(time);
+                int most = 0;
+                int best = 0;
+                for (int a : first) {
+                    for (int b : second) {
+                        int shift = a - b;
+                        int matches = 0;
+                        for (int time : second) {
+                            if (times.contains(time + shift)) matches++;
+                        }
+                        if (matches > most || (matches == most && shift < best)) {
+                            most = matches;
+                            best = shift;
+                        }
+                    }
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int bestShift(std::vector<int>& first, std::vector<int>& second) {
+                std::unordered_set<int> times(first.begin(), first.end());
+                int most = 0;
+                int best = 0;
+                for (int a : first) {
+                    for (int b : second) {
+                        int shift = a - b;
+                        int matches = 0;
+                        for (int time : second) matches += times.contains(time + shift);
+                        if (matches > most || (matches == most && shift < best)) {
+                            most = matches;
+                            best = shift;
+                        }
+                    }
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function bestShift(first: number[], second: number[]): number {
+          const times = new Set(first);
+          let most = 0;
+          let best = 0;
+          for (const a of first) {
+            for (const b of second) {
+              const shift = a - b;
+              let matches = 0;
+              for (const time of second) if (times.has(time + shift)) matches++;
+              if (matches > most || (matches === most && shift < best)) {
+                most = matches;
+                best = shift;
+              }
+            }
+          }
+          return best;
+        }
+  - name: Sort the differences
+    explanation: Every pair fits exactly one shift, which is the difference of its two times. Write down the differences of all pairs and sort them, so that equal ones are next to each other. The longest run of equal differences is the best shift. Going from small to large and replacing the best run only by a longer one also settles ties.
+    time_complexity: O(n * m * log(n * m))
+    space_complexity: O(n * m)
+    trade_offs: It needs no hash map, and a plain list of numbers takes less memory than a map with as many entries. Sorting takes more than linear time in the n * m pairs.
+    code:
+      python: |
+        class Solution:
+            def best_shift(self, first: list[int], second: list[int]) -> int:
+                shifts = sorted(a - b for a in first for b in second)
+                best = shifts[0]
+                most = run = 0
+                previous = None
+                for shift in shifts:
+                    run = run + 1 if shift == previous else 1
+                    if run > most:
+                        most, best = run, shift
+                    previous = shift
+                return best
+      java: |
+        class Solution {
+            public int bestShift(int[] first, int[] second) {
+                int[] shifts = new int[first.length * second.length];
+                int size = 0;
+                for (int a : first) {
+                    for (int b : second) shifts[size++] = a - b;
+                }
+                Arrays.sort(shifts);
+                int best = shifts[0];
+                int most = 0;
+                int run = 0;
+                for (int i = 0; i < shifts.length; i++) {
+                    run = i > 0 && shifts[i] == shifts[i - 1] ? run + 1 : 1;
+                    if (run > most) {
+                        most = run;
+                        best = shifts[i];
+                    }
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int bestShift(std::vector<int>& first, std::vector<int>& second) {
+                std::vector<int> shifts;
+                shifts.reserve(first.size() * second.size());
+                for (int a : first) {
+                    for (int b : second) shifts.push_back(a - b);
+                }
+                std::ranges::sort(shifts);
+                int best = shifts[0];
+                int most = 0;
+                int run = 0;
+                for (std::size_t i = 0; i < shifts.size(); i++) {
+                    run = i > 0 && shifts[i] == shifts[i - 1] ? run + 1 : 1;
+                    if (run > most) {
+                        most = run;
+                        best = shifts[i];
+                    }
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function bestShift(first: number[], second: number[]): number {
+          // A typed array sorts numbers by value without a comparison function.
+          const shifts = new Int32Array(first.length * second.length);
+          let size = 0;
+          for (const a of first) {
+            for (const b of second) shifts[size++] = a - b;
+          }
+          shifts.sort();
+          let best = shifts[0]!;
+          let most = 0;
+          let run = 0;
+          shifts.forEach((shift, i) => {
+            run = shift === shifts[i - 1] ? run + 1 : 1;
+            if (run > most) {
+              most = run;
+              best = shift;
+            }
+          });
+          return best;
+        }
+  - name: Let every pair vote
+    explanation: For each pair of one time from either list, the difference is the only shift that makes the two times equal. Count the differences in a hash map. No time appears twice in a list, so the count of a shift is exactly the number of times that it matches. Return the smallest shift with the highest count.
+    time_complexity: O(n * m)
+    space_complexity: O(n * m)
+    trade_offs: It does constant work for each of the n * m pairs on average. If the times are far apart, almost every pair has its own difference, and the map gets n * m entries.
+    code:
+      python: |
+        from collections import Counter
+
+
+        class Solution:
+            def best_shift(self, first: list[int], second: list[int]) -> int:
+                votes = Counter(a - b for a in first for b in second)
+                most = max(votes.values())
+                return min(shift for shift, count in votes.items() if count == most)
+      java: |
+        class Solution {
+            public int bestShift(int[] first, int[] second) {
+                Map<Integer, Integer> votes = new HashMap<>();
+                int most = 0;
+                int best = 0;
+                for (int a : first) {
+                    for (int b : second) {
+                        int shift = a - b;
+                        int count = votes.merge(shift, 1, Integer::sum);
+                        if (count > most || (count == most && shift < best)) {
+                            most = count;
+                            best = shift;
+                        }
+                    }
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int bestShift(std::vector<int>& first, std::vector<int>& second) {
+                std::unordered_map<int, int> votes;
+                votes.reserve(first.size() * second.size());
+                int most = 0;
+                int best = 0;
+                for (int a : first) {
+                    for (int b : second) {
+                        int shift = a - b;
+                        int count = ++votes[shift];
+                        if (count > most || (count == most && shift < best)) {
+                            most = count;
+                            best = shift;
+                        }
+                    }
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function bestShift(first: number[], second: number[]): number {
+          const votes = new Map<number, number>();
+          let most = 0;
+          let best = 0;
+          for (const a of first) {
+            for (const b of second) {
+              const shift = a - b;
+              const count = (votes.get(shift) ?? 0) + 1;
+              votes.set(shift, count);
+              if (count > most || (count === most && shift < best)) {
+                most = count;
+                best = shift;
+              }
+            }
+          }
+          return best;
+        }
