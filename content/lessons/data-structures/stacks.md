@@ -12,7 +12,7 @@ related_problems: []
 rapid_fire_topics: [stacks-and-queues]
 self_check:
   - question: Why does a stack fit bracket matching better than a counter?
-    answer: A counter can't tell which kind of bracket is open or in which order, so it accepts "([)]". A stack holds the open brackets, and each closing one must match the newest.
+    answer: A counter can't tell which kind of bracket is open or in which order, so it accepts "[(])". A stack holds the open brackets, and each closing one must match the newest.
   - question: A monotonic stack loop has a while loop inside a for loop. Why is it O(n) and not O(n^2)?
     answer: Each index is pushed once and popped at most once, so the while loop runs at most n times over the whole input.
   - question: How can a stack report its minimum in constant time?
@@ -106,7 +106,7 @@ def next_larger(values):
     return result
 
 
-for text in ("{[()]}", "([)]", "(("):
+for text in ("f(x[2])", "a[(i])", "((n)"):
     print(text, "yes" if balanced(text) else "no")
 print(*next_larger([4, 2, 3, 7, 1]))
 
@@ -153,7 +153,7 @@ public class Main {
     record Entry(int value, int min) {}
 
     public static void main(String[] args) {
-        for (String text : new String[] {"{[()]}", "([)]", "(("}) {
+        for (String text : new String[] {"f(x[2])", "a[(i])", "((n)"}) {
             System.out.println(text + " " + (balanced(text) ? "yes" : "no"));
         }
         var line = new StringJoiner(" ");
@@ -208,7 +208,7 @@ std::vector<int> next_larger(const std::vector<int>& values) {
 }
 
 int main() {
-    for (const std::string text : {"{[()]}", "([)]", "(("}) {
+    for (const std::string text : {"f(x[2])", "a[(i])", "((n)"}) {
         std::cout << text << " " << (balanced(text) ? "yes" : "no") << "\n";
     }
     auto larger = next_larger({4, 2, 3, 7, 1});
@@ -248,7 +248,7 @@ function nextLarger(values: number[]): number[] {
   return result;
 }
 
-for (const text of ["{[()]}", "([)]", "(("]) {
+for (const text of ["f(x[2])", "a[(i])", "((n)"]) {
   console.log(`${text} ${balanced(text) ? "yes" : "no"}`);
 }
 console.log(nextLarger([4, 2, 3, 7, 1]).join(" "));
@@ -265,9 +265,9 @@ console.log(mins.join(" "));
 All four print:
 
 ```text
-{[()]} yes
-([)] no
-(( no
+f(x[2]) yes
+a[(i]) no
+((n) no
 7 3 7 -1 -1
 1 3 3 5
 ```
@@ -291,7 +291,7 @@ C++'s default `std::deque` doesn't copy all elements to grow, so its cost differ
 ## Common mistakes
 
 - **Popping an empty stack.** A closing bracket can come first. Check before you pop.
-- **Forgetting the final check.** `((` has no mismatch, but it isn't balanced.
+- **Forgetting the final check.** `((n)` has no mismatch, but it isn't balanced.
 - **Swapping operands.** Subtraction and division care which value you popped first.
 - **Choosing the wrong comparison.** In a monotonic stack, `<` or `<=` decides how equal values behave. Test a list with duplicates.
 - **Keeping only one minimum variable.** If you store plain values, popping the minimum leaves you without the previous one.
