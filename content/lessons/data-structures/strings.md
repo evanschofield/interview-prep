@@ -98,8 +98,8 @@ print("UTF-8 bytes:", len(text.encode("utf-8")))
 parts = [str(i) for i in range(5)]
 print(",".join(parts))
 
-print("yes" if is_anagram("listen", "silent") else "no")
-print("yes" if is_anagram("aab", "abb") else "no")
+print("yes" if is_anagram("melons", "solemn") else "no")
+print("yes" if is_anagram("seeds", "deeds") else "no")
 ```
 
 ```java
@@ -127,8 +127,8 @@ public class Main {
         }
         System.out.println(builder);
 
-        System.out.println(isAnagram("listen", "silent") ? "yes" : "no");
-        System.out.println(isAnagram("aab", "abb") ? "yes" : "no");
+        System.out.println(isAnagram("melons", "solemn") ? "yes" : "no");
+        System.out.println(isAnagram("seeds", "deeds") ? "yes" : "no");
     }
 }
 ```
@@ -161,8 +161,8 @@ int main() {
     }
     std::cout << built << "\n";
 
-    std::cout << (is_anagram(U"listen", U"silent") ? "yes" : "no") << "\n";
-    std::cout << (is_anagram(U"aab", U"abb") ? "yes" : "no") << "\n";
+    std::cout << (is_anagram(U"melons", U"solemn") ? "yes" : "no") << "\n";
+    std::cout << (is_anagram(U"seeds", U"deeds") ? "yes" : "no") << "\n";
 }
 ```
 
@@ -183,8 +183,8 @@ const parts: string[] = [];
 for (let i = 0; i < 5; i++) parts.push(String(i));
 console.log(parts.join(","));
 
-console.log(isAnagram("listen", "silent") ? "yes" : "no");
-console.log(isAnagram("aab", "abb") ? "yes" : "no");
+console.log(isAnagram("melons", "solemn") ? "yes" : "no");
+console.log(isAnagram("seeds", "deeds") ? "yes" : "no");
 ```
 
 All four print:

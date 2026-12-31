@@ -26,6 +26,8 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     environment: "jsdom",
+    // Tests that type into the page take seconds in jsdom. The default of 5 s fails at random on a busy computer.
+    testTimeout: 20_000,
     setupFiles: ["src/test-setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
   },

@@ -107,7 +107,7 @@ It works because the fast pointer has gone twice as far as the slow one, so the 
 
 ## Code
 
-The program builds the list 1 to 5, reverses it in place, then removes the value 3 with a dummy node.
+The program builds a list, reverses it in place, then removes every 4 with a dummy node. One of them is the last node.
 
 ```python
 class Node:
@@ -146,12 +146,12 @@ def show(head):
 
 
 head = None
-for value in range(5, 0, -1):
+for value in (9, 12, 4, 7, 4):  # Adding at the front turns the order around.
     head = Node(value, head)
 show(head)
 head = reverse(head)
 show(head)
-show(remove(head, 3))
+show(remove(head, 4))
 ```
 
 ```java
@@ -198,11 +198,12 @@ public class Main {
 
     public static void main(String[] args) {
         Node head = null;
-        for (int value = 5; value >= 1; value--) head = new Node(value, head);
+        // Adding at the front turns the order around.
+        for (int value : new int[] {9, 12, 4, 7, 4}) head = new Node(value, head);
         show(head);
         head = reverse(head);
         show(head);
-        show(remove(head, 3));
+        show(remove(head, 4));
     }
 }
 ```
@@ -247,13 +248,16 @@ void show(const Node* head) {
 
 int main() {
     // The vector owns the nodes and frees them. It never grows, so pointers to its elements stay valid.
-    std::vector<Node> nodes(5);
-    for (int i = 0; i < 5; ++i) nodes[i] = {i + 1, i < 4 ? &nodes[i + 1] : nullptr};
+    const std::vector<int> values = {4, 7, 4, 12, 9};
+    std::vector<Node> nodes(values.size());
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        nodes[i] = {values[i], i + 1 < values.size() ? &nodes[i + 1] : nullptr};
+    }
     Node* head = &nodes[0];
     show(head);
     head = reverse(head);
     show(head);
-    show(remove(head, 3));
+    show(remove(head, 4));
 }
 ```
 
@@ -297,19 +301,20 @@ function show(head: ListNode | null): void {
 }
 
 let head: ListNode | null = null;
-for (let value = 5; value >= 1; value--) head = new ListNode(value, head);
+// Adding at the front turns the order around.
+for (const value of [9, 12, 4, 7, 4]) head = new ListNode(value, head);
 show(head);
 head = reverse(head);
 show(head);
-show(remove(head, 3));
+show(remove(head, 4));
 ```
 
 All four print:
 
 ```text
-1 -> 2 -> 3 -> 4 -> 5
-5 -> 4 -> 3 -> 2 -> 1
-5 -> 4 -> 2 -> 1
+4 -> 7 -> 4 -> 12 -> 9
+9 -> 12 -> 4 -> 7 -> 4
+9 -> 12 -> 7
 ```
 
 The C++ version doesn't delete the removed node because the vector still owns it. If you allocate each node with `new`, you must `delete` it yourself, or give the list ownership through smart pointers.

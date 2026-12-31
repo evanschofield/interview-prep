@@ -1,55 +1,36 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { api, type Schemas } from "../../api/client";
-import { DescriptionList } from "../../design/DescriptionList";
-import { unwrap } from "../../shell/api";
+import { toast } from "../../design/toast";
 import { Page } from "../../shell/Page";
 import { QueryView } from "../../shell/QueryView";
+import { settingsQuery } from "../coding/problem/useSettings";
+import { EditorSettings } from "./EditorSettings";
+import { ModelList } from "./ModelList";
+import { TutorSettings } from "./TutorSettings";
+import { useSaveSettings, type SettingsChange } from "./useSaveSettings";
+import { YourData } from "./YourData";
 
-const LANGUAGES: Record<Schemas["Language"], string> = {
-  python: "Python",
-  java: "Java",
-  cpp: "C++",
-  javascript: "JavaScript",
-  typescript: "TypeScript",
-};
-const onOff = (value: boolean) => (value ? "On" : "Off");
-
-/** The saved settings. */
+/** Every setting, the models of the tutor, and the user's data. A change is saved at once. */
 export default function Settings() {
-  const settings = useQuery({
-    queryKey: ["settings"],
-    queryFn: ({ signal }) => unwrap(api.GET("/settings", { signal })),
-  });
+  const settings = useQuery(settingsQuery);
+  const save = useSaveSettings();
+  const change = (next: SettingsChange) => {
+    save.mutate(next, {
+      onError: (error) => {
+        toast(`Can't save this setting. ${error.message}`, "error");
+      },
+    });
+  };
   return (
-    <Page title="Settings">
+    <Page title="Settings" layout="prose">
       <QueryView query={settings} loading="Loading settings" error="Can't load the settings">
         {(data) => (
-          <>
-            <h2 className="text-lg font-semibold">Editor</h2>
-            <DescriptionList
-              items={[
-                ["Default language", LANGUAGES[data.default_language]],
-                ["Font size", `${String(data.editor_font_size)} px`],
-                ["Vim keybindings", onOff(data.vim_mode)],
-                ["Timer", onOff(data.show_timer)],
-              ]}
-            />
-            <h2 className="mt-2 text-lg font-semibold">Tutor</h2>
-            <DescriptionList
-              items={[
-                ["Tutor", onOff(data.tutor_enabled)],
-                ["Model tier", data.tutor_tier ?? "Recommended for this computer"],
-                [
-                  "Unload when idle",
-                  data.tutor_idle_minutes === 0
-                    ? "Never"
-                    : `After ${String(data.tutor_idle_minutes)} minutes`,
-                ],
-                ["Server", data.tutor_endpoint ?? "Bundled"],
-              ]}
-            />
-          </>
+          <div className="flex flex-col gap-8">
+            <EditorSettings settings={data} onChange={change} />
+            <TutorSettings settings={data} onChange={change} />
+            <ModelList ownServer={data.tutor_endpoint !== null} />
+            <YourData />
+          </div>
         )}
       </QueryView>
     </Page>
