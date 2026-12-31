@@ -22,6 +22,8 @@ examples:
     explanation: "Both rows and both columns have two smudged figures, so the rule can't be used at all."
   - test_id: readable-figure
     explanation: This figure was never smudged. That the others can't be restored doesn't matter.
+  - test_id: totals-would-force-zeros
+    explanation: Columns 0 and 1 have a total of 0, so all their figures must be 0. But each of these rows and columns has two smudged figures, and the baker uses no other reasoning. The figure stays smudged.
 constraints:
   - "`1 <= rows * columns <= 200000`"
   - All rows of `table` have the same length.
@@ -50,8 +52,7 @@ tests:
   - { id: whole-column-smudged, visibility: hidden, purpose: "Fails code that mixes up rows and columns", args: [[[8, null], [6, null], [4, null]], [9, 8, 7], [18, 6], 2, 1], expected: 3 }
   - { id: only-row-with-many-smudges, visibility: hidden, args: [[[null, 5, null, 2]], [16], [3, 5, 6, 2], 0, 2], expected: 6 }
   - id: totals-would-force-zeros
-    visibility: hidden
-    purpose: The baker doesn't use the reasoning that a total of 0 leaves only zeros
+    visibility: sample
     args: [[[null, null, 2], [null, null, 3]], [2, 3], [0, 0, 5], 0, 0]
     expected: null
   - id: bridge-between-two-squares
@@ -62,11 +63,11 @@ tests:
   - id: other-part-is-stuck
     visibility: hidden
     purpose: Fails code that gives up when some figures can't be restored
-    args: [[[null, null, 1, 5], [null, null, 2, 6], [1, 2, null, null], [3, 4, 9, null]], [9, 13, 14, 23], [8, 9, 15, 25], 2, 2]
+    args: [[[null, null, 1, 5], [null, null, 2, 6], [1, 2, null, null], [3, 4, 9, null]], [8, 13, 13, 23], [8, 9, 15, 25], 2, 2]
     expected: 3
   - id: asked-figure-in-the-stuck-part
     visibility: hidden
-    args: [[[null, null, 1, 5], [null, null, 2, 6], [1, 2, null, null], [3, 4, 9, null]], [9, 13, 14, 23], [8, 9, 15, 25], 1, 1]
+    args: [[[null, null, 1, 5], [null, null, 2, 6], [1, 2, null, null], [3, 4, 9, null]], [8, 13, 13, 23], [8, 9, 15, 25], 1, 1]
     expected: null
   - id: stairs-upward
     visibility: hidden
@@ -78,6 +79,11 @@ tests:
     purpose: The chain starts in the first row
     args: [[[null, 13, 10, 2, 1, 9, 9], [null, null, 5, 1, 8, 11, 1], [9, null, null, 3, 7, 10, 8], [6, 12, null, null, 9, 14, 7], [5, 4, 3, null, null, 11, 12], [3, 1, 9, 4, null, null, null], [5, 11, 7, 4, 9, null, null]], [52, 39, 46, 60, 49, 46, 38], [46, 44, 48, 33, 44, 63, 52], 5, 4]
     expected: 8
+  - id: long-stairs
+    visibility: hidden
+    purpose: "Fails code that stops after a fixed number of passes, because each pass restores only two figures"
+    args: [[[null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3], [null, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2], [2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1], [1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0], [0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3], [3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2], [2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1], [1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0], [0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3], [3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1, 2], [2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0, 1], [1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3, 0], [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2, 3], [3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1, 2], [2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0, 1], [1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3, 0], [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2, 3], [3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null, 2], [2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null, null], [1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, null]], [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30], [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30], 1, 2]
+    expected: 1
   - { id: figures-above-nine, visibility: hidden, purpose: Several figures of a row are needed at once, args: [[[10, 9, null, 100], [null, null, 9, 10], [5, 0, null, 1000]], [130, 40, 1011], [25, 20, 26, 1110], 1, 2], expected: 9 }
   - id: large-long-row
     visibility: hidden
@@ -133,7 +139,7 @@ solutions:
     explanation: Look through the rows and then the columns for one with exactly one smudged figure. Restore this figure from the total, and start the search again from the beginning. Stop when no row or column is ready.
     time_complexity: O(s * r * c)
     space_complexity: O(1)
-    trade_offs: It is the baker's rule written down directly. Each of the s smudged figures can cost a search through the whole table. Going on with the search instead of starting again needs far fewer passes in most tables, but a long chain can still let it restore only a figure or two per pass.
+    trade_offs: It is the baker's rule written down directly. Each of the s smudged figures can cost a search through the whole table. Going over all rows and all columns again and again until nothing changes is a good middle way. It takes O(r * c * min(r, c)) time, because every pass except the first and the last completes at least one row and one column.
     expected_verdict: time_limit_exceeded
     code:
       python: |
