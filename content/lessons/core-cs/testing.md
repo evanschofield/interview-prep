@@ -391,8 +391,6 @@ paged at: 00:30
 rejected: minute out of range
 ```
 
-Not yet run in the sandbox.
-
 The property has a blind spot. A rule that includes the end and excludes the start satisfies it too, so the boundary examples stay.
 
 ## Cost

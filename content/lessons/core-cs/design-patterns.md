@@ -447,8 +447,6 @@ sign: Harbor 10:20 now 10:30
 all: Isle 10:25, Harbor 10:30, Isle 10:40
 ```
 
-Not yet run in the sandbox.
-
 ## Cost
 
 With n sailings and m listeners, `board` takes O(n) time with these rules, on average where `next_to_each` uses a hash map. The C++ version searches a list instead, so it takes O(nd) for d destinations. `delay` sorts, in at most O(n log n), then makes m calls, plus O(m) to copy the listeners.

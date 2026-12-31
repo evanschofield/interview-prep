@@ -334,8 +334,6 @@ Ada owes 160
 Cy owes 1800
 ```
 
-Not yet run in the sandbox.
-
 ## Requirements that change
 
 The interviewer now adds requirements, one at a time. For each, say what moves.
