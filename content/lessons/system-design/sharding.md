@@ -322,7 +322,7 @@ A national federation joins, with more activity than a thousand small clubs toge
 3. One router still has the old directory and sends a write to A.
 4. A accepts it, and nothing copies it to B.
 
-A safe move copies, follows the changes, then has A stop accepting writes for club 7, applies the last changes and only then switches. A stores that it no longer owns club 7 and checks it in the same transaction as each write, so a stale router gets an error and reloads. Writes for that club pause briefly. Keep the old copy until you have compared the two.
+A safe move copies, follows the changes, then has A stop accepting writes for club 7, applies the last changes and only then switches. A stores that it no longer owns club 7. Each write reads that ownership row in its own transaction with a lock, such as `FOR SHARE` in PostgreSQL, so the change of ownership waits for writes in progress, and later writes see it. A stale router gets an error and reloads. Writes for that club pause briefly. Keep the old copy until you have compared the two.
 
 ## Cost
 

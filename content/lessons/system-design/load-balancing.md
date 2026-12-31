@@ -240,7 +240,7 @@ least connections: waits 0 0 0 0 0 0 0 13 15, total 28
 
 Round robin gives all three large jobs to the first worker, so the third one waits 34 seconds. Least connections spreads them, but then each worker holds a large job, and two small jobs wait 13 and 15 seconds. A better rule for choosing can't create capacity. If small jobs must stay fast, give large ones their own workers.
 
-With N jobs and w workers, this simulation rescans each worker's whole history, so it takes O(N x w + N squared) time. A real balancer keeps a counter per server, and round robin then costs O(1) per request and a simple least-connections scan O(w).
+This simulation rescans the workers' job histories for each arrival, so its time grows with the square of the number of jobs. A real balancer keeps a counter per server, and round robin then costs O(1) per request and a simple least-connections scan O(w).
 
 ## How it fails
 

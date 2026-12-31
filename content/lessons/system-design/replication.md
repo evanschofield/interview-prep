@@ -92,9 +92,9 @@ Choose the replica that is furthest ahead. With `ANY 1 (a, b)`, the latest confi
 3. The stalled primary wakes up. It doesn't know about the promotion.
 4. Desks that still point to it subtract visits there, while others use the new primary.
 
-This is **split brain**, and the two histories don't merge by themselves. Before promoting, **fence** the old node: cut its power or network, or use a **lease** that it must renew and a term number that storage or clients check. A rule that the old node only follows if it notices is not enough.
+This is **split brain**, and the two histories don't merge by themselves. Before promoting, **fence** the old node: cut its power or network, or give each promotion a higher **term** number that whatever accepts the writes checks. A **lease** (a time-limited right to lead) that the old node only checks itself isn't enough, because it can stall between the check and the write.
 
-With synchronous replication, the old primary's commits wait if its standbys no longer follow it, which limits damage to writes. It can still serve old reads.
+Synchronous replication helps only if no standby that could confirm still follows the old primary; its commits then wait. With `ANY 1 (a, b)`, promoting `a` isn't enough while `b` still follows. The old node can also serve old reads.
 
 ### Replication isn't a backup
 
