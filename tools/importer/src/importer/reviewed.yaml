@@ -169,6 +169,7 @@ faults:
   Data_Structure_41902_I: "The bound is too low for a search from every node."
   Data_Structure_42188_I: "The statement refers to an implementation that isn't there."
   Data_Structure_44156_I: "The statement refers to implementations that aren't there."
+  Data_Structure_46641_I: "The input is a 32-bit integer in the statement, and tests have larger values."
   Data_Structure_48812_I: "The result for an empty list isn't stated."
   Data_Structure_49509_I: "The constraints speak of negative cycles in a graph without weights."
 
@@ -238,6 +239,7 @@ copies:
   Algorithm_12313_I: "Copies a known problem."
   Algorithm_12362_I: "Nearly the same as Algorithm_45881_I."
   Algorithm_12481_I: "Nearly the same as Algorithm_43779_I."
+  Algorithm_12842_I: "Copies a known problem."
   Algorithm_12974_I: "Copies a known problem."
   Algorithm_13422_I: "Copies a known problem."
   Algorithm_13483_I: "Nearly the same as Algorithm_10306_I."
