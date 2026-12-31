@@ -7,7 +7,7 @@
 - Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The design review shows the drawing.
 - The user chose the full content plan on 2026-12-31. State of the running work, none of it merged:
   - `llm-engineer` runs the final evaluation of `small`, `8gb` and `12gb`. Don't merge its commit `07a1988` before Gemma's cases have run again.
-  - `dataset-importer`: the bank is down to 345 problems (321 easy, 20 medium, 4 hard) after the first review, and waits for a new independent sample. Leaving out trivial exercises gives 150. The user must decide on the size: the brief asks for 1,000, which this dataset can't provide in good quality.
+  - `dataset-importer`: the second independent sample of the bank (345 problems) had 2 faulty ones in 50, which is the limit. The reviewer also found five wrong reference solutions, so the bank isn't merged. The agent is comparing every solution with a second one and fixing the other findings. The user must decide on the size: about 160 after dropping trivial exercises, which the reviewer recommends, or all of them. The brief asks for 1,000, which this dataset can't provide in good quality.
   - Rapid fire: 275 questions on the 15 remaining data structure and algorithm topics are reviewed. All 251 blind answers matched. One author is fixing the findings in both sets. Open for a lesson author: `simple-sorts` or `merge-sort` should explain counting and radix sort, which three questions use.
   - Core computer science lessons `lesson-096` to `lesson-102`: reviewed, author is fixing the findings, and adds counting and radix sort to a sorting lesson.
   - Core problems batch 2 (`core-0043` to `core-0048`, `core-0060` to `core-0068`): being written.
