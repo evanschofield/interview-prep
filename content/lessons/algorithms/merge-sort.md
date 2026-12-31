@@ -5,7 +5,7 @@ title: Merge sort
 section: algorithms
 order: 2
 summary: Sort by splitting and merging in O(n log n) time, keep equal items in order, sort linked lists and count inversions.
-minutes: 8
+minutes: 10
 has_code: true
 visualization: merge-sort
 related_lessons: [simple-sorts, quicksort, linked-lists, recursion]
@@ -388,6 +388,49 @@ Bibs 2 and 4 have the same time. The stable sort lists bib 2 first, and the pair
 - **Lower bound:** a sort that learns about keys only by comparing them needs Ω(n log n) comparisons in the worst case, so merge sort's growth rate can't be improved within that model.
 
 A simple test before merging, "is the last left item at most the first right item?", lets you skip the merge. In a version that works in one shared buffer, sorted input then costs O(n). Library sorts such as Timsort, in CPython, take this idea further by finding runs that are already ordered.
+
+## Sorting without comparisons
+
+The lower bound holds for sorts that only compare keys. A comparison of distinct keys has two answers, so telling n! possible orders apart takes at least log2(n!) comparisons, which is Ω(n log n). A sort that uses a key, or a digit of it, as an array index can choose among many places in one step.
+
+### Counting sort
+
+Seedling trays carry the week in which they were sown, from 0 to 2:
+
+```text
+input:  basil 2, leek 0, kale 2, chard 1, dill 0
+
+week                      0   1   2
+1. count each week        2   1   2
+2. first output position  0   2   3    running total of the counts before it
+3. place each tray, in input order, at its week's position, then add 1
+
+output: leek 0, dill 0, chard 1, basil 2, kale 2
+```
+
+For n items with integer keys from 0 to k - 1, this takes O(n + k) time and O(n + k) extra space for the output and the counts. It is **stable**: trays of one week leave in the order in which they came.
+
+### Radix sort
+
+**Radix sort** handles larger keys one digit at a time. This version starts with the least significant digit (LSD) and sorts by each digit with counting sort. On four locker codes:
+
+```text
+input:        412  135  432  115
+by ones:      412  432  135  115
+by tens:      412  115  432  135
+by hundreds:  115  135  412  432
+```
+
+Each pass after the first must be stable. In the last pass, 115 and 135 tie on the hundreds digit, and only stability keeps the order that the tens pass gave them.
+
+With d digits in base b, it takes O(d(n + b)) time and O(n + b) extra space. A larger base means fewer digits but more counters. For non-negative integers below n³ in base n, d is at most 3, so the time is O(n).
+
+### When not to use them
+
+- **The key range is far larger than n.** Ten keys up to a billion would need a billion counters for counting sort.
+- **The order comes from a comparison rule** that you can't turn into small integers or digits. Negative integers work after you subtract the smallest key.
+- **Keys are long or n is small.** The d passes and the counters can cost more than a comparison sort.
+- **Memory is tight.** Both need a second array in the forms above.
 
 ## Common mistakes
 
