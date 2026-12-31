@@ -117,5 +117,7 @@ def test_height_of_a_tree_counts_as_memory():
 
 def test_the_order_of_equal_terms_is_fixed():
     n, m = cost.sym("n"), cost.sym("m")
-    bound = n * m * n.log() + n * m * m.log()
-    assert bound.show({"n": "n", "m": "m"}, ["n", "m"]) == "n * m log m + n * m log n"
+    names, order = {"n": "n", "m": "m"}, ["n", "m"]
+    first, second = n * m * n.log(), n * m * m.log()
+    assert (first + second).show(names, order) == "n * m log n + n * m log m"
+    assert (second + first).show(names, order) == "n * m log n + n * m log m"
