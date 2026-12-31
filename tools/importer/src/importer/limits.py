@@ -26,6 +26,13 @@ _LOOSE = re.compile(
 )
 
 
+_UNIQUE = re.compile(
+    r"\b(are|is|be|contains?|all|have|has|of)( \w+)? (unique|uniquely|distinct)\b|\brepresented uniquely|"
+    r"\bno duplicates?\b|\bwithout duplicates\b",
+    re.I,
+)
+
+
 def _number(text: str) -> int:
     text = text.replace(",", "").replace(" ", "").lower()
     if text in _WORDS:
@@ -139,7 +146,14 @@ def breaks(sentence: str, value, kind: str) -> bool:
     if m := re.search(rf"{_N} ?(<=?) ?(?:the )?(?:length|size|number)\b[^<]{{0,40}}?(?:<=?) ?{_N}", s, re.I):
         if any(not _number(m[1]) + (m[2] == "<") <= len(v) <= _number(m[3]) for v in sized):
             return True
-    if re.search(r"\b(are|is|be|contains?|all|have|has|of)( \w+)? (unique|distinct)\b|\bno duplicates?\b|\bwithout duplicates\b", s, re.I):  # fmt: skip
+    if m := re.search(rf"\b(?:length|size)\b[^.<]{{0,40}}?\b{_N} ?<= ?\w+ ?<= ?{_N}", s, re.I):
+        if any(not _number(m[1]) <= len(v) <= _number(m[2]) for v in sized):
+            return True
+    if m := re.search(r"(-?\d[\d^]*) ?<= ?start\w* ?<=? ?end\w* ?<= ?(\d[\d^]*)", s):
+        low = -_number(m[1][1:]) if m[1].startswith("-") else _number(m[1])
+        if any(not low <= x <= _number(m[2]) for x in _numbers(value)):
+            return True
+    if _UNIQUE.search(s):
         if isinstance(value, list) and not re.search(r"\b(count|number of|times)\b", s, re.I):
             keys = [v[0] if isinstance(v, list) and v and re.search(r"\b(id|ids|name|names|identifier)\b", s, re.I) else v for v in value]  # fmt: skip
             if _repeats(keys):
@@ -152,9 +166,33 @@ def breaks(sentence: str, value, kind: str) -> bool:
     return False
 
 
+_SHORTER = re.compile(
+    r"length of `(\w+)`[^.;`]{0,40}?(?:less than or equal to|not exceed|at most|no longer than|<=|≤) (?:the )?length of `(\w+)`",
+    re.I,
+)
+_EQUAL = re.compile(
+    r"(?=.*\b(?:same|equal)\b.{0,20}\b(?:lengths?|size)\b|.*\blengths?\b.{0,60}\b(?:same|equal)\b)"
+    r"[^`]*`(\w+)` and [^`]{0,20}`(\w+)`",
+    re.I,
+)
+
+
+def _keeps_relations(sentence: str, sizes: dict[str, int]) -> bool:
+    """Whether the lengths of two parameters fit together as a sentence says."""
+    if (m := _SHORTER.search(sentence)) and m[1] in sizes and m[2] in sizes and sizes[m[1]] > sizes[m[2]]:
+        return False
+    if _LOOSE.search(sentence) or re.search(r"\bless\b|\bnot\b|\bn't", sentence):
+        return True
+    m = _EQUAL.match(sentence)
+    return not (m and m[1] in sizes and m[2] in sizes and sizes[m[1]] != sizes[m[2]])
+
+
 def allowed(args: list, types: list[dict], shown: list[str], text: list[str]) -> bool:
     """Whether a test keeps every promise about its input."""
+    sizes = {n: len(a) for n, a in zip(shown, args, strict=True) if isinstance(a, (str, list))}
     for sentence in text:
+        if not _keeps_relations(sentence, sizes):
+            return False
         for i in _targets(sentence, shown, types):
             if breaks(sentence, args[i], types[i]["kind"]):
                 return False

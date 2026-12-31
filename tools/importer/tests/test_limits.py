@@ -19,6 +19,8 @@ WORDS = {"kind": "list", "of": STRING}
         ("`x`: a list of positive integers", INTS, [0, 1]),
         ("Each element is a non-negative integer.", INTS, [-1]),
         ("The input is a non-empty string.", STRING, ""),
+        ("Length of `x` (n): 1 ≤ n ≤ 10^5", INTS, []),
+        ("0 <= start < end <= 10^9", {"kind": "list", "of": INTS}, [[0, 10**9 + 1]]),
     ],
 )
 def test_broken_promises(sentence, kind, value):
@@ -42,3 +44,13 @@ def test_kept_promises(sentence, kind, value):
 
 def test_a_sentence_about_another_parameter_does_not_count():
     assert limits.allowed([[], "ab"], [INTS, STRING], ["nums", "s"], ["`s` has at least two characters."])
+
+
+def test_lengths_that_do_not_fit_together():
+    kinds, names = [INTS, INTS], ["a", "b"]
+    assert not limits.allowed(
+        [[1, 2], [1]], kinds, names, ["The length of `a` will be less than or equal to the length of `b`."]
+    )
+    assert not limits.allowed([[1, 2], [1]], kinds, names, ["`a` and `b` will have the same length."])
+    assert limits.allowed([[1, 2], [1]], kinds, names, ["`a` and `b` do not necessarily have the same length."])
+    assert limits.allowed([[1, 2], [1, 3]], kinds, names, ["`a` and `b` will have the same length."])

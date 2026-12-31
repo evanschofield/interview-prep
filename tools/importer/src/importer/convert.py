@@ -143,7 +143,7 @@ def convert(row: dict) -> Candidate:
         "license": "CC-BY-NC-4.0",
         "statement": text.text,
         "examples": [{"test_id": s} for s in samples],
-        "constraints": text.constraints or _ranges(signature, tests),
+        "constraints": text.constraints or _ranges(signature, tests, text.text),
         "signature": signature,
         "tests": tests,
         "comparator": comparator,
@@ -540,15 +540,26 @@ def _allowed(args, types, shown, limits, distinct: bool) -> bool:
     return True
 
 
-def _ranges(signature, tests) -> list[str]:
+_LIMIT = re.compile(r"<=|≤|\bbetween\b|\bup to\b|\bat (most|least)\b|\bnot exceed|\brange\b", re.I)
+
+
+def _is_limited(name: str, text: str) -> bool:
+    """Whether a line of the statement limits a parameter."""
+    return any(_LIMIT.search(line) and re.search(rf"\b{re.escape(name)}\b", line) for line in text.splitlines())
+
+
+def _ranges(signature, tests, text) -> list[str]:
     """Limits the inputs when the dataset gives no constraints. All tests keep the limits.
 
+    A parameter that the statement already limits gets no second limit, because two different ones would confuse.
     A number gets the exact limits of the tests, because a wider one could promise a result that doesn't fit its type.
     """
     out = []
     for i, p in enumerate(signature["params"]):
         kind, values = p["type"]["kind"], [t["args"][i] for t in tests]
         name = f"`{p['name']}`"
+        if _is_limited(p["name"], text):
+            continue
         if kind in ("int", "long", "float"):
             numbers = sorted(values, key=float)
             if float(numbers[0]) < float(numbers[-1]):
@@ -564,7 +575,9 @@ def _ranges(signature, tests) -> list[str]:
         else:
             out.append(f"{name} is either `true` or `false`.")
     if not out:
-        raise Rejected("Tests", "all tests have the same numbers")
+        if not _LIMIT.search(text):
+            raise Rejected("Tests", "all tests have the same numbers")
+        out.append("The input keeps the limits that the statement gives.")
     return out
 
 

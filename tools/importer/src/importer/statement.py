@@ -87,7 +87,7 @@ ABOUT_CODE = re.compile(
 # A list item that tells how to work instead of what the function does.
 _DIRECTIVE = re.compile(
     r"(implement|use|ensure|include|leverage|begin|start|create|write|consider|utili[sz]e|avoid|try|make sure|think|"
-    r"define|document|provide|note that you (should|can|may) use|you (should|must|may|can|are)( not)?( \w+)? "
+    r"define|document|provide|validate that|note that you (should|can|may) use|you (should|must|may|can|are)( not)?( \w+)? "
     r"(use|implement|consider|try)|do not use|don't use|aim|focus|test|follow|pay attention|design|develop|apply|"
     r"the (function|solution|implementation|algorithm|code) (should|must) (be able to )?(handle|use|be|run|work|not use))\b",
     re.I,
@@ -244,6 +244,7 @@ class _Cleaner:
         for old, new in [
             (r"\b[Pp]ython('s)? (?=function|program|code|script|method|implementation|solution|list|string|dict|int)", ""),
             (r"\s+(in|using|with) [Pp]ython( ?3)?\b", ""),
+            (r"\bthe above (?=rules|criteria|requirements|conditions)|\bthe (?=rules above)", "the "),
             (r"\bdictionaries\b", "maps"), (r"\bDictionaries\b", "Maps"), (r"\bdictionary\b", "map"),
             (r"\bDictionary\b", "Map"), (r"\bdicts\b", "maps"), (r"\bdict\b", "map"), (r"\btuples\b", "lists"),
             (r"\bTuples\b", "Lists"), (r"\btuple\b", "list"), (r"\bTuple\b", "List"),
@@ -276,7 +277,11 @@ class _Cleaner:
                 out.append(self.prose(p))
         text = "".join(out).replace("``", "`")
         # "- `dict`: A map with ..." names a type of Python where the name of a value belongs.
-        text = re.sub(r"^(\s*[-*+]\s+)\W{0,3}(dict|map|list|tuple|set|array)\W{0,3}:\W{0,2}\s+(?=[A-Z])", r"\1", text)
+        text = re.sub(
+            r"^(\s*[-*+]\s+)\W{0,3}(dict|map|list|tuple|set|array)\W{0,3}(?:\(\w+\)\W{0,2})?:\W{0,2}\s+(?=[A-Z])",
+            r"\1",
+            text,
+        )
         return re.sub(r"(?<=\S) {2,}", " ", text).rstrip()
 
     def _whole_call(self, m: re.Match) -> str:
