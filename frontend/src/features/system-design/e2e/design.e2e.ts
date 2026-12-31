@@ -280,6 +280,162 @@ test("a large canvas opens and can be changed", async ({ page }) => {
     .toBe(4_001);
 });
 
+const shape = (id: string, more: object = {}) => ({
+  id,
+  type: "rectangle",
+  x: 0,
+  y: 0,
+  width: 200,
+  height: 100,
+  seed: 1,
+  version: 1,
+  versionNonce: 1,
+  ...more,
+});
+
+for (const [width, height] of SIZES) {
+  test(`the review shows the drawing at ${String(width)}px, and it can't be changed`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => {
+      // The browser's own save dialog would wait for an answer.
+      Object.assign(window, {
+        showSaveFilePicker: ({ suggestedName }: { suggestedName: string }) => {
+          document.documentElement.dataset["exported"] = suggestedName;
+          return Promise.resolve({
+            createWritable: () =>
+              Promise.resolve({ write: () => Promise.resolve(), close: () => Promise.resolve() }),
+          });
+        },
+      });
+    });
+    const canvas = {
+      elements: [
+        shape("a"),
+        shape("b", { x: 300, type: "ellipse" }),
+        shape("c", { y: 200, type: "embeddable", link: "https://example.com" }),
+        shape("d", { y: 200, type: "image", fileId: "f1", status: "saved" }),
+      ],
+      files: { f1: { id: "f1", mimeType: "image/png", dataURL: "https://example.com/a.png" } },
+    };
+    const loaded: string[] = [];
+    page.on("request", (request) => {
+      if (/excalidraw/i.test(request.url())) loaded.push(request.url());
+    });
+    const saved = await open(
+      page,
+      { "GET /design-prompts/clinic-reminders/review": review({ canvas }) },
+      prompt({ status: "reviewed" }),
+    );
+    await expect(page.getByText("Send reminders within 5 minutes.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Rubric" })).toBeVisible();
+    expect(loaded).toEqual([]);
+    await page.screenshot({ path: `${SHOTS}/design-review-notes-${String(width)}.png` });
+    await expectAccessible(page);
+
+    // With the keyboard only: into the drawing, around in it and out again.
+    await page.getByRole("tab", { name: "Notes" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(drawing(page)).toBeVisible();
+    await expect(page.getByText("Loading scene")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Rubric" })).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${SHOTS}/design-review-canvas-${String(width)}.png` });
+    await expectAccessible(page, { exclude: ".excalidraw" });
+    await expectNoSidewaysScroll(page);
+    const board = page.locator(".excalidraw-container");
+    const divider = page.getByRole("separator", { name: "Resize notes and review" });
+    const tabTo = async (target: typeof board, key: string) => {
+      for (let presses = 0; presses < 20; presses++) {
+        await page.keyboard.press(key);
+        if (await target.evaluate((element) => element === document.activeElement)) return;
+      }
+      throw new Error(`${key} doesn't lead there.`);
+    };
+    const picture = () =>
+      page.locator("canvas.static").evaluate((element) => {
+        // A short stand-in for the pixels, so that a failure stays readable.
+        const url = (element as HTMLCanvasElement).toDataURL();
+        return Array.from(url).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 0);
+      });
+    await tabTo(board, "Tab");
+    const before = await picture();
+    await page.keyboard.press("PageDown");
+    await expect.poll(picture).not.toBe(before);
+    await page.keyboard.press("PageUp");
+    await expect.poll(picture).toBe(before);
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Control+Backspace");
+    await page.keyboard.press("r");
+    await tabTo(divider, "Tab");
+    await tabTo(board, "Shift+Tab");
+    await tabTo(page.getByRole("tab", { name: "Canvas" }), "Shift+Tab");
+
+    // Dragging moves the view. It draws nothing.
+    const box = await drawing(page).boundingBox();
+    if (!box) throw new Error("No canvas.");
+    const drag = async (from: number, to: number) => {
+      await page.mouse.move(box.x + from, box.y + 200);
+      await page.mouse.down();
+      await page.mouse.move(box.x + to, box.y + 200, { steps: 4 });
+      await page.mouse.up();
+    };
+    await expect(page.getByTestId("toolbar-rectangle")).toHaveCount(0);
+    await drag(100, 160);
+    await expect.poll(picture).not.toBe(before);
+    await drag(160, 100);
+    await expect.poll(picture).toBe(before);
+    await board.evaluate((element) => {
+      const data = new DataTransfer();
+      const scene = { type: "excalidraw", version: 2, elements: [], appState: {} };
+      data.items.add(new File([JSON.stringify(scene)], "other.excalidraw"));
+      for (const type of ["dragover", "drop"])
+        element.dispatchEvent(
+          new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true }),
+        );
+    });
+    await page.waitForTimeout(500);
+    expect(await picture()).toBe(before);
+
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect.poll(picture).not.toBe(before);
+    await page.getByRole("button", { name: "Show all" }).click();
+    await expect.poll(picture).toBe(before);
+    await page.mouse.move(box.x + 100, box.y + 200);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, 100);
+    await page.keyboard.up("Control");
+    await expect.poll(picture).not.toBe(before);
+    await page.getByRole("button", { name: "Show all" }).click();
+    await expect.poll(picture).toBe(before);
+
+    await page.getByTestId("main-menu-trigger").click();
+    await expect(page.getByTestId("search-menu-button")).toBeVisible();
+    await expect(page.getByTestId("clear-canvas-button")).toHaveCount(0);
+    await expect(page.getByTestId("canvas-background-label")).toHaveCount(0);
+    await page.screenshot({ path: `${SHOTS}/design-review-menu-${String(width)}.png` });
+    await page.getByTestId("image-export-button").click();
+    await page.getByRole("button", { name: "Export to PNG" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-exported", /\.png$/);
+
+    await page.waitForTimeout(1_500);
+    expect(saved).toEqual([]);
+  });
+}
+
+test("a review without shapes has no canvas to open", async ({ page }) => {
+  const canvas = { elements: [shape("a", { isDeleted: true })] };
+  await open(
+    page,
+    { "GET /design-prompts/clinic-reminders/review": review({ canvas }) },
+    prompt({ status: "reviewed" }),
+  );
+  await expect(page.getByRole("region", { name: "Your notes" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Canvas" })).toHaveCount(0);
+});
+
 test("marks are saved and a failure is visible", async ({ page, log }) => {
   let refuse = true;
   const bodies: unknown[] = [];
