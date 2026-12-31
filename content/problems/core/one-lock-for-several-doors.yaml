@@ -12,7 +12,7 @@ statement: |
 
   You are given the log of the badge readers. Each item `[door, badge]` of `records` says that the badge opened the door once. The records are in no particular order, and a badge can open the same door many times.
 
-  Two doors belong together if every badge that opened one of them also opened the other. It doesn't matter how often or in which order. Return all groups of doors that belong together. A group has at least two doors and contains every door that belongs with them. Leave out doors that belong with no other door.
+  Two doors belong together if every badge that opened one of them also opened the other. It doesn't matter how often or in which order. Return all groups of doors that belong together. A group has at least two doors and contains every door that belongs with them. Leave out doors that belong with no other door. Only doors that appear in the log count.
 
   The groups can be in any order, and so can the doors in each group. If there is no group, return an empty list.
 examples:
