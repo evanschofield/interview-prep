@@ -1,21 +1,25 @@
 """The command line of the importer."""
 
 import argparse
+import json
 import shutil
 import sys
 from pathlib import Path
+
+import yaml
 
 from . import bank, pipeline, report, starters
 from .config import BANK
 
 
 def _export(folder: Path):
-    """Copies the bank with the extension that check-solutions reads. JSON is valid YAML."""
+    """Writes the bank as YAML for check-solutions, which reads no JSON. YAML would take a JSON 1e-06 for a string."""
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
     for file in sorted(BANK.glob("*.json")):
-        shutil.copyfile(file, folder / f"{file.stem}.yaml")
+        text = yaml.safe_dump(json.loads(file.read_text(encoding="utf-8")), allow_unicode=True, sort_keys=False)
+        (folder / f"{file.stem}.yaml").write_text(text, encoding="utf-8", newline="\n")
 
 
 def main():

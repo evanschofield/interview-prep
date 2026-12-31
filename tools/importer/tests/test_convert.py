@@ -4,7 +4,12 @@ from importer import convert
 
 
 def test_recognizes_statements_whose_inputs_start_at_one():
-    for text in ("1 <= arr.length <= 100", "`1 ≤ n ≤ 10^5`", "The length of the list is between 1 and 100", "at least one item"):  # fmt: skip
+    for text in (
+        "1 <= arr.length <= 100",
+        "`1 ≤ n ≤ 10^5`",
+        "The length of the list is between 1 and 100",
+        "at least one item",
+    ):
         assert convert._FROM_ONE.search(text), text
     assert not convert._FROM_ONE.search("a list of integers")
     assert convert._MENTIONS_EMPTY.search("If the list is empty, return 0.")
@@ -27,3 +32,16 @@ def test_reads_a_minimum_length():
 
 def test_the_limit_of_a_length_does_not_hide_the_limit_on_the_next_line():
     assert ("k", "value", -26.0, 26.0) in convert.bounds("1 <= length of `s` <= 1000\n-26 <= `k` <= 26", ["s", "k"])
+
+
+def test_recognizes_items_that_are_never_empty():
+    for text in (
+        "Each product will have at least one review.",
+        "`1 <= length of each string in `strs` <= 100`",
+        "1 ≤ the length of `names[i]` ≤ 10",
+    ):
+        assert convert._ITEMS_FROM_ONE.search(text), text
+    assert not convert._ITEMS_FROM_ONE.search("Each list holds numbers.")
+    assert convert._has_empty_item([["a", []]])
+    assert convert._has_empty_item(["", "a"])
+    assert not convert._has_empty_item([])

@@ -340,6 +340,7 @@ def _tests(function, cases, found, types, returns, text, shown) -> list[dict]:
         limits.append((shown[types.index(several[0])], "size", number, float("inf")))
     # Many tests try an empty list although the constraints start at 1, and the statement gives no result for it.
     filled = bool(_FROM_ONE.search(everything)) and not _MENTIONS_EMPTY.search(everything)
+    filled_items = bool(_ITEMS_FROM_ONE.search(everything)) and not re.search(r"\bempty\b", everything, re.I)
     relations = [(m[1], m[2] or m[3]) for m in _UP_TO_LENGTH.finditer(everything)]
     relations = [(shown.index(a), shown.index(b)) for a, b in relations if a in shown and b in shown]
     distinct = len(lists) == 1 == len(types) and any(_NO_REPEATS.search(c) for c in text.constraints)
@@ -360,6 +361,10 @@ def _tests(function, cases, found, types, returns, text, shown) -> list[dict]:
         if (
             not _allowed(args, types, shown, limits, distinct)
             or (filled and any(a in ([], [[]], "") for a in args))
+            or (
+                filled_items
+                and any(_has_empty_item(a) for a, t in zip(args, types, strict=True) if t["kind"] != "binary_tree")
+            )
             or any(_is_longer(args[a], args[b]) for a, b in relations)
         ):
             broken = broken or c.name == "example"
@@ -478,6 +483,18 @@ _MENTIONS_EMPTY = re.compile(r"\bempty\b|\b0`?\s*(<=|≤)\s*[`|]*((the )?(length
                              r"\bbetween `?0`? and|\brange `?\[0,|\bzero\b|\bnull\b", re.I)  # fmt: skip
 # "k <= arr.length" and "k <= the length of arr"
 _UP_TO_LENGTH = re.compile(r"\b(\w+)`?\s*(?:<=|≤)\s*(?:`?(\w+)`?\.length|(?:the )?length of `?(\w+)`?)", re.I)
+
+
+# "Each product will have at least one review" and "1 <= length of each string <= 100"
+_ITEMS_FROM_ONE = re.compile(
+    r"\beach \w+ (?:will |must )?(?:have|has|contains?) (?:at least (?:one|1)|a length (?:between|from) `?1)\b|"
+    r"\b1`? ?(?:<=|≤) ?(?:the )?length of each\b|\b1`? ?(?:<=|≤) ?`?(?:the length of )?`?\w+\[i\](?:\.length)?`? ?(?:<=|≤)",
+    re.I,
+)
+
+
+def _has_empty_item(value) -> bool:
+    return isinstance(value, list) and any(x in ([], "") or _has_empty_item(x) for x in value)
 
 
 def _is_longer(value, other) -> bool:
