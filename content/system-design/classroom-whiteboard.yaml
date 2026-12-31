@@ -1,0 +1,161 @@
+id: sd-013
+slug: classroom-whiteboard
+title: Shared whiteboards for live lessons
+difficulty: hard
+categories: [collaboration]
+prompt: |
+  An online school platform gives each live lesson a shared whiteboard. The pupils and the teacher draw, type and move things on it at the same time, each from their own computer.
+
+  The teacher can say "pens down". From then on pupils can't change the board until the teacher reopens it. The teacher marks what is on the board at that moment, so every screen must show the same thing, and it must not change afterward.
+
+  Design the service behind the whiteboard.
+clarifications:
+  - question: How many lessons run at once?
+    answer: At the busiest hour, 100,000 lessons, each with 30 pupils and 1 teacher. There are about 600,000 lessons a day on 200 school days a year.
+  - question: How much do people draw?
+    answer: At any moment about 3 people on a board are drawing or moving something. Their computers send 4 small updates a second while they do. A board is about 2 MB by the end of a lesson.
+  - question: How quickly should others see a change?
+    answer: Within half a second, for a lesson in one country.
+  - question: Can two people change the same thing?
+    answer: Yes, two can grab the same shape or text box. Either change may win, but everyone must see the same outcome. Merging two people's typing inside one box isn't needed.
+  - question: What counts as on the board at pens down?
+    answer: What the service had taken in before it took in the teacher's request. A change made at almost the same instant may fall either side. A pupil whose change didn't count must be able to see that.
+  - question: What about a pupil who was offline?
+    answer: They may go on drawing, and it's added when they reconnect if the board hasn't been closed in between. After pens down it isn't added, whenever they say they drew it.
+  - question: What can be lost in a failure?
+    answer: Nothing that another person has already seen on their screen, and nothing in a pens-down result. A pupil's own last strokes may need to be sent again.
+  - question: How long are boards kept?
+    answer: Each pens-down result and the final board are kept for a year.
+  - question: What can the teacher do after pens down?
+    answer: Write comments on top. Those are kept apart from the pupils' work.
+stage_guidance:
+  requirements: List what the service must do and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the rates of messages in and out and the amount of data.
+  api: Describe what a device and the service send each other, including the error cases.
+  data_model: Decide what you store, how it is organized and what is kept only in memory.
+  high_level: Name the main components and follow one stroke from one screen to another.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: authority
+    stage: requirements
+    criterion: Sees that pens down needs one authority on order
+    look_for: "Required: all screens agree on which changes came before the close, so changes can't simply be merged whenever they arrive. Extra: a device's own clock is not trusted."
+  - id: rates
+    stage: estimates
+    criterion: Calculates the incoming and outgoing message rates
+    look_for: "Required: about 1.2 million changes a second in, and a much larger number out because each goes to about 30 screens. Extra: combines changes into fewer messages."
+  - id: beyond-one
+    stage: estimates
+    criterion: Shows that the load needs many machines
+    look_for: "Required: compares the write or message rate with a stated capacity of one database or server. Extra: derives a number of machines."
+  - id: protocol
+    stage: api
+    criterion: Makes resending safe
+    look_for: "Required: each change has an identity from the sending device, and a resend is not applied twice. Extra: a resend can't overtake or skip an earlier change."
+  - id: stale-opening
+    stage: api
+    criterion: Refuses changes made for an earlier opening
+    look_for: "Required: a change drawn before a close is not added after the board reopens. Extra: the sender is told and the stroke is removed from its screen."
+  - id: stored
+    stage: data_model
+    criterion: Stores changes and periodic copies of the board
+    look_for: "Required: the history needed to rebuild a board, and a saved copy so that rebuilding is bounded. Extra: the duplicate state is part of that copy."
+  - id: partition
+    stage: high_level
+    criterion: Groups each board's changes in one place in order
+    look_for: "Required: the data is split by board, and one order exists for a board's changes including the close. Extra: says how devices reach the right machine after it moves."
+  - id: close
+    stage: deep_dives
+    criterion: Decides pens down against the same order as the strokes
+    look_for: "Required: the close is ordered with the changes, and the saved result is made from that point. Extra: a second machine reaching the same point produces the same result."
+  - id: durability
+    stage: deep_dives
+    criterion: Shows a change to others only after it will survive
+    look_for: "Required: states what copies exist before others see a change and what happens when too few are available. Extra: gives the latency cost."
+  - id: recovery
+    stage: deep_dives
+    criterion: Recovers a failed or replaced board machine
+    look_for: "Required: the new machine rebuilds from a saved copy and later changes, and devices resynchronize. Extra: an old machine that is still running can't make screens disagree."
+  - id: limits
+    stage: trade_offs
+    criterion: Names the costs of one order for each board
+    look_for: "Required: drawing is unconfirmed when offline or when the service lags, and two moves of one shape overwrite. Extra: measures the delay from send to confirmation."
+follow_ups:
+  - A pupil's stroke leaves their computer just before the teacher presses pens down and arrives just after. What do they see?
+  - The machine holding a board stops in the middle of a lesson. What does each person see, and for how long?
+  - A pupil draws on a train with no connection for 5 minutes. The teacher closes and reopens the board in that time. What happens to the drawing?
+  - The company wants the teacher to replay how a pupil built an answer. What do you change?
+sample_answer:
+  stages:
+    requirements: |
+      Show changes to everyone on a board within half a second. Let the teacher close and reopen it, and save the exact board at each close and at the end. Voice, video and accounts are out of scope.
+
+      The key requirement is agreement: there is one order of events on a board, and "pens down" has a place in it. Merging changes whenever they turn up, as offline editors do, can't promise that the marked board stays fixed. So a server decides, and a pupil's own screen is only provisional until it does.
+    estimates: |
+      Changes in: 100,000 boards × 3 drawing × 4 is 1.2 million a second. A record has IDs for the board (16 bytes), device session (16) and object (16), a counter (8), the opening number (4), a type (2), about 80 bytes of points and about 58 of record overhead: 200 bytes, or 240 MB/s. With 3 copies that is 720 MB/s.
+
+      Assume one database primary with a synchronous standby commits 50,000 small writes a second. This is 24 times that, so changes are spread by board over many machines.
+
+      Messages out: sending each board's new changes together every 200 ms is 100,000 × 31 × 5 = 15.5 million messages a second. At an assumed 100,000 per gateway that is about 155 gateways for 3.1 million connections.
+
+      Keeping the change log for 2 hours takes 1.7 TB per copy. Final boards are 600,000 × 2 MB = 1.2 TB a day, 240 TB a year, before compression.
+    api: |
+      A device holds a connection to a gateway and sends `{board, session, counter, opening, object, change}`. The session ID is new on each page load, and the counter rises by 1 in it. The gateway adds the user and role from the sign-in; it never takes them from the message. The teacher's `close` and `open` are changes of the same form, and the platform sends a last `close` when the lesson ends.
+
+      The service sends each board's devices `{from, to, changes, refused}`, where `from` and `to` are log positions, and at least one message a second. A device that sees a gap asks for the whole board. After 3 quiet seconds it shows "not up to date".
+
+      A device keeps unconfirmed changes and sends them again in order after reconnecting. A counter that is already used isn't applied again, and the reply repeats whether that change was applied or refused. A counter that skips one is refused, and the device resends from the last applied one. A change carrying a different opening number from the board's, or a pupil's change to a closed board, is refused and uses up its counter.
+
+      `GET /boards/{id}/results/{opening}` returns a saved result after an access check.
+    data_model: |
+      **Change log**, in 2,000 partitions, chosen by a hash of the board ID. All records of a board, including close and open, are in one partition and so have one order.
+
+      **Board state**, in memory: objects, open or closed, opening number, each session's last counter and refused counters, and position.
+
+      **Snapshot**, in object storage: all of that state, written for each changed board every 2 minutes, named by board, log generation and position. Readers take the latest. At an assumed 250 KB compressed this is about 830 writes and 210 MB a second.
+
+      **Result**, in object storage: the board at a close or at lesson end, named by board, log generation and opening, and written only if absent.
+
+      The log keeps 3 copies in separate zones and confirms a write when the in-sync copies, at least 2, have it. No stale copy may become leader. The log generation is a number raised if a log ever has to be recreated, because positions then restart.
+    high_level: |
+      1. The device draws the stroke at once, marked as unconfirmed, and sends it.
+      2. The gateway checks that the user belongs to the lesson, drops the connection of anyone removed, and appends to the board's partition.
+      3. A **board server**, one for each partition, reads the record after it is stored, applies it to the board and sends it to the gateways.
+      4. Devices show it. For the sender it is now confirmed.
+
+      About 60 board servers share the partitions, at an assumed 20,000 records a second each. The log service gives each partition to one server and moves it when that server fails. Gateways follow that assignment.
+
+      Nothing is shown to others before the log has it, so nothing anyone saw can vanish.
+    deep_dives: |
+      **Pens down.** The close is a record like any other. Applying records in order, the board server sets the board closed, writes the result file and then tells devices "closed, here is the result". Every device replaces its view with that file, and teachers mark the file.
+
+      A stroke placed before the close is in the file. One placed after it is refused, however early it was drawn, and disappears from the pupil's screen with a notice. After `open` the opening number is higher, so a stroke held in an offline device for the old opening is still refused. The device may offer to draw it again as a new change.
+
+      If the server crashes after reading the close, its successor reads the same record and writes the same file. If the file exists, it keeps it and announces it. If the teacher's request gets no reply, sending it again is harmless.
+
+      **Failover.** Each board server saves, as its partition's read position, the oldest change that isn't yet in a snapshot. A new owner starts there, loads each board's latest snapshot, applies the later records and skips what a snapshot already has. In 2 minutes a partition receives 72,000 records, and a server with 33 partitions about 2.4 million, a few seconds of work at an assumed 500,000 a second. Meanwhile screens stop confirming.
+
+      An old owner that is still running needs no lock to make it harmless. It reads the same log, so anything it computes matches, it can't add to the history, and its snapshots don't overwrite newer ones. It can only be behind. Devices ignore positions they already have and notice the missing heartbeat.
+
+      A new joiner gets the board at position P from the board server, then changes after P.
+    trade_offs: |
+      A pupil can't see their work "land" without the server, and offline drawing may be rejected. That is the price of a result that never moves.
+
+      Two people moving one shape produce one winner and no merge. Text inside one box is replaced as a whole.
+
+      Every change waits for the replicated log, adding roughly 10 ms. When a partition has fewer than 2 copies available, its boards stop accepting changes rather than showing work that might be lost.
+
+      A board is never split, so one very large shared board would hit the limit of a single server. Lessons are small.
+
+      Only snapshots and results are kept. Replaying how an answer was built would need the log archived, up to 240 MB/s before compression.
+
+      Watch time from send to confirmation, how far each board server is behind the log, snapshot age and refused changes. A lag alert matters most: it delays pens down, although it doesn't change which strokes count.
+  alternatives:
+    - choice: Devices merge changes themselves with conflict-free data types
+      when_better: People work offline for long periods and nothing has to be frozen at a moment, as with shared notes.
+    - choice: One server per board holds it in memory and saves it every few seconds
+      when_better: Losing a few seconds of drawing is acceptable. It avoids the replicated log and its cost.
+    - choice: Store every change as a row in one database that also orders them
+      when_better: A few hundred lessons run at once. It is the simplest design that still has one order.
+related_lessons: [concurrency, consistency-and-cap]
