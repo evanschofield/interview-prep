@@ -1,0 +1,122 @@
+id: sd-021
+slug: fish-clock-auction
+title: A falling-price fish auction with remote buyers
+difficulty: medium
+categories: [matching]
+prompt: |
+  A fishing harbor sells each morning's catch on auction clocks. For each lot, the price starts high and falls steadily until a buyer presses a button, and that buyer gets the lot at that price. Some buyers sit in the hall, and more and more buy from their own offices.
+
+  Remote buyers complain that when they press at the same moment as someone in the hall, they always lose.
+
+  Design the system that runs the auction.
+clarifications:
+  - question: How large is it?
+    answer: 4 clocks run at once, and each sells 1,500 lots in a morning, one about every 6 seconds. 300 buyers sit in the hall and 500 are remote. A buyer can follow all 4 clocks.
+  - question: How does the price fall?
+    answer: From a starting price set for each lot, by 10 cents every 100 milliseconds. A typical lot sells after about 3 seconds.
+  - question: How slow are the connections?
+    answer: A few milliseconds in the hall. A remote round trip is usually below 150 milliseconds, and sometimes over a second.
+  - question: What does fair mean here?
+    answer: A buyer who presses at a higher price on their screen should win, whether in the hall or remote, as long as their connection is normal.
+  - question: Can the harbor control the buyers' computers?
+    answer: No. Buyers use the harbor's application on their own machines, and someone could change what it sends.
+  - question: Does a buyer have to take the whole lot?
+    answer: No. Before pressing, a buyer sets how many boxes they want. The remaining boxes go on the clock again at once.
+  - question: Is there a spending limit?
+    answer: Each buyer has a daily limit set by the harbor, across all clocks. It must never be exceeded.
+  - question: What if two buyers press at the same price?
+    answer: The winner is drawn by lot.
+  - question: What may happen in a failure?
+    answer: A clock may pause briefly and start a lot again, but the fish must ship by 10:00. A box is never sold twice, and the harbor must be able to show a buyer why they lost.
+stage_guidance:
+  requirements: List what the auction must do and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the rates of lots, messages and writes, and the time a morning takes.
+  api: Describe the messages between a buyer's screen and the server, including the error cases.
+  data_model: Decide what you keep about lots, presses, sales and buyers.
+  high_level: Name the main components and follow one lot from start to sale.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: fairness
+    stage: requirements
+    criterion: Says what decides the winner
+    look_for: "Required: order of arrival at the server disadvantages distant buyers, so the rule must use something else, up to a stated limit. Extra: the buyers' software can't be trusted."
+  - id: load
+    stage: estimates
+    criterion: Shows that the load is small and the timing is tight
+    look_for: "Required: under one lot a second and at most some thousands of messages a second. Extra: adds up how much any waiting time lengthens a morning."
+  - id: clock-protocol
+    stage: api
+    criterion: Shows the same price everywhere without relying on a stream of ticks
+    look_for: "Required: screens work out the price from a start time and a shared clock estimate, or an equivalent that isn't skewed by each connection's delay. Extra: a press names the clock, lot and attempt."
+  - id: money
+    stage: data_model
+    criterion: Keeps a buyer within the limit across clocks
+    look_for: "Required: money is reserved or checked and charged in one step on the buyer's record, so two clocks can't both spend it. Extra: releases reservations of losing presses."
+  - id: authority
+    stage: high_level
+    criterion: Has one place that decides each clock's sales
+    look_for: "Required: one server or transaction decides the winner of a lot, and the sale is stored before it is announced. Extra: each box can be sold once."
+  - id: window
+    stage: deep_dives
+    criterion: Waits a bounded time for slower presses
+    look_for: "Required: a rule for how late a press may arrive and still count, when the lot closes, and why no better press can arrive after that. A design that measures each buyer's delay instead meets this if it bounds the allowance and says how it can be gamed."
+  - id: cheating
+    stage: deep_dives
+    criterion: Limits what a modified application can gain
+    look_for: "Required: bounds what a press may claim and reveals nothing about other presses until the lot is closed. Extra: states the advantage that remains."
+  - id: failover
+    stage: deep_dives
+    criterion: Replaces a failed clock server without selling twice
+    look_for: "Required: the sale checks that the server is still the current one, or an equivalent that stops a stalled old server, and presses for an earlier attempt are refused. Extra: frees the reserved money."
+  - id: cost
+    stage: trade_offs
+    criterion: Names who pays for the fairness rule
+    look_for: "Required: a longer wait slows the sale and a shorter one excludes slow connections. Extra: what buyers in the hall lose, and what to record about late presses."
+follow_ups:
+  - A remote buyer's connection stalls for a second just as a lot starts. What do they see, and can they still win?
+  - A buyer rewrites the application to claim whatever price suits them. What can they gain?
+  - The server of one clock stops responding for 5 seconds and then carries on. What happens to the lot?
+  - A buyer is winning lots on two clocks at once and is close to the limit. What happens?
+sample_answer:
+  stages:
+    requirements: |
+      Run 4 falling-price clocks, take one press per buyer for each lot attempt, sell the boxes to the highest price pressed and offer the rest again. Limits hold, no box sells twice, and every decision can be explained later. Catalog and payment collection are out of scope.
+
+      Fairness for normal connections matters most, then keeping the pace.
+    estimates: |
+      6,000 lots in a morning are under 1 a second, and 1,500 lots × 6 seconds fill 2.5 hours. 800 buyers getting a start and a result for 4 clocks every 6 seconds are about 1,100 messages a second. Even 20 presses a lot are only 13 writes a second. Capacity isn't a problem. Delay and correctness are.
+    api: |
+      The server sends `start {clock, epoch, lot, attempt, startPrice, startTime, boxes}` about a second ahead. The application estimates the server's clock from regular pings, using the fastest one, and draws the price from the time. A late message doesn't shift the price shown.
+
+      A press sends `{clock, epoch, lot, attempt, price, boxes}`, where `price` is what the screen showed. The replies are `received`, `limit reached` or `too late`. After the lot closes, everyone gets `result`.
+    data_model: |
+      `buyer(id, limit, committed)`, where committed is spent plus reserved. `clock(id, epoch)`. `lot` with its remaining boxes. `press` with claimed price, arrival time, outcome and reservation. `sale(lot, attempt, buyer, price, boxes)`, unique on lot and attempt. All are in one relational database with a synchronous standby.
+    high_level: |
+      Each clock has one **clock server** process, which owns its timing and decides its lots. Buyers hold a connection to it.
+
+      A press arrives and is stamped. The server checks its price and timing, then reserves price × quantity with `UPDATE buyer SET committed = committed + :a WHERE id = :b AND committed + :a <= limit`. When the lot closes, one transaction records the sale, keeps the winner's money committed, releases the others and reduces the boxes. Only then is the result announced.
+    deep_dives: |
+      **The window.** Let `t(p)` be the moment the server's clock shows price `p`. A press claiming `p` counts if it arrives between `t(p)` minus 100 ms, for clock error, and `t(p) + W`, with `W` = 300 ms. The lot closes at `t(best) + W`, where `best` is the highest counted claim so far. A better press would have a higher price, so an earlier `t`, so an earlier deadline than that: none can arrive later. Ties are drawn at random and the draw is logged.
+
+      **Secrecy.** Screens don't stop when someone presses. They keep falling until the result and then jump back to the winning price. A modified application can claim a price shown up to about `W` earlier, but it pays that price and knows nothing about other presses. Its gain is some hundreds of milliseconds to change its mind. Without secrecy, it could outbid each press by 10 cents.
+
+      **Failure.** A standby raises the clock's `epoch`, releases the reservations of older epochs and restarts the unsold lot. Reserving and selling each lock the clock row and check the epoch in their transaction, so a stalled old server can do neither. Screens drop messages of older epochs and reconnect. A server that notices it stalled during a lot restarts it too, because presses may be waiting unread with a false arrival time.
+    trade_offs: |
+      `W` adds up to 0.3 seconds a lot, 7.5 minutes over 1,500 lots. A larger one admits slower connections and lengthens the advantage of a cheating application. Buyers above it lose, so show each one their delay and warn them. Hall buyers give up their head start and see the clock overshoot before it jumps back.
+
+      A buyer near the limit can be refused on one clock while a losing reservation on another is still open, for under a second.
+
+      The error of each screen's clock estimate shifts when its owner sees a price, by some tens of milliseconds. It can't be removed.
+
+      **Recovery.** Promote only the synchronous standby, after cutting off the old primary. After a restore from backup, set new epochs higher than any used and check the sales against printed labels and buyers' records before reopening.
+
+      Watch refused late presses by buyer, lots restarted, connection delays and how far behind schedule each clock is.
+  alternatives:
+    - choice: Judge presses by arrival time minus each buyer's measured delay
+      when_better: The application can't be trusted to report a price and delays are steady. A buyer can then delay the pings to seem farther away, so the allowance needs a cap.
+    - choice: Everyone, including the hall, sends one secret offer per lot before a short deadline
+      when_better: The harbor is willing to change the sale format. Delay stops mattering, but the falling clock and its pace are lost.
+    - choice: First press to arrive wins
+      when_better: All buyers are in the hall on equal equipment. It is simpler and the clock stops at once.
+related_lessons: [concurrency]
