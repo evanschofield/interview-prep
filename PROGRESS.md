@@ -6,7 +6,7 @@
 
 - Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The author is adding the drawing to the design review.
 - Reviewed, author is fixing the findings: algorithm lessons batch 1.
-- Running: `dataset-importer`, core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`).
+- Running: `dataset-importer`, design prompts batch 3 (`sd-020` to `sd-026`), core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`).
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
 - Merged after review: 8 pilot problems, 24 lessons (5 pilot, 3 foundations, 16 data structures), 18 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
