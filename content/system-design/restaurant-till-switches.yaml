@@ -87,13 +87,13 @@ sample_answer:
     api: |
       `PUT /switches/{id}` sets the target restaurants, the lowest app version that knows the feature and on or off. It carries the version the manager saw, and a stale one gets `409`. `POST /switches/{id}/off` needs no version and always works. It raises the version, so an older edit can't turn the switch back on.
 
-      `POST /restaurants/{id}/sync`, signed with the restaurant's key, sends the active features, the revision last applied and the app versions of its devices. The reply holds a `generation`, a `revision`, the opening hours and the switches that should be on there.
+      `POST /restaurants/{id}/sync`, signed with the restaurant's key, sends the active features, the revision last applied and the app versions of its devices. The reply holds a `generation`, a `revision`, the opening hours and the switches that should be on there, each with its version.
     data_model: |
       The company keeps `switch` (version, targets, lowest app version, off), `restaurant`, a change history and one `revision` row. Every change to switches, targets or opening hours raises that row in the same transaction. Because changes queue for its lock, a higher revision is never visible before a lower one. A sync reads revision and switches in one repeatable read transaction. For each restaurant the last report is stored.
 
       A percentage selects restaurants by a hash of switch and restaurant IDs, so raising it keeps those already chosen. Only the company's servers compute it.
 
-      The local server keeps on disk the **wanted** set from the company, the **active** set and its appointment number. Each other till keeps a copy of the active set and number.
+      The local server keeps on disk the **wanted** set from the company, the **active** set and its appointment number. Each other till keeps a copy of the active set, any turn-offs made by staff and the number.
     high_level: |
       1. A manager turns a switch on. The database records it.
       2. Within 30 seconds, an online local server syncs and stores the new wanted set. It ignores a reply with a lower generation and revision than the last one applied.
@@ -110,7 +110,7 @@ sample_answer:
 
       **Ahead of time.** A change downloaded in the afternoon activates that night, even if the connection fails in between. A restaurant that was offline at the change activates at the first closed time after it hears of it.
     trade_offs: |
-      A turn-on can take a day, and longer for a restaurant that is offline or has one old device. That is the price of never changing mid-service. The plain-text rule limits what a feature may do. One that replaces the order format needs both formats supported for a release, and can be turned on but not casually turned off.
+      A turn-on can take a day, and longer for a restaurant that is offline or has one old device. That is the price of never changing mid-service. The plain-text rule limits what a feature may do. A feature that replaces the order format breaks that rule, so every device needs both formats for a release, and it shouldn't be turned off while orders are open.
 
       An offline restaurant can't be reached. Give staff a local "turn off" for each feature, used with support on the phone. It lasts until the company's next change to that switch.
 
