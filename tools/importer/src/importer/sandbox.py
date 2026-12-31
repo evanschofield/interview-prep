@@ -127,4 +127,4 @@ def verdict(problem: dict, result: dict) -> str:
 
 
 def _from_statement(test_id: str) -> bool:
-    return bool(re.fullmatch(r"(example|statement)(-\d+)?", test_id))
+    return bool(re.fullmatch(r"(example|hidden-statement)(-\d+)?", test_id))

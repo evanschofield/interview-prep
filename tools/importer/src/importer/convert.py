@@ -313,13 +313,14 @@ def _examples(row, checked, types, returns) -> list[Case]:
 
 
 def _test_id(name: str, function: str, used: set[str]) -> str:
+    """Names a hidden test. The prefix makes the ID easy to find if it ever leaks, unlike a plain word such as "empty"."""
     parts = [w for w in words(name.removeprefix("test")) if re.fullmatch(r"[a-z0-9]+", w)]
     for w in words(function):
         if w in parts:
             parts.remove(w)
-    while len("-".join(parts)) > 32:
+    while len("-".join(parts)) > 29:
         parts.pop()
-    base = "-".join(parts) or "case"
+    base = "hidden-" + ("-".join(parts) or "case")
     result, i = base, 2
     while result in used:
         result, i = f"{base}-{i}", i + 1

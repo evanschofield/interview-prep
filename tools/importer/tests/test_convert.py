@@ -45,3 +45,11 @@ def test_recognizes_items_that_are_never_empty():
     assert convert._has_empty_item([["a", []]])
     assert convert._has_empty_item(["", "a"])
     assert not convert._has_empty_item([])
+
+
+def test_hidden_tests_have_distinctive_ids():
+    used = {"example-1"}
+    assert convert._test_id("test_empty", "add_all", used) == "hidden-empty"
+    assert convert._test_id("test_empty", "add_all", used) == "hidden-empty-2"
+    assert convert._test_id("test_add_all", "add_all", used) == "hidden-case"
+    assert len(convert._test_id("test_" + "word_" * 20, "add_all", used)) <= 36

@@ -2,6 +2,7 @@ import ast
 
 import pytest
 
+from importer import cost
 from importer.complexity import Unknown, analyze
 
 LIST = {"kind": "list", "of": {"kind": "int"}}
@@ -112,3 +113,9 @@ def test_sizes_that_belong_together(source, types, expected):
 def test_height_of_a_tree_counts_as_memory():
     source = "def f(root):\n    if root is None:\n        return 0\n    return 1 + f(root.left) + f(root.right)\n"
     assert bounds(source, [{"kind": "binary_tree", "of": INT}]) == ("O(n)", "O(h)")
+
+
+def test_the_order_of_equal_terms_is_fixed():
+    n, m = cost.sym("n"), cost.sym("m")
+    bound = n * m * n.log() + n * m * m.log()
+    assert bound.show({"n": "n", "m": "m"}, ["n", "m"]) == "n * m log m + n * m log n"

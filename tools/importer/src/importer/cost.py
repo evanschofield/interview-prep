@@ -97,7 +97,8 @@ class Cost:
             return parts
 
         terms = []
-        for m in sorted(self.monos, key=lambda m: (-sum(p for _, p, _ in m), [rank(s) for s, _, _ in m])):
+        # The monomial itself decides ties. Without it, the order would change between runs, because a set has none.
+        for m in sorted(self.monos, key=lambda m: (-sum(p for _, p, _ in m), [rank(s) for s, _, _ in m], m)):
             parts = [f for s, p, q in sorted(m, key=lambda x: rank(x[0])) for f in factor(s, p, q)]
             logs = [f for f in parts if f.startswith("log")]
             parts = [f for f in parts if not f.startswith("log")] + logs
