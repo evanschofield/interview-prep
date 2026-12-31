@@ -10,7 +10,7 @@ from .config import DATASET, REPORT, REVISION
 from .pipeline import reviewed
 
 ORDER = ("Reference solution", "Tests", "Types", "Statement", "Known problem", "Technique", "Results", "Duplicates",
-         "Review", "Sandbox", "Balance")  # fmt: skip
+         "Review", "Trivial", "Sandbox", "Balance")  # fmt: skip
 LEVELS = ("easy", "medium", "hard")
 
 

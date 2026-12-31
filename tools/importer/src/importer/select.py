@@ -1,9 +1,11 @@
 """Removes near-duplicates and balances the topics and difficulties of the bank."""
 
+import re
 from collections import Counter, defaultdict
 
+from .config import DROP_TRIVIAL, TRIVIAL_LINES
 from .convert import Candidate
-from .dedupe import Index, core_problems
+from .dedupe import Index, core_problems, sort_method
 
 # How many problems one topic can have. The dataset has far more simple array and string problems than anything else.
 TOPIC_LIMITS = {"arrays-hashing": 600, "math-geometry": 150}
@@ -40,6 +42,28 @@ def unique(found: list[Candidate]) -> tuple[list[Candidate], Counter]:
         else:
             rejected["Duplicates", reason] += 1
     return kept, rejected
+
+
+def is_trivial(problem: dict) -> str | None:
+    """Returns why a problem counts as a trivial exercise, or None. The bank keeps them unless DROP_TRIVIAL is set."""
+    name = problem["signature"]["name"]
+    if problem["difficulty"] != "easy":
+        return None
+    if sort_method(name) and not re.search(r"[a-z]Sorted|^merge", name):
+        return "names a sorting method"
+    if problem["topics"][0] != "arrays-hashing":
+        return None
+    # The code is formatted, and the body of the method starts at the second level.
+    lines = problem["solutions"][0]["code"]["python"].splitlines()
+    body = [x for x in lines if x.startswith(" " * 8) and x.strip() and not x.strip().startswith("#")]
+    return "has a very short solution" if len(body) <= TRIVIAL_LINES else None
+
+
+def without_trivial(found: list[Candidate], drop: bool = DROP_TRIVIAL) -> tuple[list[Candidate], Counter]:
+    """Removes trivial exercises if the setting asks for it."""
+    reasons = [is_trivial(c.problem) if drop else None for c in found]
+    rejected = Counter(("Trivial", r) for r in reasons if r)
+    return [c for c, r in zip(found, reasons, strict=True) if r is None], rejected
 
 
 def balance(found: list[Candidate], target: int = TARGET) -> tuple[list[Candidate], Counter]:

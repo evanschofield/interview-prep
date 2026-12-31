@@ -27,3 +27,8 @@ MAX_TESTS = 20
 # The largest JSON form of one test, and of all tests of a problem.
 MAX_TEST_BYTES = 4_000
 MAX_TESTS_BYTES = 12_000
+
+# Whether to leave out trivial exercises: easy list and string problems whose reference solution has at most
+# TRIVIAL_LINES lines without its signature, and easy problems that only name a sorting method.
+DROP_TRIVIAL = False
+TRIVIAL_LINES = 8

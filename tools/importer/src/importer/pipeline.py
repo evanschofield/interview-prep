@@ -133,8 +133,10 @@ def readable(found: list[Candidate]) -> tuple[list[Candidate], Counter]:
     faults, copies = reviewed()
     kept, rejected = select.unique([c for c in found if c.problem["source"]["question_id"] not in faults])
     left = [c for c in kept if c.problem["source"]["question_id"] not in copies]
+    left, trivial = select.without_trivial(left)
+    rejected += trivial
     rejected["Review", "is faulty"] = sum(c.problem["source"]["question_id"] in faults for c in found)
-    rejected["Review", "copies another problem"] = len(kept) - len(left)
+    rejected["Review", "copies another problem"] = len(kept) - len(left) - trivial.total()
     return left, rejected
 
 

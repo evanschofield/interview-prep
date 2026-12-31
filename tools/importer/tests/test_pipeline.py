@@ -147,3 +147,12 @@ def test_a_duplicate_replaces_a_faulty_problem_but_not_a_copy(monkeypatch):
     assert reviewed_ids(monkeypatch, {}, {}) == {"first_train", "oldest_tree"}
     assert reviewed_ids(monkeypatch, {"first_train": "x"}, {}) == {"the_earliest", "oldest_tree"}
     assert reviewed_ids(monkeypatch, {}, {"first_train": "x"}) == {"oldest_tree"}
+
+
+def test_trivial_exercises_stay_unless_the_setting_drops_them():
+    found = [convert(ROW)]
+    assert found[0].problem["difficulty"] == "easy"
+    assert select.without_trivial(found, drop=False) == (found, {})
+    left, rejected = select.without_trivial(found, drop=True)
+    assert left == []
+    assert rejected == {("Trivial", "has a very short solution"): 1}
