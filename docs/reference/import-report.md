@@ -1,6 +1,6 @@
 # KodCode import report
 
-The community bank has 534 problems from [KodCode/KodCode-V1](https://huggingface.co/datasets/KodCode/KodCode-V1) at
+The community bank has 345 problems from [KodCode/KodCode-V1](https://huggingface.co/datasets/KodCode/KodCode-V1) at
 revision `97d81f0695ddd7c5c02bfe16436db9a17a4a21e5`. This report is written by the importer, `tools/importer`. Don't edit it by hand.
 
 ## Rows after each step
@@ -15,16 +15,17 @@ It never reads the `use_with_caution` split.
 | Step | Rejected | Left |
 |---|---:|---:|
 | Reference solution | 14,199 | 24,249 |
-| Tests | 6,841 | 17,408 |
-| Types | 1,752 | 15,656 |
-| Statement | 6,367 | 9,289 |
-| Known problem | 3,906 | 5,383 |
-| Technique | 2,836 | 2,547 |
-| Results | 165 | 2,382 |
-| Duplicates | 1,539 | 843 |
-| Review | 303 | 540 |
-| Sandbox | 6 | 534 |
-| Balance | 0 | 534 |
+| Tests | 6,866 | 17,383 |
+| Types | 1,753 | 15,630 |
+| Statement | 6,297 | 9,333 |
+| Known problem | 4,528 | 4,805 |
+| Technique | 2,649 | 2,156 |
+| Results | 155 | 2,001 |
+| Duplicates | 1,199 | 802 |
+| Review | 452 | 350 |
+| Trivial | 0 | 350 |
+| Sandbox | 5 | 345 |
+| Balance | 0 | 345 |
 
 A row counts at the first step that rejects it. If a problem is faulty or fails in the sandbox, another one of its group
 of duplicates takes its place. If a problem copies a known one, its whole group goes.
@@ -67,24 +68,22 @@ The table uses the first topic of each problem.
 
 | Topic | easy | medium | hard | Total |
 |---|---:|---:|---:|---:|
-| arrays-hashing | 362 | 9 | 0 | 371 |
-| math-geometry | 40 | 0 | 0 | 40 |
-| graphs | 2 | 18 | 1 | 21 |
-| trees | 16 | 0 | 0 | 16 |
-| binary-search | 13 | 0 | 0 | 13 |
-| bit-manipulation | 13 | 0 | 0 | 13 |
-| advanced-graphs | 0 | 6 | 4 | 10 |
-| stacks | 8 | 0 | 1 | 9 |
-| intervals | 5 | 3 | 1 | 9 |
-| heaps | 1 | 7 | 0 | 8 |
-| two-pointers | 5 | 1 | 0 | 6 |
-| dp-2d | 0 | 3 | 2 | 5 |
-| backtracking | 0 | 4 | 0 | 4 |
-| dp-1d | 1 | 3 | 0 | 4 |
-| greedy | 0 | 1 | 1 | 2 |
-| sliding-window | 1 | 1 | 0 | 2 |
+| arrays-hashing | 258 | 6 | 0 | 264 |
+| math-geometry | 38 | 0 | 0 | 38 |
+| binary-search | 8 | 0 | 0 | 8 |
+| graphs | 0 | 7 | 0 | 7 |
+| bit-manipulation | 7 | 0 | 0 | 7 |
+| advanced-graphs | 0 | 2 | 2 | 4 |
+| trees | 4 | 0 | 0 | 4 |
+| two-pointers | 2 | 1 | 0 | 3 |
+| intervals | 1 | 0 | 1 | 2 |
+| dp-1d | 1 | 1 | 0 | 2 |
+| heaps | 0 | 2 | 0 | 2 |
+| dp-2d | 0 | 1 | 0 | 1 |
+| greedy | 0 | 0 | 1 | 1 |
+| sliding-window | 1 | 0 | 0 | 1 |
 | linked-lists | 1 | 0 | 0 | 1 |
-| **Total** | 468 | 56 | 10 | 534 |
+| **Total** | 321 | 20 | 4 | 345 |
 
 - The dataset has no useful difficulty. The importer combines its pass rate with the technique and the length of the
   reference solution.
@@ -92,10 +91,44 @@ The table uses the first topic of each problem.
 - Hard problems are rare, because most hard questions of the dataset are copies of known problems, have several correct
   results or use classes. The importer doesn't relabel others to fill the gap.
 
+## Trivial exercises
+
+Many problems need only a few lines. The setting `DROP_TRIVIAL` in `config.py` leaves them out, and it is
+off. It removes easy problems of the topic `arrays-hashing` whose solution has at most 8 lines, and easy
+problems that only name a sorting method.
+
+| Group | All | Without trivial exercises |
+|---|---:|---:|
+| Topic: arrays-hashing | 264 | 69 |
+| Topic: math-geometry | 38 | 38 |
+| Topic: binary-search | 8 | 8 |
+| Topic: graphs | 7 | 7 |
+| Topic: bit-manipulation | 7 | 7 |
+| Topic: advanced-graphs | 4 | 4 |
+| Topic: trees | 4 | 4 |
+| Topic: two-pointers | 3 | 3 |
+| Topic: intervals | 2 | 2 |
+| Topic: dp-1d | 2 | 2 |
+| Topic: heaps | 2 | 2 |
+| Topic: dp-2d | 1 | 1 |
+| Topic: greedy | 1 | 1 |
+| Topic: sliding-window | 1 | 1 |
+| Topic: linked-lists | 1 | 1 |
+| Difficulty: easy | 321 | 126 |
+| Difficulty: medium | 20 | 20 |
+| Difficulty: hard | 4 | 4 |
+| **Total** | 345 | 150 |
+
+An agent read 30 of the problems that the setting would remove (seed 2025). It found 26 trivial. "Is submatrix present",
+"Radix sort", "Remove consecutive duplicates" and "K nearest neighbors" need more thought, and the last one was then
+removed as a copy of a known problem. So about one in ten of the removed problems is a good short one. Others that the setting
+would remove although they are useful are "Is string accepted", "Rename on conflict", "Replace words", "Find missing
+integer", "Insertion sort with trace", "Find intersecting intervals" and "Polynomial derivative".
+
 ## Checks
 
 - **Reference solutions:** each one ran twice in new containers against all tests of its problem. Both runs had to give
-  the expected results in less than a third of the time limit. The bank files contain 4,448 tests.
+  the expected results in less than a third of the time limit. The bank files contain 2,862 tests.
 - **Other languages:** the starter code and driver of 120 problems were compiled in each language. The sample covers
   every type that a parameter or result of the bank uses. The dataset has only Python solutions, so correct solutions
   in other languages weren't tested.
@@ -114,72 +147,76 @@ The table uses the first topic of each problem.
   reference solution, and from facts about the tests.
 - **Complexity:** the importer derives an upper bound from the reference solution. It rejects a problem if it can't. A
   bound can be higher than the best possible one, for example for a list that is built one character at a time.
-- **Known problems:** the importer compares names, phrases and examples with lists that were written from memory. A copy
-  that uses other words and examples can remain.
+- **Promises about the input:** rules read each sentence of the constraints and of the input section, and drop tests that
+  break it. They can't read every sentence, so an agent also compared the constraints with the start of every test.
+- **Known problems:** the importer compares names, parts of names, tasks, phrases and examples with lists that were
+  written from memory. A copy that uses other words and examples can remain.
 
 ## Review of all statements
 
 An agent read the statement, the constraints, two tests and the bounds of every problem that passed the filters, and the
-code of short solutions. It removed 130 faulty problems and 183 copies. The file `reviewed.yaml` has the reason for each one.
+code of short solutions. After an independent review it read all of them again. It removed 169 faulty problems and
+345 copies of known problems or of a problem that stays. The file `reviewed.yaml` has the reason for each one.
 Problems that the sandbox rejects later are included in these numbers.
 
 ## Review of a random sample
 
 An agent read the statement, tests, solution, bounds and notes of 50 problems, chosen with the seed
-606. It found 1 with a fault that breaks or confuses the problem. The limit is 5%.
+3141 when the bank had 352 problems. It found 2 with a fault that breaks or confuses the problem. The limit is 5%. No sample was
+drawn after the last removals.
 
 | ID | Title | Verdict | Note |
 |---|---|---|---|
-| community-0058 | Cyclic pattern | ok |  |
-| community-0372 | Create adjacency list | ok | The order of the neighbors isn't stated. The tests use the order of the edges. |
-| community-0445 | Sparse matrix mult | ok |  |
-| community-0359 | Find most frequent words | ok | The notes repeat some rules. |
-| community-0137 | Sublist sum | ok |  |
-| community-0466 | Jaccard similarity | ok |  |
-| community-0487 | Find second occurrence | ok |  |
-| community-0464 | Kruskal MST | ok | The level hard is high for one standard algorithm. |
+| community-0278 | Normalize duration | ok |  |
+| community-0250 | Reformat string | ok |  |
 | community-0168 | Bitwise multiplication | ok |  |
-| community-0185 | Count unique elements | ok |  |
-| community-0309 | Maximize task importance | ok |  |
-| community-0020 | Maximum sum subsequence | ok |  |
-| community-0341 | Twisted fibonacci | ok |  |
-| community-0423 | Find earliest start time | ok |  |
-| community-0347 | Reversefibonacci | ok |  |
-| community-0100 | Find available slots | ok | The level hard is high for this task. |
-| community-0399 | Find free slots | ok |  |
+| community-0348 | Normalize vector | ok |  |
+| community-0016 | Process flash sale | ok |  |
+| community-0535 | Find pair with difference | ok |  |
+| community-0265 | Custom modulo | ok |  |
+| community-0238 | Longest power of two subsequence | ok | It is the same as counting the powers of two. |
+| community-0243 | Find trending tags | ok | The parameters are in the notes. |
+| community-0326 | Most frequent pair | ok | The result for a product that was always bought alone isn't stated. No test has that case. |
 | community-0094 | Remove duplicates preserve order | ok |  |
-| community-0426 | Process commands | ok |  |
-| community-0072 | Maximum non overlapping events | ok |  |
-| community-0508 | Stutter sentence using stack | ok |  |
-| community-0220 | Duplicate count | ok |  |
+| community-0307 | Evaluate XOR expression | ok |  |
+| community-0264 | Longest doubling subsequence length | ok |  |
+| community-0189 | Is point in circle | ok |  |
+| community-0056 | Simulate counter | ok |  |
+| community-0304 | Verify data alignment | ok |  |
+| community-0047 | Compute and operations | ok |  |
+| community-0097 | Top influencers | ok |  |
+| removed | Has any two flags set | fault | The statement says 32-bit integer, but tests have larger values. The problem was removed. |
+| community-0048 | Is XOR sequence | ok |  |
+| community-0327 | Analyze review scores | fault | The statement says integers, but a test had fractions. A rule now removes such tests. |
+| community-0475 | Check pangram extended | ok |  |
 | community-0518 | Selection sort | ok |  |
-| community-0035 | Smallest permutation if permutation | ok | One test uses empty strings, and the constraints start at one character. The rules still give the result. |
-| community-0148 | Is positive review | ok |  |
-| community-0440 | Run length encoding | ok |  |
-| community-0437 | Can travel | ok |  |
-| community-0332 | Vertical sum | ok |  |
-| community-0133 | Find long duration calls | ok |  |
-| community-0002 | Unique sorted elements | ok |  |
-| community-0077 | Is cyclic | ok |  |
-| community-0183 | Precompute LCM and query | ok |  |
-| community-0447 | Three largest unique integers | ok |  |
-| community-0113 | Sum of absolute differences | ok |  |
-| community-0373 | Inventory manager | ok |  |
-| community-0375 | Rpsls | ok | The notes repeat the rules. |
-| community-0081 | Hex to binary | ok |  |
-| community-0368 | Matrix multiply | fixed | Found that the product of two values can pass 32 bits. The importer now gives such matrices a 64-bit result. |
-| community-0076 | Is point inside polygon | ok |  |
-| community-0051 | Find heaviest package | ok |  |
-| community-0333 | Summarize transactions | ok |  |
-| community-0311 | User balances | ok |  |
-| community-0232 | Normalize flight code | ok | The input section starts at one character, and the constraints allow an empty string. |
-| community-0352 | Detect peaks | ok |  |
-| community-0240 | Reachable users | ok | The largest input is unrealistic, but the constraints also show the range of the tests. |
-| community-0511 | K-th smallest element | ok |  |
-| community-0197 | Sort numbers in string | ok |  |
-| community-0325 | Longest positive subarray | ok |  |
-| community-0098 | Calculate score | ok |  |
-| community-0454 | Optimized LCM | ok |  |
+| community-0493 | Radix sort | ok | The name of the function differs from the title. |
+| community-0055 | Extract error messages | ok |  |
+| community-0126 | Summarize inventory | ok | The parameters have no section of their own. |
+| community-0035 | Smallest permutation if permutation | ok |  |
+| community-0263 | Top k expensive products | ok |  |
+| community-0242 | Normalize floats | ok |  |
+| community-0423 | Find earliest start time | ok | Sorting isn't needed, so the bound is higher than the best one. |
+| community-0321 | Maximize packages | ok | The level hard is high for this task. |
+| community-0338 | Is valid string | ok |  |
+| community-0542 | Flag fraudulent transactions | ok |  |
+| community-0391 | Sort words by frequency | ok |  |
+| community-0153 | Remove consecutive duplicates | ok |  |
+| community-0285 | Top k scores | ok |  |
+| community-0157 | Maximum deliveries | ok | The number of days is never needed. |
+| community-0068 | Sum squared differences | ok |  |
+| community-0186 | Find missing integer | ok |  |
+| community-0313 | Reorder strings | ok |  |
+| community-0192 | Merge department data | ok |  |
+| community-0305 | Are favorites in playlists | ok |  |
+| community-0300 | Dec to binary | ok |  |
+| community-0246 | Fibonacci sequence | ok |  |
+| community-0024 | Count events | ok |  |
+| community-0245 | Unique words | ok |  |
+| community-0065 | Filter products by rating | ok |  |
+| community-0201 | Balanced parentheses sequences | ok |  |
+| community-0319 | Vending machine | ok |  |
+| community-0003 | Clean and sort names | ok |  |
 
 Earlier samples of 50 had more faults, so the filters were tightened and the import was repeated:
 
@@ -189,6 +226,11 @@ Earlier samples of 50 had more faults, so the filters were tightened and the imp
   fit its solution. All tests with inputs that the constraints rule out were then removed by a rule.
 - **Seed 505:** 3 of 50 had a fault. One test broke a minimum length, one problem copied a known one, and one range gave
   results that fit no integer type. The whole bank was then searched for the same faults and for more copies.
+- **Seed 606:** 1 of 50 had a fault, and that bank of 534 problems went to an independent reviewer.
+- **Seed 90210:** an independent reviewer found 5 of 50 with a fault and more copies of known problems. An agent then read
+  all statements again with a stricter standard, and rules now check the tests against every promise about the input.
+- **Seed 1207:** 5 of 50 had a fault, mostly tests that broke a promise that the rules didn't understand. The rules were
+  extended, and an agent compared the constraints with the start of every test.
 
 ## Rejection reasons
 
@@ -211,68 +253,68 @@ Earlier samples of 50 had more faults, so the filters were tightened and the imp
 | Reference solution: default that isn't a literal | 2 |
 | Reference solution: decorated function | 2 |
 | Reference solution: control characters in the source | 1 |
-| Tests: a test computes its values | 2,893 |
-| Tests: another form of test | 1,554 |
-| Tests: an assertion isn't a comparison with one call | 1,473 |
+| Tests: a test computes its values | 2,883 |
+| Tests: another form of test | 1,560 |
+| Tests: an assertion isn't a comparison with one call | 1,476 |
 | Tests: a comparison isn't an equality | 618 |
-| Tests: fewer than five usable tests | 303 |
+| Tests: fewer than five usable tests | 329 |
 | Types: mixed types | 1,155 |
-| Types: annotation isn't understood | 171 |
+| Types: annotation isn't understood | 172 |
 | Types: integer above 64 bits | 137 |
 | Types: sets | 124 |
 | Types: tests contradict the annotation | 117 |
 | Types: map key isn't an integer or string | 23 |
 | Types: type is too complex | 14 |
 | Types: type can't be determined | 11 |
-| Statement: too few language models solved it, so the statement may be unclear | 1,147 |
+| Statement: too few language models solved it, so the statement may be unclear | 1,060 |
 | Statement: statement needs a code block | 705 |
-| Statement: statement refers to something missing | 624 |
-| Statement: depends on Python, output, errors or objects | 598 |
-| Statement: statement has parts of an example | 532 |
-| Statement: statement refers to a removed part | 451 |
-| Statement: statement doesn't name every parameter | 303 |
-| Statement: statement doesn't name a task | 288 |
+| Statement: statement refers to something missing | 621 |
+| Statement: depends on Python, output, errors or objects | 597 |
+| Statement: statement has parts of an example | 531 |
+| Statement: statement refers to a removed part | 452 |
+| Statement: statement doesn't name every parameter | 314 |
+| Statement: statement doesn't name a task | 290 |
 | Statement: statement has no description | 277 |
 | Statement: statement has broken formatting | 238 |
 | Statement: statement has HTML, formulas or unusual symbols | 195 |
-| Statement: statement doesn't say what to return | 190 |
+| Statement: statement doesn't say what to return | 191 |
 | Statement: statement mixes input and output | 179 |
 | Statement: statement uses other Python names | 176 |
 | Statement: statement names another site | 142 |
-| Statement: an example breaks the constraints | 85 |
+| Statement: an example breaks the constraints | 109 |
 | Statement: statement describes another parameter | 79 |
-| Statement: has a word that no other question has | 76 |
-| Statement: function name says nothing | 22 |
+| Statement: has a word that no other question has | 64 |
+| Statement: function name says nothing | 21 |
 | Statement: statement is too short or too long | 17 |
 | Statement: statement uses a type that has no neutral name | 17 |
-| Statement: an example contradicts the tests | 15 |
+| Statement: an example contradicts the tests | 13 |
 | Statement: statement has damaged or non-English text | 6 |
-| Statement: an example doesn't fit the tests | 5 |
-| Known problem: has the name of a known problem | 2,973 |
-| Known problem: has the text of a known problem | 795 |
-| Known problem: has a test with the example of a known problem | 108 |
+| Statement: an example doesn't fit the tests | 3 |
+| Known problem: has the name of a known problem | 3,614 |
+| Known problem: has the text of a known problem | 729 |
+| Known problem: has a test with the example of a known problem | 155 |
 | Known problem: is close to a question of a public benchmark | 30 |
-| Technique: complexity can't be derived | 2,152 |
-| Technique: no technique recognized | 684 |
-| Results: results can be too large for 64 bits | 89 |
-| Results: order of the result isn't defined | 30 |
-| Results: several results are correct | 25 |
+| Technique: complexity can't be derived | 1,972 |
+| Technique: no technique recognized | 677 |
+| Results: results can be too large for 64 bits | 87 |
+| Results: order of the result isn't defined | 26 |
+| Results: several results are correct | 21 |
 | Results: the order of neighbors isn't stated | 21 |
-| Duplicates: has the same name | 825 |
-| Duplicates: gives the same results | 227 |
-| Duplicates: has the same solution | 168 |
-| Duplicates: has a similar statement | 163 |
-| Duplicates: has nearly the same name | 122 |
+| Duplicates: has the same name | 627 |
+| Duplicates: gives the same results | 182 |
+| Duplicates: has the same solution | 150 |
+| Duplicates: has a similar statement | 129 |
+| Duplicates: has nearly the same name | 77 |
 | Duplicates: asks for an unusual sorting method | 34 |
-| Review: copies another problem | 179 |
-| Review: is faulty | 124 |
-| Sandbox: disagrees with an example of the statement | 3 |
+| Review: copies another problem | 296 |
+| Review: is faulty | 156 |
+| Sandbox: disagrees with an example of the statement | 2 |
 | Sandbox: fails with an error | 2 |
 | Sandbox: gives different results in two runs | 1 |
 
 ## Size
 
-The bank has 2.4 MB in 534 files.
+The bank has 1.6 MB in 345 files.
 
 ## License
 
@@ -283,13 +325,13 @@ cleaned and translated the statements, converted the tests and wrote the titles,
 ## Repeat the import
 
 You need Docker, the sandbox images and about 1.5 GB of free space. All steps are cached in `tools/importer/.cache`.
-With the dataset already downloaded and four parallel runs, a complete run without other cached steps took 6 minutes and
-45 seconds on the computer that built the bank.
+On the computer that built the bank, the conversion takes about one minute. The sandbox runs and the compilation after it
+took about four minutes with two parallel runs.
 
 ```bash
 . scripts/dev-env.sh
 eval "$(bash sandbox/dev.sh up 8120 importer)"
-cd tools/importer && uv run importer && cd ../..
+cd tools/importer && uv run importer -j 2 && cd ../..
 bash sandbox/dev.sh down importer
 just check-content
 ```
