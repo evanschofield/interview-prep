@@ -21,7 +21,7 @@ clarifications:
   - question: How soon must places appear?
     answer: Within 5 seconds after answering closes.
   - question: What about equal scores?
-    answer: Players with the same score share a place. The top ten, and so the prizes, order equal scores by the total time of their right answers.
+    answer: Players with the same score share a place. The top ten, and so the prizes, order equal scores by the total time of their right answers. If that is equal too, the show draws lots.
   - question: What may go wrong without harm?
     answer: A place may appear late. A player's score and the prize list must be right, and an answer the app showed as received must count if it arrived in time.
   - question: Can a question be withdrawn?
@@ -85,9 +85,9 @@ sample_answer:
     estimates: |
       2 million answers in 10 seconds is 200,000 a second, more in the first moments. Then 2 million results are due within 5 seconds.
 
-      Assume one database primary handles 50,000 durable inserts a second: a quarter of what is needed. Counting, for each player, the players with a higher score would also repeat work 2 million times.
+      Assume one database primary commits 50,000 one-row inserts a second. Batching could raise that to 200,000 rows a second, so inserts alone don't decide. The stronger reason to split is 2 million open connections and 2 million results in 5 seconds: at an assumed 50,000 connections a server, 40 servers. Counting the players ahead separately for each player would also repeat work 2 million times.
 
-      A show is 30 million answers of about 100 bytes, 3 GB. In memory, 2 million players at 200 bytes are 400 MB in total. Scores are whole numbers from 0 to 15 × 150 = 2,250.
+      A show is 30 million answers of about 100 bytes, 3 GB. In memory, 2 million players at 200 bytes are 400 MB. Scores are whole numbers from 0 to 15 × 150 = 2,250.
     api: |
       The app holds a connection to the server for its player. The server sends the question with its closing time. The app sends `answer {question, choice}` and gets `received` or `too late`. Sending it again is harmless.
 
@@ -101,29 +101,31 @@ sample_answer:
 
       Final standings go to a database after the show.
     high_level: |
-      Each of 40 **scoring servers** owns a partition, with a standby that reads the same log. A server takes about 5,000 answers a second.
+      Each of 40 **scoring servers** owns a partition and its players' connections, with a standby that reads the same log. A server takes about 5,000 answers a second.
 
-      An answer arrives, the server stamps the time, appends it to its log and replies `received` once the copies have it. Totals are built by reading the log: the first answer of a player counts, and one after the `close` record doesn't.
+      An answer arrives, the server stamps the time, appends it to its log and replies `received` once the copies have it. State is built by reading the log: a player's first answer to a question counts, and one after the `close` record doesn't. A question's points join the totals only when its `close` is read, so no total reveals whether an open answer was right.
 
-      At the closing time the server stops accepting, waits for its pending appends and writes `close`. When it reads that record, its totals are complete.
+      At the closing time the server stops accepting, waits for its pending appends and writes `close`. When it reads that record, its totals for that question are complete.
     deep_dives: |
-      **Places.** Each server counts its players in an array of 2,251 slots, one for each score, and picks its own ten best. It sends `{question, voided, counts, topTen}`, about 9 KB, to an **aggregator**. With all 40, the aggregator adds the arrays, works out for each score how many players are above it, and merges the lists. The ten best overall must be among the servers' own ten best, so this is exact. It appends that table, about 9 KB, to the results log, which every server reads. Each player's place is then one lookup plus 1.
+      **Places.** Each server counts its players in an array of 2,251 slots, one for each score as of that question, and picks its own ten best by score, then time, then a lot: a hash of the player ID and a secret chosen for the show. It sends `{question, voided, counts, topTen}`, about 9 KB, to an **aggregator**. With all 40, the aggregator adds the arrays, works out for each score how many players are above it, and merges the lists. The ten best overall must be among the servers' own, so this is exact. It appends that table to the results log, which every server reads. Each player's place is then one lookup, with their score as of that question, plus 1.
 
-      Servers resend their report every second until the result is in the log. The aggregator keeps nothing that can't be resent, so a second copy of it can run; both produce the same table. A server that takes over reads the tables already published. If a server is missing, the others show scores now and places when it has reported. Places are never computed from part of the players.
+      Servers resend a report every second until its result is in the log. The aggregator keeps nothing that can't be resent, so a second copy can run and produces the same table. If a server is missing, the others show scores now and places when it has reported. Places are never computed from part of the players.
 
-      **A server fails.** The standby has read the same log and takes over in a few seconds. It first registers as the writer of the partition, after which the log refuses appends from the old server, even one that is only stalled. So the old one can't say `received` for an answer that won't count. Apps reconnect and resend unconfirmed answers. A confirmed one is in the log. An unconfirmed one is stamped on its new arrival, so its player loses some bonus or, after the close, the question. At or after the closing time, the new owner writes `close` if none is there.
+      **A server fails.** The standby has read the same log and takes over in a few seconds. It first registers as the writer of the partition. The log then refuses appends from the old server, even one only stalled, and a refused server closes its connections. So it can't say `received` for an answer that won't count. Apps reconnect and resend unconfirmed answers. One already in the log counts once. A new one is stamped on arrival, so its player loses some bonus or, after the close, the question. At or after the closing time, the new owner writes `close` if none is there.
 
-      **Voiding.** A `void` record goes to every partition, repeated until all have it. Each server leaves that question out of the totals and reports again for the last closed question, with the set of voided questions. The aggregator only adds reports with the same question and the same set. Sets only grow, so apps can ignore a result for an earlier question or a smaller set.
+      **Voiding.** The control system stores a void first. Each server checks it for voids that its log lacks, and only the partition's owner appends them, so a failed step is retried. The server leaves those questions out and reports the last closed question again, with the set of voided ones. The aggregator only adds reports with the same question and set. Sets only grow, so apps ignore a result for an earlier question or a smaller set.
+
+      A void after the show is recomputed the same way and replaces the stored standings as a new version, so keep the logs until prizes are final. What happens to a prize already announced is the show's decision.
     trade_offs: |
       Speed by arrival favors good connections. Trusting phone clocks would favor anyone who changes theirs.
 
-      Places wait for the slowest server. That keeps them exact, and one slow machine delays everyone, which the standby limits.
+      Places wait for the slowest server. That keeps them exact, and one slow machine delays everyone.
 
-      Servers must agree on the closing time, so their clocks are synchronized; an error of a few milliseconds changes a speed bonus by less than a point.
+      Clocks are synchronized, but an error of a few milliseconds can still move an answer across a point boundary, which costs a whole point and can swap two prize places.
 
-      Sending 2 million results of about 500 bytes is 1 GB after each question, 25 MB for each server. Test a full show with generated load beforehand, since the peak exists only for an hour.
+      Sending 2 million results of about 500 bytes is 1 GB after each question, 25 MB for each server. Test a full show with generated load beforehand. Don't change scoring code during a show, since a standby must compute what the owner did.
 
-      Places among friends would need friends' scores, which other servers hold. Send each server the scores of its players' friends after each result, or let the app ask for them, and budget for that extra read load.
+      Places among friends would need friends' scores, which other servers hold. Send each server the scores of its players' friends after each result, and budget for that traffic.
 
       Watch answers per second, the time from close to the last place sent, the slowest server's report and reconnections.
   alternatives:
