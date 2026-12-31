@@ -64,7 +64,7 @@ rubric:
   - id: staleness
     stage: deep_dives
     criterion: Gives a bound on how long a withdrawn photo can still be shown
-    look_for: "Required: adds up every cache and lifetime between the change and the screen, within 5 minutes. Extra: covers the browser's cache and a screen left open."
+    look_for: "Required: adds up every cache, copy and lifetime between the change and the screen, within 5 minutes. Extra: covers the browser's cache and a screen left open."
   - id: invalidation
     stage: deep_dives
     criterion: Doesn't depend on a message arriving to hide a photo
@@ -103,19 +103,23 @@ sample_answer:
     data_model: |
       `photo`: ID, school, album, time taken, state (`uploading`, `processing`, `review`, `published`, `failed`, `deleted`), tag version and file names. `tag`: photo and child. `membership`: child, class and family. `consent`: child, allowed, version and the schools that have tagged them. `school_child`: each school's copy, child, allowed (`true`, `false` or `unknown`) and version.
 
-      `change_log` is an append-only copy of consent, tag and delete changes in object storage. A `pending_log` row, written in the same transaction as each change and deleted once the change is in that log, tells a worker what is missing.
+      `change_log` is an append-only copy of consent, tag and delete changes in object storage. A `pending_log` row, written in the same transaction as each change and deleted once the change is in that log, tells a worker what is missing. A consent change also writes a `pending_copy(child, school)` row for each school on the child's list, in that same transaction. Each school database keeps one `caught_up_to` time.
 
-      The data is split into 12 databases: photos, tags and `school_child` by school, `consent` by child and `membership` by family. Two things are cached: each parent's classes and children, and each album page of 30 published photos with their tagged children and copied consent, read in one statement.
+      The data is split into 12 databases: photos, tags and `school_child` by school, `consent` by child and `membership` by family. Two things are cached: each parent's classes and children, and each album page of 30 published photos with their tagged children, copied consent and `caught_up_to`, all read in one statement.
     high_level: |
       1. The staff app uploads straight to object storage.
       2. Image workers take job rows, written in the same transaction as the move to `processing`. They make the smaller copies, remove location and other metadata, and move the photo to `review`, or to `failed` after repeated errors. A job whose worker dies is taken again. A daily job deletes expired photos and uploads never completed.
-      3. Staff confirm tags, which publishes. A child new to the school is committed as `unknown`, which hides the photo. The school is then added to the child's list and the current consent fetched in one transaction, and stored if its version is higher. A worker retries `unknown` rows.
+      3. Staff confirm tags, which publishes. A child new to the school is committed as `unknown`, which hides the photo. In the child's database, one transaction then adds the school to the child's list and writes a pending copy.
       4. A parent's app asks for an album page. An API server takes the parent entry and the page entry, filters for this family and signs addresses for what is left.
       5. The app fetches pictures from a **content delivery network**. At the edge it checks the signature and expiry, then serves its cached copy or fetches it from private storage.
 
+      **Copying consent.** A change reaches `school_child` only through a copy worker, one for each school database, every 10 seconds. It notes the time, reads the pending copies for its schools from all 12 databases, writes those whose change is already in the change log, keeping the higher version, and deletes them. Only if it wrote all that it read does it move `caught_up_to` forward to the noted time. A crash leaves the rows for the next round.
+
       The edge can keep a picture for days, because holding the bytes gives nobody access. The signature is not part of the cache key.
     deep_dives: |
-      **The 5 minute bound.** Each cache entry records when its database read started. An address expires at that start, taken from the older entry used, plus 270 seconds. It is never "now plus" something, so a server that stalls between reading and signing only hands out a shorter life. With 10 seconds for clock differences between servers and edge, the worst case is 280 seconds, under 300. Entries are reused for at most 30 seconds, so addresses last at least 240.
+      **The 5 minute bound.** Each cache entry records when its database read started, and a page entry also the `caught_up_to` that it read. An address expires at the oldest of these times, from both entries, plus 270 seconds. It is never "now plus" something, so a stalled server only hands out a shorter life. A page that lacks a change has a `caught_up_to` from before it, however long the copy takes, so with 10 seconds for clock differences the worst case is 280 seconds, under 300.
+
+      If a school's database can't be reached, or a copy can't be written, `caught_up_to` stops. Addresses get shorter, and after 270 seconds the server returns `503`. Normally they last over 3 minutes.
 
       Pictures are sent with `no-store`. The app doesn't compare with the phone's clock: it counts `validFor` from the start of its request, on a timer that includes sleep. It removes pictures when they run out, and also when it goes to the background, since the system can show a saved screen before the app's code runs.
 
@@ -133,7 +137,7 @@ sample_answer:
 
       **Restore.** Each change is added to the change log before the reply. After restoring a backup, keep parent access closed until the log has been replayed, keeping the highest version for each child and photo, each child's school list and copies have been rebuilt, and class lists have been reloaded from the schools.
 
-      A consent change is committed with the child, then copied to every school on the child's list, repeating until done, before the reply.
+      Copies go out only after the change is logged, so no school can hold a version that a restore would give to a different change. The price is that one unreachable consent database stops every `caught_up_to`, and after 270 seconds all albums, until its standby takes over.
 
       Watch the age of the data behind issued addresses, edge hit rate, processing backlog, unlogged changes and `503` responses.
   alternatives:
