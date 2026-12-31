@@ -67,7 +67,7 @@ UNCLEAR = re.compile(
 )
 # A sentence or bullet that is about writing or grading code rather than about the behavior.
 ABOUT_CODE = re.compile(
-    r"\b(time|space|memory|runtime|computational) complexit|\bO\(|\befficien|\bperformance|\boptimi[sz]|\bpython|"
+    r"\b(time|space|memory|runtime|computational) complexit|\bO\(|\befficien|\bperforman(ce|t)\b|\boptimi[sz]|\bpython|"
     r"\bimport\b|\blibrar|\bbuilt-?in|\bdocstring|\btype hint|\bpep ?8|\breadab|\bmaintainab|\bmodular|\btest cases?\b|"
     r"\bunit test|\bcomments?\b|\btime limit|\bmemory limit|\bwithin \d+ ?(ms|second|millisecond)|\bseconds?\b.*\brun|"
     r"\bmust be named|\bshould be named|\bsignature\b|\brecursion (limit|depth)|\bscalab|\bin a reasonable time|"

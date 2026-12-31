@@ -23,6 +23,7 @@ WORDS = {"kind": "list", "of": STRING}
         ("Each integer is between -10^3 and 10^3.", INTS, [1001]),
         ("`x` is between 1 and 10,000.", {"kind": "int"}, 0),
         ("Length of `x` (n): 1 ≤ n ≤ 10^5", INTS, []),
+        ("`x`: scores (integers between 0 and 5).", INTS, [3.5]),
         ("Each string `s` can contain between `1` and `100` characters.", WORDS, ["", "a"]),
         ("0 <= start < end <= 10^9", {"kind": "list", "of": INTS}, [[0, 10**9 + 1]]),
     ],

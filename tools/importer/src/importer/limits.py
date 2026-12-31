@@ -148,6 +148,11 @@ def breaks(sentence: str, value, kind: str) -> bool:
     if (allowed := _alphabet(s)) and text and not re.search(r"\b(key|value)s?\b", s, re.I):
         if any(not re.fullmatch(f"[{allowed}]*", x) for x in _strings(value)):
             return True
+    whole = re.search(r"\bintegers?\b", s, re.I) and not re.search(
+        r"\b(floats?|floating|decimals?|real|mix)\b", s, re.I
+    )
+    if whole and any(x != int(x) for x in _numbers(value)):
+        return True
     # "can contain between 1 and 100 characters" is a limit although it says "can".
     if m := re.search(rf"\b(?:contain|have|has)s? between {_N} and {_N} (?:\w+ )?{_THINGS}\b", s, re.I):
         if any(not _number(m[1]) <= len(v) <= _number(m[2]) for v in sized):
