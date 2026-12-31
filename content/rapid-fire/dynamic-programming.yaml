@@ -13,7 +13,7 @@ questions:
           return f(n - 1) + f(n - 2)
       ```
     answer: "5"
-    distractors: ["4", "6", "8"]
+    distractors: ["3", "4", "8"]
     explanation: f(2) is called once by each call of f(3) and of f(4). f(4) is called twice and f(3) three times, so there are 5 calls. A cache would compute f(2) once.
     lesson: dynamic-programming
   - id: rf-0601
@@ -21,7 +21,7 @@ questions:
     difficulty: easy
     prompt: You climb a stair by steps of 1 or 3. In how many ordered ways can you reach step 6 exactly?
     answer: "6"
-    distractors: ["3", "9", "13"]
+    distractors: ["3", "4", "9"]
     explanation: Use ways(n) = ways(n - 1) + ways(n - 3) with ways(0) = 1, which gives 1, 1, 1, 2, 3, 4, 6. Counting only the mixes of steps, without their order, gives 3.
     lesson: dynamic-programming
   - id: rf-0602
@@ -85,7 +85,7 @@ questions:
     difficulty: medium
     prompt: What is the largest sum of adjacent items in `[4, -6, 3, -1, 5, -8, 2]`?
     answer: "7"
-    distractors: ["5", "9", "14"]
+    distractors: ["9", "12", "14"]
     explanation: The stretch 3, -1, 5 gives 7. The best sum ending here either extends the previous one or starts again at the current item. 14 adds only the positives, which aren't adjacent.
     lesson: dynamic-programming
   - id: rf-0608

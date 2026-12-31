@@ -34,8 +34,8 @@ questions:
   - id: rf-0443
     format: true_false
     difficulty: easy
-    prompt: In Python, keeping a list sorted with `bisect.insort` makes each insertion take O(log n) time. Give a reason.
-    answer: "false"
+    prompt: In Python, one insertion with `bisect.insort` into a sorted list can take time proportional to the length of the list. Give a reason.
+    answer: "true"
     explanation: Finding the position takes O(log n), but inserting into a list shifts every later element, which is O(n). The Python documentation notes that the insertion step dominates.
     lesson: binary-search
   - id: rf-0444
@@ -126,7 +126,7 @@ questions:
     difficulty: medium
     prompt: Bisection starts with an interval of width 1000 and halves it each step. How many steps does it need until the width is at most 1?
     answer: "10"
-    distractors: ["9", "32", "500"]
+    distractors: ["8", "9", "500"]
     explanation: After k steps the width is 1000 / 2^k. After 9 steps it is about 1.95 and after 10 about 0.98. Each step gains one binary digit of precision.
     lesson: binary-search
   - id: rf-0453

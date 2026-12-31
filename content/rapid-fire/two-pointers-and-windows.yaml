@@ -3,10 +3,10 @@ questions:
   - id: rf-0480
     format: multiple_choice
     difficulty: easy
-    prompt: What is the largest sum of 3 adjacent items in `[4, -1, 2, 6, -3, 5]`?
+    prompt: "`[4, -1, 2, 6, -3, 5]` lists the daily changes of a balance. What is the largest total change over 3 days in a row?"
     answer: "8"
-    distractors: ["7", "12", "15"]
-    explanation: The four windows sum to 5, 7, 5 and 8, each found from the one before by adding the new item and subtracting the one that left. 12 and 15 pick items that aren't adjacent or use more than three.
+    distractors: ["6", "7", "12"]
+    explanation: The four windows total 5, 7, 5 and 8, each found from the one before by adding the new day and subtracting the one that left. 12 adds 4, 2 and 6, which aren't three days in a row.
     lesson: sliding-window
   - id: rf-0481
     format: multiple_choice
@@ -75,7 +75,7 @@ questions:
     format: multiple_choice
     difficulty: medium
     prompt: |-
-      What do the first `len(a)` items look like after this loop, starting from `a = [2, 2, 3, 3, 3, 5]`?
+      What is the whole list `a` after this loop, if it starts as `[2, 2, 3, 3, 3, 5]`?
 
       ```python
       write = 1

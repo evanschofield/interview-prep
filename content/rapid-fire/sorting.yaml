@@ -55,7 +55,7 @@ questions:
     difficulty: medium
     prompt: What is the largest number of comparisons that the merge step needs to merge two sorted lists of 4 items each?
     answer: "7"
-    distractors: ["4", "8", "16"]
+    distractors: ["8", "12", "16"]
     explanation: Every comparison moves one item to the output, and the last item moves without one, so at most 8 - 1 comparisons are needed. That happens when the two lists interleave to the very end.
     lesson: merge-sort
   - id: rf-0406
@@ -92,7 +92,7 @@ questions:
     format: multiple_choice
     difficulty: medium
     prompt: |-
-      `partition(a, lo, hi)` sorts nothing but places the last item of `a[lo:hi]` at its final index `p` and returns `p`, with smaller items before it. What is wrong with this quicksort?
+      `partition(a, lo, hi)` takes the last item of `a[lo:hi]` as the pivot, moves the smaller items before it and returns the pivot's final index. What is wrong with this quicksort?
 
       ```python
       def quicksort(a, lo, hi):
@@ -147,9 +147,9 @@ questions:
   - id: rf-0413
     format: true_false
     difficulty: medium
-    prompt: In Python, `sorted(rows, key=f, reverse=True)` returns rows with equal keys in the reverse of their original order. Give a reason.
-    answer: "false"
-    explanation: The Python documentation says that `reverse=True` keeps the sort stable, so rows with equal keys stay in their original order. Sorting ascending and then reversing the list would flip them.
+    prompt: In Python, `sorted(rows, key=f, reverse=True)` returns rows with equal keys in their original order. Give a reason.
+    answer: "true"
+    explanation: The Python documentation says that `reverse=True` keeps the sort stable. Sorting ascending and then reversing the list would give a different result, because it flips the rows with equal keys.
     lesson: merge-sort
   - id: rf-0414
     format: multiple_choice
@@ -174,7 +174,7 @@ questions:
     difficulty: hard
     prompt: What is the smallest number of comparisons that is enough to sort any 4 distinct items in the worst case?
     answer: "5"
-    distractors: ["4", "6", "8"]
+    distractors: ["6", "8", "12"]
     explanation: There are 24 possible orders, and 4 yes-or-no answers distinguish at most 16. Five suffice. Sort two pairs, compare the two smaller and the two larger items, then compare the two in the middle.
     lesson: merge-sort
   - id: rf-0417

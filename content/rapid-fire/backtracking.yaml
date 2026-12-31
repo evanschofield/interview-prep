@@ -75,7 +75,7 @@ questions:
     difficulty: medium
     prompt: How many different strings can you make by arranging all the letters of `AABC`?
     answer: "12"
-    distractors: ["6", "16", "24"]
+    distractors: ["16", "18", "24"]
     explanation: Four distinct letters would give 24 orders. The two As are alike, so each string is counted twice, and 24 / 2 = 12. A search that treats the As as different lists every string twice.
     lesson: backtracking
   - id: rf-0566

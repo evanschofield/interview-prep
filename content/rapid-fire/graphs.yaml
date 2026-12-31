@@ -186,11 +186,11 @@ questions:
       Dijkstra's algorithm pushes a new heap entry whenever a distance improves and never lowers an old one. It starts at S. How many entries are pushed in total, counting the one for S?
 
       ```text
-      S->A 4    S->B 1    B->A 2    B->C 5    A->C 1
+      S->P 9    S->Q 5    S->R 1    R->Q 2    R->P 10    Q->P 3
       ```
     answer: "6"
     distractors: ["4", "5", "7"]
-    explanation: S is pushed, then A at 4 and B at 1. B pushes A at 3 and C at 6, and A pushes C at 4. The old entries for A and C stay in the heap until they are popped and skipped.
+    explanation: S is pushed, then P at 9, Q at 5 and R at 1. R lowers Q to 3, but its path to P, at 11, is no improvement. Q then lowers P to 6. The two old entries stay in the heap until they are popped and skipped.
     lesson: shortest-paths
   - id: rf-0377
     format: true_false
