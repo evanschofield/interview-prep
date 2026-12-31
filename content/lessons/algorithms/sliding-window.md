@@ -52,17 +52,19 @@ right=2  [200 150 300]        total 650   too much, drop 200
 right=3      [150 300 40]     total 490   length 3
 ```
 
+The step-through figure solves a related problem, the longest run without a repeated letter, with the same two moving ends.
+
 ### When shrinking is safe
 
 The left end never moves back, so a dropped position must be useless for good. That holds when **every part of a valid window is also valid**. Then, if the window from `left` to `right` is invalid, every longer window starting at `left` contains it and is invalid too.
 
 Sums of non-negative numbers against an upper limit have this property. So do "at most k different values" and "no value appears twice".
 
-For the **shortest** valid window, you need the mirror property: every window that contains a valid one is valid, as with "sum at least S" over non-negative numbers, or "contains all these letters". Grow until valid, then shrink for as long as it stays valid, recording as you go. To track required letters, keep a count per letter and the number of letters still missing, so that each check takes constant time.
+For the **shortest** valid window, you need the mirror property: every window that contains a valid one is valid, as with "sum at least S" over non-negative numbers, or "contains all these letters". Grow until valid, then shrink for as long as it stays valid, recording as you go. This needs S > 0: an empty window already reaches a sum of 0 or less, so the shrinking loop would run past the right end. To track required letters, keep a count per letter and the number of letters still missing, so that each check takes constant time.
 
 ### Counting windows
 
-When every part of a valid window is valid, the valid windows ending at `right` are those starting at `left` through `right`. Add `right - left + 1`. For "exactly k distinct values", subtract the count for at most k - 1 from the count for at most k.
+When every part of a valid window is valid, the valid windows ending at `right` are those starting at `left` through `right`. Add `right - left + 1`. For "exactly k distinct values", with k of at least 1, subtract the count for at most k - 1 from the count for at most k. With k = 0, the shrinking loop for at most -1 would run past the right end.
 
 ### Negative numbers
 
@@ -126,7 +128,8 @@ public class Main {
         for (int i = 0; i < k; i++) total += costs[i];
         long best = total;
         for (int right = k; right < costs.length; right++) {
-            total += costs[right] - costs[right - k];
+            total += costs[right];
+            total -= costs[right - k];
             best = Math.max(best, total);
         }
         return best;
@@ -186,7 +189,8 @@ long long dearest(const std::vector<int>& costs, std::size_t k) {
     for (std::size_t i = 0; i < k; ++i) total += costs[i];
     long long best = total;
     for (std::size_t right = k; right < costs.size(); ++right) {
-        total += costs[right] - costs[right - k];
+        total += costs[right];
+        total -= costs[right - k];
         best = std::max(best, total);
     }
     return best;
@@ -303,12 +307,12 @@ with refunds, prefix method: 7
 
 The Python version of `dearest` copies the first k items with a slice, so it uses O(k) memory there, as does TypeScript.
 
-Removing an item must be cheap to undo. A sum or a count is. A maximum isn't, because you can't tell what the next largest was. Keep a [monotonic deque](/learn/deques) for that.
+The effect of adding an item must be cheap to undo. A sum or a count is. A maximum isn't, because you can't tell what the next largest was. Keep a [monotonic deque](/learn/deques) for that.
 
 ## Common mistakes
 
 - **Using the sum window on data with negatives**, or for "sum exactly S".
-- **`if` instead of `while` when shrinking.** One entering item can force several items out.
+- **`if` instead of `while` when shrinking.** The longest length still comes out right, but the window can stay invalid. Counting then breaks, giving 5 instead of 4 for `[1, 1, 5]` with limit 5, and so does reading the window's contents.
 - **Recording at the wrong moment.** For the longest window, record after shrinking. For the shortest, record inside the shrinking loop.
 - **Leaving zero counts in the map**, so that its size overstates the distinct values.
 - **Confusing subarray with subsequence.** A window covers consecutive items only.

@@ -14,7 +14,7 @@ rapid_fire_topics: [graphs, stacks-and-queues]
 self_check:
   - question: Why should you mark a node as visited when you add it to the queue, not when you remove it?
     answer: Otherwise several neighbors can add the same node before it is removed. The queue can then hold up to one entry per edge, and the copies must be detected and skipped later.
-  - question: Why does breadth-first search find shortest paths only when every edge costs the same?
+  - question: Why does breadth-first search find shortest paths when every edge has the same positive cost, but not when costs differ?
     answer: It reaches nodes in order of the number of edges. With different costs, a path with more edges can be cheaper than one with fewer.
   - question: How do you find, for every cell, the distance to the nearest of many sources in one pass?
     answer: Put all sources in the queue at distance 0 before the search starts. The cost stays that of a single search.
@@ -24,7 +24,7 @@ self_check:
 
 **Breadth-first search** (BFS) explores a graph in rings: first the start, then everything one edge away, then everything two edges away.
 
-Interviewers ask about it because it finds shortest paths when every step costs the same, and because many puzzles about grids and states are graphs in disguise.
+Interviewers ask about it because it finds shortest paths when every step has the same positive cost, and because many puzzles about grids and states are graphs in disguise.
 
 ## Intuition
 
@@ -78,12 +78,14 @@ from collections import deque
 
 
 def neighbors(maze, r, c):
+    """The open squares next to (r, c), which lies inside the maze."""
     for nr, nc in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
         if 0 <= nr < len(maze) and 0 <= nc < len(maze[0]) and maze[nr][nc] != "#":
             yield nr, nc
 
 
 def distances(maze, sources):
+    """maze has at least one row, all equally long. Sources are open squares inside it."""
     dist = [[-1] * len(maze[0]) for _ in maze]
     for r, c in sources:
         dist[r][c] = 0
@@ -98,6 +100,7 @@ def distances(maze, sources):
 
 
 def pushes_when_marking_late(maze, start):
+    """start is an open square inside the maze."""
     seen, queue, pushes = set(), deque([start]), 1
     while queue:
         cell = queue.popleft()
@@ -129,6 +132,7 @@ import java.util.List;
 public class Main {
     static final int[][] STEPS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
+    /** The open squares next to (r, c), which lies inside the maze. */
     static List<int[]> neighbors(String[] maze, int r, int c) {
         var result = new ArrayList<int[]>();
         for (int[] step : STEPS) {
@@ -139,6 +143,7 @@ public class Main {
         return result;
     }
 
+    /** maze has at least one row, all equally long. Sources are open squares inside it. */
     static int[][] distances(String[] maze, List<int[]> sources) {
         int[][] dist = new int[maze.length][maze[0].length()];
         for (int[] row : dist) java.util.Arrays.fill(row, -1);
@@ -159,6 +164,7 @@ public class Main {
         return dist;
     }
 
+    /** start is an open square inside the maze. */
     static int pushesWhenMarkingLate(String[] maze, int[] start) {
         boolean[][] seen = new boolean[maze.length][maze[0].length()];
         var queue = new ArrayDeque<int[]>();
@@ -217,6 +223,7 @@ public class Main {
 using Maze = std::vector<std::string>;
 using Cell = std::pair<int, int>;
 
+// The open squares next to cell, which lies inside the maze.
 std::vector<Cell> neighbors(const Maze& maze, Cell cell) {
     std::vector<Cell> result;
     for (auto [dr, dc] : {Cell{-1, 0}, Cell{1, 0}, Cell{0, -1}, Cell{0, 1}}) {
@@ -227,6 +234,7 @@ std::vector<Cell> neighbors(const Maze& maze, Cell cell) {
     return result;
 }
 
+// maze has at least one row, all equally long. Sources are open squares inside it.
 std::vector<std::vector<int>> distances(const Maze& maze, const std::vector<Cell>& sources) {
     std::vector<std::vector<int>> dist(maze.size(), std::vector<int>(maze[0].size(), -1));
     std::queue<Cell> queue;
@@ -247,6 +255,7 @@ std::vector<std::vector<int>> distances(const Maze& maze, const std::vector<Cell
     return dist;
 }
 
+// start is an open square inside the maze.
 int pushes_when_marking_late(const Maze& maze, Cell start) {
     std::set<Cell> seen;
     std::queue<Cell> queue;
@@ -295,6 +304,7 @@ int main() {
 ```typescript
 type Cell = [r: number, c: number];
 
+/** The open squares next to (r, c), which lies inside the maze. */
 function neighbors(maze: string[], [r, c]: Cell): Cell[] {
   const around: Cell[] = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
   return around.filter(
@@ -302,6 +312,7 @@ function neighbors(maze: string[], [r, c]: Cell): Cell[] {
   );
 }
 
+/** maze has at least one row, all equally long. Sources are open squares inside it. */
 function distances(maze: string[], sources: Cell[]): number[][] {
   const dist = maze.map((row) => Array<number>(row.length).fill(-1));
   for (const [r, c] of sources) dist[r]![c] = 0;
@@ -319,6 +330,7 @@ function distances(maze: string[], sources: Cell[]): number[][] {
   return dist;
 }
 
+/** start is an open square inside the maze. */
 function pushesWhenMarkingLate(maze: string[], start: Cell): number {
   const seen = new Set<string>();
   const queue: Cell[] = [start];
@@ -375,7 +387,7 @@ With an adjacency matrix, finding the neighbors of one node costs O(V), so the s
 - **Forgetting to mark the sources,** so a neighbor adds a source again with a wrong distance.
 - **Using a stack** by popping from the wrong end. The result is a [depth-first](/learn/depth-first-search) kind of order, and the distances are no longer shortest.
 - **Running one search per source** when a single multi-source search answers the question.
-- **Testing bounds after reading the cell.** In Python a negative index silently wraps around.
+- **Dropping the lower bounds check.** In Python a negative index silently wraps around to the other side of the grid.
 
 ## When to use it
 

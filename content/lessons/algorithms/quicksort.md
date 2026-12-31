@@ -5,14 +5,14 @@ title: Quicksort
 section: algorithms
 order: 3
 summary: Sort in place by partitioning around a pivot, survive equal keys and bad pivots, and select the k-th item without sorting.
-minutes: 8
+minutes: 9
 has_code: true
 visualization: quicksort-partition
 related_lessons: [simple-sorts, merge-sort, recursion, complexity-analysis]
 related_problems: []
 rapid_fire_topics: [sorting, complexity]
 self_check:
-  - question: Why does two-way Lomuto partitioning take quadratic time when all keys are equal, even with a random pivot?
+  - question: Why does Lomuto partitioning take quadratic time when all keys are equal, even with a random pivot?
     answer: Every key compares the same way with the pivot, so all of them land on one side. Each partition removes only the pivot, whichever position it came from.
   - question: How do you keep the call stack at O(log n) even when the pivots are bad?
     answer: Recurse into the smaller part and loop on the larger one. Each recursive call then gets at most half of the current range.
@@ -34,7 +34,9 @@ A seed bank has a tray of envelopes to put in order of harvest year. Pull one ou
 
 ### Partitioning
 
-**Lomuto partitioning** takes one item as the pivot and scans once, keeping the smaller items at the front. It is easy to write. **Hoare partitioning** moves two pointers inward and swaps pairs that are on the wrong sides. It usually swaps less, but its boundaries are easier to get wrong.
+**Lomuto partitioning** takes one item as the pivot and scans once, keeping the smaller items at the front. It is easy to write. **Hoare partitioning** moves two pointers inward and swaps pairs that are on the wrong sides. It usually swaps less, but its boundaries are easier to get wrong. Its pointers must also stop on keys equal to the pivot and swap them. That spreads equal keys over both sides.
+
+The step-through figure shows Lomuto with the last value as the pivot, and values equal to it go left. The program below takes the middle value and sends equal ones right.
 
 **Three-way partitioning** makes three groups: smaller, equal and larger. During the scan the range looks like this:
 
@@ -49,9 +51,9 @@ The equal group is finished. With many duplicate keys, that removes a large part
 
 ### Choosing the pivot
 
-The best pivot splits the range in half. Taking the first or last item fails badly on sorted input, which is common. A **random** pivot makes a long run of bad splits unlikely for every input with distinct keys. The median of three samples is cheaper, but someone who knows the rule can build an input that defeats it.
+The best pivot splits the range in half. Taking the first or last item fails badly on sorted input, which is common. Lomuto moves the chosen pivot to the end of the range before it scans. A **random** pivot makes a long run of bad splits unlikely for every input with distinct keys. The median of the first, middle and last items is cheaper, but someone who knows the rule can build an input that defeats it.
 
-The programs below take the middle item, so that all four languages do the same steps. It handles sorted input well, but it is also a fixed rule.
+The programs below take the middle item, so that all four languages do the same steps. It handles sorted input well, but it is also a fixed rule: on the 2,000 items `0, 1, ..., 999, 999, ..., 1, 0`, the three-way sort below compares 1,001,000 items with a pivot.
 
 ### Stack depth
 
@@ -61,13 +63,15 @@ A chain of bad splits can nest n calls, which can overflow the stack on large in
 
 To find the item that would be at position k after sorting, partition once and keep only the part that contains k. If k falls in the equal group, the pivot is the answer.
 
+In a list of n items counting from 0, the k-th largest is at position n - k. After quickselect for that position, the top k are the items from there to the end, in no particular order, in expected O(n) time with random pivots.
+
 ## Code
 
-The program sorts with two-way and with three-way partitioning, and counts how many items are compared with a pivot. It then selects the median.
+The program sorts with Lomuto and with three-way partitioning, and counts how many items are compared with a pivot. It then selects the median.
 
 ```python
 def lomuto(a, lo, hi, stats):
-    """Sorts a[lo:hi] with two-way partitioning."""
+    """Sorts a[lo:hi] with Lomuto partitioning. 0 <= lo <= hi <= len(a)."""
     while hi - lo > 1:
         mid = lo + (hi - lo) // 2
         a[mid], a[hi - 1] = a[hi - 1], a[mid]
@@ -87,7 +91,7 @@ def lomuto(a, lo, hi, stats):
 
 
 def partition3(a, lo, hi, stats):
-    """Returns lt and gt: a[lt:gt] holds the items equal to the pivot."""
+    """Returns lt and gt: a[lt:gt] holds the items equal to the pivot. 0 <= lo < hi <= len(a)."""
     pivot = a[lo + (hi - lo) // 2]
     lt, i, gt = lo, lo, hi
     while i < gt:
@@ -104,6 +108,7 @@ def partition3(a, lo, hi, stats):
 
 
 def quicksort(a, lo, hi, stats):
+    """Sorts a[lo:hi]. 0 <= lo <= hi <= len(a)."""
     while hi - lo > 1:
         lt, gt = partition3(a, lo, hi, stats)
         if lt - lo < hi - gt:
@@ -115,7 +120,7 @@ def quicksort(a, lo, hi, stats):
 
 
 def select(a, k):
-    """Returns the item at position k of the sorted list. Reorders a."""
+    """Returns the item at position k of the sorted list. 0 <= k < len(a). Reorders a."""
     lo, hi = 0, len(a)
     while True:
         lt, gt = partition3(a, lo, hi, [0])
@@ -128,7 +133,7 @@ def select(a, k):
 
 
 def compare(label, values):
-    for name, sort in (("two-way", lomuto), ("three-way", quicksort)):
+    for name, sort in (("Lomuto", lomuto), ("three-way", quicksort)):
         a, stats = list(values), [0]
         sort(a, 0, len(a), stats)
         assert a == sorted(values)
@@ -153,7 +158,7 @@ public class Main {
         a[j] = held;
     }
 
-    /** Sorts a[lo, hi) with two-way partitioning. */
+    /** Sorts a[lo, hi) with Lomuto partitioning. 0 <= lo <= hi <= a.length. */
     static void lomuto(int[] a, int lo, int hi) {
         while (hi - lo > 1) {
             swap(a, lo + (hi - lo) / 2, hi - 1);
@@ -173,7 +178,7 @@ public class Main {
         }
     }
 
-    /** Returns {lt, gt}: a[lt, gt) holds the items equal to the pivot. */
+    /** Returns {lt, gt}: a[lt, gt) holds the items equal to the pivot. 0 <= lo < hi <= a.length. */
     static int[] partition3(int[] a, int lo, int hi) {
         int pivot = a[lo + (hi - lo) / 2];
         int lt = lo, i = lo, gt = hi;
@@ -186,6 +191,7 @@ public class Main {
         return new int[] {lt, gt};
     }
 
+    /** Sorts a[lo, hi). 0 <= lo <= hi <= a.length. */
     static void quicksort(int[] a, int lo, int hi) {
         while (hi - lo > 1) {
             int[] equal = partition3(a, lo, hi);
@@ -199,7 +205,7 @@ public class Main {
         }
     }
 
-    /** Returns the item at position k of the sorted array. Reorders a. */
+    /** Returns the item at position k of the sorted array. 0 <= k < a.length. Reorders a. */
     static int select(int[] a, int k) {
         int lo = 0, hi = a.length;
         while (true) {
@@ -219,7 +225,7 @@ public class Main {
             if (threeWay) quicksort(a, 0, a.length);
             else lomuto(a, 0, a.length);
             if (!Arrays.equals(a, expected)) throw new AssertionError();
-            System.out.println(label + ", " + (threeWay ? "three-way" : "two-way") + ": " + compared);
+            System.out.println(label + ", " + (threeWay ? "three-way" : "Lomuto") + ": " + compared);
         }
     }
 
@@ -245,7 +251,7 @@ public class Main {
 
 long long compared = 0;
 
-// Sorts a[lo, hi) with two-way partitioning.
+// Sorts a[lo, hi) with Lomuto partitioning. 0 <= lo <= hi <= a.size().
 void lomuto(std::vector<int>& a, int lo, int hi) {
     while (hi - lo > 1) {
         std::swap(a[lo + (hi - lo) / 2], a[hi - 1]);
@@ -265,7 +271,7 @@ void lomuto(std::vector<int>& a, int lo, int hi) {
     }
 }
 
-// The items equal to the pivot end up in a[first, second).
+// The items equal to the pivot end up in a[first, second). 0 <= lo < hi <= a.size().
 std::pair<int, int> partition3(std::vector<int>& a, int lo, int hi) {
     int pivot = a[lo + (hi - lo) / 2];
     int lt = lo, i = lo, gt = hi;
@@ -278,6 +284,7 @@ std::pair<int, int> partition3(std::vector<int>& a, int lo, int hi) {
     return {lt, gt};
 }
 
+// Sorts a[lo, hi). 0 <= lo <= hi <= a.size().
 void quicksort(std::vector<int>& a, int lo, int hi) {
     while (hi - lo > 1) {
         auto [lt, gt] = partition3(a, lo, hi);
@@ -291,8 +298,8 @@ void quicksort(std::vector<int>& a, int lo, int hi) {
     }
 }
 
-// Returns the item at position k of the sorted sequence.
-int select_kth(std::vector<int> a, int k) {
+// Returns the item at position k of the sorted sequence. 0 <= k < a.size(). Reorders a.
+int select_kth(std::vector<int>& a, int k) {
     int lo = 0, hi = static_cast<int>(a.size());
     while (true) {
         auto [lt, gt] = partition3(a, lo, hi);
@@ -312,7 +319,7 @@ void compare(const std::string& label, const std::vector<int>& values) {
         if (three_way) quicksort(a, 0, n);
         else lomuto(a, 0, n);
         assert(a == expected);
-        std::cout << label << ", " << (three_way ? "three-way" : "two-way") << ": " << compared << "\n";
+        std::cout << label << ", " << (three_way ? "three-way" : "Lomuto") << ": " << compared << "\n";
     }
 }
 
@@ -335,7 +342,7 @@ function swap(a: number[], i: number, j: number): void {
   a[j] = held;
 }
 
-/** Sorts a[lo, hi) with two-way partitioning. */
+/** Sorts a[lo, hi) with Lomuto partitioning. 0 <= lo <= hi <= a.length. */
 function lomuto(a: number[], lo: number, hi: number): void {
   while (hi - lo > 1) {
     swap(a, lo + Math.floor((hi - lo) / 2), hi - 1);
@@ -356,7 +363,7 @@ function lomuto(a: number[], lo: number, hi: number): void {
   }
 }
 
-/** Returns [lt, gt]: a[lt, gt) holds the items equal to the pivot. */
+/** Returns [lt, gt]: a[lt, gt) holds the items equal to the pivot. 0 <= lo < hi <= a.length. */
 function partition3(a: number[], lo: number, hi: number): [number, number] {
   const pivot = a[lo + Math.floor((hi - lo) / 2)]!;
   let lt = lo;
@@ -371,6 +378,7 @@ function partition3(a: number[], lo: number, hi: number): [number, number] {
   return [lt, gt];
 }
 
+/** Sorts a[lo, hi). 0 <= lo <= hi <= a.length. */
 function quicksort(a: number[], lo: number, hi: number): void {
   while (hi - lo > 1) {
     const [lt, gt] = partition3(a, lo, hi);
@@ -384,7 +392,7 @@ function quicksort(a: number[], lo: number, hi: number): void {
   }
 }
 
-/** Returns the item at position k of the sorted array. Reorders a. */
+/** Returns the item at position k of the sorted array. 0 <= k < a.length. Reorders a. */
 function select(a: number[], k: number): number {
   let lo = 0;
   let hi = a.length;
@@ -398,7 +406,7 @@ function select(a: number[], k: number): number {
 
 function compare(label: string, values: number[]): void {
   const expected = [...values].sort((x, y) => x - y).join();
-  for (const [name, sort] of [["two-way", lomuto], ["three-way", quicksort]] as const) {
+  for (const [name, sort] of [["Lomuto", lomuto], ["three-way", quicksort]] as const) {
     const a = [...values];
     compared = 0;
     sort(a, 0, a.length);
@@ -416,14 +424,14 @@ console.log(`median wait: ${select([...waits], Math.floor(waits.length / 2))}`);
 All four print:
 
 ```text
-1000 equal keys, two-way: 499500
+1000 equal keys, Lomuto: 499500
 1000 equal keys, three-way: 1000
-1000 keys, 5 distinct, two-way: 102493
+1000 keys, 5 distinct, Lomuto: 102493
 1000 keys, 5 distinct, three-way: 2600
 median wait: 19
 ```
 
-With equal keys, two-way partitioning makes 1000 × 999 / 2 comparisons and three-way makes 1000.
+With equal keys, Lomuto partitioning makes 1000 × 999 / 2 comparisons and three-way makes 1000.
 
 ## Complexity
 
@@ -458,9 +466,9 @@ Java's notes are labeled implementation notes, so they describe the JDK rather t
 
 - **A part that still contains the pivot's final position** and never shrinks. Exclude finished items from both recursive calls.
 - **Advancing `i` after swapping from the `gt` side.** The new item hasn't been compared.
-- **Expecting a random pivot to fix equal keys.** It can't, with two-way partitioning.
+- **Expecting a random pivot to fix equal keys.** It can't, with Lomuto partitioning.
 - **Claiming O(log n) space for any quicksort.** Recursing into both parts can nest n deep.
-- **Forgetting that `select` reorders its input.** Copy first if the caller needs the order.
+- **Forgetting that quickselect reorders its input.** Copy first if the caller needs the order.
 
 ## When to use it
 

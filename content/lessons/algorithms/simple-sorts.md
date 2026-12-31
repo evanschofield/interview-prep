@@ -16,7 +16,7 @@ self_check:
     answer: It takes about n steps plus one shift for each inversion, a pair in the wrong order. Almost sorted data has few inversions.
   - question: Why is the usual selection sort unstable?
     answer: It swaps the smallest remaining item with the item at the front of the unsorted part. That swap can carry the front item past another item with an equal key.
-  - question: Which of the three sorts needs the fewest writes to the array, and how many?
+  - question: Which of the three sorts needs the fewest writes to the array in the worst case, and how many?
     answer: Selection sort. It swaps at most once per pass, so at most n - 1 swaps, although it still makes about n²/2 comparisons.
   - question: What does bubble sort need to finish in linear time on sorted input?
     answer: A flag that records whether a pass swapped anything. A pass without a swap proves that the list is sorted, so the loop can stop.
@@ -63,9 +63,9 @@ You can make any sort stable by using the original position as a tie-breaker, wh
 
 ### Inversions
 
-An **inversion** is a pair of items in the wrong order. One swap of two unequal neighbors removes exactly one inversion. So insertion sort shifts, and bubble sort swaps, exactly as many times as the input has inversions. A reversed list of n distinct items has n(n - 1)/2 of them, and a sorted list has none.
+An **inversion** is a pair of items in the wrong order. One swap of two neighbors that are in the wrong order removes exactly one inversion. So insertion sort shifts, and bubble sort swaps, exactly as many times as the input has inversions. A reversed list of n distinct items has n(n - 1)/2 of them, and a sorted list has none.
 
-This gives insertion sort a running time of O(n + d) for d inversions. If every item starts at most k places from its sorted position, d is O(nk), so the sort takes O(nk) time.
+This gives insertion sort a running time of O(n + d) for d inversions. If every item starts at most k places from its sorted position, d is O(nk), so the sort takes O(n + nk) time.
 
 ## Code
 

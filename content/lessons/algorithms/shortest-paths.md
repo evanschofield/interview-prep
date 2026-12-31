@@ -36,7 +36,7 @@ All the methods here share one step. To **relax** an edge from u to v with weigh
 
 ### All edges equal: breadth-first search
 
-When every edge costs the same, [breadth-first search](/learn/breadth-first-search) reaches nodes in order of distance. It takes O(V + E).
+When every edge has the same positive weight, [breadth-first search](/learn/breadth-first-search) reaches nodes in order of distance. It takes O(V + E).
 
 If every weight is 0 or 1, use a [deque](/learn/deques): push across a free edge to the front, and across the others to the back.
 
@@ -44,7 +44,7 @@ If every weight is 0 or 1, use a [deque](/learn/deques): push across a free edge
 
 **Dijkstra's algorithm** keeps the unfinished nodes in a min-heap ordered by their best known distance. It takes the nearest one, declares it **settled**, meaning its distance is final, and relaxes its edges. No other path can beat it, because any such path leaves the settled nodes through a node that is already at least as far, and can only add to that.
 
-Many heaps can't lower the key of an entry. So push a new entry each time a distance improves. The old one is now **stale**. When you pop a node that is settled, or an entry larger than `dist` of its node, skip it.
+The step-through figure keeps one entry for each node and lowers it. Many library heaps can't lower the key of an entry. So push a new entry each time a distance improves. The old one is now **stale**. When you pop a node that is settled, or an entry larger than `dist` of its node, skip it.
 
 ### Negative edges
 
@@ -65,17 +65,22 @@ Without any settled mark, skipping only larger entries, the code would put `brid
 
 A **negative cycle** is a loop whose weights add up to less than zero. Going around it again always helps, so no shortest walk exists to the nodes it leads to. If a further round, the V-th, still improves something, a negative cycle is reachable from the source. Real hills can't create one, but a wrong measurement can.
 
-For "the cheapest route with at most k edges", run exactly k rounds, each reading the previous round's distances from a copy.
+For "the cheapest route with at most k edges", run exactly k rounds, each reading the previous round's distances from a copy. A round copies V distances and reads E edges, so this takes O(k(V + E)).
+
+### Every pair
+
+**Floyd-Warshall** keeps a table of distances, which starts with the edge weights, 0 on the diagonal and infinity elsewhere. It applies `dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])` for every i and j. The intermediate node k must be the outermost loop: after its turn, each entry covers the paths that pass only through the nodes tried so far.
 
 ### Choosing
 
 | Graph | Method | Time |
 |---|---|---|
-| Equal weights | Breadth-first search | O(V + E) |
+| Equal positive weights | Breadth-first search | O(V + E) |
 | Weights 0 or 1 | 0-1 breadth-first search | O(V + E) |
 | Non-negative weights | Dijkstra with a binary heap | O((V + E) log V) |
 | Directed acyclic, any weights | [Topological order](/learn/topological-sort) | O(V + E) |
-| Negative edges, or a limit on edges | Bellman-Ford | O(VE) |
+| Negative edges | Bellman-Ford | O(VE) |
+| At most k edges | k rounds of Bellman-Ford, with a copy | O(k(V + E)) |
 | Every pair, dense graph | Floyd-Warshall | O(V³) |
 
 To recover a route, store for each node the edge that last improved it, and walk back from the target. **A\*** is Dijkstra guided by an estimate of the remaining distance. With an estimate that never exceeds the truth, and that drops by no more than an edge's weight across that edge, it stays exact and usually explores less.
@@ -89,7 +94,10 @@ import heapq
 
 
 def dijkstra(n, edges, source):
-    """Correct only when no weight is negative."""
+    """Correct only when no weight is negative.
+
+    0 <= source < n, and every edge joins two of the nodes 0 to n - 1.
+    """
     graph = [[] for _ in range(n)]
     for a, b, w in edges:
         graph[a].append((b, w))
@@ -109,7 +117,10 @@ def dijkstra(n, edges, source):
 
 
 def bellman_ford(n, edges, source):
-    """Returns the distances, or None if a negative cycle is reachable."""
+    """Returns the distances, or None if a negative cycle is reachable.
+
+    0 <= source < n, and every edge joins two of the nodes 0 to n - 1.
+    """
     dist = [None] * n
     dist[source] = 0
     for _ in range(n):
@@ -147,7 +158,7 @@ public class Main {
 
     record Entry(long distance, int node) {}
 
-    /** Correct only when no weight is negative. */
+    /** Correct only when no weight is negative. 0 <= source < n, and every edge joins two of the nodes 0 to n - 1. */
     static long[] dijkstra(int n, int[][] edges, int source) {
         List<List<int[]>> graph = new ArrayList<>();
         for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
@@ -174,7 +185,7 @@ public class Main {
         return dist;
     }
 
-    /** Returns the distances, or null if a negative cycle is reachable. */
+    /** Returns the distances, or null if a negative cycle is reachable. 0 <= source < n, and every edge joins two of the nodes 0 to n - 1. */
     static long[] bellmanFord(int n, int[][] edges, int source) {
         long[] dist = new long[n];
         java.util.Arrays.fill(dist, NONE);
@@ -229,6 +240,7 @@ struct Edge {
 using Distances = std::vector<std::optional<long long>>;
 
 // Correct only when no weight is negative.
+// 0 <= source < n, and every edge joins two of the nodes 0 to n - 1.
 Distances dijkstra(int n, const std::vector<Edge>& edges, int source) {
     std::vector<std::vector<Edge>> graph(n);
     for (const Edge& e : edges) graph[e.from].push_back(e);
@@ -255,6 +267,7 @@ Distances dijkstra(int n, const std::vector<Edge>& edges, int source) {
 }
 
 // Returns the distances, or nothing if a negative cycle is reachable.
+// 0 <= source < n, and every edge joins two of the nodes 0 to n - 1.
 std::optional<Distances> bellman_ford(int n, const std::vector<Edge>& edges, int source) {
     Distances dist(n);
     dist[source] = 0;
@@ -331,7 +344,7 @@ class MinHeap {
   }
 }
 
-/** Correct only when no weight is negative. */
+/** Correct only when no weight is negative. 0 <= source < n, and every edge joins two of the nodes 0 to n - 1. */
 function dijkstra(n: number, edges: Edge[], source: number): number[] {
   const graph = Array.from({ length: n }, (): Edge[] => []);
   for (const edge of edges) graph[edge[0]]!.push(edge);
@@ -354,7 +367,7 @@ function dijkstra(n: number, edges: Edge[], source: number): number[] {
   return dist;
 }
 
-/** Returns the distances, or null if a negative cycle is reachable. */
+/** Returns the distances, or null if a negative cycle is reachable. 0 <= source < n, and every edge joins two of the nodes 0 to n - 1. */
 function bellmanFord(n: number, edges: Edge[], source: number): number[] | null {
   const dist = Array<number>(n).fill(Infinity);
   dist[source] = 0;
@@ -400,12 +413,13 @@ Python's `heapq` and C++'s `priority_queue` offer no method for lowering a key, 
 - **Breadth-first search and topological order:** O(V + E) time, O(V) space apart from the graph.
 - **Dijkstra with stale entries:** each node's edges are relaxed once, so at most E + 1 entries are pushed. Each heap operation costs O(log E), which is O(log V) without parallel edges. Total O((V + E) log V) time, and O(V + E) space for the heap and distances.
 - **Bellman-Ford:** up to V rounds of E relaxations, O(VE) time and O(V) space. With early stopping, a lucky edge order finishes after two rounds.
+- **At most k edges:** O(k(V + E)) time and O(V) space.
 - **Floyd-Warshall:** three nested loops over the nodes, O(V³) time, O(V²) space.
 
 ## Common mistakes
 
 - **Marking a node settled when you push it.** A cheaper route found later is then ignored. Settle on removal, unlike in breadth-first search.
-- **Adding to "infinity".** In Java and C++, the largest integer plus a weight wraps around. Check for it first.
+- **Adding to "infinity".** The largest integer plus a weight overflows: Java wraps around, and in C++ a signed overflow is undefined. Check for it first.
 - **Stopping Bellman-Ford after V - 1 rounds and reporting no cycle** without testing one more.
 - **Reading k-limited results from a single array,** which lets one round follow several edges.
 - **Stopping when the target is pushed.** Stop when Dijkstra pops it.

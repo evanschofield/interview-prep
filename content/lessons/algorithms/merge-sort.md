@@ -125,7 +125,7 @@ def merge(a, b):
     return dummy.next
 
 
-times = [5812, 5640, 5907, 5640, 5533, 5761]  # hundredths of a second
+times = [5812, 5640, 5720, 5640, 5533, 5761]  # hundredths of a second
 bibs = range(len(times))
 standings, overtaken = merge_sort(bibs, key=lambda bib: times[bib])
 print("standings by bib:", *(bib + 1 for bib in standings))
@@ -143,7 +143,10 @@ print("linked list:", *sorted_times)
 
 ```java
 public class Main {
-    /** Sorts bibs[lo, hi) by time, stably, and returns the number of inversions. */
+    /**
+     * Sorts bibs[lo, hi) by time, stably, and returns the number of inversions.
+     * Needs 0 <= lo <= hi <= bibs.length and buffer.length >= hi.
+     */
     static long mergeSort(int[] bibs, int[] buffer, int[] times, int lo, int hi) {
         if (hi - lo <= 1) return 0;
         int mid = lo + (hi - lo) / 2;
@@ -200,7 +203,7 @@ public class Main {
     }
 
     public static void main(String[] args) {
-        int[] times = {5812, 5640, 5907, 5640, 5533, 5761}; // hundredths of a second
+        int[] times = {5812, 5640, 5720, 5640, 5533, 5761}; // hundredths of a second
         int[] bibs = new int[times.length];
         for (int i = 0; i < bibs.length; i++) bibs[i] = i;
         long overtaken = mergeSort(bibs, new int[bibs.length], times, 0, bibs.length);
@@ -225,6 +228,7 @@ public class Main {
 #include <vector>
 
 // Sorts bibs[lo, hi) by time, stably, and returns the number of inversions.
+// Needs 0 <= lo <= hi <= bibs.size() and buffer.size() >= hi.
 long long merge_sort(std::vector<int>& bibs, std::vector<int>& buffer,
                      const std::vector<int>& times, std::size_t lo, std::size_t hi) {
     if (hi - lo <= 1) return 0;
@@ -275,7 +279,7 @@ Node* sort_list(Node* head) {
 }
 
 int main() {
-    std::vector<int> times{5812, 5640, 5907, 5640, 5533, 5761};  // hundredths of a second
+    std::vector<int> times{5812, 5640, 5720, 5640, 5533, 5761};  // hundredths of a second
     std::vector<int> bibs{0, 1, 2, 3, 4, 5};
     std::vector<int> buffer(bibs.size());
     long long overtaken = merge_sort(bibs, buffer, times, 0, bibs.size());
@@ -347,7 +351,7 @@ function merge(a: ListNode | null, b: ListNode | null): ListNode | null {
   return dummy.next;
 }
 
-const times = [5812, 5640, 5907, 5640, 5533, 5761]; // hundredths of a second
+const times = [5812, 5640, 5720, 5640, 5533, 5761]; // hundredths of a second
 const bibs = times.map((_, i) => i);
 const [standings, overtaken] = mergeSort(bibs, (bib) => times[bib]!);
 console.log(`standings by bib: ${standings.map((bib) => bib + 1).join(" ")}`);
@@ -363,9 +367,9 @@ console.log(`linked list: ${sortedTimes.join(" ")}`);
 All four print:
 
 ```text
-standings by bib: 5 2 4 6 1 3
+standings by bib: 5 2 4 3 6 1
 pairs where the later starter was faster: 9
-linked list: 5533 5640 5640 5761 5812 5907
+linked list: 5533 5640 5640 5720 5761 5812
 ```
 
 Bibs 2 and 4 have the same time. The stable sort lists bib 2 first, and the pair doesn't count as an inversion, because neither was faster.

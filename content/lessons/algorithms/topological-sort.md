@@ -40,10 +40,10 @@ rinse         ->  gravel
 gravel        ->  plant  ->  fill
 fill          ->  heat
 filter, fill  ->  start
-start, heat   ->  cycle  ->  fish
+start, heat   ->  settle  ->  fish
 ```
 
-Here `start` means starting the filter, and `cycle` means letting the running tank settle before the fish arrive.
+Here `start` means starting the filter, and `settle` means letting the running tank settle before the fish arrive.
 
 ### In-degrees (Kahn's algorithm)
 
@@ -83,7 +83,10 @@ from collections import deque
 
 
 def kahn(n, edges):
-    """Returns the order and whether only one order exists."""
+    """Returns the order and whether only one order exists.
+
+    n >= 0, and every edge joins two of the nodes 0 to n - 1.
+    """
     graph, degree = [[] for _ in range(n)], [0] * n
     for a, b in edges:
         graph[a].append(b)
@@ -103,7 +106,10 @@ def kahn(n, edges):
 
 
 def dfs_order(n, edges):
-    """Returns an order, or None if there is a cycle."""
+    """Returns an order, or None if there is a cycle.
+
+    n >= 0, and every edge joins two of the nodes 0 to n - 1.
+    """
     graph = [[] for _ in range(n)]
     for a, b in edges:
         graph[a].append(b)
@@ -134,7 +140,7 @@ def rounds(order, edges):
     return result
 
 
-names = ["tank", "rinse", "gravel", "plant", "filter", "fill", "start", "heat", "cycle", "fish"]
+names = ["tank", "rinse", "gravel", "plant", "filter", "fill", "start", "heat", "settle", "fish"]
 edges = [(0, 2), (1, 2), (2, 3), (0, 4), (3, 5), (4, 6), (5, 6), (5, 7), (6, 8), (7, 8), (8, 9)]
 order, forced = kahn(len(names), edges)
 print("in-degrees:", *(names[v] for v in order))
@@ -163,6 +169,7 @@ public class Main {
         return graph;
     }
 
+    /** n >= 0, and every edge joins two of the nodes 0 to n - 1. */
     static Sorted kahn(int n, int[][] edges) {
         var graph = build(n, edges);
         int[] degree = new int[n];
@@ -191,7 +198,7 @@ public class Main {
         return true;
     }
 
-    /** Returns an order, or null if there is a cycle. Recursive: fine for small graphs. */
+    /** Returns an order, or null if there is a cycle. Recursive: fine for small graphs. n >= 0, and every edge joins two of the nodes 0 to n - 1. */
     static List<Integer> dfsOrder(int n, int[][] edges) {
         var graph = build(n, edges);
         int[] state = new int[n];
@@ -219,7 +226,7 @@ public class Main {
     }
 
     public static void main(String[] args) {
-        String[] names = {"tank", "rinse", "gravel", "plant", "filter", "fill", "start", "heat", "cycle", "fish"};
+        String[] names = {"tank", "rinse", "gravel", "plant", "filter", "fill", "start", "heat", "settle", "fish"};
         int[][] edges = {{0, 2}, {1, 2}, {2, 3}, {0, 4}, {3, 5}, {4, 6}, {5, 6}, {5, 7}, {6, 8}, {7, 8}, {8, 9}};
         Sorted sorted = kahn(names.length, edges);
         System.out.println(join("in-degrees:", names, sorted.order()));
@@ -257,6 +264,7 @@ Graph build(int n, const Edges& edges) {
 }
 
 // Returns the order and whether only one order exists.
+// n >= 0, and every edge joins two of the nodes 0 to n - 1.
 std::pair<std::vector<int>, bool> kahn(int n, const Edges& edges) {
     Graph graph = build(n, edges);
     std::vector<int> degree(n), order;
@@ -283,6 +291,7 @@ bool visit(const Graph& graph, int node, std::vector<int>& state, std::vector<in
 }
 
 // Returns an order, or nothing if there is a cycle. Recursive: fine for small graphs.
+// n >= 0, and every edge joins two of the nodes 0 to n - 1.
 std::optional<std::vector<int>> dfs_order(int n, const Edges& edges) {
     Graph graph = build(n, edges);
     std::vector<int> state(n), finished;
@@ -308,7 +317,7 @@ void show(const std::string& label, const std::vector<std::string>& names, const
 }
 
 int main() {
-    std::vector<std::string> names{"tank", "rinse", "gravel", "plant", "filter", "fill", "start", "heat", "cycle", "fish"};
+    std::vector<std::string> names{"tank", "rinse", "gravel", "plant", "filter", "fill", "start", "heat", "settle", "fish"};
     Edges edges{{0, 2}, {1, 2}, {2, 3}, {0, 4}, {3, 5}, {4, 6}, {5, 6}, {5, 7}, {6, 8}, {7, 8}, {8, 9}};
     int n = static_cast<int>(names.size());
     auto [order, forced] = kahn(n, edges);
@@ -337,7 +346,7 @@ function build(n: number, edges: Edge[]): number[][] {
   return graph;
 }
 
-/** Returns the order and whether only one order exists. */
+/** Returns the order and whether only one order exists. n >= 0, and every edge joins two of the nodes 0 to n - 1. */
 function kahn(n: number, edges: Edge[]): [order: number[], forced: boolean] {
   const graph = build(n, edges);
   const degree = Array<number>(n).fill(0);
@@ -354,7 +363,7 @@ function kahn(n: number, edges: Edge[]): [order: number[], forced: boolean] {
   return [order, forced && order.length === n];
 }
 
-/** Returns an order, or null if there is a cycle. Recursive: fine for small graphs. */
+/** Returns an order, or null if there is a cycle. Recursive: fine for small graphs. n >= 0, and every edge joins two of the nodes 0 to n - 1. */
 function dfsOrder(n: number, edges: Edge[]): number[] | null {
   const graph = build(n, edges);
   const state = Array<number>(n).fill(0); // 0 new, 1 active, 2 done
@@ -386,7 +395,7 @@ function rounds(order: number[], edges: Edge[]): number[] {
   return result;
 }
 
-const names = ["tank", "rinse", "gravel", "plant", "filter", "fill", "start", "heat", "cycle", "fish"];
+const names = ["tank", "rinse", "gravel", "plant", "filter", "fill", "start", "heat", "settle", "fish"];
 const edges: Edge[] = [[0, 2], [1, 2], [2, 3], [0, 4], [3, 5], [4, 6], [5, 6], [5, 7], [6, 8], [7, 8], [8, 9]];
 const show = (nodes: number[]) => nodes.map((v) => names[v]).join(" ");
 const [order, forced] = kahn(names.length, edges);
@@ -403,15 +412,15 @@ console.log(`depth-first finds a cycle: ${dfsOrder(names.length, broken) === nul
 All four print:
 
 ```text
-in-degrees: tank rinse filter gravel plant fill start heat cycle fish
-depth-first: rinse tank filter gravel plant fill heat start cycle fish
+in-degrees: tank rinse filter gravel plant fill start heat settle fish
+depth-first: rinse tank filter gravel plant fill heat start settle fish
 only one order: no
 rounds needed: 7
-with a cycle, stuck: gravel plant fill start heat cycle fish
+with a cycle, stuck: gravel plant fill start heat settle fish
 depth-first finds a cycle: yes
 ```
 
-The two orders differ and both are valid. The extra rule says to finish cycling before spreading gravel. `fish` is stuck although it isn't on the cycle: it waits for `cycle`.
+The two orders differ and both are valid. The extra rule says to finish settling before spreading gravel. `fish` is stuck although it isn't on the cycle: it waits for `settle`.
 
 ## Complexity
 

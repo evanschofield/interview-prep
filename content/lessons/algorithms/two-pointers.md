@@ -30,7 +30,7 @@ Interviewers ask about it because the code is short and the reasoning isn't. You
 
 A potter has a kiln shelf 62 cm wide and wants to fire two pots side by side, leaving as little of the shelf empty as possible. The pots are already lined up from narrowest to widest.
 
-Try the narrowest with the widest. If they don't fit together, the widest pot fits with nothing, because every other partner is wider than the narrowest. Put it aside. If they do fit, note the total. The narrowest pot can't do better, because it just had the widest partner available. Put it aside. Either way, one pot leaves the line.
+Try the narrowest with the widest. If they don't fit together, the widest pot fits with nothing, because every other partner is at least as wide as the narrowest. Put it aside. If they do fit, note the total. The narrowest pot can't do better, because it just had the widest partner available. Put it aside. Either way, one pot leaves the line.
 
 ## How it works
 
@@ -51,6 +51,8 @@ one pot left: the best total was 59
 ```
 
 The **invariant**, a statement that stays true on every turn, is: the best pair has either been recorded already, or both its pots are still between `lo` and `hi`. A move discards a pot only after showing that no unrecorded pair with it can beat the record. When fewer than two pots remain, the record is the answer.
+
+The step-through figure searches for an exact sum, not the best sum within a limit. It discards an end by the same kind of argument.
 
 This is the argument to give in an interview. "The sum is too big, so I move the right pointer" states the rule but not why it is safe.
 
@@ -73,7 +75,7 @@ The program finds the fullest shelf, counts the pairs that fit, and then thins a
 
 ```python
 def best_fill(widths, shelf):
-    """Returns the largest width of two pots that fit, or None. widths is sorted."""
+    """Returns the largest width of two pots that fit, or None. widths is sorted ascending."""
     lo, hi, best = 0, len(widths) - 1, None
     while lo < hi:
         total = widths[lo] + widths[hi]
@@ -87,6 +89,7 @@ def best_fill(widths, shelf):
 
 
 def count_fitting(widths, shelf):
+    """Counts the pairs that fit. widths is sorted ascending."""
     lo, hi, count = 0, len(widths) - 1, 0
     while lo < hi:
         if widths[lo] + widths[hi] > shelf:
@@ -98,7 +101,10 @@ def count_fitting(widths, shelf):
 
 
 def thin(readings, step):
-    """Moves the kept readings to the front and returns how many there are."""
+    """Moves the kept readings to the front and returns how many there are.
+
+    With step <= 0, every reading is kept.
+    """
     write = 0
     for read in range(len(readings)):
         if write == 0 or abs(readings[read] - readings[write - 1]) >= step:
@@ -117,11 +123,12 @@ print("kept readings:", *readings[:kept])
 
 ```java
 public class Main {
-    /** Returns the largest width of two pots that fit, or -1. widths is sorted and positive. */
-    static int bestFill(int[] widths, int shelf) {
-        int lo = 0, hi = widths.length - 1, best = -1;
+    /** Returns the largest width of two pots that fit, or -1. widths is sorted ascending and positive. */
+    static long bestFill(int[] widths, int shelf) {
+        int lo = 0, hi = widths.length - 1;
+        long best = -1;
         while (lo < hi) {
-            int total = widths[lo] + widths[hi];
+            long total = (long) widths[lo] + widths[hi];
             if (total > shelf) {
                 hi--;
             } else {
@@ -132,21 +139,22 @@ public class Main {
         return best;
     }
 
+    /** Counts the pairs that fit. widths is sorted ascending. */
     static long countFitting(int[] widths, int shelf) {
         int lo = 0, hi = widths.length - 1;
         long count = 0;
         while (lo < hi) {
-            if (widths[lo] + widths[hi] > shelf) hi--;
+            if ((long) widths[lo] + widths[hi] > shelf) hi--;
             else count += hi - lo++;
         }
         return count;
     }
 
-    /** Moves the kept readings to the front and returns how many there are. */
+    /** Moves the kept readings to the front and returns how many there are. With step <= 0, all are kept. */
     static int thin(int[] readings, int step) {
         int write = 0;
         for (int value : readings) {
-            if (write == 0 || Math.abs(value - readings[write - 1]) >= step) readings[write++] = value;
+            if (write == 0 || Math.abs((long) value - readings[write - 1]) >= step) readings[write++] = value;
         }
         return write;
     }
@@ -171,11 +179,12 @@ public class Main {
 #include <iostream>
 #include <vector>
 
-// Returns the largest width of two pots that fit, or -1. widths is sorted and positive.
-int best_fill(const std::vector<int>& widths, int shelf) {
-    int lo = 0, hi = static_cast<int>(widths.size()) - 1, best = -1;
+// Returns the largest width of two pots that fit, or -1. widths is sorted ascending and positive.
+long long best_fill(const std::vector<int>& widths, int shelf) {
+    int lo = 0, hi = static_cast<int>(widths.size()) - 1;
+    long long best = -1;
     while (lo < hi) {
-        int total = widths[lo] + widths[hi];
+        long long total = static_cast<long long>(widths[lo]) + widths[hi];
         if (total > shelf) {
             --hi;
         } else {
@@ -186,21 +195,22 @@ int best_fill(const std::vector<int>& widths, int shelf) {
     return best;
 }
 
+// Counts the pairs that fit. widths is sorted ascending.
 long long count_fitting(const std::vector<int>& widths, int shelf) {
     int lo = 0, hi = static_cast<int>(widths.size()) - 1;
     long long count = 0;
     while (lo < hi) {
-        if (widths[lo] + widths[hi] > shelf) --hi;
+        if (static_cast<long long>(widths[lo]) + widths[hi] > shelf) --hi;
         else count += hi - lo++;
     }
     return count;
 }
 
-// Moves the kept readings to the front and returns how many there are.
+// Moves the kept readings to the front and returns how many there are. With step <= 0, all are kept.
 std::size_t thin(std::vector<int>& readings, int step) {
     std::size_t write = 0;
     for (int value : readings) {
-        if (write == 0 || std::abs(value - readings[write - 1]) >= step) readings[write++] = value;
+        if (write == 0 || std::abs(static_cast<long long>(value) - readings[write - 1]) >= step) readings[write++] = value;
     }
     return write;
 }
@@ -218,7 +228,7 @@ int main() {
 ```
 
 ```typescript
-/** Returns the largest width of two pots that fit, or -1. widths is sorted and positive. */
+/** Returns the largest width of two pots that fit, or -1. widths is sorted ascending and positive. */
 function bestFill(widths: number[], shelf: number): number {
   let lo = 0;
   let hi = widths.length - 1;
@@ -235,6 +245,7 @@ function bestFill(widths: number[], shelf: number): number {
   return best;
 }
 
+/** Counts the pairs that fit. widths is sorted ascending. */
 function countFitting(widths: number[], shelf: number): number {
   let lo = 0;
   let hi = widths.length - 1;
@@ -246,7 +257,7 @@ function countFitting(widths: number[], shelf: number): number {
   return count;
 }
 
-/** Moves the kept readings to the front and returns how many there are. */
+/** Moves the kept readings to the front and returns how many there are. With step <= 0, all are kept. */
 function thin(readings: number[], step: number): number {
   let write = 0;
   for (const value of readings) {
@@ -282,14 +293,14 @@ kept readings: 20 27 41 36 30
 
 **Why it is linear.** In the opposite-ends loop, `hi - lo` shrinks by exactly 1 per turn, so there are at most n - 1 turns. In the same-direction loop, each pointer only moves forward, at most n times.
 
-The pair count can reach n(n - 1)/2, so Java and C++ use a 64-bit type. The sum of two large `int` values can overflow too. The widths here are small.
+The pair count can reach n(n - 1)/2, and the sum of two large `int` values can overflow, so Java and C++ use 64-bit types for both.
 
-For an exact pair sum in unsorted data, a hash set answers in O(n) expected time with O(n) memory, and keeps the original positions. Sorting saves memory but loses positions unless you sort pairs of value and index.
+For an exact pair sum in unsorted data, a hash set answers in O(n) expected time with O(n) memory, and keeps the original positions. To report the original positions, store a map from each value to its index, not just a set. Sorting can save memory but loses positions unless you sort pairs of value and index.
 
 ## Common mistakes
 
 - **Using the method on unsorted data.** Discarding an end is justified by the order. Without it you silently miss pairs.
-- **Looping while `lo <= hi`** in a pair search, which pairs an item with itself.
+- **Looping while `lo <= hi`** in the best-pair search, which can pair an item with itself.
 - **Stopping at the first fit.** A fitting pair needn't be the best one.
 - **Repeating results** in the three-value problem. After sorting, skip equal values for the fixed item and for both pointers.
 - **Testing the wrong neighbor** when thinning. Compare with the last *kept* item, not the previous one read, or a slow drift is never recorded.

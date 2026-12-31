@@ -19,7 +19,7 @@ self_check:
   - question: In an undirected graph with possible parallel edges, why remember the edge you came by rather than the parent node?
     answer: Two parallel edges between the same nodes form a cycle. Skipping every edge to the parent would hide the second one.
   - question: Why might a recursive depth-first search fail on a long chain of nodes?
-    answer: Each node on the path adds a stack frame. A path of many thousands of nodes can exceed Python's recursion limit or the thread's stack, so use an explicit stack.
+    answer: Each node on the path adds a stack frame. About a thousand nodes already exceed CPython's default recursion limit, and Java's limit depends on the thread's stack size, so use an explicit stack.
 ---
 
 **Depth-first search** (DFS) follows edges from the start as far as it can, then backs up to the last node that still has an untried edge.
@@ -60,7 +60,7 @@ Both checks must start a new search from every node that is still new, or they m
 
 Recursion is limited. CPython's default limit is 1,000 nested calls, and Java throws `StackOverflowError` when a thread's stack runs out. For long paths, keep your own stack.
 
-Where you mark matters. A common shortcut marks a neighbor when you push it. It visits every reachable node, but not in depth-first order. With edges A-B, A-C and B-C, it pushes B and C from A, so C becomes a child of A, although a depth-first search would reach it through B. Ancestor tests then give wrong answers, and so can the check for directed cycles.
+Where you mark matters. A common shortcut marks a neighbor when you push it. It visits every reachable node, but not in depth-first order. Take the edges A-B, A-C, A-D and B-D. The shortcut pushes B, C and D from A, then visits D, C and B. A depth-first search that goes from A to D must visit B next, so its only order with that start is A, D, B, C. With the shortcut, ancestor tests give wrong answers, and so can the check for directed cycles.
 
 The faithful version keeps, for each node on the stack, the position of its next untried edge. A node is entered when first pushed, and left when its edges run out.
 
@@ -74,6 +74,7 @@ The program searches a river system for entry and exit times, then checks two ne
 
 ```python
 def times(children, root):
+    """children describes a tree, and 0 <= root < len(children)."""
     enter, leave, clock = [0] * len(children), [0] * len(children), 0
     stack = [(root, False)]
     while stack:
@@ -89,6 +90,7 @@ def times(children, root):
 
 
 def directed_cycle(n, edges):
+    """n >= 0, and every edge joins two of the nodes 0 to n - 1."""
     graph = [[] for _ in range(n)]
     for a, b in edges:
         graph[a].append(b)
@@ -113,6 +115,7 @@ def directed_cycle(n, edges):
 
 
 def undirected_cycle(n, edges):
+    """n >= 0, and every edge joins two of the nodes 0 to n - 1."""
     graph = [[] for _ in range(n)]
     for number, (a, b) in enumerate(edges):
         graph[a].append((b, number))
@@ -160,6 +163,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Main {
+    /** children describes a tree, and 0 <= root < children.length. */
     static int[][] times(int[][] children, int root) {
         int[] enter = new int[children.length], leave = new int[children.length];
         int[] next = new int[children.length], stack = new int[children.length];
@@ -180,6 +184,7 @@ public class Main {
         return new int[][] {enter, leave};
     }
 
+    /** n >= 0, and every edge joins two of the nodes 0 to n - 1. */
     static boolean directedCycle(int n, int[][] edges) {
         List<List<Integer>> graph = new ArrayList<>();
         for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
@@ -208,6 +213,7 @@ public class Main {
         return false;
     }
 
+    /** n >= 0, and every edge joins two of the nodes 0 to n - 1. */
     static boolean undirectedCycle(int n, int[][] edges) {
         List<List<int[]>> graph = new ArrayList<>();
         for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
@@ -282,6 +288,7 @@ public class Main {
 
 using Edges = std::vector<std::pair<int, int>>;
 
+// children describes a tree, and 0 <= root < children.size().
 std::pair<std::vector<int>, std::vector<int>> times(const std::vector<std::vector<int>>& children, int root) {
     std::vector<int> enter(children.size()), leave(children.size()), stack{root};
     std::vector<std::size_t> next(children.size());
@@ -301,6 +308,7 @@ std::pair<std::vector<int>, std::vector<int>> times(const std::vector<std::vecto
     return {enter, leave};
 }
 
+// n >= 0, and every edge joins two of the nodes 0 to n - 1.
 bool directed_cycle(int n, const Edges& edges) {
     std::vector<std::vector<int>> graph(n);
     for (auto [a, b] : edges) graph[a].push_back(b);
@@ -328,6 +336,7 @@ bool directed_cycle(int n, const Edges& edges) {
     return false;
 }
 
+// n >= 0, and every edge joins two of the nodes 0 to n - 1.
 bool undirected_cycle(int n, const Edges& edges) {
     std::vector<Edges> graph(n);  // pairs of neighbor and edge number
     for (int i = 0; i < std::ssize(edges); ++i) {
@@ -390,6 +399,7 @@ int main() {
 ```typescript
 type Edge = [a: number, b: number];
 
+/** children describes a tree, and 0 <= root < children.length. */
 function times(children: number[][], root: number): [enter: number[], leave: number[]] {
   const enter = children.map(() => 0);
   const leave = children.map(() => 0);
@@ -411,6 +421,7 @@ function times(children: number[][], root: number): [enter: number[], leave: num
   return [enter, leave];
 }
 
+/** n >= 0, and every edge joins two of the nodes 0 to n - 1. */
 function directedCycle(n: number, edges: Edge[]): boolean {
   const graph = Array.from({ length: n }, (): number[] => []);
   for (const [a, b] of edges) graph[a]!.push(b);
@@ -438,6 +449,7 @@ function directedCycle(n: number, edges: Edge[]): boolean {
   return false;
 }
 
+/** n >= 0, and every edge joins two of the nodes 0 to n - 1. */
 function undirectedCycle(n: number, edges: Edge[]): boolean {
   const graph = Array.from({ length: n }, (): [number, number][] => []);
   edges.forEach(([a, b], number) => {

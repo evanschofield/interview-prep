@@ -27,7 +27,7 @@ Interviewers ask about prefix sums because the idea extends in several direction
 
 ## Intuition
 
-A car's odometer shows the distance since the car was new. To learn how far you drove between Tuesday and Friday, you don't add up the trips. You subtract Tuesday's reading from Friday's.
+A book's contents page lists the page on which each chapter starts. To learn how long chapters 4 to 6 are together, you don't count their pages. You subtract the start of chapter 4 from the start of chapter 7.
 
 ## How it works
 
@@ -79,7 +79,7 @@ The last term corrects for the overlap of the two strips. A rectangle from row `
 S[r2+1][c2+1] - S[r1][c2+1] - S[r2+1][c1] + S[r1][c1]
 ```
 
-The same idea works for any operation that you can undo. Exclusive or has prefixes, and products do if there are no zeros. A maximum doesn't: knowing the maximum of a longer prefix tells you nothing about the items you want to remove.
+The same idea works for any operation that you can undo. Exclusive or has prefixes, and products do if there are no zeros. A maximum doesn't: the maximum of a longer prefix doesn't tell you the maximum of what remains.
 
 ## Code
 
@@ -89,10 +89,12 @@ from itertools import accumulate
 
 
 def prefix(values):
+    """P[i] is the total of the first i values."""
     return list(accumulate(values, initial=0))
 
 
 def count_stretches(values, k):
+    """Counts the non-empty stretches with total k. k can be any integer."""
     seen, total, count = Counter({0: 1}), 0, 0
     for value in values:
         total += value
@@ -102,7 +104,7 @@ def count_stretches(values, k):
 
 
 def apply_visits(stations, visits):
-    """Each visit (l, r, v) adds v to stations l through r."""
+    """Each visit (l, r, v) adds v to stations l through r. 0 <= l <= r < stations."""
     diff = [0] * (stations + 1)
     for l, r, v in visits:
         diff[l] += v
@@ -111,6 +113,7 @@ def apply_visits(stations, visits):
 
 
 def table(grid):
+    """grid has at least one row, and all rows have the same length."""
     s = [[0] * (len(grid[0]) + 1) for _ in range(len(grid) + 1)]
     for r, row in enumerate(grid):
         for c, value in enumerate(row):
@@ -119,6 +122,7 @@ def table(grid):
 
 
 def rectangle(s, r1, c1, r2, c2):
+    """0 <= r1 <= r2 < rows and 0 <= c1 <= c2 < cols."""
     return s[r2 + 1][c2 + 1] - s[r1][c2 + 1] - s[r2 + 1][c1] + s[r1][c1]
 
 
@@ -136,12 +140,14 @@ print("bikes in the north-east blocks:", rectangle(table(blocks), 0, 2, 1, 3))
 import java.util.HashMap;
 
 public class Main {
+    /** p[i] is the total of the first i values. */
     static long[] prefix(int[] values) {
         long[] p = new long[values.length + 1];
         for (int i = 0; i < values.length; i++) p[i + 1] = p[i] + values[i];
         return p;
     }
 
+    /** Counts the non-empty stretches with total k, which can be any value. */
     static long countStretches(int[] values, long k) {
         var seen = new HashMap<Long, Integer>();
         seen.put(0L, 1);
@@ -154,7 +160,7 @@ public class Main {
         return count;
     }
 
-    /** Each visit {l, r, v} adds v to stations l through r. */
+    /** Each visit {l, r, v} adds v to stations l through r. 0 <= l <= r < stations. */
     static long[] applyVisits(int stations, int[][] visits) {
         long[] diff = new long[stations + 1];
         for (int[] visit : visits) {
@@ -167,6 +173,7 @@ public class Main {
         return result;
     }
 
+    /** grid has at least one row, and all rows have the same length. */
     static long[][] table(int[][] grid) {
         long[][] s = new long[grid.length + 1][grid[0].length + 1];
         for (int r = 0; r < grid.length; r++)
@@ -175,6 +182,7 @@ public class Main {
         return s;
     }
 
+    /** 0 <= r1 <= r2 < rows and 0 <= c1 <= c2 < cols. */
     static long rectangle(long[][] s, int r1, int c1, int r2, int c2) {
         return s[r2 + 1][c2 + 1] - s[r1][c2 + 1] - s[r2 + 1][c1] + s[r1][c1];
     }
@@ -212,12 +220,14 @@ struct Visit {
     int l, r, v;
 };
 
+// p[i] is the total of the first i values.
 std::vector<long long> prefix(const std::vector<int>& values) {
     std::vector<long long> p{0};
     for (int value : values) p.push_back(p.back() + value);
     return p;
 }
 
+// Counts the non-empty stretches with total k, which can be any value.
 long long count_stretches(const std::vector<int>& values, long long k) {
     std::unordered_map<long long, int> seen{{0, 1}};
     long long total = 0, count = 0;
@@ -229,7 +239,7 @@ long long count_stretches(const std::vector<int>& values, long long k) {
     return count;
 }
 
-// Each visit adds v to stations l through r.
+// Each visit adds v to stations l through r. 0 <= l <= r < stations.
 std::vector<long long> apply_visits(int stations, const std::vector<Visit>& visits) {
     std::vector<long long> diff(stations + 1);
     for (auto [l, r, v] : visits) {
@@ -241,6 +251,7 @@ std::vector<long long> apply_visits(int stations, const std::vector<Visit>& visi
     return diff;
 }
 
+// grid has at least one row, and all rows have the same length.
 Grid table(const Grid& grid) {
     Grid s(grid.size() + 1, std::vector<long long>(grid[0].size() + 1));
     for (std::size_t r = 0; r < grid.size(); ++r)
@@ -249,6 +260,7 @@ Grid table(const Grid& grid) {
     return s;
 }
 
+// 0 <= r1 <= r2 < rows and 0 <= c1 <= c2 < cols.
 long long rectangle(const Grid& s, int r1, int c1, int r2, int c2) {
     return s[r2 + 1][c2 + 1] - s[r1][c2 + 1] - s[r2 + 1][c1] + s[r1][c1];
 }
@@ -272,12 +284,14 @@ int main() {
 ```
 
 ```typescript
+/** p[i] is the total of the first i values. */
 function prefix(values: number[]): number[] {
   const p = [0];
   for (const value of values) p.push(p[p.length - 1]! + value);
   return p;
 }
 
+/** Counts the non-empty stretches with total k, which can be any value. */
 function countStretches(values: number[], k: number): number {
   const seen = new Map<number, number>([[0, 1]]);
   let total = 0;
@@ -290,7 +304,7 @@ function countStretches(values: number[], k: number): number {
   return count;
 }
 
-/** Each visit [l, r, v] adds v to stations l through r. */
+/** Each visit [l, r, v] adds v to stations l through r. 0 <= l <= r < stations. */
 function applyVisits(stations: number, visits: [number, number, number][]): number[] {
   const diff = Array<number>(stations + 1).fill(0);
   for (const [l, r, v] of visits) {
@@ -301,6 +315,7 @@ function applyVisits(stations: number, visits: [number, number, number][]): numb
   return diff.slice(0, stations).map((mark) => (running += mark));
 }
 
+/** grid has at least one row, and all rows have the same length. */
 function table(grid: number[][]): number[][] {
   const s = Array.from({ length: grid.length + 1 }, () => Array<number>(grid[0]!.length + 1).fill(0));
   grid.forEach((row, r) =>
@@ -311,6 +326,7 @@ function table(grid: number[][]): number[][] {
   return s;
 }
 
+/** 0 <= r1 <= r2 < rows and 0 <= c1 <= c2 < cols. */
 function rectangle(s: number[][], r1: number, c1: number, r2: number, c2: number): number {
   return s[r2 + 1]![c2 + 1]! - s[r1]![c2 + 1]! - s[r2 + 1]![c1]! + s[r1]![c1]!;
 }
