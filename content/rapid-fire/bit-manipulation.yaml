@@ -1,0 +1,165 @@
+topic: bit-manipulation
+questions:
+  - id: rf-0640
+    format: multiple_choice
+    difficulty: easy
+    prompt: What is `12 ^ 10`, where `^` is bitwise exclusive or?
+    answer: "6"
+    distractors: ["8", "14", "22"]
+    explanation: In binary, 1100 and 1010 differ in the two middle bits, so the result is 0110. The 8 is the bitwise and, 14 the bitwise or, and 22 the ordinary sum.
+    lesson: bit-manipulation
+  - id: rf-0641
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What is `count` when this Python loop ends, starting with `x = 156`?
+
+      ```python
+      count = 0
+      while x:
+          x &= x - 1
+          count += 1
+      ```
+    answer: "4"
+    distractors: ["3", "8", "6"]
+    explanation: Each pass clears the lowest set bit, so the loop counts the 1 bits. 156 is 10011100 in binary, with four of them. The bit length, 8, is what a loop that shifts one bit at a time would run.
+    lesson: bit-manipulation
+  - id: rf-0642
+    format: multiple_choice
+    difficulty: easy
+    prompt: Which expression removes item `i` from the set stored in the bit mask `mask`, whether or not it is there?
+    answer: "`mask & ~(1 << i)`"
+    distractors: ["`mask ^ (1 << i)`", "`mask & (1 << i)`", "`mask - (1 << i)`"]
+    explanation: And with all ones except bit i clears that bit and keeps the rest. Exclusive or and subtraction are only right when the item is present.
+    lesson: bit-manipulation
+  - id: rf-0643
+    format: multiple_choice
+    difficulty: medium
+    prompt: A mask `need` lists required permissions. Which condition is true exactly when `mask` holds all of them, even if it holds more?
+    answer: "`(mask & need) == need`"
+    distractors: ["`(mask & need) != 0`", "`(mask | need) == need`", "`(mask ^ need) == 0`"]
+    explanation: The and keeps the required bits that are present, and they must be all of `need`. A nonzero result means at least one, and the other two tests reject or ignore extra permissions wrongly.
+    lesson: bit-manipulation
+  - id: rf-0644
+    format: multiple_choice
+    difficulty: medium
+    prompt: In Java, what does `(-8 >> 1) + " " + (-8 >>> 28)` produce?
+    answer: "`-4 15`"
+    distractors: ["`-4 -1`", "`4 15`", "`-4 0`"]
+    explanation: "`>>` copies the sign bit, so -8 halves to -4. `>>>` shifts in zeros. The 32 bits of -8 start with 28 ones followed by 1000, so shifting by 28 leaves 1111, which is 15."
+    lesson: bit-manipulation
+  - id: rf-0645
+    format: multiple_choice
+    difficulty: medium
+    prompt: What is the value of `-1 >>> 0` in JavaScript?
+    answer: "4294967295"
+    distractors: ["2147483647", "-1", "0"]
+    explanation: Bit operators work on 32 bits, and -1 is 32 ones. `>>>` reads the result as unsigned, which gives 2³² − 1. Shifting by 0 moves nothing but still does that conversion.
+    lesson: bit-manipulation
+  - id: rf-0646
+    format: multiple_choice
+    difficulty: hard
+    prompt: What is the value of `5000000000 | 0` in JavaScript?
+    answer: "705032704"
+    distractors: ["5000000000", "2147483647", "-1"]
+    explanation: The operand is reduced to its low 32 bits, so the result is 5,000,000,000 − 2³². It neither stays large nor stops at the largest 32-bit integer. Don't use `| 0` to truncate big numbers.
+    lesson: bit-manipulation
+  - id: rf-0647
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      With `mask = 0b1010`, which values does `sub` take inside this Python loop?
+
+      ```python
+      sub = mask
+      while sub:
+          print(sub)
+          sub = (sub - 1) & mask
+      ```
+    answer: 10, 8, 2
+    distractors: ["10, 8, 2, 0", "10, 9, 8", "10, 2"]
+    explanation: Subtracting 1 and keeping only the bits of `mask` gives the next smaller subset. The loop stops as soon as `sub` is 0, so the empty subset isn't printed.
+    lesson: bit-manipulation
+  - id: rf-0648
+    format: multiple_choice
+    difficulty: hard
+    prompt: A Python function holds `u`, a value from 0 to 2³² − 1. How do you get the number that the same 32 bits mean as a signed two's complement integer?
+    answer: Subtract 2³² if `u` is at least 2³¹
+    distractors:
+      - Negate `u` if `u` is at least 2³¹
+      - Subtract 2³¹ if `u` is at least 2³¹
+      - Compute `~u` if `u` is at least 2³¹
+    explanation: In two's complement the top bit is worth −2³¹ instead of +2³¹, a difference of 2³². For all ones, 4294967295 − 4294967296 gives −1.
+    lesson: bit-manipulation
+  - id: rf-0649
+    format: true_false
+    difficulty: medium
+    prompt: In Python, `6 & 1 == 0` evaluates to `True`. Give a reason.
+    answer: "true"
+    explanation: In Python `&` binds tighter than `==`, so it reads `(6 & 1) == 0`, and 6 is even. In C++, Java and JavaScript the comparison binds first, so the same text means something else.
+    lesson: bit-manipulation
+  - id: rf-0650
+    format: true_false
+    difficulty: medium
+    prompt: In Java, `x / 2` and `x >> 1` give the same result for every `int` x. Give a reason.
+    answer: "false"
+    explanation: They differ for negative odd numbers. Division rounds toward zero, so -7 / 2 is -3, while the shift rounds down, so -7 >> 1 is -4.
+    lesson: bit-manipulation
+  - id: rf-0651
+    format: true_false
+    difficulty: medium
+    prompt: In C++ with a 32-bit `int`, `int64_t x = 1 << 40;` stores 2⁴⁰ in `x`. Give a reason.
+    answer: "false"
+    explanation: The type of the variable doesn't affect the right side. `1` is an `int`, and shifting it by its width or more is undefined behavior. Write `int64_t{1} << 40`.
+    lesson: bit-manipulation
+  - id: rf-0652
+    format: true_false
+    difficulty: easy
+    prompt: Among non-negative integers, `(x & (x - 1)) == 0` is true exactly for the powers of two. Give a reason.
+    answer: "false"
+    explanation: It is also true for 0, because `0 & -1` is 0. Add the test `x > 0`.
+    lesson: bit-manipulation
+  - id: rf-0653
+    format: true_false
+    difficulty: hard
+    prompt: In Java, `x & -x` is a positive number for every nonzero `int` x. Give a reason.
+    answer: "false"
+    explanation: For `Integer.MIN_VALUE`, negation overflows back to the same value, and only the sign bit is set. The result is still the lowest set bit, but it reads as negative.
+    lesson: bit-manipulation
+  - id: rf-0654
+    format: complexity
+    difficulty: medium
+    prompt: For each of the 2ⁿ subsets of n numbers, you add up its members by testing all n bits of its mask. What is the total time?
+    answer: Θ(n · 2ⁿ)
+    distractors: [Θ(2ⁿ), Θ(n²), Θ(3ⁿ)]
+    explanation: There are 2ⁿ masks and n tests for each. Reusing the sum of the mask without its lowest set bit needs one addition per mask, which brings it to Θ(2ⁿ).
+    lesson: bit-manipulation
+  - id: rf-0655
+    format: which_structure
+    difficulty: medium
+    prompt: You must remember which of the ticket numbers 0 to 9,999,999 have been used, and test any of them in O(1). Memory is tight and most will be used. Which fits best?
+    answer: A bit set with one bit per number
+    distractors:
+      - A hash set holding each used number
+      - A sorted array of the used numbers
+      - An integer array with one int per number
+    explanation: Ten million bits are 1.25 MB. A `boolean` or `int` per number takes at least eight times that, and a hash set or array of millions of numbers takes far more.
+    lesson: bit-manipulation
+  - id: rf-0656
+    format: flashcard
+    difficulty: medium
+    prompt: An array holds n distinct numbers from the range 0 to n, so one is missing. How can exclusive or find it in O(n) time and O(1) space?
+    answer: Combine all array values and all numbers from 0 to n with exclusive or. Each present number appears twice and cancels, leaving the missing one.
+    explanation: Unlike the difference of two sums, exclusive or never needs more bits than its inputs, so it can't overflow.
+    lesson: bit-manipulation
+  - id: rf-0657
+    format: multiple_choice
+    difficulty: hard
+    prompt: Someone swaps array items with `a[i] ^= a[j]; a[j] ^= a[i]; a[i] ^= a[j];`. What happens when `i` equals `j`?
+    answer: The item becomes 0
+    distractors:
+      - The item stays the same
+      - The item becomes negated
+      - The item becomes doubled
+    explanation: Both names refer to one slot, so the first line computes the value exclusive-or itself, which is 0, and the original is gone. A temporary variable has no such trap.
+    lesson: bit-manipulation
