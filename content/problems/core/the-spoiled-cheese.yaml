@@ -1,0 +1,308 @@
+schema_version: 1
+id: core-0344
+slug: the-spoiled-cheese
+title: The spoiled cheese
+difficulty: medium
+topics: [bit-manipulation]
+patterns: [bit-mask, logical-deduction]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  At a party with up to 30 guests, there was a large table with different cheeses. Any number of them may have been spoiled, or none at all. The next morning, it is known which guests are sick.
+
+  A set of guests is written as one number, in which bit `g` stands for guest `g`. Bit `0` is the lowest bit. For example, `5` is `101` in binary and stands for the guests 0 and 2. The number `eaten[i]` is the set of guests who ate cheese `i`, and `sick` is the set of guests who are sick.
+
+  A guest is sick if the guest ate at least one spoiled cheese. All other guests are healthy. There is no other reason for being sick.
+
+  Several combinations of spoiled cheeses may explain who is sick. Return the indexes of all cheeses that are certainly spoiled, which means that they are spoiled in every combination that explains exactly the sick guests. Return the indexes in ascending order. If no cheese is certainly spoiled, return an empty list.
+examples:
+  - test_id: one-is-certain
+    explanation: "Guest 2 is healthy, so cheese 2 is good. Guest 0 is sick and ate only the cheeses 0 and 2, so cheese 0 must be spoiled. It already explains that guest 1 is sick too. Cheese 1 may be spoiled or not."
+  - test_id: nobody-knows
+    explanation: "Guest 0 is sick and ate both cheeses. At least one of them is spoiled, but it could be either."
+  - test_id: both-are-needed
+    explanation: Each of the two sick guests ate only one cheese.
+constraints:
+  - "`0 <= eaten.length <= 200000`"
+  - "`0 <= eaten[i], sick <= 1073741823`, which is 2^30 - 1"
+  - At least one combination of spoiled cheeses explains exactly the sick guests. The combination without any spoiled cheese counts too.
+signature:
+  kind: function
+  name: certainlySpoiled
+  params:
+    - { name: eaten, type: { kind: list, of: { kind: int } } }
+    - { name: sick, type: { kind: int } }
+  returns: { kind: list, of: { kind: int } }
+tests:
+  - { id: one-is-certain, visibility: sample, args: [[3, 2, 5], 3], expected: [0] }
+  - { id: nobody-knows, visibility: sample, args: [[1, 1], 1], expected: [] }
+  - { id: both-are-needed, visibility: sample, args: [[2, 1], 3], expected: [0, 1] }
+  - { id: no-cheese, visibility: hidden, purpose: Smallest input, args: [[], 0], expected: [] }
+  - { id: nobody-is-sick, visibility: hidden, purpose: "All cheeses that somebody ate are good", args: [[1, 6, 7], 0], expected: [] }
+  - { id: only-one-cheese, visibility: hidden, args: [[9], 9], expected: [0] }
+  - { id: nobody-ate-it, visibility: hidden, purpose: "A cheese that nobody ate may be spoiled or not, so it isn't certain", args: [[0, 4, 0], 4], expected: [1] }
+  - { id: cleared-by-a-healthy-guest, visibility: hidden, purpose: "Fails code that forgets to rule out the cheese of a healthy guest", args: [[3, 1], 1], expected: [1] }
+  - { id: cleared-cheese-makes-another-certain, visibility: hidden, purpose: "Fails code that counts how many cheeses a guest ate, including the good ones", args: [[6, 3, 12], 6], expected: [0] }
+  - { id: three-of-them, visibility: hidden, purpose: "Fails code in which a third cheese of the same guest looks like the only one", args: [[1, 1, 1], 1], expected: [] }
+  - { id: three-and-one, visibility: hidden, purpose: "Guest 0 ate three suspicious cheeses, and guest 1 only one", args: [[1, 3, 1], 3], expected: [1] }
+  - { id: largest-is-not-certain, visibility: hidden, purpose: "Fails code that picks the cheese that explains the most sick guests", args: [[7, 9, 18, 36], 63], expected: [1, 2, 3] }
+  - { id: covered-by-two-others, visibility: hidden, purpose: "Two other cheeses together explain all guests of cheese 1, but none of them does it alone", args: [[3, 6, 12], 15], expected: [0, 2] }
+  - { id: every-pair-is-enough, visibility: hidden, purpose: "Each of the three cheeses can be good if the other two are spoiled", args: [[3, 6, 5], 7], expected: [] }
+  - { id: same-guests-twice, visibility: hidden, purpose: "Fails code that treats equal cheeses as one", args: [[12, 3, 12], 15], expected: [1] }
+  - { id: all-thirty-guests, visibility: hidden, purpose: "The highest and the lowest guest count too", args: [[536870912, 536870911, 268435456, 1], 1073741823], expected: [0, 1] }
+  - { id: healthy-highest-guest, visibility: hidden, purpose: "Fails code that ignores guest 29", args: [[536870913, 1, 2, 536870914], 3], expected: [1, 2] }
+  - { id: nine-before-ten, visibility: hidden, purpose: "Fails code that sorts the indexes as text, where 10 comes before 9", args: [[0, 0, 1, 0, 0, 0, 0, 0, 0, 2, 4, 0], 7], expected: [2, 9, 10] }
+  - id: large-last-cheese-decides
+    visibility: hidden
+    purpose: "Combining all other cheeses again for each cheese is too slow, also if it stops as soon as all sick guests are explained"
+    generator:
+      name: compose
+      params:
+        seed: 34401
+        args:
+          - kind: concat
+            parts:
+              - { kind: ints, count: 199998, min: 0, max: 262143 }
+              - { kind: value, value: [536870912, 262144] }
+          - { kind: value, value: 537395199 }
+    expected: [199998, 199999]
+  - id: large-many-good-cheeses
+    visibility: hidden
+    purpose: "Most cheeses are ruled out by a healthy guest"
+    generator:
+      name: compose
+      params:
+        seed: 34402
+        args:
+          - kind: concat
+            parts:
+              - { kind: ints, count: 120000, min: 4194304, max: 1073741823 }
+              - { kind: value, value: [1048576, 2129920] }
+              - { kind: ints, count: 79990, min: 0, max: 65535 }
+          - { kind: value, value: 3211263 }
+    expected: [120000, 120001]
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: A healthy guest proves that everything they ate is good. Among the cheeses that are left, one is certain exactly when some sick guest ate no other cheese of this group, because otherwise all the others together would explain everything without it.
+  common_mistakes:
+    - Counting cheeses that are already proved to be good when looking for the only possible cause.
+    - Choosing the cheese that explains the most guests, although it may not be needed.
+    - Comparing a cheese only with single other cheeses, although several of them together can replace it.
+    - Using an operation that treats three cheeses of the same guest like one.
+    - Calling a cheese certain although nobody ate it.
+  hints:
+    - The task asks for certainty, not for the most likely cheese. What does a healthy guest tell you, and what does a sick guest tell you?
+    - For one suspicious cheese, you could assume that it is good and check if all the others can still explain the sick guests. What do you compute again and again if you do this for every cheese?
+    - Look at one sick guest and all suspicious cheeses that this guest ate. In which case does this guest make a cheese certain?
+    - For each guest, it is enough to know if the number of suspicious cheeses is zero, one, or more than one. Two sets of guests can hold this for everybody, and bit operations can update both for all guests at once.
+    - "Take the sick guests 0, 1 and 2 and the healthy guest 3. Cheese A was eaten by 0 and 1, B by 1, C by 2 and 3, and D by 2. Cross out the good cheese first. Then write next to each sick guest which cheeses are left, and say what you can conclude from each line."
+solutions:
+  - name: Leave out each cheese
+    explanation: "Rule out each cheese that a healthy guest ate. For each cheese that is left, assume that it is good and combine the guests of all others that are left. If these are not all sick guests, somebody can't be explained without this cheese, so it is certainly spoiled. Stop early when all sick guests are explained."
+    time_complexity: O(n^2)
+    space_complexity: O(1)
+    trade_offs: It follows the meaning of certain directly. It often stops early, but if the last cheese in the list is needed to explain a guest, each of the n cheeses leads to a pass over the whole list.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def certainly_spoiled(self, eaten: list[int], sick: int) -> list[int]:
+                result = []
+                for i, guests in enumerate(eaten):
+                    if guests & ~sick:
+                        continue
+                    explained = 0
+                    for j, others in enumerate(eaten):
+                        if explained == sick:
+                            break
+                        if j != i and others & ~sick == 0:
+                            explained |= others
+                    if explained != sick:
+                        result.append(i)
+                return result
+      java: |
+        class Solution {
+            public int[] certainlySpoiled(int[] eaten, int sick) {
+                List<Integer> result = new ArrayList<>();
+                for (int i = 0; i < eaten.length; i++) {
+                    if ((eaten[i] & ~sick) != 0) continue;
+                    int explained = 0;
+                    for (int j = 0; j < eaten.length && explained != sick; j++) {
+                        if (j != i && (eaten[j] & ~sick) == 0) explained |= eaten[j];
+                    }
+                    if (explained != sick) result.add(i);
+                }
+                return result.stream().mapToInt(i -> i).toArray();
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> certainlySpoiled(std::vector<int>& eaten, int sick) {
+                std::vector<int> result;
+                for (int i = 0; i < std::ssize(eaten); i++) {
+                    if ((eaten[i] & ~sick) != 0) continue;
+                    int explained = 0;
+                    for (int j = 0; j < std::ssize(eaten) && explained != sick; j++) {
+                        if (j != i && (eaten[j] & ~sick) == 0) explained |= eaten[j];
+                    }
+                    if (explained != sick) result.push_back(i);
+                }
+                return result;
+            }
+        };
+      typescript: |
+        export function certainlySpoiled(eaten: number[], sick: number): number[] {
+          const result: number[] = [];
+          for (let i = 0; i < eaten.length; i++) {
+            if ((eaten[i]! & ~sick) !== 0) continue;
+            let explained = 0;
+            for (let j = 0; j < eaten.length && explained !== sick; j++) {
+              if (j !== i && (eaten[j]! & ~sick) === 0) explained |= eaten[j]!;
+            }
+            if (explained !== sick) result.push(i);
+          }
+          return result;
+        }
+  - name: Combine the cheeses before and after
+    explanation: "For each position, store the combined guests of all suspicious cheeses after it. Then go through the list from the start and keep the combined guests of all suspicious cheeses before the current one. Both together are the guests that are explained without this cheese. If a sick guest is missing there, the cheese is certainly spoiled."
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: It keeps the idea of leaving one cheese out, but it needs a second list for the n cheeses. The method works for every operation that combines values, even if it can't be undone.
+    code:
+      python: |
+        class Solution:
+            def certainly_spoiled(self, eaten: list[int], sick: int) -> list[int]:
+                n = len(eaten)
+                after = [0] * (n + 1)
+                for i in range(n - 1, -1, -1):
+                    after[i] = after[i + 1] | (eaten[i] if eaten[i] & ~sick == 0 else 0)
+                result = []
+                before = 0
+                for i, guests in enumerate(eaten):
+                    if guests & ~sick == 0:
+                        if before | after[i + 1] != sick:
+                            result.append(i)
+                        before |= guests
+                return result
+      java: |
+        class Solution {
+            public int[] certainlySpoiled(int[] eaten, int sick) {
+                int n = eaten.length;
+                int[] after = new int[n + 1];
+                for (int i = n - 1; i >= 0; i--) {
+                    after[i] = after[i + 1] | ((eaten[i] & ~sick) == 0 ? eaten[i] : 0);
+                }
+                List<Integer> result = new ArrayList<>();
+                int before = 0;
+                for (int i = 0; i < n; i++) {
+                    if ((eaten[i] & ~sick) != 0) continue;
+                    if ((before | after[i + 1]) != sick) result.add(i);
+                    before |= eaten[i];
+                }
+                return result.stream().mapToInt(i -> i).toArray();
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> certainlySpoiled(std::vector<int>& eaten, int sick) {
+                int n = std::ssize(eaten);
+                std::vector<int> after(n + 1, 0);
+                for (int i = n - 1; i >= 0; i--) {
+                    after[i] = after[i + 1] | ((eaten[i] & ~sick) == 0 ? eaten[i] : 0);
+                }
+                std::vector<int> result;
+                int before = 0;
+                for (int i = 0; i < n; i++) {
+                    if ((eaten[i] & ~sick) != 0) continue;
+                    if ((before | after[i + 1]) != sick) result.push_back(i);
+                    before |= eaten[i];
+                }
+                return result;
+            }
+        };
+      typescript: |
+        export function certainlySpoiled(eaten: number[], sick: number): number[] {
+          const n = eaten.length;
+          const after = new Array<number>(n + 1).fill(0);
+          for (let i = n - 1; i >= 0; i--) {
+            after[i] = after[i + 1]! | ((eaten[i]! & ~sick) === 0 ? eaten[i]! : 0);
+          }
+          const result: number[] = [];
+          let before = 0;
+          eaten.forEach((guests, i) => {
+            if ((guests & ~sick) !== 0) return;
+            if ((before | after[i + 1]!) !== sick) result.push(i);
+            before |= guests;
+          });
+          return result;
+        }
+  - name: Mark guests with one and with several suspicious cheeses
+    explanation: "Go through the suspicious cheeses and keep two sets of guests: `once` for guests who ate at least one of them, and `several` for guests who ate at least two. Before a cheese is added to `once`, the guests who are already there and ate this one too go into `several`. Afterward, the guests in `once` but not in `several` ate exactly one suspicious cheese. All of these guests are sick, because healthy guests ate no suspicious cheese. In a second pass, a suspicious cheese is certain if one of these guests ate it."
+    time_complexity: O(n)
+    space_complexity: O(1)
+    trade_offs: It needs only two numbers in addition to the result and handles all guests at once. It tells only if a guest has one or several suspicious cheeses, not how many.
+    code:
+      python: |
+        class Solution:
+            def certainly_spoiled(self, eaten: list[int], sick: int) -> list[int]:
+                once = several = 0
+                for guests in eaten:
+                    if guests & ~sick == 0:
+                        several |= once & guests
+                        once |= guests
+                exactly_one = once & ~several
+                return [i for i, guests in enumerate(eaten) if guests & ~sick == 0 and guests & exactly_one]
+      java: |
+        class Solution {
+            public int[] certainlySpoiled(int[] eaten, int sick) {
+                int once = 0;
+                int several = 0;
+                for (int guests : eaten) {
+                    if ((guests & ~sick) != 0) continue;
+                    several |= once & guests;
+                    once |= guests;
+                }
+                int exactlyOne = once & ~several;
+                return IntStream.range(0, eaten.length)
+                    .filter(i -> (eaten[i] & ~sick) == 0 && (eaten[i] & exactlyOne) != 0)
+                    .toArray();
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> certainlySpoiled(std::vector<int>& eaten, int sick) {
+                int once = 0;
+                int several = 0;
+                for (int guests : eaten) {
+                    if ((guests & ~sick) != 0) continue;
+                    several |= once & guests;
+                    once |= guests;
+                }
+                int exactlyOne = once & ~several;
+                std::vector<int> result;
+                for (int i = 0; i < std::ssize(eaten); i++) {
+                    if ((eaten[i] & ~sick) == 0 && (eaten[i] & exactlyOne) != 0) result.push_back(i);
+                }
+                return result;
+            }
+        };
+      typescript: |
+        export function certainlySpoiled(eaten: number[], sick: number): number[] {
+          let once = 0;
+          let several = 0;
+          for (const guests of eaten) {
+            if ((guests & ~sick) !== 0) continue;
+            several |= once & guests;
+            once |= guests;
+          }
+          const exactlyOne = once & ~several;
+          const result: number[] = [];
+          eaten.forEach((guests, i) => {
+            if ((guests & ~sick) === 0 && (guests & exactlyOne) !== 0) result.push(i);
+          });
+          return result;
+        }
