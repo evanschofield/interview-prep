@@ -150,7 +150,8 @@ removed as a copy of a known problem. So about one in ten was a good short one, 
 - **Complexity:** the importer derives an upper bound from the reference solution. It rejects a problem if it can't. A
   bound can be higher than the best possible one, for example for a list that is built one character at a time.
 - **Promises about the input:** rules read each sentence of the constraints and of the input section, and drop tests that
-  break it. They can't read every sentence, so an agent also compared the constraints with the start of every test.
+  break it. They know only some wordings, so they find some violations and prove nothing. An agent also compared the
+  constraints with the start of every test.
 - **Known problems:** the importer compares names, parts of names, tasks, phrases and examples with lists that were
   written from memory. A copy that uses other words and examples can remain.
 
@@ -170,7 +171,7 @@ Both solutions can still have the same error if the statement is misread in the 
 
 ## Corrections
 
-The file `corrections.yaml` has each correction with its reason. 116 problems only got limits that the dataset didn't
+The file `corrections.yaml` has each correction with its reason. 113 problems only got limits that the dataset didn't
 give. The other corrections are listed here.
 
 These 7 reference solutions were changed:
@@ -188,7 +189,7 @@ These 7 reference solutions were changed:
 The errors of "Is valid string" and "Sort coordinates by distance" need inputs outside the limits that the corrections
 added, so no test shows them. The old versions of the others fail the tests of the bank.
 
-These 84 problems had another error in the statement, limits, tests or bounds:
+These 89 problems had another error in the statement, limits, tests or bounds:
 
 | ID | Title | Reason |
 |---|---|---|
@@ -200,11 +201,14 @@ These 84 problems had another error in the statement, limits, tests or bounds:
 | community-0151 | Calculate and format averages | Python rounds a half in another way than most languages. |
 | community-0537 | Calculate grades | The result has always five entries. |
 | community-0098 | Calculate score | The bound counted the values of a generator as memory. |
+| community-0034 | Calculate total | A test broke a limit. |
 | community-0437 | Can travel | The result for a passenger who stays in a city was not stated. |
+| community-0231 | Check course availability | A test broke a limit. |
 | community-0475 | Check pangram extended | The statement did not say that case matters. |
 | community-0047 | Compute and operations | A limit was vague. |
 | community-0486 | Contains power of two | A test is outside the stated range. |
 | community-0224 | Contains special letters | The bound counted the values of a generator as memory. |
+| community-0472 | Count digits | No test can check a rule against strings. |
 | community-0385 | Count rectangles | The result for the largest rectangle did not fit an integer. |
 | community-0262 | Count valid widgets | The bound counted the values of a generator as memory. |
 | community-0510 | Counting sort | The bounds used the largest value and not the size of the range. |
@@ -242,6 +246,7 @@ These 84 problems had another error in the statement, limits, tests or bounds:
 | community-0009 | Most frequent ips | The statement promised three addresses, and a log can have fewer. |
 | community-0326 | Most frequent pair | The result for a product that was always bought alone was not stated. |
 | community-0477 | Next product name | The bound added the cost of one comparison instead of multiplying it. |
+| community-0348 | Normalize vector | A test broke a limit. |
 | community-0452 | Number of partitions | The statement ruled out the number itself, and the results count it. |
 | community-0454 | Optimized LCM | The first sentence said nothing. |
 | community-0165 | Polynomial derivative | The statement allowed fractions, and the type is an integer. |
@@ -275,6 +280,7 @@ These 84 problems had another error in the statement, limits, tests or bounds:
 | community-0529 | Totient | All divisions together are not more than the steps of the loop. |
 | community-0407 | Validate and sort scores | The constraints said that no score is invalid. |
 | community-0304 | Verify data alignment | The constraints had no limits for the numbers. |
+| community-0004 | Watering plants | A test broke a limit. |
 | community-0513 | Weighted histogram | The weights did not fit an integer. |
 
 These 8 difficulties were corrected:
@@ -291,7 +297,7 @@ These 8 difficulties were corrected:
 | community-0073 | Smooth sequence | easy | It is one pass with an average of at most three numbers. |
 
 The notes and solutions of the importer have general texts for each technique. An agent compared the key insight of every
-problem with its solution. The file `insights.yaml` has an own key insight for 262 problems, and another technique
+problem with its solution. The file `insights.yaml` has an own key insight for 264 problems, and another technique
 for 103 of them.
 
 ## Review of all statements
@@ -380,6 +386,9 @@ Earlier samples of 50 had more faults, so the filters were tightened and the imp
   found missing limits for values, missing tests, unclear sentences and key insights that didn't fit. They were
   corrected in the whole bank. The search also found that the large tests of "Detect cycle" and "Find leaf nodes" had
   more nodes than allowed, and a rule now checks that.
+- **Fourth independent review:** all reference solutions passed, but five tests broke a limit of their own problem, and
+  one key insight was false for negative numbers. They were corrected. The reviewer also broke limits on purpose, and the
+  rules missed 56 of 86 large numbers, 30 of 51 long lists and all 4 deep trees. They know a few more wordings now.
 
 After the last sample, the whole bank was searched for the faults that it showed: the word "first" with two meanings,
 missing limits, and memory bounds that count the values of a generator.
