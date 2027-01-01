@@ -125,6 +125,8 @@ A comparison with `NULL` is neither true nor false but **unknown**, even `NULL =
 - Over all seven jobs, `count(*)` is 7, `count(outcome)` is 5, and `avg(minutes)` is 185 / 6, about 30.83. Aggregates skip `NULL`s, and `sum` over no rows is `NULL`, not 0.
 - Sorting `minutes` in ascending order puts the chair first in SQLite and last in PostgreSQL. Write `NULLS FIRST` or `NULLS LAST` when it matters.
 
+`GROUP BY` puts all `NULL`s into one group. A `UNIQUE` constraint does the opposite by default in PostgreSQL and SQLite, where two `NULL`s don't collide, and a `CHECK` constraint passes when its condition is unknown.
+
 ### Subqueries
 
 A **subquery** is a query inside a query. Which fixers have no job?

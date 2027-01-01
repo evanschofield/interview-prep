@@ -1,0 +1,168 @@
+topic: reliability
+questions:
+  - id: rf-0880
+    format: multiple_choice
+    difficulty: easy
+    prompt: An availability target is 99.95% of the time over 30 days. How much downtime does it allow in that period?
+    answer: About 22 minutes
+    distractors: [About 2 minutes, About 43 minutes, About 216 minutes]
+    explanation: A 30-day period has 43,200 minutes, and 0.05% of that is 21.6 minutes. About 43 minutes belongs to 99.9%, and about 216 to 99.5%.
+    lesson: reliability
+  - id: rf-0881
+    format: multiple_choice
+    difficulty: hard
+    prompt: A service promises that 99.9% of requests succeed over 30 days, and its traffic is steady. One incident makes 20% of requests fail for 3 hours. About how much of the 30-day error budget does it use?
+    answer: About 83%
+    distractors: [About 20%, About 42%, About 420%]
+    explanation: The budget equals all requests failing for 0.1% of 720 hours, or 0.72 hours. The incident equals a full outage of 0.2 × 3 = 0.6 hours, and 0.6 / 0.72 is 83%. Forgetting that only 20% failed gives about 420%.
+    lesson: observability
+  - id: rf-0882
+    format: multiple_choice
+    difficulty: medium
+    prompt: A client sends 1,000 calls per second to a dependency and has a retry budget that limits retries to 10% of its requests. The dependency now fails every call. About how many calls per second reach it, counting first attempts?
+    answer: "1,100"
+    distractors: ["1,000", "2,000", "3,000"]
+    explanation: The budget adds at most 100 retries per second to the 1,000 first attempts, however many retries each call would allow. Without it, two retries each would send 3,000 per second to a service that is already failing.
+    lesson: reliability
+  - id: rf-0883
+    format: multiple_choice
+    difficulty: medium
+    prompt: Many clients fail at the same moment and retry with exponential backoff, waiting exactly 1, 2 and 4 seconds. The recovering server is still hit by waves of requests. Which change addresses this?
+    answer: Make each wait random within the backoff range
+    distractors:
+      - Make each wait three times longer than the last
+      - Raise the number of retries that each client may send
+      - Have each client start with a 2-second wait
+    explanation: Clients that failed together and wait the same times return together. Random waits, called jitter, spread them out. Longer fixed waits only move the waves apart.
+    lesson: reliability
+  - id: rf-0884
+    format: multiple_choice
+    difficulty: easy
+    prompt: A circuit breaker is half-open and lets a trial call through. The call fails. What does a usual circuit breaker do?
+    answer: It opens again and fails calls at once for a while
+    distractors:
+      - It closes and lets all calls through again
+      - It stays half-open and lets every call through
+      - It retries the same call until it succeeds
+    explanation: The trial tests whether the dependency has recovered. A failure says that it hasn't, so the breaker opens for another period. If trial calls succeed, it closes.
+    lesson: reliability
+  - id: rf-0885
+    format: multiple_choice
+    difficulty: medium
+    prompt: A service handles all requests with one pool of 100 threads. A dependency used by one rare page starts hanging, and soon every page stops responding. Which change contains such a failure?
+    answer: Give calls to that dependency their own small limit
+    distractors:
+      - Raise the single pool from 100 threads to 1,000
+      - Retry the hanging calls twice before giving up
+      - Put all requests in one queue with no size limit
+    explanation: Hanging calls collect until they hold every thread. A separate limit, called a bulkhead, lets only that page suffer. A bigger pool just takes longer to fill. A timeout on the call is also needed.
+    lesson: reliability
+  - id: rf-0886
+    format: multiple_choice
+    difficulty: medium
+    prompt: A request arrives with 2 s left before the caller gives up. Service A uses 1.5 s of it and then calls service B, whose usual timeout is 2 s. What timeout should A pass to this call, leaving aside time to send the reply?
+    answer: 0.5 s
+    distractors: [2 s, 1.5 s, 3.5 s]
+    explanation: Only 0.5 s remains before nobody wants the answer. With the usual 2 s, B could work for 1.5 s after the caller has gone. Pass the deadline down with each call.
+    lesson: reliability
+  - id: rf-0887
+    format: multiple_choice
+    difficulty: medium
+    prompt: Of 200 requests, 196 took 50 ms and 4 took 900 ms. What are the p95 and p99 latencies, using the nearest-rank method?
+    answer: p95 is 50 ms and p99 is 900 ms
+    distractors:
+      - p95 is 50 ms and p99 is 50 ms
+      - p95 is 900 ms and p99 is 900 ms
+      - p95 is 67 ms and p99 is 900 ms
+    explanation: Sorted, p95 is the value at position 190 and p99 the one at position 198. The slow requests take positions 197 to 200. The mean is 67 ms, which is neither percentile.
+    lesson: observability
+  - id: rf-0888
+    format: multiple_choice
+    difficulty: medium
+    prompt: A database gets a full backup at 02:00 each night and ships its log to separate storage every 5 minutes. Its disk dies at 14:00. Backup and shipped logs are intact. About how much recent data can be lost at most?
+    answer: 5 minutes
+    distractors: [12 hours, 24 hours, Nothing]
+    explanation: Restore the backup and replay the archived log up to the last shipped part. Only what was written after that is missing. Without the log archive, everything since 02:00 would be lost.
+    lesson: reliability
+  - id: rf-0889
+    format: multiple_choice
+    difficulty: easy
+    prompt: A team takes a backup every hour and keeps no log archive. Restoring a backup takes 3 hours. After a disk failure, which limits can they promise, apart from time to detect and decide?
+    answer: Up to 1 hour of data lost and about 3 hours of downtime
+    distractors:
+      - Up to 3 hours of data lost and about 1 hour of downtime
+      - Up to 1 hour of data lost and about 1 hour of downtime
+      - Up to 4 hours of data lost and about 3 hours of downtime
+    explanation: The backup interval bounds the data lost, the recovery point. The restore time drives the outage, the recovery time. A backup that takes long to finish makes the first figure worse.
+    lesson: replication
+  - id: rf-0890
+    format: multiple_choice
+    difficulty: medium
+    prompt: A weekly script renews a 90-day TLS certificate once under 30 days are left. Its only alert fires when the script logs an error. A server rebuild drops the scheduled task. Which alert would give warning before the certificate expires?
+    answer: The certificate that is served has under 20 days left
+    distractors:
+      - The renewal script has logged errors on two runs in a row
+      - The last renewal run took much longer than its usual time
+      - The server's CPU stays high while the renewal script runs
+    explanation: A script that never runs logs nothing. Check the result that you need, from outside the machine that should produce it. With a threshold below 30 days, the alert stays quiet while renewal works.
+    lesson: observability
+  - id: rf-0891
+    format: multiple_choice
+    difficulty: medium
+    prompt: A metric `http_requests_total` has labels for 20 endpoints and 5 status classes. A developer adds a `user_id` label, with 1 million users. What is the largest number of time series it can now produce?
+    answer: 100 million
+    distractors: [1 million, 25 million, 500 million]
+    explanation: Each combination of label values is its own series, so 20 × 5 × 1,000,000 = 100,000,000. Labels multiply, they don't add. Put user IDs in logs or traces instead.
+    lesson: observability
+  - id: rf-0892
+    format: multiple_choice
+    difficulty: medium
+    prompt: A tracing system keeps a random 1% of requests, chosen when each request starts. Of 1 million requests, 100 are very slow. About how many of the slow ones are kept?
+    answer: "1"
+    distractors: ["100", "0.01", "10,000"]
+    explanation: The choice is made before anyone knows how long a request will take, so slow requests are kept at the same 1% as the rest. Sampling after the request ends can keep all of them, at the cost of holding every trace until then.
+    lesson: observability
+  - id: rf-0893
+    format: multiple_choice
+    difficulty: hard
+    prompt: An overloaded server has an unbounded request queue. Clients give up after 5 s, but requests wait 30 s before being served. CPU is fully busy, and almost nothing succeeds. Which change raises the number of successful requests most directly?
+    answer: Drop requests whose clients have already given up
+    distractors:
+      - Make the queue able to hold ten times as many
+      - Let clients retry at once after they give up
+      - Serve every request strictly in arrival order
+    explanation: Every request served has waited too long, so the CPU is spent on answers that nobody reads. Dropping expired requests, or refusing new ones when the queue is long, lets the rest finish in time.
+    lesson: scaling
+  - id: rf-0894
+    format: multiple_choice
+    difficulty: hard
+    prompt: A service needs one of two servers. Each server is up 99% of the time on its own account, independently. Both also depend on one power supply that is up 99.5% of the time. About how available is the pair?
+    answer: 99.49%
+    distractors: [99.99%, 99.50%, 98.51%]
+    explanation: The servers give 1 − 0.01² = 99.99%, but the power supply must work as well, and 0.995 × 0.9999 = 99.49%. A shared part caps the whole, however many copies sit behind it. The figure 98.51% would be for one server.
+    lesson: reliability
+  - id: rf-0895
+    format: true_false
+    difficulty: medium
+    prompt: A circuit breaker counts failed calls. With one in place, the calls behind it no longer need timeouts. Give a reason.
+    answer: "false"
+    explanation: A call that hangs never returns as a failure, so the breaker has nothing to count, and the call keeps its thread. The timeout turns a hang into a failure that the breaker can see.
+    lesson: reliability
+  - id: rf-0896
+    format: true_false
+    difficulty: medium
+    prompt: During a rolling deployment, old and new servers run together. Renaming a database column in one step, with the new code using the new name, makes queries from the old servers for that column fail. Give a reason.
+    answer: "true"
+    explanation: The old code still asks for the old name and fails once it is gone. Add the new column, write both, copy the old data, move readers over and remove the old column in a later release.
+    lesson: reliability
+  - id: rf-0897
+    format: multiple_choice
+    difficulty: easy
+    prompt: A checkout page calls a recommendation service to show extra items. When that service is slow, checkouts fail. Buying must keep working. Which change meets this?
+    answer: Use a short timeout and show the page without the extras
+    distractors:
+      - Retry the recommendation call until it gives an answer
+      - Make checkout wait longer for the recommendation service
+      - Reject checkouts while the recommendation service is slow
+    explanation: The extras are optional, so their failure shouldn't stop the required work. Give the call a small time budget and leave that part out when it isn't met.
+    lesson: reliability

@@ -1,0 +1,183 @@
+topic: api-design
+questions:
+  - id: rf-0840
+    format: multiple_choice
+    difficulty: medium
+    prompt: A list is sorted by `created_at`, then by `id`, both ascending, and `id` is unique. The last row of a page had time `t` and ID `i`. Which condition selects exactly the rows after it?
+    answer: "`(created_at, id) > (t, i)`"
+    distractors:
+      - "`created_at > t AND id > i`"
+      - "`created_at >= t AND id > i`"
+      - "`created_at > t OR id > i`"
+    explanation: A row comes later if its time is later, or the time is equal and its ID is larger. The row comparison says exactly that. Both `AND` forms drop later rows that have smaller IDs, and the `OR` form lets earlier rows back in.
+    lesson: api-design
+  - id: rf-0841
+    format: multiple_choice
+    difficulty: medium
+    prompt: A client asks for `LIMIT 20 OFFSET 50000` from a large table, sorted by an indexed column. About how many index entries does the database have to step through?
+    answer: "50,000"
+    distractors: ["20", "16", "2,500"]
+    explanation: An index can't jump to the n-th entry, so the database reads and discards the first 50,000 entries and then returns the next 20. A cursor that holds the last sort key starts at the right place.
+    lesson: api-design
+  - id: rf-0842
+    format: multiple_choice
+    difficulty: easy
+    prompt: A client reuses an idempotency key, but sends it with a different amount than the first time. How should the server answer?
+    answer: Reject the request with an error
+    distractors:
+      - Carry out the new amount as a new request
+      - Return the stored result of the first amount
+      - Replace the first amount with the new one
+    explanation: One key stands for one intended action. A different body means a client bug. Returning the old result would suggest that the new amount was used, and acting on it breaks the promise of the key.
+    lesson: api-design
+  - id: rf-0843
+    format: multiple_choice
+    difficulty: hard
+    prompt: A handler creates an order and commits. In a second transaction, it then saves the request's idempotency key with the response. The client retries after a timeout. Which failure creates a second order?
+    answer: The server crashes between the two commits
+    distractors:
+      - The reply is lost after both commits
+      - The server crashes before the first commit
+      - The client times out after both commits
+    explanation: The order exists, but no key says so, so the retry creates it again. Insert the key and the order in one transaction, with a unique constraint on the key. After both commits, a retry finds the key.
+    lesson: api-design
+  - id: rf-0844
+    format: multiple_choice
+    difficulty: medium
+    prompt: Old mobile apps read `price` as a number of euros and can't all be updated for a year. New apps need each price as an amount with a currency. All prices stay in euros during that year. Which change keeps both kinds of app working?
+    answer: Add a new object field and keep sending `price` as before
+    distractors:
+      - Turn `price` into an object and announce it in the changelog
+      - Rename `price` to `amount` and add a `currency` field beside it
+      - Send `price` as text such as `"12.50 EUR"` to every client
+    explanation: Old apps depend on the name and the type of `price`, so changing either breaks them. A new field is ignored by clients that don't know it. Remove the old one only when nobody reads it.
+    lesson: api-design
+  - id: rf-0845
+    format: multiple_choice
+    difficulty: easy
+    prompt: A client gets no reply and wants to repeat a request. No idempotency key is used. Which request changes the result if the server runs it twice?
+    answer: "`PATCH /carts/7` with \"add 1 to the quantity\""
+    distractors:
+      - "`PUT /carts/7` with \"set the quantity to 3\""
+      - "`DELETE /carts/7/items/2`"
+      - "`GET /carts/7`"
+    explanation: An "add" instruction applies again each time. Setting a value or deleting a named item ends in the same state. `PATCH` isn't defined as idempotent, although a particular patch can be.
+    lesson: http
+  - id: rf-0846
+    format: multiple_choice
+    difficulty: easy
+    prompt: An API call starts a report that takes about 10 minutes to build. The client should get a reply at once and learn later whether it succeeded. Which reply fits?
+    answer: "`202` with a URL for the job's status"
+    distractors:
+      - "`200` with an empty report to fill later"
+      - "`201` with the address of the finished report"
+      - "`204` with no content and no further address"
+    explanation: "`202 Accepted` says that the work was taken on but isn't done. The status resource later reports success, failure or progress. A `200` or `201` would claim that something already exists."
+    lesson: api-design
+  - id: rf-0847
+    format: multiple_choice
+    difficulty: medium
+    prompt: A client saves a document with `PUT` and `If-Match`. The server applies the change and gives the document a new entity tag, but the reply is lost. The client sends the same request again. What does it get, if the server only compares the tags?
+    answer: "`412`, although its own change was saved"
+    distractors:
+      - "`200`, because `PUT` is idempotent"
+      - "`409`, because the first request still runs"
+      - "`428`, because the condition is now missing"
+    explanation: The retry carries the old tag, which no longer matches. Idempotent means that the effect isn't applied twice, not that the replies match. A server that can tell that the change was already made may report success. Otherwise, read the document again.
+    lesson: http
+  - id: rf-0848
+    format: true_false
+    difficulty: easy
+    prompt: A `DELETE` request that gets `204` the first time and `404` the second time can still be idempotent. Give a reason.
+    answer: "true"
+    explanation: Idempotent is about the intended effect on the server, which is the same after one request or two, namely that the item is gone. The replies may differ.
+    lesson: http
+  - id: rf-0849
+    format: multiple_choice
+    difficulty: medium
+    prompt: Your API's clients ignore response fields they don't know, but treat the documented list of order status values as complete. Which change can break them?
+    answer: Returning a new status value
+    distractors:
+      - Adding a new field to the response
+      - Adding an optional query parameter
+      - Adding a new endpoint for refunds
+    explanation: A client that handles each status may crash or act wrongly on an unknown one. The other changes leave what old clients send and understand as before. Say in advance that the list can grow.
+    lesson: api-design
+  - id: rf-0850
+    format: which_structure
+    difficulty: medium
+    prompt: Staff browse a closed archive of 3,000 records that never changes, sorted by an indexed ID. The screen has numbered page buttons, and staff jump between pages in any order. Which way of paging meets this with the least extra work?
+    answer: "`LIMIT` and `OFFSET` computed from the page number"
+    distractors:
+      - A cursor holding the sort key of the last record seen
+      - A stored table of the first record ID on every page
+      - A database cursor held open for each staff member
+    explanation: An offset can go to any page directly, and its two weaknesses don't matter here, since 3,000 rows are cheap to step over and nothing shifts between requests. A last-seen cursor only leads to the next page.
+    lesson: api-design
+  - id: rf-0851
+    format: which_structure
+    difficulty: easy
+    prompt: An API should let an idle client send 20 requests at once, and after that no more than about 2 per second. A request over the limit is rejected, not delayed. Which limiter fits?
+    answer: A token bucket of 20, refilled at 2 per second
+    distractors:
+      - A queue that releases 2 requests per second
+      - A fixed window of 120 requests per minute
+      - A sliding log of 120 requests per minute
+    explanation: The bucket's size sets the burst and its refill rate the steady pace. The queue delays instead of rejecting. Both per-minute limits let a client send 120 at once.
+    lesson: rate-limiting
+  - id: rf-0852
+    format: multiple_choice
+    difficulty: medium
+    prompt: A sliding window counter allows 100 requests per minute. The previous minute had 80 accepted requests. It is now 15 s into the current minute, which has had 30. How many more can be accepted at this instant?
+    answer: "10"
+    distractors: ["0", "50", "70"]
+    explanation: Three quarters of the previous minute still count, which is 80 × 0.75 = 60. With the 30 of this minute that makes 90, so 10 remain. 70 ignores the previous minute, and 0 counts all of it.
+    lesson: rate-limiting
+  - id: rf-0853
+    format: multiple_choice
+    difficulty: easy
+    prompt: The store behind a rate limiter is down. The login endpoint's rule is that password guessing must never go unlimited, even if that means nobody can log in for a while. What should the limiter do for logins?
+    answer: Reject login attempts until it can count again
+    distractors:
+      - Accept every attempt and count them again later
+      - Accept attempts that carry a new IP address
+      - Accept every attempt but log it for review
+    explanation: This is failing closed, and the stated rule asks for it. Failing open suits endpoints where an outage costs more than some extra traffic, such as public reads. Decide this per endpoint.
+    lesson: rate-limiting
+  - id: rf-0854
+    format: multiple_choice
+    difficulty: hard
+    prompt: A limiter uses one Redis key per caller, with no window number in its name. It runs `INCR`, and when the result is 1 it runs `EXPIRE` for 60 s as a second command. A server dies between the two commands. What happens to that caller?
+    answer: The count never resets, so the caller is blocked for good
+    distractors:
+      - The key expires at once, so the caller is never limited
+      - The next `INCR` sets the missing expiry by itself
+      - The count resets when the dead server restarts
+    explanation: The key stays without an expiry, and later calls get results above 1, so none of them sets it. Once past the limit, every request is refused. Do both steps in one script.
+    lesson: rate-limiting
+  - id: rf-0855
+    format: complexity
+    difficulty: easy
+    prompt: A sliding log limiter allows L requests in any 60 s and stores the time of each accepted request. How much memory can one busy caller need?
+    answer: Θ(L)
+    distractors: [Θ(1), Θ(log L), Θ(L²)]
+    explanation: Up to L times lie inside the last 60 s, and each must be kept to know when it leaves the window. A token bucket or a sliding counter keeps a constant amount per caller and gives up exactness or the strict window.
+    lesson: rate-limiting
+  - id: rf-0856
+    format: multiple_choice
+    difficulty: medium
+    prompt: A provider sends subscription webhooks at least once, in any order. Each event carries the whole subscription state and a per-subscription version that rises with every change. How should the receiver apply them?
+    answer: Apply an event only if its version is above the stored one
+    distractors:
+      - Apply every event in the order in which it arrives
+      - Apply only the first event seen for each subscription
+      - Apply an event only if its arrival time is the latest
+    explanation: Repeats have the same version and late events a lower one, so both are ignored. Arrival order says nothing about change order. Compare and store in one step.
+    lesson: api-design
+  - id: rf-0857
+    format: flashcard
+    difficulty: easy
+    prompt: Why should an API's error responses carry a stable error code besides a human-readable message?
+    answer: Programs can branch on the code. A message can be reworded or translated at any time, and code that matches its text then breaks.
+    explanation: The status code is too coarse to tell an expired card from a missing field. RFC 9457, problem details, defines a common format with a `type` that identifies the kind of problem.
+    lesson: api-design
