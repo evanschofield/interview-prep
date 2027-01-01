@@ -1,0 +1,401 @@
+# Texts about each technique that patterns.py recognizes in a reference solution. {x} is the main input.
+#
+# insight, mistake and the four hints go to the tutor while the problem is unsolved. They name an idea but never the
+# steps. explanation and trade_offs appear with the solution.
+binary-search:
+  insight: The search space is ordered, so one look at its middle rules out about half of what is left.
+  mistake: Moving a boundary in a way that can leave the range unchanged, so that the loop never ends.
+  slow: If you looked at every candidate from the start, how many looks would a large input need? What does a single look tell you about the others?
+  property: Pick a candidate in the middle. What does the order tell you about everything on one side of it?
+  structure: This is a case for halving a range. Decide exactly what your range means, and whether its ends are included.
+  track: the two ends of the range that can still hold the answer
+  explanation: Keeps a range that can still hold the answer and looks at its middle. Each look removes about half of the range, because the values are ordered.
+  trade_offs: It is much faster than checking every candidate, but it only works because of the order. The boundaries need care.
+two-pointers:
+  insight: Two positions that only move in one direction can replace a comparison of every pair.
+  mistake: Letting the two positions pass each other, or moving the wrong one when the values are equal.
+  slow: How many pairs of positions would you compare if you tried all of them? Which of those comparisons can't matter?
+  property: Look at the values at two positions. Which of the two can you leave behind for good, and why?
+  structure: Think about two indexes that move through the input in one pass, and about when each of them moves.
+  track: both positions and what you know about the part that they have left behind
+  explanation: Moves two positions through the input. At each step the values at both positions decide which one moves, so no position is visited twice.
+  trade_offs: It avoids a nested loop. It depends on being able to drop a position for good, which isn't true for every order of the input.
+sliding-window:
+  insight: Neighboring ranges of {x} share almost all of their items, so the next range follows from the last one with little work.
+  mistake: Being off by one when an item enters or leaves the range.
+  slow: If you handled every range from scratch, which items would you look at again and again?
+  property: Compare one range with the next. Which item is new, and which one is gone?
+  structure: Think about a range with a left and a right end that both only move forward, and about what you must remember for it.
+  track: the two ends of the range and the value that you keep for it
+  explanation: Keeps a range of neighboring items and updates what is known about it when an item enters or leaves, instead of starting over for each range.
+  trade_offs: Each item enters and leaves at most once. It needs a value that is easy to update when an item leaves.
+monotonic-stack:
+  insight: An item stops mattering as soon as a better one follows it, so only a small ordered set of earlier items needs to be kept.
+  mistake: Forgetting the items that are still waiting when the input ends.
+  slow: For each item you could scan its neighbors until you find what you need. Which scans repeat the same work?
+  property: When a new item arrives, which earlier items can never be the answer again?
+  structure: Think about a stack that always stays in order, and about what a removal from it means.
+  track: the content of the stack after each item
+  explanation: Keeps earlier items on a stack in sorted order. A new item removes those that it beats, and each removal settles something about the removed item.
+  trade_offs: Every item is added and removed at most once, which avoids a nested scan. The stack can grow as long as the input.
+stack:
+  insight: The most recent open item is always the first one that has to be dealt with.
+  mistake: Taking an item from the stack without checking that there is one.
+  slow: Could you find what belongs together by searching backward each time? How often would you pass the same items?
+  property: When you reach an item that closes or uses something, which of the earlier items does it refer to?
+  structure: Think about a structure where the last item that went in is the first to come out.
+  track: the content of the stack after each step
+  explanation: Goes through the input once and keeps unfinished items on a stack, so the most recent one is always at hand.
+  trade_offs: One pass is enough. The stack can hold as many items as the input in the worst case.
+heap:
+  insight: You only ever need the smallest or the largest of the remaining values, not all of them in order.
+  mistake: Using a heap with the wrong order, so that it returns the largest value where the smallest is needed.
+  slow: You could sort or search all values before each step. How much of that order do you use?
+  property: At each step, which single value matters? What changes between two steps?
+  structure: Think about a priority queue, and about which values have to be in it at the same time.
+  track: the content of the priority queue after each step
+  explanation: Keeps the candidates in a priority queue, so the smallest or largest one is found without sorting again after each change.
+  trade_offs: Adding and removing take logarithmic time. Sorting everything once is simpler when nothing changes in between.
+merge-intervals:
+  insight: Once the ranges are ordered, only neighbors in that order can affect each other.
+  mistake: Treating ranges that only touch in the wrong way. Check what the statement says about equal ends.
+  slow: How many pairs of ranges would you compare without any order? Which pairs can't touch each other?
+  property: Sort the ranges in your head. When you look at one, which earlier ranges can still reach it?
+  structure: Think about sorting first, and about one value that sums up everything you have already passed.
+  track: the range that you are building or the end that matters most
+  explanation: Sorts the ranges, so that one pass over neighbors is enough to see which of them meet.
+  trade_offs: Sorting dominates the time. If the input is already sorted, a single pass is enough.
+breadth-first-search:
+  insight: Everything at one distance from the start can be handled before anything farther away.
+  mistake: Marking a place as visited too late, so that it is handled several times.
+  slow: What happens if you follow every possible route separately? How often would you reach the same place?
+  property: If you explore in rounds, what do you know about a place when you reach it for the first time?
+  structure: Think about a queue, and about how you make sure that no place enters it twice.
+  track: the queue and the places that you have already seen
+  explanation: Explores in rounds from the start with a queue, and marks each place so that it is handled only once.
+  trade_offs: It reaches places in order of distance. The queue and the marks can take as much memory as there are places.
+depth-first-search:
+  insight: Each place needs to be explored only once, as long as you remember where you have been.
+  mistake: Not marking places as visited, so that a cycle makes the search run forever.
+  slow: What happens if you follow every possible route separately? How often would you reach the same place?
+  property: When you arrive at a place that you have seen before, what does that tell you?
+  structure: Think about following one route as far as it goes before you turn back, and about what you must remember.
+  track: the places that you have already seen and the route that you are on
+  explanation: Follows each route as far as possible and marks every place, so that no place is explored twice.
+  trade_offs: It is short and visits everything once. A long route makes the recursion or the stack deep.
+topological-sort:
+  insight: Something can be handled as soon as nothing that it depends on is left.
+  mistake: Not noticing a cycle, in which nothing can ever go first.
+  slow: You could search all remaining items for one that is free. How often would you check the same item?
+  property: Which items can go first? What changes for the others once those are done?
+  structure: Think about counting, for each item, how many others it still waits for.
+  track: the number of open dependencies of each item
+  explanation: Counts the open dependencies of each item, handles the items without any, and updates the counts of those that waited for them.
+  trade_offs: It finds an order and detects cycles in one go. It needs the graph in a form that lists what depends on an item.
+dijkstra:
+  insight: The closest place that isn't settled yet can't be reached by a shorter route later, as long as no step has a negative cost.
+  mistake: Using an outdated distance that is still waiting in the queue.
+  slow: How many different routes are there between two places? Which of them can you ignore early?
+  property: Among the places that you can reach now, for which one do you already know the final distance?
+  structure: Think about a priority queue that is ordered by the total distance so far.
+  track: the best known distance of each place and which ones are final
+  explanation: Settles the closest open place first. A priority queue finds it, and each settled place can improve the distances of its neighbors.
+  trade_offs: It is fast for graphs with few edges. It gives wrong results when an edge has a negative weight.
+union-find:
+  insight: It is enough to know which group each item belongs to, not how it is connected inside the group.
+  mistake: Comparing the items themselves instead of the representatives of their groups.
+  slow: You could search the whole graph after each connection. What stays the same between two searches?
+  property: When you connect two items, what happens to everything that was already connected to either of them?
+  structure: Think about giving each group one representative, and about how groups are joined.
+  track: the group of each item after every connection
+  explanation: Gives each group a representative. Connecting two items joins their groups, and comparing representatives shows whether two items are already connected.
+  trade_offs: It handles new connections quickly without searching again. It can't remove a connection.
+relaxation:
+  insight: A better route to a place can only appear when a place before it improves, so repeating one simple improvement step is enough.
+  mistake: Stopping too early, before an improvement has reached every place.
+  slow: Could you list all routes? How does their number grow with the number of places?
+  property: If you know the best values that use few steps, what do you know about routes that are one step longer?
+  structure: Think about a table of the best known values that gets better in rounds.
+  track: the table of best known values after each round
+  explanation: Starts with what is known directly and improves the values in rounds, until routes over all places have been considered.
+  trade_offs: It is simple and also copes with cases that a greedy search can't handle, but it takes more time on large graphs.
+minimum-spanning-tree:
+  insight: The cheapest connection between two separate parts is always safe to use.
+  mistake: Adding a connection between places that are already connected.
+  slow: How many ways are there to connect everything? Which connection would you never regret?
+  property: Look at two groups that aren't connected yet. Which connection between them can you choose without looking further?
+  structure: Think about taking connections in order of cost, and about how you notice that one isn't needed.
+  track: which places are already connected and the total cost
+  explanation: Adds the cheapest useful connection again and again, and skips those that would connect places that are already connected.
+  trade_offs: Always taking the cheapest connection is enough here. Most of the time goes into ordering the connections.
+tree-traversal:
+  insight: The answer for a node follows from the answers for its children, or from what you know on the way down to it.
+  mistake: Not handling a node that has only one child, or an empty tree.
+  slow: Could you compute something for each node by walking through its whole subtree? How often would you visit the lowest nodes?
+  property: Suppose you already know the result for both children. What is missing for the parent?
+  structure: Think about recursion or a queue, and about what each visit must pass on or return.
+  track: what each node receives from its parent and what it returns
+  explanation: Visits every node once and combines what is known at the node with the results of its children or its parent.
+  trade_offs: Each node is visited once. The memory depends on the shape of the tree, and a tree that is a single chain is the worst case.
+linked-list-walk:
+  insight: From a node you can only go forward, so everything that you need later must be kept in a few references.
+  mistake: Losing the rest of the list when a link changes, or reading the next node of a missing node.
+  slow: You could copy the values to an array first. What would that cost, and what does it make easier?
+  property: Which nodes do you need to hold at the same moment to take the next step?
+  structure: Think about one or two references that move along the list.
+  track: where each reference points after every step
+  explanation: Moves along the links and keeps only the references that the next step needs.
+  trade_offs: One walk needs little memory. Random access isn't possible, so work that jumps back and forth is easier in an array.
+divide-and-conquer:
+  insight: Two solved halves can be combined with much less work than solving the whole at once.
+  mistake: Forgetting the rest of one half after the other half is used up.
+  slow: How many comparisons does a simple approach with two nested loops need for a long input?
+  property: Suppose both halves are already solved. What do you know that makes combining them easy?
+  structure: Think about splitting the input until the parts are trivial, and about the step that puts two parts together.
+  track: the two parts and the combined result at one level
+  explanation: Splits the input into halves, solves each half in the same way and combines the two results in one pass.
+  trade_offs: The time doesn't depend on the order of the input. Combining needs extra memory.
+backtracking:
+  insight: Every result is a series of small choices, and undoing the last choice leads to the next result.
+  mistake: Storing a list that later steps still change, instead of a copy.
+  slow: How many results are there for an input with 3, 4 and 5 items? Every correct solution has to produce all of them.
+  property: Build one result by hand. What do you decide at each step, and which options are left after it?
+  structure: Think about recursion with one level per choice. How do you return to the state before a choice?
+  track: the current partial result before and after each choice
+  explanation: Builds each result one choice at a time. After exploring a choice, it takes the choice back and tries the next one.
+  trade_offs: The number of results grows exponentially, so no approach is fast for long inputs. The recursion itself needs little memory.
+dynamic-programming:
+  insight: The result for the whole input follows from the results for a few smaller inputs, and each of those is needed many times.
+  mistake: Starting with wrong values for the smallest inputs.
+  slow: If you tried every possibility, which smaller question would you answer again and again?
+  property: Assume that you know the answers for all smaller inputs. Which of them do you need for the next one?
+  structure: Think about a list of results for smaller inputs. Define in one sentence what an entry means.
+  track: the list of results as you fill it in
+  explanation: Computes the result for small inputs first and stores it, so that each larger input can use the stored results.
+  trade_offs: It turns repeated work into one pass over a table. If only the last few entries are used, a few variables could replace the table.
+grid-dynamic-programming:
+  insight: The answer depends on two things that change independently, and each combination has to be solved only once.
+  mistake: Filling the first row or the first column of the table incorrectly.
+  slow: If you tried every possibility, which combination would you reach by several different routes?
+  property: Take the last decision. Which smaller combinations can it come from?
+  structure: Think about a table with one row and one column for each of the two things. Define in one sentence what a cell means.
+  track: the table for the first few rows
+  explanation: Fills a table in which each cell uses cells that are already known, until the cell for the whole input is reached.
+  trade_offs: Every combination is computed once. The table takes memory for all combinations, although often only the last row is needed.
+memoization:
+  insight: A direct recursion reaches the same arguments many times, but the result for them never changes.
+  mistake: Leaving out one of the values that the result depends on when you store it.
+  slow: Draw the first few calls of a direct recursion. Which ones appear more than once?
+  property: Which values fully decide the result of a call? How many different combinations are there?
+  structure: Think about a recursion that remembers its results.
+  track: the calls and the results that you have stored
+  explanation: Solves the problem with a recursion and stores each result, so that a call with the same arguments returns at once.
+  trade_offs: It computes only what is needed and stays close to the definition. The stored results and the recursion take memory.
+greedy:
+  insight: With the right order, the best next choice never has to be taken back.
+  mistake: Sorting by the wrong property. Try a small input on which your order fails.
+  slow: How many combinations are there if every item can be chosen or not?
+  property: Which item would you choose first without regret? Can you explain why no other first choice is better?
+  structure: Think about sorting by one property, and about a single pass that decides item by item.
+  track: the choices so far and what is left
+  explanation: Sorts the items so that the best choice comes first, and then decides item by item without going back.
+  trade_offs: It is short and fast, but it needs an argument for why the first choice is safe. Without that property, a full search would be necessary.
+bit-manipulation:
+  insight: The binary form of the numbers already contains the answer, and bit operations read it directly.
+  mistake: Assuming that numbers have the same width in every language, or mishandling negative numbers.
+  slow: How would you solve it with ordinary arithmetic or a map? What does that cost in time or memory?
+  property: Write a few of the numbers in binary. What changes from one to the next, and what cancels out?
+  structure: Think about the operations and, or, exclusive or, and shifts. What does each do to a single bit?
+  track: the binary form of the value after each operation
+  explanation: Uses operations on single bits instead of ordinary arithmetic or extra storage.
+  trade_offs: It needs almost no memory. It is harder to read, so a comment about the property that it uses helps.
+divisors:
+  insight: Divisors come in pairs, and the smaller one of a pair is never above the square root.
+  mistake: Handling 0, 1 or 2 like the other numbers, or missing a square number.
+  slow: If you tested every smaller number as a divisor, how long would a number with nine digits take?
+  property: If one number divides another, what does that say about a second divisor?
+  structure: Think about how far you really have to test, and which candidates you can skip.
+  track: the candidate and what is left of the number
+  explanation: Tests possible divisors in increasing order and stops as soon as larger ones can't add anything new.
+  trade_offs: It needs no preparation. For many numbers, marking all primes in advance is faster.
+digits:
+  insight: A number can be taken apart from its last digit, so its value never has to be handled as a whole.
+  mistake: Losing zeros, or forgetting that the input can be 0.
+  slow: Could you count or test your way up to the number? How long would that take for a large one?
+  property: What do you get when you divide by the base, and what is the remainder?
+  structure: Think about a loop that handles one digit at a time, and about the direction in which the digits appear.
+  track: the remaining number and the digit that you took from it
+  explanation: Handles the number digit by digit, so the work grows with the number of digits and not with the value.
+  trade_offs: The number of steps is small even for large values. A conversion to text is shorter in some languages, but uses extra memory.
+greatest-common-divisor:
+  insight: Replacing the larger number by a remainder keeps every common divisor.
+  mistake: Forgetting that one of the numbers can be 0.
+  slow: You could test every number up to the smaller one. How long does that take for large numbers?
+  property: If a number divides both values, does it also divide what is left after dividing one by the other?
+  structure: Think about a loop that shrinks a pair of numbers and keeps their common divisors.
+  track: the pair of numbers after each step
+  explanation: Shrinks the pair of numbers with remainders, which keeps the common divisors, and derives the result from the greatest one.
+  trade_offs: It needs only a few steps even for very large numbers. The product of two numbers can become too large for 32 bits.
+matrix:
+  insight: The position of a value in the result follows from its row and column alone.
+  mistake: Mixing up rows and columns when the grid isn't square.
+  slow: Every cell has to be read at least once. Where would your approach read a cell more often than that?
+  property: Follow one cell. Which row and column does it belong to in the result?
+  structure: Think about two nested loops, and about what the two indexes mean in each of them.
+  track: the row and the column that you are looking at
+  explanation: Goes through the grid by row and column and uses the two indexes to decide what each cell contributes.
+  trade_offs: It reads each cell a small number of times. Changing the grid itself would save memory but lose the input.
+prefix-sum:
+  insight: The sum of a range is the difference between two running totals.
+  mistake: Being off by one about whether a running total includes the current item.
+  slow: If you added up each range on its own, which additions would you repeat?
+  property: You know the total up to one position and the total up to a later one. What do you know about the items between them?
+  structure: Think about storing running totals as you go through {x}.
+  track: the running total at each position
+  explanation: Keeps running totals, so that the sum of a range doesn't have to be added up again.
+  trade_offs: One pass prepares everything. If the values change later, the totals after them have to be updated.
+frequency-count:
+  insight: What matters is how often each value occurs. Counting once answers every later question about it.
+  mistake: Handling values that occur only once, or not at all, like the others.
+  slow: For each value you could go through {x} again to count it. How much of that work is repeated?
+  property: Does the order of the items matter for the result, or only how often each one occurs?
+  structure: Think about a map from a value to a number.
+  track: the counts after each item
+  explanation: Counts how often each value occurs in one pass and derives the result from the counts.
+  trade_offs: Counting takes one pass and memory for the different values. Sorting would need no map but more time.
+hash-map:
+  insight: Storing what you will need under the right key replaces a search with a single lookup.
+  mistake: Reading a key that isn't in the map, or overwriting a value that is still needed.
+  slow: Without extra memory, what would you search for again and again?
+  property: At the moment when you handle an item, what would you like to look up at once?
+  structure: Think about a map. What is the key, and what is the value?
+  track: the content of the map after each step
+  explanation: Stores information under a key that makes it quick to find, so that no repeated search is necessary.
+  trade_offs: Lookups take constant time on average. The map needs memory for its entries.
+hash-set:
+  insight: The question is only whether a value is present, and a set answers that without a search.
+  mistake: Overlooking what repeated values should do to the result.
+  slow: How often would you go through the values if you searched for each one from the start?
+  property: For each value, which yes-or-no question do you need to answer?
+  structure: Think about a set. What goes into it, and when do you ask it?
+  track: the content of the set after each step
+  explanation: Keeps values in a set, so that checking whether one is present doesn't need a search.
+  trade_offs: Checks take constant time on average. A set needs extra memory and has no order.
+sorting:
+  insight: After sorting, the values that matter to each other are next to each other or at a known position.
+  mistake: Sorting by the wrong key, or forgetting what should happen when keys are equal.
+  slow: Without any order, how many values do you have to compare with each other?
+  property: Imagine {x} in order. Where would the values be that decide the result?
+  structure: Think about sorting first. By what, and in which direction?
+  track: the order after sorting and which items you read from it
+  explanation: Puts the items in order first. After that, the result can be read from their positions in a simple pass.
+  trade_offs: Sorting takes most of the time. It keeps the rest simple and needs no special structure.
+comparison-sort:
+  insight: After each round, one part of the values is already where it belongs and doesn't have to be touched again.
+  mistake: Running one position too far, or stopping a round too early.
+  slow: The simplest version compares every value with every other one. Which of these comparisons are unnecessary?
+  property: What is certain about the values after the first round? What is certain after the second?
+  structure: Describe one round in a single sentence. Then think about when no further round is needed.
+  track: the order of the values after each round
+  explanation: Sorts the values step by step without a built-in sort. Every round brings more values to their final position.
+  trade_offs: It shows how the method works. For real use, the sort of the standard library is faster and tested.
+single-pass:
+  insight: One pass is enough if you carry along the few facts that the next step needs.
+  mistake: Starting with a value that is wrong for the first item or for a short input.
+  slow: Would you ever need to look at an earlier item again? What could you remember instead?
+  property: After you have handled the first few items, which facts about them still matter?
+  structure: Think about one loop and a small number of variables or an output that grows as you go.
+  track: the values that you carry along
+  explanation: Goes through the input from one end to the other and does a constant amount of work for each item.
+  trade_offs: Every item has to be read at least once, so the time can't be improved by more than a constant factor.
+nested-loops:
+  insight: Each position is handled together with a second one, so the work is a complete and ordered walk over such pairs.
+  mistake: Visiting a pair twice, or letting an index run past the end.
+  slow: How many pairs of positions are there? Do you need all of them?
+  property: Fix the first position. Which second positions are worth a look?
+  structure: Think about one loop inside another, and about where the inner one starts and stops.
+  track: both indexes and the best or current result
+  explanation: Goes through the combinations of two positions in a fixed order and updates the result for each of them.
+  trade_offs: It is simple and needs little memory, but the time grows with the product of both ranges.
+formula:
+  insight: The result can be computed directly from the numbers, without going through all values between them.
+  mistake: Using a formula without testing the smallest and the negative inputs.
+  slow: You could count step by step. How many steps would the largest input need?
+  property: Work out the result for a few small inputs. Do you see how it depends on the numbers?
+  structure: No loop is necessary. Think about which cases have to be told apart before you calculate.
+  track: the intermediate values of the calculation
+  explanation: Computes the result directly with a fixed number of operations.
+  trade_offs: The time doesn't depend on the size of the numbers. The formula needs an explanation, or readers can't check it.
+# The next ones are never recognized by patterns.py. A reviewer assigns them in insights.yaml.
+item-by-item:
+  insight: No item of {x} depends on another one, so each can be handled on its own.
+  mistake: Changing the order of the items, or leaving out one that should stay as it is.
+  slow: Does the result for one item need anything from the others? If not, what is all the work for a single item?
+  property: Take one item alone. What exactly has to happen to it?
+  structure: Say the rule for one item in a single sentence, with all of its cases. Then apply it to every item.
+  track: the item and what the rule makes of it
+  explanation: Applies the same rule to each item and collects the results. No item needs to know about the others.
+  trade_offs: It reads each item of {x} once, which can't be avoided.
+neighbor-comparison:
+  insight: Only items that are next to each other have to be looked at together.
+  mistake: Reading past the first or the last item, which has only one neighbor.
+  slow: Would you ever have to compare two items that are far apart? What could that tell you?
+  property: Which statement about two neighbors has to be true, and what follows if it is true everywhere?
+  structure: Think about one walk over the positions, and about the first and the last position, where a neighbor is missing.
+  track: the two neighbors that you compare and what follows from them
+  explanation: Walks over the positions and looks at each item together with its neighbor.
+  trade_offs: One pass is enough, because items that are farther apart never matter. The ends need care.
+linear-search:
+  insight: A single item can settle the answer, and then the rest doesn't matter.
+  mistake: Giving the final answer too early, before every item that could change it was seen.
+  slow: When do you know the answer for certain? Do you always have to read everything?
+  property: What does an item have to look like to settle the answer? What do you know if no item is like that?
+  structure: Think about one search that can end early, and about what the end of the input means.
+  track: the item that you look at and whether it settles the answer
+  explanation: Looks at one item after the other and stops as soon as one of them settles the answer.
+  trade_offs: It needs no preparation and can stop early. In the worst case it reads everything.
+distribution-sort:
+  insight: A value can show by itself where it belongs, so no two values have to be compared.
+  mistake: Changing the order of equal values, or forgetting the smallest and the largest possible value.
+  slow: A usual sort compares many pairs. What do you know about the possible values that makes this unnecessary?
+  property: Look at one value, or at one part of it. What does it say about the place in the sorted order?
+  structure: Think about a fixed set of places, one for each possible value or part of a value, and about reading them in order.
+  track: what is at each place
+  explanation: Puts the values into places that follow from the values themselves, and reads these places in order.
+  trade_offs: It can be faster than sorting by comparisons, but only if the range of the values or their parts is small. The places need memory.
+grouping:
+  insight: Everything that belongs to one key can be collected in one place.
+  mistake: Forgetting that the first item of a key finds nothing there yet.
+  slow: For each key you could go through {x} again. How much of that work is repeated?
+  property: What tells you to which group an item belongs, and what do you keep for each group?
+  structure: Think about a map. What is the key, and what does its value collect?
+  track: the content of each group after each item
+  explanation: Goes through the input once and adds each item to what is kept for its key.
+  trade_offs: One pass replaces a search for each key. The map needs memory for every different key.
+partition:
+  insight: Each item goes into one of a few groups, and the order inside a group never changes.
+  mistake: Changing the order inside a group, or forgetting a kind of item.
+  slow: If you moved one item at a time to its place, how many others would you have to shift?
+  property: Which question about a single item decides to which group it belongs?
+  structure: Think about one collection for each group, and about the order in which the groups form the result.
+  track: the content of each group
+  explanation: Puts each item into the collection of its group and joins the collections at the end.
+  trade_offs: It keeps the original order and needs only one look at each item, but it needs memory for the groups.
+repeated-squaring:
+  insight: A power can be built from powers whose exponents double each time, so few multiplications are enough.
+  mistake: Starting with the wrong value, so that the power 0 doesn't give the neutral element of the multiplication.
+  slow: How many multiplications would the largest exponent need if you added one factor at a time?
+  property: You know a power. Which other power can you get from it with only one multiplication?
+  structure: Think about the binary form of the exponent, and about which powers it selects.
+  track: the exponent that is left and the power that you have reached
+  explanation: Squares the base again and again, and multiplies the result by those powers that the binary form of the exponent selects.
+  trade_offs: The number of multiplications grows only with the number of digits of the exponent.
+running-counter:
+  insight: The values simply follow each other, and only the place where the next one goes changes.
+  mistake: Starting a row at the wrong place, or counting on from the wrong value.
+  slow: Could you work out each value from its row and column alone? What is simpler than that?
+  property: Look at the values in the order in which they are written. What changes from one to the next?
+  structure: Think about one value that goes on through all rows, and about the direction in which each row is filled.
+  track: the row, the place in it and the next value
+  explanation: Fills the rows one after the other and keeps the next value in a single variable.
+  trade_offs: It writes each cell once, and the result itself has that many cells.

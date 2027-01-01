@@ -1,0 +1,88 @@
+# The manual review of a random sample. The report shows it, so rerunning the import keeps it.
+# The sample was drawn when the bank had `size` problems. Problems that were removed because of it stay in the list.
+seed: 4711
+size: 315
+history: |
+  Earlier samples of 50 had more faults, so the filters were tightened and the import was repeated:
+
+  - **Seed 101:** the first bank of 972 problems had too many faults and copies.
+  - **Seeds 202 and 303:** about 10% of the problems had a fault. After that, an agent read every statement.
+  - **Seed 404:** 3 of 50 had a fault. Two didn't state a result or contradicted their tests, and the notes of one didn't
+    fit its solution. All tests with inputs that the constraints rule out were then removed by a rule.
+  - **Seed 505:** 3 of 50 had a fault. One test broke a minimum length, one problem copied a known one, and one range gave
+    results that fit no integer type. The whole bank was then searched for the same faults and for more copies.
+  - **Seed 606:** 1 of 50 had a fault, and that bank of 534 problems went to an independent reviewer.
+  - **Seed 90210:** an independent reviewer found 5 of 50 with a fault and more copies of known problems. An agent then read
+    all statements again with a stricter standard, and rules now check the tests against every promise about the input.
+  - **Seed 1207:** 5 of 50 had a fault, mostly tests that broke a promise that the rules didn't understand. The rules were
+    extended, and an agent compared the constraints with the start of every test.
+  - **Seed 3141:** 2 of 50 had a fault in the bank of 352 problems. Both had inputs that the statement ruled out.
+  - **Second independent review:** 2 of 50 had a fault, and the reviewer found wrong reference solutions in other problems.
+    Every problem then got a second solution, and the corrections above were made.
+  - **Third independent review:** 0 of 50 had a fault, and the reviewer found no wrong reference solution. The reviewer
+    found missing limits for values, missing tests, unclear sentences and key insights that didn't fit. They were
+    corrected in the whole bank. The search also found that the large tests of "Detect cycle" and "Find leaf nodes" had
+    more nodes than allowed, and a rule now checks that.
+  - **Fourth independent review:** all reference solutions passed, but five tests broke a limit of their own problem, and
+    one key insight was false for negative numbers. They were corrected. The reviewer also broke limits on purpose, and the
+    rules missed 56 of 86 large numbers, 30 of 51 long lists and all 4 deep trees. They know a few more wordings now.
+
+  After the last sample, the whole bank was searched for the faults that it showed: the word "first" with two meanings,
+  missing limits, and memory bounds that count the values of a generator.
+# A review of 30 random problems that DROP_TRIVIAL would remove.
+trivial: |
+  An agent read 30 of the problems that the setting would remove (seed 2025). It found 26 trivial. "Is submatrix present",
+  "Radix sort", "Remove consecutive duplicates" and "K nearest neighbors" need more thought, and the last one was then
+  removed as a copy of a known problem. So about one in ten was a good short one, and the exceptions were added after that.
+# Question ID: title, verdict and note
+notes:
+  Algorithm_22047_I: [Find positive multiples of three, ok, ""]
+  Algorithm_6974_I: [Neighbor sum replacement, ok, ""]
+  Data_Structure_19148_I: [Bucket sort floats, ok, ""]
+  Algorithm_12953_I: [Calculate total, ok, ""]
+  Algorithm_4030_I: [Maximum frequency, ok, ""]
+  Algorithm_39349_I: [Is prime, ok, ""]
+  Algorithm_14297_I: [Filter and sort, ok, ""]
+  Algorithm_36209_I: [Count valid widgets, ok, "The memory bound was too high. It was corrected."]
+  Algorithm_1244_I: [Detect changes, ok, ""]
+  Algorithm_46117_I: [Count zeros ones, ok, ""]
+  Algorithm_36093_I: [Can accept bookings, ok, ""]
+  Algorithm_38712_I: [Replace words, ok, ""]
+  Data_Structure_11098_I: [Range query, ok, ""]
+  Algorithm_36556_I: [Is alternating sequence, ok, ""]
+  Algorithm_25400_I: [Remove stop words, ok, ""]
+  Algorithm_23471_I: [Format name, ok, ""]
+  Algorithm_13911_I: [Update inventory, ok, ""]
+  Data_Structure_1231_I: [Preorder with depth, ok, ""]
+  Algorithm_7810_I: [Count hanoi moves, ok, ""]
+  Algorithm_41302_I: [Vending machine, ok, ""]
+  Algorithm_25691_I: [Summarize signals, ok, "The memory bound was too high. It was corrected."]
+  Algorithm_46680_I: [Arrange alternating, ok, ""]
+  Algorithm_20142_I: [Are distances symmetric, ok, ""]
+  Algorithm_29788_I: [Rename on conflict, ok, ""]
+  Algorithm_33729_I: [Longest power of two subsequence, ok, "It is the same as counting the powers of two."]
+  Algorithm_1071_I: [Process flash sale, ok, ""]
+  Algorithm_22054_I: [Is fibonacci number, ok, ""]
+  Algorithm_21455_I: [Summarize inventory, ok, "The parameters have no section of their own, but the examples show their form."]
+  Algorithm_19729_I: [Rating histogram, ok, "The memory bound was too high. It was corrected."]
+  Algorithm_10320_I: [Find reachable nodes, ok, ""]
+  Algorithm_10454_I: [Most frequent ips, ok, ""]
+  Algorithm_30749_I: [Discounted prices, ok, ""]
+  Algorithm_21243_I: [Clean identifiers, ok, ""]
+  Algorithm_23255_I: [Is arithmetic sequence, ok, ""]
+  Algorithm_5900_I: [Find storage unit, ok, ""]
+  Algorithm_21237_I: [Average amount, ok, "The list had no limit. It was added."]
+  Algorithm_33986_I: [Extract keywords, ok, ""]
+  Algorithm_45489_I: [Calculate points, ok, ""]
+  Data_Structure_18643_I: [Count digits, ok, "No test can check the rule against strings."]
+  Algorithm_21692_I: [Group and sort employees, ok, ""]
+  Data_Structure_13988_I: [Is strongly connected, ok, ""]
+  Algorithm_30264_I: [Sum of top k largest elements, ok, ""]
+  Algorithm_29685_I: [Longest activity streak, ok, ""]
+  Algorithm_29944_I: [Restock amount, ok, ""]
+  Algorithm_37498_I: [Assign trainer, fault, "\"The first slot\" could be the earliest one or the first in the list, and no test showed which. The statement now says it."]
+  Algorithm_1991_I: [Find all substrings, ok, ""]
+  Data_Structure_3264_I: [Radix sort alphanumeric, ok, ""]
+  Algorithm_37870_I: [Zero anti diagonal, ok, ""]
+  Algorithm_28389_I: [Find missing integer, ok, "The values have no stated limit besides the type."]
+  Algorithm_32168_I: [Tic tac toe outcome, ok, "The memory bound was too high. It was corrected."]

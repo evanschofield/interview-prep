@@ -1,0 +1,964 @@
+# What a reviewer changed in the technique and the key insight of a problem. The key is the question_id of the dataset.
+#
+# technique:  replaces the technique that patterns.py recognized, and with it the hints and the explanation
+# insight:    replaces the general sentence of the technique. The tutor uses it while the problem is unsolved, so it names
+#             an idea and not the steps.
+# topics:     replaces the topics
+# also:       replaces the secondary techniques
+# mistake, slow, property, structure, track: replace the text of the technique with the same name
+# detail:     replaces the detail that the first hint points to
+
+Algorithm_175_I:
+  title: Hex to binary
+  technique: item-by-item
+  insight: Each hexadecimal digit stands for exactly four binary digits.
+Algorithm_411_I:
+  title: Is strictly ordered
+  technique: neighbor-comparison
+  insight: There are two possible directions, and each pair of neighbors can rule out at least one of them.
+Algorithm_763_I:
+  title: Count failed logins
+  insight: Every attempt either succeeds or fails, so one number follows from the other two.
+Algorithm_1056_I:
+  title: Snake matrix
+  technique: running-counter
+  insight: The numbers simply follow each other, and only the direction changes from row to row.
+Algorithm_1071_I:
+  title: Process flash sale
+  insight: The orders before the current one matter only through the number of items that are left.
+Algorithm_1197_I:
+  title: Count events
+  insight: In ordered timestamps, the events of a query are neighbors, so their number follows from two positions.
+  also: []
+Algorithm_1244_I:
+  title: Detect changes
+  technique: linear-search
+  insight: The first position at which the lists differ is the answer, whatever comes after it.
+Algorithm_1498_I:
+  title: Longest word length
+  insight: Only the largest length so far has to be remembered, not the word that has it.
+Algorithm_1938_I:
+  title: Calculate score
+  insight: Each position adds one point or nothing, depending on two answers.
+Algorithm_1991_I:
+  title: Find all substrings
+  insight: Each start position gives one substring, and it is new only if it hasn't been seen before.
+Algorithm_2031_I:
+  title: Is palindromic substring
+  insight: Each character has one partner at the same distance from the other end.
+Algorithm_2049_I:
+  title: Are disjoint sets
+  insight: One common value is enough to decide, so each value only needs a quick check against the other list.
+Algorithm_2298_I:
+  title: DNA complement
+  technique: item-by-item
+  insight: Each base has exactly one partner, so every character can be replaced on its own.
+Algorithm_2535_I:
+  title: Polynomial derivative
+  technique: item-by-item
+  insight: The position of a coefficient is its power, so each one turns into one new coefficient and moves by one place.
+Algorithm_3163_I:
+  title: Damerau levenshtein distance
+  insight: The distance between two beginnings of the strings follows from the distances between slightly shorter ones.
+Algorithm_3553_I:
+  title: Days in month
+  insight: Only February depends on the year, and every other month has a fixed length.
+Algorithm_3597_I:
+  title: Consecutive character count
+  insight: A run ends only when the character changes or the string ends.
+Algorithm_3873_I:
+  title: Cyclic rotate
+  insight: Every item moves by one place, and only the last one goes to the front.
+Algorithm_3887_I:
+  title: Generate grid
+  technique: running-counter
+  insight: The letters simply follow each other through all rows, and after Z comes A again.
+Algorithm_3975_I:
+  title: Find matching habitat
+  technique: grouping
+  insight: The input leads from animals to habitats, and the result needs the same pairs in the other direction.
+Algorithm_4139_I:
+  title: Validate string
+  insight: Each character can fulfill one of the conditions or break the whole string.
+Algorithm_4190_I:
+  title: Most frequent pair
+  insight: Only transactions with the given product matter, and the question is what else they have.
+Algorithm_4208_I:
+  title: Analyze review scores
+  technique: item-by-item
+  insight: The score of a product depends only on its own reviews.
+Algorithm_4212_I:
+  title: Find longest constant segment
+  insight: A segment ends only when the value changes, so the current one and the best one are all you need.
+Algorithm_4497_I:
+  title: Categorize by decade
+  technique: grouping
+  insight: The decade of a year follows from the year alone, so it can serve as the key of a group.
+Algorithm_4757_I:
+  title: Track order status
+  insight: The last status counts, unless a cancellation came before it.
+Algorithm_5092_I:
+  title: Check incremental pattern
+  technique: neighbor-comparison
+  insight: The size of the number doesn't matter, only the step from each digit to the next one.
+Algorithm_5465_I:
+  title: Total sales
+  technique: grouping
+  insight: Each record adds its own amount to one product, in whatever order the records come.
+Algorithm_5671_I:
+  title: Matrix multiplication
+  insight: Each cell of the result needs exactly one row of the first matrix and one column of the second one.
+Algorithm_5673_I:
+  title: Process tickets
+  insight: Only the arrival time decides, and equal times keep the order of the input.
+Algorithm_5678_I:
+  title: Subtract and square
+  technique: item-by-item
+Algorithm_5900_I:
+  title: Find storage unit
+  insight: Units that are too small never matter, and of the others only the smallest one so far does.
+Algorithm_6036_I:
+  title: Apply discounts
+  insight: The order of the discounts doesn't matter, only their sum, and the result never goes below 0.
+Algorithm_6069_I:
+  title: Validate and sort scores
+  insight: An invalid score never influences the others, so it can go before anything is put in order.
+Algorithm_6143_I:
+  title: Rebalance portfolio
+  technique: item-by-item
+  insight: The new amounts depend only on the weights and the total, not on what is in the portfolio now.
+Algorithm_6189_I:
+  title: Sum even indexed elements
+  insight: The position decides whether a number counts, not its value.
+Algorithm_6576_I:
+  title: Manage contacts
+  insight: A name has only one current number, so an older one never has to be found again.
+Algorithm_6731_I:
+  title: Common items within budget
+  insight: A price counts only if both lists have it, and repeats don't change that.
+Algorithm_6796_I:
+  title: Is chessboard pattern
+  technique: neighbor-comparison
+  insight: If every cell differs from its direct neighbors, the whole board has the pattern.
+Algorithm_6866_I:
+  title: Sort k elements
+  insight: The list has two parts that never mix, and only the first one changes.
+Algorithm_6974_I:
+  title: Neighbor sum replacement
+  technique: neighbor-comparison
+  insight: Each new value needs the original neighbors, so a replaced value must not be used again.
+Algorithm_7618_I:
+  title: Find earliest start time
+  technique: sorting
+  insight: The event has to wait for every meeting, so only the ends of the meetings matter.
+  mistake: Taking the end of the meeting that starts last. An earlier one can end later.
+  slow: Do you have to know how the meetings overlap, or is there a simpler question?
+  property: Which meeting keeps the event waiting the longest?
+  structure: What do you need from each meeting, and what do you want to know about all of these values?
+  track: the ends of the meetings and what they say about the start of the event
+Algorithm_7746_I:
+  title: Process commands
+  insight: Only the smallest number is ever asked for, so the others don't have to be in order.
+Algorithm_7810_I:
+  title: Count hanoi moves
+  insight: The largest disk can only move while all smaller ones are on one other peg, so they have to move twice.
+Algorithm_7857_I:
+  title: Longest digit sequence
+  insight: Any other character ends the current run, so the current run and the best one are all you need.
+Algorithm_7917_I:
+  title: Count unique elements in range
+  insight: The values inside the range are next to each other, so the two ends of this part are all you have to find.
+  also: [hash-set]
+Algorithm_8143_I:
+  title: Sort events
+  insight: Only the start decides, and the format already puts earlier times first in the alphabet.
+Algorithm_8789_I:
+  title: Can travel
+  insight: Only whether a city can be reached matters, not the route, so no city has to be visited twice.
+Algorithm_8975_I:
+  title: Run length encoding
+  insight: A run ends only when the character changes or the string ends.
+Algorithm_9025_I:
+  title: Extract and convert
+  insight: Only the digits matter, and they keep their order, so leading zeros disappear only when they become a number.
+Algorithm_9232_I:
+  title: Flag fraudulent transactions
+  technique: item-by-item
+  insight: Each amount is compared only with the threshold, but the result needs its position.
+Algorithm_9725_I:
+  title: Sparse matrix mult
+  insight: Only values that aren't 0 add something, and two of them meet only if the column of the first is the row of the second.
+Algorithm_9730_I:
+  title: Interleave lists
+  insight: The lists take turns until the shorter one ends, and then only one of them is left.
+Algorithm_9854_I:
+  title: Is alternating
+  technique: neighbor-comparison
+  insight: If no two neighbors are equal, the whole string alternates.
+Algorithm_9902_I:
+  title: Three largest unique integers
+  insight: Repeated values count only once, so they have to go before the largest ones are chosen.
+Algorithm_9946_I:
+  title: Restore array
+  insight: Each value is the one before it plus one known difference.
+Algorithm_10240_I:
+  title: Watering plants
+  insight: Each plant grows on its own, so only the tallest final height so far has to be remembered.
+Algorithm_10309_I:
+  title: Average temperature
+  insight: "Only two facts about the valid values are needed: their sum and their number."
+Algorithm_10320_I:
+  title: Find reachable nodes
+  insight: A node can be reached as soon as one of its neighbors can, so the reachable part grows from the start.
+Algorithm_10463_I:
+  title: Sum of digit squares
+  insight: Each digit adds its own part to the result, and the sign of the number adds nothing.
+Algorithm_10587_I:
+  title: Reorder string
+  technique: partition
+Algorithm_10758_I:
+  title: Format number with commas
+  insight: The groups of three digits are counted from the right, and the sign isn't part of them.
+Algorithm_12489_I:
+  title: Weekly summary
+  technique: grouping
+  insight: The day of an entry doesn't matter for the result, only the name of its activity.
+Algorithm_12550_I:
+  title: Maximum concurrent users
+  insight: The log is already in the order of time, so the number of users after each line is enough.
+Algorithm_12953_I:
+  title: Calculate total
+  insight: Each item adds its own product of quantity and price, and prices of other items don't matter.
+Algorithm_13350_I:
+  title: Smallest permutation if permutation
+  insight: Two strings are permutations of each other exactly if their sorted letters are equal.
+Algorithm_13693_I:
+  title: Find missing number
+  insight: Before the gap, every value fits its position, and after the gap none does.
+Algorithm_13744_I:
+  title: Longest even subsequence length
+  insight: An odd number ends the current run, so the current run and the best one are all you need.
+Algorithm_13911_I:
+  title: Update inventory
+  technique: item-by-item
+  insight: Each sold item changes only its own entry, and an unknown item changes nothing.
+Algorithm_13974_I:
+  title: Group and sort elements
+  insight: "Two orders are needed: one between the counts and one between the numbers with the same count."
+Algorithm_14040_I:
+  title: Toggle case
+  technique: item-by-item
+Algorithm_14157_I:
+  title: Compute and operations
+  insight: A single 0 decides the result of its list.
+Algorithm_14168_I:
+  title: Is XOR sequence
+  insight: Applying the same value twice cancels out, so the sequence can only switch between two numbers.
+Algorithm_14297_I:
+  title: Filter and sort
+  insight: Values outside the range never influence the order of the others, so both steps can be done in any order.
+Algorithm_14546_I:
+  title: Sum of distinct powers
+  insight: "The binary form of `n` is already a sum of different powers of two."
+Algorithm_14587_I:
+  title: Pyramid frequency analysis
+  insight: The levels don't influence each other, and inside a level it doesn't matter which string has a character.
+Algorithm_14610_I:
+  title: Extract error messages
+  technique: item-by-item
+  insight: Each line is judged by its start, and only what follows the prefix belongs to the result.
+Algorithm_14935_I:
+  title: Cyclic pattern
+  technique: item-by-item
+  insight: The value at a position depends only on the position and the length of the cycle.
+Algorithm_14953_I:
+  title: Smallest binary to decimal
+  insight: The size of a binary number doesn't depend on leading zeros, so the strings can't be compared as text.
+Algorithm_15122_I:
+  title: Sum of integers
+  insight: Each number is checked alone, and only the sum so far has to be remembered.
+Algorithm_15783_I:
+  title: Filter products by rating
+  technique: item-by-item
+  insight: Each product is judged by its own ratings, and only the IDs that are left have to be in order.
+  mistake: Leaving out a product whose average is equal to the minimum, or forgetting to sort the IDs.
+Algorithm_15810_I:
+  title: Stable length sort
+  insight: Only the length decides, and strings of equal length keep the order of the input.
+Algorithm_16029_I:
+  title: Filter and reverse
+  technique: item-by-item
+  insight: The sign decides about each number alone, and the order of those that are left is simply turned around.
+  mistake: Leaving out 0, which isn't negative, or keeping the original order.
+Algorithm_16119_I:
+  title: Sum squared differences
+  insight: Each position adds its own square, which is never negative.
+Algorithm_16542_I:
+  title: Smooth sequence
+  technique: neighbor-comparison
+  insight: Each average needs at most three values, and only the two ends have fewer.
+Algorithm_17112_I:
+  title: Is point inside polygon
+  insight: Seen from a point inside, all edges of a convex polygon turn in the same direction.
+  topics: [math-geometry]
+Algorithm_17473_I:
+  title: Find pair with difference
+  insight: For each number, only two other values can complete the pair.
+Algorithm_17786_I:
+  title: Is submatrix present
+  insight: The smaller matrix is fixed by the place of its top left corner, and there are few such places.
+Algorithm_18529_I:
+  title: Predict next value
+  insight: The line depends only on a few sums over the points, not on the single points.
+Algorithm_19144_I:
+  title: Is valid calculation
+  technique: neighbor-comparison
+  insight: "An operator is wrong only because of its place: at an end, or right after another operator."
+Algorithm_19376_I:
+  title: Top influencers
+  technique: sorting
+  insight: Only the number of neighbors matters, and the name decides between equal numbers.
+Algorithm_19412_I:
+  title: Sort activities
+  insight: The format goes from the year to the second, so the order of the text is the order of time.
+Algorithm_19527_I:
+  title: Clean string
+  technique: item-by-item
+  insight: Each character stays or goes on its own, whatever is next to it.
+Algorithm_19729_I:
+  title: Rating histogram
+  insight: There are only five possible ratings, and each one needs a count even if nobody gave it.
+Algorithm_20142_I:
+  title: Are distances symmetric
+  insight: Each pair of points has two cells, and they have to hold the same value.
+Algorithm_20598_I:
+  title: Find second largest
+  insight: The two largest different values so far are enough, and a repeated largest value isn't the second one.
+Algorithm_20659_I:
+  title: Manhattan distance
+  insight: The two directions don't influence each other, so each one adds its own distance.
+Algorithm_20856_I:
+  title: Or gate array
+  technique: item-by-item
+  insight: Each result needs only the two values at its own position.
+Algorithm_21101_I:
+  title: Price changes
+  technique: neighbor-comparison
+  insight: Each change needs only two prices that follow each other, so there is one change less than there are prices.
+Algorithm_21130_I:
+  title: Find most frequent substring
+  insight: Each start position gives one substring, so the question is only which one occurs most often.
+Algorithm_21237_I:
+  title: Average amount
+  insight: "Only two facts about the matching transactions are needed: their sum and their number."
+Algorithm_21243_I:
+  title: Clean identifiers
+  technique: neighbor-comparison
+  insight: A character is dropped only because of the one right before it.
+Algorithm_21248_I:
+  title: Group scores by name
+  technique: grouping
+  insight: The two lists belong together by position, so each position is one pair of a name and a score.
+Algorithm_21250_I:
+  title: Maximum height difference
+  insight: The largest difference is always between the highest and the lowest tree.
+Algorithm_21455_I:
+  title: Summarize inventory
+  insight: Each category needs a count, even if no item belongs to it.
+Algorithm_21692_I:
+  title: Group and sort employees
+  technique: grouping
+  insight: The two lists belong together by position, so each position is one pair of a name and its department.
+Algorithm_22015_I:
+  title: Count unique characters
+  insight: A repeated character doesn't change the result, so only the different ones have to be kept.
+Algorithm_22047_I:
+  title: Find positive multiples of three
+  technique: item-by-item
+  insight: Two conditions decide about each number, and 0 passes only one of them.
+Algorithm_22054_I:
+  title: Is fibonacci number
+  insight: A number shows by itself whether it is in the sequence, through a property that connects it with square numbers.
+  mistake: Using a rounded square root, or an integer type that is too small for the square of a large number.
+  slow: You could build the sequence up to the number. Can you answer without any of its terms?
+  property: Which known property connects the Fibonacci numbers with square numbers?
+  structure: Think about a fixed number of checks for square numbers that work without rounding.
+  track: the numbers that you test and whether each one is a square
+Algorithm_22228_I:
+  title: Find long duration calls
+  technique: item-by-item
+  insight: Each call is compared only with the threshold, and a call that is equal to it isn't longer.
+Algorithm_22339_I:
+  title: Sort by second element
+  insight: Only the second number decides, and pairs that are equal there keep the order of the input.
+Algorithm_22627_I:
+  title: Is permutation
+  insight: The order doesn't matter, so two lists are equal here if each value occurs equally often.
+Algorithm_23140_I:
+  title: Ranking
+  insight: Players with equal scores are neighbors in the sorted order, so a rank changes only where the score changes.
+Algorithm_23143_I:
+  title: Distances
+  insight: Each cell of the result belongs to one pair of points, and a pair has the same distance in both directions.
+Algorithm_23255_I:
+  title: Is arithmetic sequence
+  technique: neighbor-comparison
+  insight: The first step fixes all the others, so each later step only has to be equal to it.
+Algorithm_23348_I:
+  title: Calculate grades
+  insight: Each score belongs to exactly one grade, so only five counts are needed.
+  also: []
+Algorithm_23471_I:
+  title: Format name
+  technique: item-by-item
+  insight: Each part of the name is handled alone, and only its first letter is different from the rest.
+Algorithm_23722_I:
+  title: Calculate and format averages
+  technique: item-by-item
+  insight: The average of a student depends only on the grades of that student.
+Algorithm_23971_I:
+  title: Categorize cart
+  technique: item-by-item
+  insight: The category of a product depends only on its own quantity, so the limits between the categories are all that matters.
+Algorithm_24555_I:
+  title: Find leaf nodes
+  insight: A node decides by itself whether it is a leaf, so the place of it in the tree doesn't matter.
+Algorithm_24630_I:
+  title: Maximum deliveries
+  insight: The days don't influence each other, so only the number of parcels of each day and the limit matter.
+Algorithm_24994_I:
+  title: Column sums
+  insight: All values of one column belong to the same total, whatever row they are in.
+Algorithm_25025_I:
+  title: Is temperature within limits
+  technique: linear-search
+  insight: One value outside the limits is enough to decide.
+Algorithm_25194_I:
+  title: Pollution risk
+  technique: item-by-item
+  insight: Each city is decided by its own index, so the limits between the levels are all that matters.
+Algorithm_25208_I:
+  title: Sort coordinates by distance
+  insight: Distances can be compared by their squares, which stay exact, and equal ones need a second rule.
+Algorithm_25340_I:
+  title: Is k in intervals
+  technique: linear-search
+  insight: One interval that contains the number is enough, and its ends belong to it.
+Algorithm_25400_I:
+  title: Remove stop words
+  insight: Each word is kept or dropped on its own, so the only question is whether it is a stop word.
+Algorithm_25491_I:
+  title: Bitwise multiplication
+  insight: A product is a sum of shifted copies of one number, and the bits of the other number select the copies.
+Algorithm_25691_I:
+  title: Summarize signals
+  technique: grouping
+  insight: Each type is followed by its value, so a string is a series of pairs that add to one total for each type.
+Algorithm_27207_I:
+  title: Infix to postfix
+  technique: stack
+  insight: An operator has to wait until the operators after it show that nothing binds more tightly.
+  topics: [stacks]
+Algorithm_27278_I:
+  title: Find ceo
+  insight: The CEO is the only employee who never appears as the one with a manager.
+Algorithm_27389_I:
+  title: Build pyramid
+  technique: running-counter
+Algorithm_27749_I:
+  title: Maximum price drop
+  insight: For each price, only the highest price before it can give the largest drop.
+Algorithm_27824_I:
+  title: Filter books by price
+  technique: item-by-item
+  insight: Each book is judged by its own price, and only the titles that are left have to be in order.
+  mistake: Leaving out a price that is equal to one end of the range, or forgetting to sort the titles.
+Algorithm_27878_I:
+  title: Precompute LCM and query
+  insight: The greatest common divisor gives the least common multiple, and the order of a pair doesn't matter.
+Algorithm_28332_I:
+  title: Find intersecting intervals
+  insight: Two intervals intersect unless one of them ends before the other one starts.
+Algorithm_28348_I:
+  title: Count unique elements
+  insight: A repeated value doesn't change the result, so only the different ones have to be kept.
+Algorithm_28389_I:
+  title: Find missing integer
+  insight: "With `n` numbers in the list, the answer can't be larger than `n`, and only the presence of a number matters."
+Algorithm_28692_I:
+  title: Is point in circle
+  insight: Two distances can be compared by their squares, so no square root is needed.
+Algorithm_28879_I:
+  title: Total discount
+  insight: Each purchase adds its own discount or nothing.
+Algorithm_28892_I:
+  title: Find nodes at level
+  insight: The level of a child follows from the level of its parent.
+  topics: [trees]
+  also: []
+Algorithm_29082_I:
+  title: Merge department data
+  insight: It doesn't matter which department a value comes from or how often it occurs.
+Algorithm_29271_I:
+  title: Average book demand
+  technique: item-by-item
+  insight: The average of a book depends only on its own list, and only an empty list needs a rule of its own.
+Algorithm_29437_I:
+  title: Sort numbers in string
+  insight: "Parts of the string have to be compared as numbers, because as text \"10\" comes before \"9\"."
+Algorithm_29608_I:
+  title: Generate usernames
+  insight: The suffix depends only on how many equal names came before.
+Algorithm_29685_I:
+  title: Longest activity streak
+  insight: A streak goes on only with the very next day, so the current one and the best one are all you need.
+Algorithm_29719_I:
+  title: Balanced parentheses sequences
+  technique: dynamic-programming
+  insight: The partner of the first parenthesis splits a sequence into two shorter balanced ones.
+  topics: [dp-1d, math-geometry]
+Algorithm_29753_I:
+  title: Detect negative cycle
+  insight: Without a negative cycle, no route gets better any more after a limited number of rounds.
+Algorithm_29788_I:
+  title: Rename on conflict
+  technique: linear-search
+  insight: The numbers are tried in ascending order, so the first free name has the smallest one.
+Algorithm_29894_I:
+  title: Is network stable
+  insight: Connections go both ways, so it is enough to find out what one computer can reach.
+Algorithm_29944_I:
+  title: Restock amount
+  technique: item-by-item
+  insight: Each product needs only the difference between its own two numbers, and that is never below 0.
+Algorithm_30188_I:
+  title: Generate square lookup
+  technique: item-by-item
+  insight: Each number gives its own entry, and a repeated number gives the same one again.
+Algorithm_30264_I:
+  title: Sum of top k largest elements
+  insight: Repeated values count only once, so they have to go before the largest ones are chosen.
+Algorithm_30524_I:
+  title: Flatten and sort
+  insight: The inner lists don't matter for the result, so all numbers can be seen as one list.
+Algorithm_30749_I:
+  title: Discounted prices
+  technique: item-by-item
+  insight: Each price has its own discount at the same position, and no other price matters.
+Algorithm_30854_I:
+  title: Decode message
+  technique: item-by-item
+  insight: Each digit stands for one word, so the message is a series of independent lookups.
+Algorithm_30892_I:
+  title: Total stock
+  insight: Each warehouse adds its own amount, and one without the product adds 0.
+Algorithm_31297_I:
+  title: Can accommodate
+  technique: linear-search
+  insight: Two bookings fit if one ends before the other starts, and a single conflict is enough to say no.
+Algorithm_31432_I:
+  title: Merge inventories
+  technique: grouping
+  insight: It doesn't matter which warehouse an item comes from, only to which name its count belongs.
+Algorithm_31478_I:
+  title: Count unique views
+  technique: grouping
+  insight: For each user it only matters which pages were seen, not how often.
+Algorithm_31747_I:
+  title: Validate transactions
+  insight: The balance after each step is all that matters, and one negative balance is enough to decide.
+Algorithm_31924_I:
+  title: Find flight
+  technique: linear-search
+  insight: Only a direct route counts, so one matching pair is enough.
+Algorithm_32168_I:
+  title: Tic tac toe outcome
+  technique: linear-search
+  insight: Only eight lines can decide the game, and empty cells matter only if none of them does.
+Algorithm_32292_I:
+  title: Optimal display
+  insight: Only the priority decides, and equal priorities keep the order of the input.
+Algorithm_32334_I:
+  title: Maximum word construct
+  insight: The letter that runs out first decides how often a word can be built.
+Algorithm_32815_I:
+  title: Check course availability
+  technique: item-by-item
+  insight: Each course is decided by its own two numbers.
+Algorithm_33729_I:
+  title: Longest power of two subsequence
+  insight: A power of two has exactly one bit that is set, and a subsequence can skip every other number.
+Algorithm_33986_I:
+  title: Extract keywords
+  technique: nested-loops
+  insight: Every keyword has to be checked against every entry, and a keyword without a match still needs its empty list.
+Algorithm_34077_I:
+  title: Sort integers
+  technique: partition
+  insight: The sign decides to which of the three groups a number belongs, and the order inside a group never changes.
+Algorithm_34174_I:
+  title: Normalize floats
+  insight: Every result needs the smallest and the largest value, so the whole list has to be seen before the first result.
+  mistake: Dividing by 0 if all values are equal.
+  detail: all values can be equal.
+  slow: Can you write down the first result before you have seen the whole list?
+  property: Which facts about the whole list does every result need?
+  structure: Think about two passes. What does the first one find out, and what does the second one do with it?
+  track: what you know about the whole list, and then each result
+Algorithm_34855_I:
+  title: Fibonacci sequence
+  insight: Each term needs only the two terms before it.
+Algorithm_35061_I:
+  title: Reformat string
+  technique: partition
+Algorithm_35123_I:
+  title: Letter frequency analysis
+  insight: Uppercase and lowercase letters share one count, and everything that isn't a letter can be ignored.
+Algorithm_35365_I:
+  title: Npc conversation
+  technique: item-by-item
+  insight: Each input has its own answer, and one that isn't in the map has a fixed one.
+Algorithm_36093_I:
+  title: Can accept bookings
+  insight: It makes no difference which bookings are old and which are new, because each one takes one room.
+  mistake: Rejecting bookings that fill the hotel exactly.
+  slow: Do you have to look at the bookings one by one?
+  property: What would the hotel look like if all new reservations were accepted?
+  structure: Think about one comparison. Which number belongs on each side of it?
+  track: the number of rooms that would be taken
+Algorithm_36209_I:
+  title: Count valid widgets
+  technique: item-by-item
+  insight: Each widget is judged alone, and a single part that doesn't fit is enough to rule it out.
+Algorithm_36378_I:
+  title: Top k expensive products
+  insight: All prices are different, so the order is clear and only its start is needed.
+Algorithm_36474_I:
+  title: Longest doubling subsequence length
+  insight: The best result that ends at a number follows from the best ones that end at half of it.
+Algorithm_36514_I:
+  title: Custom modulo
+  insight: The remainder is what is left after the divisor was taken away as often as it fits.
+Algorithm_36556_I:
+  title: Is alternating sequence
+  technique: neighbor-comparison
+  insight: If every two neighbors have opposite signs, the whole list alternates, and 0 has no sign.
+Algorithm_37081_I:
+  title: Sort by custom rule
+  insight: Even and odd numbers never mix in the result, so they are two separate lists with an order each.
+Algorithm_37303_I:
+  title: Is valid integer
+  insight: The three conditions don't depend on each other, and one of them is enough.
+Algorithm_37498_I:
+  title: Assign trainer
+  insight: Slots match only if they are equal, and the format puts earlier times first in the alphabet too.
+Algorithm_37622_I:
+  title: Normalize duration
+  insight: Both numbers describe one amount of time, which is easier to split when it is a single number.
+Algorithm_37707_I:
+  title: Count common elements
+  insight: A value counts once if both lists have it, however often it occurs.
+Algorithm_37719_I:
+  title: Double numbers
+  technique: item-by-item
+Algorithm_37836_I:
+  title: Can reserve
+  insight: Only the current run of free seats matters, and a reserved seat starts it again.
+Algorithm_37870_I:
+  title: Zero anti diagonal
+  insight: On the anti-diagonal, the column follows from the row, so each row has exactly one cell to change.
+Algorithm_37970_I:
+  title: Find adjacent duplicates
+  technique: neighbor-comparison
+  insight: Equal values count only if nothing is between them, and the first such pair ends the search.
+Algorithm_38134_I:
+  title: Top k scores
+  insight: The result needs positions and not scores, so each score has to keep its position when the order changes.
+Algorithm_38712_I:
+  title: Replace words
+  technique: item-by-item
+  insight: Each word is looked up as a whole, so a replaced word is never looked up again.
+Algorithm_38719_I:
+  title: Find closest match
+  insight: Only the best level so far has to be remembered, together with a rule for equal differences.
+Algorithm_38842_I:
+  title: Final coordinates
+  insight: The two directions don't influence each other, so the position is always just two numbers.
+Algorithm_39578_I:
+  title: Diagonal product
+  insight: Only the cells whose row and column are equal take part, and a single 0 among them decides the result.
+Algorithm_39697_I:
+  title: Dec to binary
+  insight: Dividing by 2 splits off one binary digit as the remainder, and the sign can be handled separately.
+Algorithm_40004_I:
+  title: Minutes to time
+  insight: An hour always has 60 minutes, so one division gives both parts.
+Algorithm_40015_I:
+  title: Verify data alignment
+  technique: linear-search
+  insight: One pair that differs by more than the tolerance is enough to decide.
+Algorithm_40168_I:
+  title: Are favorites in playlists
+  insight: It doesn't matter which playlist has a song, so all playlists together are one collection.
+Algorithm_40348_I:
+  title: Evaluate XOR expression
+  insight: Two equal values cancel out, so only the parity of the ones matters.
+Algorithm_40417_I:
+  title: Product of abs pairs
+  technique: item-by-item
+  insight: Each result needs only the two numbers at its own position, and the shorter list decides how many there are.
+Algorithm_40468_I:
+  title: Maximize task importance
+  insight: Each processor takes one task, so only the most important tasks count.
+Algorithm_40827_I:
+  title: Is sorted non decreasing
+  technique: neighbor-comparison
+  insight: If every item is at least as large as the one before it, the whole list is in order.
+Algorithm_40861_I:
+  title: Reorder strings
+  technique: partition
+  insight: The first letter decides to which of the two groups a string belongs, and the order inside a group never changes.
+Algorithm_41302_I:
+  title: Vending machine
+  technique: item-by-item
+  insight: Each purchase needs only the price and the amount at its own position.
+Algorithm_41686_I:
+  title: Adjust inventory
+  technique: item-by-item
+  insight: Each number is changed only if it is above the limit, whatever the other numbers are.
+Algorithm_41800_I:
+  title: Largest component
+  insight: Every node belongs to exactly one component, so no node has to be visited twice.
+Algorithm_41903_I:
+  title: Longest positive subarray
+  insight: A number that isn't positive ends the current run, so the current run and the best one are all you need.
+Algorithm_42330_I:
+  title: Sum excluding indices
+  insight: Only the position of a number decides whether it counts, not its value.
+Algorithm_43329_I:
+  title: Is valid string
+  technique: linear-search
+  insight: One wrong character is enough, and a space can only be wrong together with the one before it.
+Algorithm_43819_I:
+  title: Format serial number
+  technique: linear-search
+  insight: The rules concern fixed places of the string, and a single broken one is enough.
+Algorithm_43844_I:
+  title: Sort items by quantity
+  insight: Two rules decide the order, and they go in opposite directions.
+Algorithm_44164_I:
+  title: Normalize vector
+  insight: Every result needs the length of the vector, so the whole list has to be seen before the first result.
+  mistake: Dividing by 0 if all values are 0.
+  detail: all values can be 0.
+  slow: Can you write down the first result before you have seen the whole list?
+  property: Which facts about the whole list does every result need?
+  structure: Think about two passes. What does the first one find out, and what does the second one do with it?
+  track: what you know about the whole list, and then each result
+Algorithm_44182_I:
+  title: Find first divisible
+  technique: linear-search
+  insight: The numbers of the range come in ascending order, so nothing after the first match matters.
+Algorithm_44205_I:
+  title: Sort messages by priority
+  insight: The order of the priorities isn't the order of the alphabet, so each one needs a rank.
+Algorithm_44480_I:
+  title: Detect peaks
+  technique: neighbor-comparison
+  insight: A peak is decided by its two direct neighbors alone.
+Algorithm_44635_I:
+  title: Circular neighbors
+  insight: "A circle has no ends: the first and the last position are neighbors."
+Algorithm_45046_I:
+  title: Find duplicate usernames
+  technique: frequency-count
+  insight: Two names are equal only after both were brought into the same form, so that form is what has to be counted.
+Algorithm_45284_I:
+  title: Find longest common path
+  technique: linear-search
+  insight: The first position at which two paths differ ends the common part, whatever comes after it.
+Algorithm_45296_I:
+  title: Largest element
+  technique: single-pass
+  insight: The place of a number doesn't matter, so the largest one so far is all that has to be remembered.
+Algorithm_45489_I:
+  title: Calculate points
+  technique: grouping
+  insight: A match changes only the points of its two teams, and even a team that loses needs an entry.
+Algorithm_46095_I:
+  title: Longest consecutive bits
+  insight: Another bit ends the current run, so the current run and the best one are all you need.
+Algorithm_46117_I:
+  title: Count zeros ones
+  technique: single-pass
+  insight: The place of a cell doesn't matter, only its value, so a count for each value is enough.
+Algorithm_46225_I:
+  title: Inventory manager
+  insight: Each command concerns one item, so the current count of each item is all that has to be remembered.
+Algorithm_46334_I:
+  title: Running average
+  technique: single-pass
+  insight: Each sum is the one before it plus one number, so nothing has to be added twice.
+Algorithm_46603_I:
+  title: Rectangle diagonal
+  insight: The diagonal is the longest side of a triangle with a right angle, and the other sides follow from the corners.
+Algorithm_46680_I:
+  title: Arrange alternating
+  insight: Positive and negative numbers keep their own order, so only the next one of each kind is ever needed.
+Algorithm_46848_I:
+  title: Merge sorted unique
+  insight: Both lists are in order, so the next value is always at the front of one of them, and a repeat directly follows its equal.
+Algorithm_46961_I:
+  title: Sort tuples
+  insight: The second number matters only if the first ones are equal, and it goes in the opposite direction.
+Algorithm_47060_I:
+  title: Find high low days
+  insight: Two positions are enough, and only a strictly better price replaces one of them.
+Algorithm_47430_I:
+  title: Prime factors
+  also: [frequency-count]
+Algorithm_47493_I:
+  title: Count rectangles
+  insight: The number of places for one size depends on the width and the height separately.
+Algorithm_47540_I:
+  title: Sum and group transactions
+  insight: A group ends only when the sign changes or the list ends.
+Algorithm_47543_I:
+  title: Factorial
+  insight: Each factorial is the one before it times one more number.
+Algorithm_47962_I:
+  title: Has cycle including target
+  insight: The target is on a cycle exactly if a walk that leaves it can come back to it.
+Algorithm_48148_I:
+  title: Mask digits
+  technique: item-by-item
+Algorithm_48188_I:
+  title: Sanitize pairs
+  technique: item-by-item
+  insight: Each pair is judged by its own two numbers.
+Data_Structure_1231_I:
+  title: Preorder with depth
+  insight: A child is one deeper than its parent, and the order of the visits is already the order of the result.
+Data_Structure_2856_I:
+  title: Find second occurrence
+  technique: linear-search
+  insight: The first match isn't the answer yet, but the second one is, whatever comes after it.
+Data_Structure_3264_I:
+  title: Radix sort alphanumeric
+  technique: distribution-sort
+  insight: The strings can be ordered by one position at a time, as long as no step disturbs the order of the step before.
+Data_Structure_3630_I:
+  title: Sort phone numbers
+  insight: Among positive numbers, one with fewer digits is always smaller.
+Data_Structure_6726_I:
+  title: First occurrence
+  insight: A match isn't the end of the search, because an equal value can still be on its left.
+Data_Structure_8044_I:
+  title: Sort intervals
+  technique: comparison-sort
+  insight: The intervals don't overlap, so each one can be sorted without a look at the others.
+Data_Structure_8539_I:
+  title: Ternary search
+  insight: Two looks split an ordered range into three parts, and the key can be in only one of them.
+Data_Structure_9062_I:
+  title: Maximum width
+  insight: If a whole level is handled together, its width is known before the next one starts.
+Data_Structure_10208_I:
+  title: Number of partitions
+  insight: If the allowed parts are added one after the other, no order of the same parts is counted twice.
+Data_Structure_10781_I:
+  title: Optimized LCM
+  insight: Apart from the sign, the product of two numbers is the product of their greatest common divisor and their least common multiple.
+Data_Structure_11098_I:
+  title: Range query
+  insight: The matching indices form one block, so only its two ends have to be found.
+Data_Structure_12589_I:
+  title: Is string accepted
+  insight: After each character, the current state says everything that matters about what was read before.
+Data_Structure_13988_I:
+  title: Is strongly connected
+  insight: "It is enough to look at one vertex: it must reach all others, and all others must reach it."
+Data_Structure_16228_I:
+  title: Jaccard similarity
+  insight: Repeated values change nothing, so both lists can be seen as sets.
+Data_Structure_19148_I:
+  title: Bucket sort floats
+  technique: distribution-sort
+  insight: The size of a number already tells roughly where it ends up, so only close numbers have to be compared.
+Data_Structure_19348_I:
+  title: Check pangram extended
+  insight: Only which characters occur matters, not where or how often.
+Data_Structure_19864_I:
+  title: Caesar cipher
+  technique: item-by-item
+  insight: The alphabet is a circle here, so after the last letter it goes on with the first one.
+Data_Structure_21076_I:
+  title: Next product name
+  insight: Every name up to some position is too small and every name after it fits, so only this border matters.
+Data_Structure_21131_I:
+  title: Filter upvotes
+  insight: Whether an upvote stays depends only on how many equal pairs came before it.
+Data_Structure_21751_I:
+  title: Robust cosine similarity
+  insight: Three sums over the positions are enough, and a vector of zeros needs a rule of its own.
+Data_Structure_22752_I:
+  title: Reverse sentence preserve spaces
+  insight: The spaces stay where they are, and only the words change their places.
+Data_Structure_24606_I:
+  title: Find cycles
+  insight: An edge closes a cycle exactly if its two ends were already connected.
+Data_Structure_28369_I:
+  title: Contains power of two
+  insight: A power of two has exactly one bit that is set.
+Data_Structure_31670_I:
+  title: Count linear search comparisons
+  technique: linear-search
+  insight: The number of comparisons follows from the place of the target, and without a match every item was compared.
+Data_Structure_32170_I:
+  title: Radix sort
+  technique: distribution-sort
+  insight: The numbers can be ordered by one digit at a time, as long as no step disturbs the order of the step before.
+Data_Structure_32930_I:
+  title: Atbash cipher
+  technique: item-by-item
+  insight: A letter and its partner are equally far from the two ends of the alphabet.
+Data_Structure_33929_I:
+  title: Count occurrences
+  insight: In a sorted list, equal values are next to each other, so their number follows from two positions.
+  also: []
+Data_Structure_37112_I:
+  title: Enhanced search
+  insight: The first match fixes the index, and every match changes the count.
+Data_Structure_38425_I:
+  title: Detect cycle
+  insight: A node that was seen before is part of a cycle only if the current path came through it.
+Data_Structure_40360_I:
+  title: Counting sort
+  technique: distribution-sort
+  insight: The range of the values is small, so it is enough to know how often each value occurs.
+Data_Structure_41094_I:
+  title: Weighted histogram
+  technique: grouping
+  insight: Both numbers for a value grow by a fixed amount each time it occurs.
+Data_Structure_42370_I:
+  title: Fast matrix exponentiation
+  technique: repeated-squaring
+Data_Structure_43031_I:
+  title: Linear search with duplicates
+  technique: item-by-item
+  insight: A match doesn't end the search, because every other position can match too.
+Data_Structure_44155_I:
+  title: Find item position
+  technique: linear-search
+  insight: The items have no useful order, so each one can be the target until it was looked at.
+Data_Structure_45673_I:
+  title: Count digits in string
+  insight: Each digit has its own count, and digits that never occur need one too.
+Data_Structure_47445_I:
+  title: Insertion sort with trace
+  technique: comparison-sort
+  insight: The part before the current value is always in order, so each round only finds the place for one more value.
+Data_Structure_48439_I:
+  title: Totient
+  insight: "Only the different prime factors of `n` matter, and each one rules out a fixed share of the numbers."
+  also: []

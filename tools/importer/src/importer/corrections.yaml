@@ -1,0 +1,1808 @@
+# Corrections of problems that are worth keeping. The key is the question_id of the dataset.
+#
+# why:          what was wrong
+# statement:    pairs of the text to replace and its replacement. The tutor notes that quote it change too.
+# constraints:  replaces all constraints. Tests that break the new ones are dropped.
+# code:         pairs of code to replace and its replacement, or `solution` for the complete code
+# time, space:  the bounds, if the ones that the importer derives are wrong
+# drop:         inputs of tests to remove
+# examples:     inputs that replace the examples. The second solution gives their results.
+# show:         inputs of tests that become the examples. The old examples stay as hidden tests.
+# types:        types that replace the ones of parameters
+
+Algorithm_175_I:
+  title: Hex to binary
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The input string will always be a valid non-empty hexadecimal string."
+  - Hexadecimal digits should be handled case-insensitively.
+  - "Ensure that the resulting binary string maintains a 4-bit boundary for each hex digit."
+  - The string has at most 1000 characters.
+Algorithm_411_I:
+  title: Is strictly ordered
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`0 <= nums.length <= 10^5`"
+  - "`-10^5 <= nums[i] <= 10^5`"
+Algorithm_487_I:
+  title: Set difference
+  why: The dataset gives no exact limits.
+  constraints:
+  - The lists can have any number of elements, including zero.
+  - Both lists may contain duplicate values.
+  - Elements of both lists are integers.
+  - Each list has at most 10^4 integers.
+  - Each number is from -10^9 to 10^9.
+Algorithm_1244_I:
+  title: Detect changes
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The checksums list for each file will be non-empty and of the same length."
+  - The checksums are represented as strings.
+  - The lists have at most 1000 checksums.
+Algorithm_1498_I:
+  title: Longest word length
+  why: The wording was wrong or contradictory.
+  constraints:
+  - "The list `words` contains at least one word."
+  - "Each word is a non-empty string made up of alphabetical characters (uppercase or lowercase)."
+  - "There are at most 1000 words, and each one has at most 100 letters."
+  statement:
+  - - " If there are multiple words with the same maximum length, return the length of the first one found."
+    - ''
+  - - |2-
+
+
+      **Notes**
+
+      - Ensure your function accurately returns the length of only the first longest word found in case of ties.
+    - ''
+Algorithm_1938_I:
+  title: Calculate score
+  why: The bound counted the values of a generator as memory.
+  space: O(1)
+Algorithm_2031_I:
+  title: Is palindromic substring
+  why: The bound was too high.
+  time: O(end - start)
+Algorithm_2298_I:
+  title: DNA complement
+  why: The dataset gives no exact limits.
+  constraints:
+  - The DNA sequence will contain only 'A', 'T', 'C', and 'G'.
+  - The input sequence will be a non-empty string.
+  - The sequence has at most 1000 characters.
+Algorithm_2535_I:
+  title: Polynomial derivative
+  why: The statement allowed fractions, and the type is an integer.
+  statement:
+  - - "* `coefficients`: A list of integers or floats representing"
+    - "* `coefficients`: A list of integers representing"
+  - - "A list of integers or floats representing the coefficients of the derivative"
+    - "A list of integers representing the coefficients of the derivative"
+  constraints:
+  - "`1 <= coefficients.length <= 10^4`"
+  - "`-1000 <= coefficients[i] <= 1000`"
+  - The derivative of a constant polynomial is an empty list.
+Algorithm_3163_I:
+  title: Damerau levenshtein distance
+  why: "The solution computes the restricted distance, and the statement asked for the general one."
+  statement:
+  - - required to transform one string into the other.
+    - "required to transform one string into the other. No part of the string can be edited twice: after two adjacent characters are swapped, neither of them can take part in another operation, and nothing can be inserted between them. For example, the distance from `ca` to `abc` is 3."
+  - - "Therefore, a comprehension algorithm like the Damerau-Levenshtein distance is needed to determine the similarity between the two strings."
+    - "Therefore, the similarity of the two strings is measured with an edit distance."
+  - - "Write a function that computes the Damerau-Levenshtein distance between two strings."
+    - "Write a function that computes the restricted Damerau-Levenshtein distance between two strings, which is also called the optimal string alignment distance."
+  - - "Returns an integer representing the Damerau-Levenshtein distance between the two input strings."
+    - "Returns an integer representing the restricted distance between the two input strings."
+Algorithm_3190_I:
+  title: Contains special letters
+  why: The bound counted the values of a generator as memory.
+  space: O(1)
+Algorithm_3597_I:
+  title: Consecutive character count
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The input string will only contain lowercase alphabetic characters ('a' - 'z')."
+  - The input string will always have at least one character.
+  - The string has at most 10^5 characters.
+Algorithm_3873_I:
+  title: Cyclic rotate
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The elements in the list `arr` can be negative, zero, or positive integers."
+  - "The function should handle empty arrays gracefully by returning an empty list."
+  - "The list has at most 10^4 elements, and each one is from -10^9 to 10^9."
+Algorithm_4139_I:
+  title: Validate string
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`4 <= s.length <= 10`"
+  - The string has only printable ASCII characters.
+Algorithm_4190_I:
+  title: Most frequent pair
+  why: "The result for a product that was always bought alone was not stated."
+  statement:
+  - - "* Return an integer representing the product ID that is most frequently purchased with the given `productId`. If the `productId` does not appear in any transaction, return -1."
+    - "* Return an integer representing the product ID that is most frequently purchased with the given `productId`. If no other product was bought together with it, return -1."
+  constraints:
+  - "The transactions list contains at most `10^4` transactions."
+  - "Each inner list contains at most `10^2` product IDs."
+  - "Each product ID is a positive integer that does not exceed `10^5`."
+  - A product ID appears at most once in a transaction.
+Algorithm_4208_I:
+  title: Analyze review scores
+  why: Python rounds a half in another way than most languages.
+  constraints:
+  - All review scores are within the valid range (0-5).
+  - Each product will have at least one review.
+  - The number of products should not exceed 1000.
+  - "The total number of reviews across all products should not exceed 10,000."
+  - "No average is exactly halfway between two numbers with two decimal places."
+  types:
+    reviews:
+      kind: map
+      key:
+        kind: string
+      value:
+        kind: list
+        of:
+          kind: int
+  code:
+  - - dict[str, list[float]]
+    - dict[str, list[int]]
+Algorithm_4251_I:
+  title: Find minimum maximum
+  why: Some numbers had no limits.
+  constraints:
+  - "`lst` has 0 to 100 items."
+  - Each number fits a signed 32-bit integer.
+Algorithm_4497_I:
+  title: Categorize by decade
+  why: The dataset gives no exact limits.
+  constraints:
+  - "All years in the `years` list will be positive integers."
+  - "The input list `years` can be empty, in which case the returned map should also be empty."
+  - There are at most 1000 years, and each one is at most 9999.
+Algorithm_4757_I:
+  title: Track order status
+  why: The dataset gives no exact limits.
+  constraints:
+  - "If the order is \"Cancelled\" at any point, subsequent statuses are ignored, and the function should return \"Cancelled\"."
+  - "If there is no \"Delivered\" status and no \"Cancelled\" status, the function should return the latest status in the list."
+  - "The timestamps in `statusLogs` are in ascending order."
+  - "The `statusLogs` list will contain at least one status update."
+  - There are at most 1000 updates.
+Algorithm_5092_I:
+  title: Check incremental pattern
+  why: The dataset gives no exact limits.
+  constraints:
+  - The number parameter should always be non-negative.
+  - "If the number is zero, the function should return `true`."
+  - "`0 <= number <= 2^31 - 1`"
+Algorithm_5465_I:
+  title: Total sales
+  why: The sales had no limit.
+  constraints:
+  - "`0 <= records.length <= 10^4`"
+  - "`1 <= productId <= 10^6`"
+  - "The quantity is from 1 to 100, and the price is from 1 to 1000."
+Algorithm_5671_I:
+  title: Matrix multiplication
+  why: The dataset gives no exact limits.
+  constraints:
+  - The entries in the matrices will be integers.
+  - "The number of columns in `matrixA` will be equal to the number of rows in `matrixB`."
+  - Both matrices will have at least one element.
+  - Neither matrix has more than 100 rows or columns.
+  - Each entry is from -1000 to 1000.
+Algorithm_5673_I:
+  title: Process tickets
+  why: "The constraints ruled out equal arrival times, and the statement has a rule for them."
+  constraints:
+  - "`1 <= tickets.length <= 1000`"
+  - Several tickets can have the same arrival time.
+Algorithm_5678_I:
+  title: Subtract and square
+  why: The constraints used names that the function does not have.
+  constraints:
+  - "`1 <= lst.length <= 1000`"
+  - "`-1000 <= lst[i] <= 1000`"
+  - "`-1000 <= target <= 1000`"
+Algorithm_6036_I:
+  title: Apply discounts
+  why: Some numbers had no limits.
+  constraints:
+  - "The `prices` list will have a maximum length of 10^3."
+  - "The `discounts` list will have a maximum length of 10^3."
+  - All prices and discounts are non-negative numbers.
+  - Each price and each discount is at most 1000.
+Algorithm_6069_I:
+  title: Validate and sort scores
+  why: The constraints said that no score is invalid.
+  constraints:
+  - "`0 <= scores.length <= 1000`"
+  - "Each score is from -1000 to 1000. The scores outside the bounds are the invalid ones."
+Algorithm_6143_I:
+  title: Rebalance portfolio
+  why: Some numbers had no limits.
+  constraints:
+  - "All percentages in `targetWeights` add up to 1."
+  - "Total investment will not exceed `10^7` dollars."
+  - "No amount in `currentPortfolio` is above 10^7."
+Algorithm_6189_I:
+  title: Sum even indexed elements
+  why: The solution needs no memory.
+  space: O(1)
+Algorithm_6576_I:
+  title: Manage contacts
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The phone number will conform to typical international formats (e.g., +1234567890)."
+  - There are at most 1000 operations.
+Algorithm_6731_I:
+  title: Common items within budget
+  why: Some numbers had no limits.
+  constraints:
+  - The prices in both lists are non-negative integers.
+  - "If no common prices are within the budget, return an empty list."
+  - Each price and the budget are at most 10^4.
+Algorithm_6974_I:
+  title: Neighbor sum replacement
+  why: The dataset gives no exact limits.
+  constraints:
+  - "`0 <= sequence.length <= 10^5`"
+  - "`-10^9 <= sequence[i] <= 10^9`"
+Algorithm_7018_I:
+  title: Find duplicate transactions
+  why: Some numbers had no limits.
+  constraints:
+  - "The input list will have at most `10^5` elements."
+  - Transaction amounts are positive integers.
+  - No amount is above 10^9.
+Algorithm_7618_I:
+  title: Find earliest start time
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= meetings.length <= 10^5`"
+  - "`0 <= start < end <= 1440` for each meeting"
+Algorithm_7733_I:
+  title: Windowed sum
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= windowSize <= arr.length <= 10^5`"
+  - "`-10^4 <= arr[i] <= 10^4`"
+  time: "O(n), where n is the length of `arr`"
+  space: O(n)
+Algorithm_7746_I:
+  title: Process commands
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`0 <= commands.length <= 10^4`"
+  - "`-10^9 <= X <= 10^9`"
+Algorithm_7810_I:
+  title: Count hanoi moves
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= n <= 20`"
+Algorithm_7857_I:
+  title: Longest digit sequence
+  why: The dataset gives no exact limits.
+  constraints:
+  - "`s` can contain both uppercase and lowercase letters, numbers, and special characters."
+  - "Digits include: '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'."
+  - The string has only printable ASCII characters.
+Algorithm_8789_I:
+  title: Can travel
+  why: "The result for a passenger who stays in a city was not stated."
+  constraints:
+  - "Each flight is a list of two strings `[city1, city2]` for a direct flight from `city1` to `city2`. It doesn't go back."
+  - "A passenger whose start and destination are the same city can always travel."
+  - Several flights can connect the same two cities.
+  - "There are at most 100 flights and 100 passengers. Both lists can be empty."
+Algorithm_9025_I:
+  title: Extract and convert
+  why: A long string of digits does not fit an integer.
+  constraints:
+  - "The input string length will be between 1 and 1000 characters."
+  - "The input string will contain only printable ASCII characters."
+  - At most 9 of the characters are digits.
+Algorithm_9232_I:
+  title: Flag fraudulent transactions
+  why: Some numbers had no limits.
+  constraints:
+  - The transactions list may be empty.
+  - The list's size does not exceed 10^6 elements.
+  - Each transaction amount is a positive floating point number.
+  - The threshold is a positive floating point number.
+  - No amount is above 10^4, and neither is the threshold.
+Algorithm_9237_I:
+  title: Track enrollments
+  why: The dataset gives no exact limits.
+  constraints:
+  - "A user can enroll in the same course multiple times, and each enrollment should be counted."
+  - "Assume `userId` and `courseId` are non-empty strings."
+  - There are at most 1000 enrollments.
+Algorithm_9334_I:
+  title: Word count
+  why: The dataset gives no exact limits.
+  constraints:
+  - The input list will contain only strings.
+  - "Words inside the list are case-insensitive and should be counted in a case-insensitive manner."
+  - The list has at most 1000 words, and they have only letters.
+Algorithm_9725_I:
+  title: Sparse matrix mult
+  why: Some numbers had no limits.
+  constraints:
+  - "`1 <= n, m, p <= 10^2`"
+  - "Matrices `A` and `B` are valid for multiplication `(n * m) * (m * p)`"
+  - "Values in the input lists can be negative, zero, or positive."
+  - "Each value is from -4000 to 4000, and each position appears at most once in a list."
+Algorithm_9730_I:
+  title: Interleave lists
+  why: Some numbers had no limits.
+  constraints:
+  - "The total number of elements in both lists combined will not exceed 10^6."
+  - Each number is from -10^9 to 10^9.
+Algorithm_9854_I:
+  title: Is alternating
+  why: All examples had the same result.
+  show:
+  - - '1010'
+  - - '0010'
+Algorithm_9946_I:
+  title: Restore array
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= diffs.length <= 10^4`"
+  - "`-10^4 <= diffs[i] <= 10^4`"
+  - "`-10^4 <= first <= 10^4`"
+Algorithm_10240_I:
+  title: Watering plants
+  why: A test broke a limit.
+  constraints:
+  - "`heights.length == growthRate.length`"
+  - "`1 <= heights.length <= 10^3`"
+  - "`1 <= heights[i] <= 10^3`"
+  - "`0 <= growthRate[i] <= 10^3`"
+  - "`1 <= time <= 10^3`"
+Algorithm_10320_I:
+  title: Find reachable nodes
+  why: The dataset gives no exact limits.
+  constraints:
+  - Each node is uniquely represented by an integer.
+  - The graph may contain multiple connected components.
+  - The graph edges and nodes are non-empty.
+  - Each edge is unique and no self-loops are present.
+  - "There are at most 10^4 edges, and each node is from 1 to 10^4."
+  - "If no edge has the start node, only the start node is reachable."
+Algorithm_10454_I:
+  title: Most frequent ips
+  why: "The statement promised three addresses, and a log can have fewer."
+  statement:
+  - - "Returns a list of three strings, which are the three most frequent IP addresses in descending order of frequency."
+    - "Returns a list with the three most frequent IP addresses in descending order of frequency. If the log has fewer than three different addresses, returns all of them."
+  constraints:
+  - "Each IP in the log list is a valid IPv4 address in dot-decimal notation (e.g., \"192.168.1.1\")."
+  - The log has at most 10^4 addresses.
+Algorithm_10463_I:
+  title: Sum of digit squares
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`-10^5 <= number <= 10^5`"
+Algorithm_12489_I:
+  title: Weekly summary
+  why: The dataset gives no exact limits.
+  constraints:
+  - "Assume that each activity is consistently named across all days."
+  - "The function should correctly handle cases where certain days may have no recorded activities."
+  - "The time for an activity on one day is from 0 to 1440 minutes."
+  - "There are at most 1000 days, and each one has at most 100 activities."
+Algorithm_12550_I:
+  title: Maximum concurrent users
+  why: The order of entries with the same time was not stated.
+  constraints:
+  - "The entries are in the order in which they happened, also if some have the same timestamp."
+  - "Nobody is logged in before the first entry, and every logout belongs to an earlier login."
+  - There are at most 10^4 entries.
+Algorithm_12953_I:
+  title: Calculate total
+  why: A test broke a limit.
+  constraints:
+  - "All item names in the `order` map will also be present in the `prices` map."
+  - "There will be at least one item in the `order`."
+  - "Quantities in the `order` map will be positive integers."
+  - "Prices in the `prices` map will be positive floats with up to two decimal places."
+  - "There are at most 1000 items, no quantity is above 1000, and no price is above 100."
+Algorithm_13744_I:
+  title: Longest even subsequence length
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`0 <= data.length <= 10^6`"
+  - "`-10^9 <= data[i] <= 10^9`"
+  - 0 is an even number.
+Algorithm_13911_I:
+  title: Update inventory
+  why: The dataset gives no exact limits.
+  constraints:
+  - All item names will be in lowercase.
+  - "The quantities in `inventory` and `sold` will be non-negative integers."
+  - "If an item in `sold` is not present in `inventory`, ignore it."
+  - "If the sold quantity for an item exceeds the current stock, set the inventory quantity to 0 for that item."
+  - No quantity is above 10^6.
+Algorithm_14040_I:
+  title: Toggle case
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`0 <= s.length <= 1000`"
+  - The string has only printable ASCII characters.
+Algorithm_14123_I:
+  title: Multiply elements by indices
+  why: The dataset gives no exact limits.
+  constraints:
+  - "Input matrix can contain both positive and negative integers."
+  - Each element is from -1000 to 1000.
+Algorithm_14157_I:
+  title: Compute and operations
+  why: A limit was vague.
+  constraints:
+  - "`0 <= inputs.length <= 1000`"
+  - "`1 <= inputs[i].length <= 100`"
+  - Each number of an inner list is 0 or 1.
+  - If the outer list is empty, the result is an empty list too.
+Algorithm_14546_I:
+  title: Sum of distinct powers
+  why: The statement asked for powers of any base.
+  statement:
+  - - "the smallest set of distinct integer powers that sum up to `n`"
+    - "the set of distinct powers of 2 whose sum is `n`"
+  constraints:
+  - "`1 <= n <= 10^9`"
+  - "The powers in the list are in ascending order, and 1 is a power of 2."
+Algorithm_14587_I:
+  title: Pyramid frequency analysis
+  why: The dataset gives no exact limits.
+  constraints:
+  - The pyramid will contain at least one level.
+  - Strings consist of lowercase alphabetical characters only.
+  - There are at most 100 levels.
+  - Each string has at most 1000 letters.
+Algorithm_14610_I:
+  title: Extract error messages
+  why: "The statement did not say that spaces around a message are removed."
+  statement:
+  - - "where each string is an error message without the \"ERROR:\" prefix."
+    - "where each string is an error message without the \"ERROR:\" prefix and without spaces at its start and end."
+  constraints:
+  - "The length of `logs` will be between `0` and `10^6` characters."
+  - "Each line in `logs` can be up to `10^4` characters long."
+  - "The text has only printable ASCII characters and `\\n` between two lines."
+Algorithm_14953_I:
+  title: Smallest binary to decimal
+  why: A number with 32 bits does not fit an integer.
+  constraints:
+  - "Each binary number has 1 to 31 digits, and it can start with zeros."
+  - "The string has 1 to 1000 binary numbers with a single space between two of them."
+Algorithm_15122_I:
+  title: Sum of integers
+  why: "The sum did not fit an integer, and the solution needs no memory."
+  constraints:
+  - "`0 <= lst.length <= 2000`"
+  - "`-10^6 <= lst[i] <= 10^6`"
+  - "`-10^6 <= divisor <= 10^6`, and `divisor` isn't 0."
+  space: O(1)
+Algorithm_15783_I:
+  title: Filter products by rating
+  why: A constraint gave advice instead of a limit.
+  constraints:
+  - Each product has at least one rating.
+  - "Each rating is from 1 to 5, and so is `minAvgRating`."
+  - "The product IDs are unique and consist of letters and digits."
+  - "There are at most 10^5 products, and each one has at most 10^3 ratings."
+Algorithm_16119_I:
+  title: Sum squared differences
+  why: "The sum did not fit an integer, and the solution needs no memory."
+  constraints:
+  - "`1 <= list1.length <= 1000`"
+  - "The length of `list1` and `list2` is the same."
+  - Each number is from 0 to 1000.
+  space: O(1)
+Algorithm_16542_I:
+  title: Smooth sequence
+  why: The result for one element was not stated.
+  statement:
+  - - "For the first and last elements, consider only two elements for the average."
+    - "The first and the last element have only one neighbor, so their average is over two elements. The average of a list with one element is that element."
+Algorithm_17112_I:
+  title: Is point inside polygon
+  why: The solution failed if a vertex lies on a straight edge.
+  constraints:
+  - The polygon is always convex.
+  - A vertex can lie on the straight line between its neighbors.
+  code:
+  - - |2
+                          return True
+                      else:
+                          return False
+    - |2
+                          return True
+                      # The point can still be on the next edge if both edges are on one line.
+                      continue
+Algorithm_17473_I:
+  title: Find pair with difference
+  why: "The rules read a promise about the target as one about the array."
+  constraints:
+  - "`-10^9 <= arr[i] <= 10^9`"
+  - "`0 <= target <= 10^9`"
+  - "The array can have duplicate values. Two of them have the difference 0."
+Algorithm_17786_I:
+  title: Is submatrix present
+  why: The dataset gives no exact limits.
+  constraints:
+  - The matrix and the submatrix consist of integers.
+  - "Both the matrix and the submatrix dimensions are positive and non-zero."
+  - "The size of the submatrix should be less than or equal to the size of the main matrix."
+  - The matrix has at most 100 rows and 100 columns.
+  - Each number is from -10^9 to 10^9.
+Algorithm_18529_I:
+  title: Predict next value
+  why: The dataset gives no exact limits.
+  constraints:
+  - "You should assume that the input list always contains at least two elements."
+  - "The prediction should be based on the least squares fit of a line to the given sequence."
+  - "The list has at most 1000 numbers, and each one is from -1000 to 1000."
+Algorithm_19144_I:
+  title: Is valid calculation
+  why: All examples had the same result.
+  constraints:
+  - "Each integer in the string will be non-negative and can have an arbitrary number of digits."
+  - "Allowed operators are `+`, `-`, `*`, `/`."
+  - Spaces are not allowed in the input string.
+  - "It's guaranteed that the string will only contain digits and the allowed operators."
+  - "The string has at most 1000 characters. An empty string isn't a valid calculation."
+  show:
+  - - 3+5*2-4/2
+  - - 3++5-2
+Algorithm_19376_I:
+  title: Top influencers
+  why: The dataset gives no exact limits.
+  constraints:
+  - If k is zero, the function should return an empty list.
+  - "If k is greater than the number of nodes in the graph, return all nodes sorted by their degree."
+  - "The graph has at most 1000 nodes. The degree of a node is the length of its own list."
+  - "`0 <= k <= 1000`"
+Algorithm_19412_I:
+  title: Sort activities
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= timestamps.length <= 1000`"
+  - "Each timestamp is a valid date and time in the format \"YYYY-MM-DD HH:MM:SS\"."
+Algorithm_19478_I:
+  title: Find available slots
+  why: The bounds counted the characters of a time.
+  constraints:
+  - "The time values for `bookedSlots`, `start`, and `end` will be valid times in `HH:MM` format."
+  - "All booked slots are within the `start` and `end` time frame and do not overlap with each other."
+  - "The `duration` is a positive integer representing minutes and will be less than or equal to the difference between `start` and `end`."
+  - The booked slots can be in any order.
+  - "`start` is before `end`, and each booked slot starts before it ends."
+  time: "O(n log n), where n is the number of items in `bookedSlots`"
+  space: O(n)
+Algorithm_19527_I:
+  title: Clean string
+  why: The dataset gives no exact limits.
+  constraints:
+  - An empty input string should return an empty string.
+  - "The function must preserve all spaces in their original positions."
+  - "The string has at most 1000 characters, and all of them are printable ASCII characters."
+Algorithm_19729_I:
+  title: Rating histogram
+  why: The bound ignored that the map has always five keys.
+  space: O(1)
+Algorithm_20142_I:
+  title: Are distances symmetric
+  why: The dataset gives no exact limits.
+  constraints:
+  - The length of the distance matrix will not exceed 1000.
+  - "Each element in the distance matrix will be a non-negative float."
+  - "The diagonal elements of the distance matrix will always be zero."
+  - The matrix has at least one row.
+  - Each distance is at most 1000.
+Algorithm_20338_I:
+  title: Analyze word frequencies
+  why: The set of characters was too vague.
+  constraints:
+  - "`0 <= text.length <= 10^5`"
+  - "The text has only printable ASCII characters, spaces, tabs and line breaks."
+  - Punctuation is a part of the word that it touches.
+  - '"Word" and "word" are different words.'
+Algorithm_21130_I:
+  title: Find most frequent substring
+  why: The map keeps every substring.
+  space: O(m * n)
+Algorithm_21237_I:
+  title: Average amount
+  why: The dataset gives no exact limits.
+  constraints:
+  - The transactions list will be non-empty.
+  - "`startTime` and `endTime` will be valid integers such that `startTime <= endTime`."
+  - "There are at most 1000 transactions, and no amount is above 10^5."
+  - "Each timestamp is from 0 to 2 * 10^9, and so are `startTime` and `endTime`."
+Algorithm_21250_I:
+  title: Maximum height difference
+  why: Some numbers had no limits.
+  constraints:
+  - "The heights in the `treeHeights` list are not necessarily unique."
+  - "Each height is from -1000 to 10^9. A negative height means that the tree top is below sea level."
+Algorithm_21455_I:
+  title: Summarize inventory
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The categories list will always contain at least one category."
+  - The items list may be empty.
+  - "Categories may contain any valid strings, including special characters and spaces."
+  - "Items' categories are guaranteed to be among the categories in the categories list."
+  - There are at most 1000 items and 100 different categories.
+Algorithm_22054_I:
+  title: Is fibonacci number
+  why: All examples had the same result.
+  show:
+  - - 5
+  - - 4
+Algorithm_22228_I:
+  title: Find long duration calls
+  why: Some numbers had no limits.
+  constraints:
+  - "The list can be of varying lengths, up to `10^5` elements."
+  - Each duration and the threshold are from 0 to 10^5.
+Algorithm_22339_I:
+  title: Sort by second element
+  why: Some numbers had no limits.
+  constraints:
+  - The input list can have up to 10^4 lists.
+  - Each list contains exactly two integer values.
+  - Each number is from -10^9 to 10^9.
+Algorithm_22627_I:
+  title: Is permutation
+  why: The dataset gives no exact limits.
+  constraints:
+  - "Both lists may contain any integer, including negative numbers."
+  - The lists can be of varying lengths.
+  - "The function should handle empty lists and return `true` if both lists are empty, and `false` if only one is empty."
+  - Each list has at most 10^5 integers.
+  - Each number is from -10^9 to 10^9.
+Algorithm_23140_I:
+  title: Ranking
+  why: The rules read a promise about IDs as one about scores.
+  constraints:
+  - "`1 <= scores.length <= 1000`"
+  - Each player is in the list once.
+  - "The IDs are from 1 to 10^6, and the scores are from 0 to 10^6."
+Algorithm_23255_I:
+  title: Is arithmetic sequence
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The length of the list `nums` is at least 2."
+  - The numbers can be both positive and negative.
+  - The list has at most 10^4 numbers.
+  - Each number is from -10^9 to 10^9.
+Algorithm_23289_I:
+  title: Is positive review
+  why: The result for an empty review was not stated.
+  statement:
+  - - "Ensure to handle empty reviews and an empty list of positive words."
+    - "An empty review has no word that isn't positive, so the result is `true`."
+  constraints:
+  - "The input `review` will contain only lowercase alphabetic characters and spaces."
+  - "The list `positiveWords` will contain only lowercase alphabetic strings."
+  - Each positive word is unique in the list of positive words.
+  - "The words in the review are separated by single spaces and the review does not have leading or trailing spaces."
+  - "The review has at most 10^5 characters, and there are at most 10^4 positive words."
+Algorithm_23348_I:
+  title: Calculate grades
+  why: The result has always five entries.
+  constraints:
+  - "`0 <= scores.length <= 1000`"
+  - Each score is an integer from 0 to 100.
+  - The result has all five grades, also those with the count 0.
+  space: O(1)
+Algorithm_23722_I:
+  title: Calculate and format averages
+  why: Python rounds a half in another way than most languages.
+  constraints:
+  - "Grades will be non-negative integers between 0 and 100 inclusive."
+  - Each list of grades will contain at least one grade.
+  - "No average is exactly halfway between two numbers with two decimal places."
+  - "There are at most 1000 students, and each one has at most 1000 grades."
+Algorithm_24555_I:
+  title: Find leaf nodes
+  why: Some numbers had no limits.
+  constraints:
+  - The tree can have up to 1000 nodes.
+  - Each value is from -1000 to 1000.
+  - The depth of the tree is at most 500.
+Algorithm_24630_I:
+  title: Maximum deliveries
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= days <= 10^6`"
+  - "`0 <= deliveryDays.length <= 10^5`"
+  - "`1 <= deliveryDays[i] <= days`"
+  - "`1 <= maxParcelsPerDay <= 1000`"
+  - A parcel can only be delivered on its scheduled day.
+Algorithm_25025_I:
+  title: Is temperature within limits
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The function should return `false` if any recorded temperature is outside the specified limits."
+  - "The function should handle temperatures with precision up to two decimal places."
+  - The list has at most 1000 temperatures.
+  - Each temperature and both limits are from -100 to 100.
+Algorithm_25208_I:
+  title: Sort coordinates by distance
+  why: "The solution compared rounded square roots, which are equal for some different distances."
+  statement:
+  - - and these values fit in a 32-bit signed integer.
+    - "and these values are from `-10^6` to `10^6`."
+  code:
+  - - |2+
+              from math import sqrt
+
+    - ''
+  - - '            return sqrt(x**2 + y**2)'
+    - |2-
+                  # The squares are exact, and they have the same order as the distances.
+                  return x**2 + y**2
+Algorithm_25400_I:
+  title: Remove stop words
+  why: The dataset gives no exact limits.
+  constraints:
+  - "Sentences are case-sensitive, meaning \"This\" and \"this\" are considered different words."
+  - "Stop words are also case-sensitive and should match exactly as they appear in the sentences."
+  - Words in the sentences are separated by single spaces.
+  - There are at most 1000 sentences and 1000 stop words.
+Algorithm_25691_I:
+  title: Summarize signals
+  why: The bound ignored that there are only 26 signal types.
+  space: O(1)
+Algorithm_27207_I:
+  title: Infix to postfix
+  why: "The statement did not say that spaces separate the tokens, and the examples were on well-known pages."
+  statement:
+  - - "`expression`: a string containing the infix arithmetic expression."
+    - "`expression`: a string containing the infix arithmetic expression. A single space separates two tokens, and parentheses are tokens too."
+  - - "Return a string representing the converted postfix expression."
+    - "Return a string representing the converted postfix expression, with a single space between two tokens."
+  constraints:
+  - The numbers are non-negative integers.
+  - "`^` binds most tightly, and its right part is evaluated first: `2 ^ 3 ^ 2` means `2 ^ ( 3 ^ 2 )`. `*` and `/` come before `+` and `-`, and these four are evaluated from left to right."
+  - The expression is valid and has at most 100 characters.
+  examples:
+  - - 7 - 2 - 4 * 3
+  - - ( 9 + 1 ) / 5 ^ 2
+Algorithm_27411_I:
+  title: Custom sum
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`0 <= numbers.length <= 1000`"
+  - "`-10^6 <= numbers[i] <= 10^6`"
+Algorithm_27824_I:
+  title: Filter books by price
+  why: The dataset gives no exact limits.
+  constraints:
+  - Each book's price is a non-negative float.
+  - "The price range list will always contain two floats where the first float is less than or equal to the second float."
+  - "The function should handle cases where no books fall within the specified price range and return an empty list."
+  - There are at most 1000 books.
+  - "No price is above 1000, and neither are the two ends of the range."
+Algorithm_27878_I:
+  title: Precompute LCM and query
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= n <= 500`"
+  - "`1 <= queries.length <= 10^5`"
+  - "`1 <= a, b <= n` for each query"
+Algorithm_28348_I:
+  title: Count unique elements
+  why: Some numbers had no limits.
+  constraints:
+  - "The elements in the list are integers and can be both negative and positive."
+  - If the list is empty, return 0.
+  - Each number is from -10^9 to 10^9.
+Algorithm_28389_I:
+  title: Find missing integer
+  why: Some numbers had no limits.
+  constraints:
+  - All integers in the input list are non-negative.
+  - "The length of the `numbers` list can be up to 1,000,000."
+  - No number is above 10^9.
+Algorithm_28879_I:
+  title: Total discount
+  why: A test is above the stated range.
+  statement:
+  - - each amount is between 1 and 10,000
+    - each amount is between 1 and 100,000
+Algorithm_28892_I:
+  title: Find nodes at level
+  why: Some numbers had no limits.
+  constraints:
+  - "You may assume the tree has at most `10^4` nodes."
+  - "The level provided will be at least `0`. If the level given is greater than the height of the tree, return an empty list."
+  - Each value is from -1000 to 1000.
+Algorithm_29271_I:
+  title: Average book demand
+  why: It was unclear whether zeros count.
+  statement:
+  - - "If a book had no recorded demand in some weeks, it should not affect the average demand calculation."
+    - "The lists contain only the weeks with a record, and a recorded demand of 0 counts like any other number."
+  constraints:
+  - If the list of a book is empty, its average is 0.0.
+  - Each demand is an integer from 0 to 10^5.
+  - "No average is exactly halfway between two numbers with one decimal place."
+  space: "O(k), where k is the number of keys in `weeklyDemand`"
+Algorithm_29437_I:
+  title: Sort numbers in string
+  why: The dataset gives no exact limits.
+  constraints:
+  - The string can contain up to 10,000 characters.
+  - "Numbers will be non-negative integers and can appear multiple times."
+  - "Words and numbers are separated by spaces and words don't contain numeric characters."
+  - You can assume that the string contains at least one number.
+  - No number is above 10^9.
+Algorithm_29608_I:
+  title: Generate usernames
+  why: "The rule for the suffix left open which user gets which number."
+  statement:
+  - - "If a username already exists in the list, append a numerical suffix starting at 1 and incrementing by 1 (e.g., \"johndoe1\", \"johndoe2\", etc.)."
+    - "The first user with a username gets it without a suffix. The next users with the same username get the suffixes 1, 2 and so on in the order of the list (e.g., \"johndoe\", \"johndoe1\", \"johndoe2\")."
+  constraints:
+  - All names contain only alphabetic characters.
+  - The list of lists is non-empty.
+  - "Each first and last name pair in the lists are non-empty strings."
+  - "The list has at most 10^4 users, and each name has at most 50 letters."
+Algorithm_29685_I:
+  title: Longest activity streak
+  why: The result for a repeated day was not stated.
+  constraints:
+  - "The list can be empty, in which case the function should return 0."
+  - Each day is in the list at most once.
+  - Each day is from 1 to 10^9.
+Algorithm_29753_I:
+  title: Detect negative cycle
+  why: The solution searched only from node 0.
+  code:
+  - - |-
+      distance = [inf] * n
+              distance[0] = 0
+    - distance = [0] * n
+Algorithm_29788_I:
+  title: Rename on conflict
+  why: The bounds ignored the search in the list.
+  constraints:
+  - "The `existingFiles` list may contain any number of elements, including zero."
+  - "The `newFile` string and elements in `existingFiles` will not be empty and may contain alphanumeric characters and underscores."
+  - "The function must return a unique file name by appending the minimum necessary number to make the name unique."
+  - "There are at most 1000 files, and each name has at most 100 characters."
+  time: "O(n^2 * m), where n is the length of `existingFiles` and m is the length of the longest name"
+  space: O(m)
+Algorithm_29944_I:
+  title: Restock amount
+  why: The statement did not say what to order if there is enough.
+  statement:
+  - - determines the optimal amount of stock to order
+    - determines how much stock to order
+  - - to restock each product to its required minimum level.
+    - "to restock each product to its required minimum level. The amount is 0 if there is already enough."
+  constraints:
+  - "Both `currentStock` and `minLevels` will have the same keys."
+  - "All values in `currentStock` and `minLevels` will be non-negative integers."
+  - "Each map has at most 1000 products, and no amount is above 10^6."
+Algorithm_30264_I:
+  title: Sum of top k largest elements
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`0 <= arr.length <= 10^5`"
+  - "`-10^6 <= arr[i] <= 10^6`"
+  - "`1 <= k <= 100`"
+Algorithm_30477_I:
+  title: Sum of digits
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The solution should leverage arithmetic operations and avoid converting the number to a string."
+  - "`-10^9 <= num <= 10^9`"
+Algorithm_30524_I:
+  title: Flatten and sort
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The input list and its nested lists can be empty but the function should handle these as valid cases."
+  - "All lists together have at most 10^5 integers, and each one is from -10^9 to 10^9."
+Algorithm_30749_I:
+  title: Discounted prices
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The length of `originalPrices` and `discountPercentages` lists will be equal."
+  - "All numbers in `originalPrices` and `discountPercentages` will be non-negative."
+  - "The discount percentage for each product will not exceed 100."
+  - There are at most 1000 products, and no price is above 10^4.
+  statement:
+  - - "applied to the corresponding product in `originalPrices`."
+    - applied to the corresponding product.
+Algorithm_30892_I:
+  title: Total stock
+  why: The dataset gives no exact limits.
+  constraints:
+  - "`stockLevels` map contains at least one warehouse."
+  - Each warehouse map contains at least one product.
+  - All stock levels are non-negative integers.
+  - "If a product is not found in any warehouse, its stock level should be considered as 0."
+  - "There are at most 1000 warehouses, and no stock level is above 10^6."
+Algorithm_31432_I:
+  title: Merge inventories
+  why: The dataset gives no exact limits.
+  constraints:
+  - All item IDs will be strings.
+  - All counts will be non-negative integers.
+  - The number of items in each map will not exceed 1000.
+  - No count is above 10^6.
+Algorithm_31580_I:
+  title: Duplicate count
+  why: Some numbers had no limits.
+  constraints:
+  - "The input list `nums` will have at least one integer."
+  - "The length of `nums` will be between 1 and 10^5."
+  - Each number is from -10^9 to 10^9.
+Algorithm_31747_I:
+  title: Validate transactions
+  why: The dataset gives no exact limits.
+  constraints:
+  - "Each transaction and the initial balance will be between `-1e6` and `1e6`."
+  - "There can be up to `1e4` transactions in the list."
+  - Each amount is a multiple of 0.25, so sums are exact.
+Algorithm_32168_I:
+  title: Tic tac toe outcome
+  why: The bound ignored that the board has always nine cells.
+  space: O(1)
+  time: O(1), because the board has always nine cells
+  show:
+  - - - - X
+        - X
+        - X
+      - - O
+        - O
+        - ''
+      - - ''
+        - ''
+        - ''
+  - - - - X
+        - O
+        - ''
+      - - X
+        - X
+        - O
+      - - O
+        - ''
+        - O
+  - - - - X
+        - O
+        - X
+      - - O
+        - O
+        - X
+      - - X
+        - X
+        - O
+Algorithm_32292_I:
+  title: Optimal display
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`0 <= items.length <= 1000`"
+  - "Each ID is from 1 to 10^5, and each priority is from 1 to 10^4."
+  - "`0 <= slots <= items.length`"
+Algorithm_32815_I:
+  title: Check course availability
+  why: A test broke a limit.
+  constraints:
+  - The number of courses will be between 1 and 100.
+  - "The number of registered participants is from 0 to 1000, and the capacity is from 1 to 1000."
+Algorithm_33729_I:
+  title: Longest power of two subsequence
+  why: A test is above the stated range.
+  constraints:
+  - "`1 <= arr.length <= 1000`"
+  - "`1 <= arr[i] <= 2^31 - 1`"
+Algorithm_33986_I:
+  title: Extract keywords
+  why: The dataset gives no exact limits.
+  constraints:
+  - "If `caseSensitive` is `false`, the keyword search should ignore case differences."
+  - "If a keyword is not found in any feedback entry, it should still appear as a key in the result map with an empty list as its value."
+  - "There are at most 1000 entries and 100 different keywords. All of them have only printable ASCII characters."
+Algorithm_34077_I:
+  title: Sort integers
+  why: Some numbers had no limits.
+  constraints:
+  - "The input list can contain a mix of positive, negative numbers, and zeros."
+  - Each number is from -10^9 to 10^9.
+Algorithm_34174_I:
+  title: Normalize floats
+  why: Some numbers had no limits.
+  constraints:
+  - "Each value in the list `values` is a floating-point number."
+  - The list can be empty or contain up to 10,000 elements.
+  - "If the list is empty, the function should return an empty list."
+  - "If all values in the list are the same, they should all be normalized to 0."
+  - Each value is from -10^4 to 10^4.
+Algorithm_34197_I:
+  title: Find trending tags
+  why: The wording was wrong or contradictory.
+  constraints:
+  - "`1 <= posts.length <= 1000`"
+  - "The words of a post are separated by single spaces, and a word without `#` isn't a tag."
+  - Each post has at least one tag and at most 1000 characters.
+  - "`k` is at least 1 and at most the number of different tags."
+  statement:
+  - - |-
+      **Notes**
+
+      - Parameters:
+        * `posts`: List of strings, where each string represents a blog post. Tags within each post are denoted by a `#` prefix and are separated by spaces.
+        * `k`: An integer representing the number of top trending tags to return.
+      - Returns: A list of the top `k` trending tags in descending order of their frequency. If multiple tags have the same frequency, they should be returned in lexicographical order.
+      - Constraints:
+        * `k` will be at least 1 and not more than the total number of unique tags.
+        * Each post will contain at least one tag.
+
+      - Tags are case-sensitive.
+    - |-
+      **Input**
+
+      - `posts`: A list of strings, where each string represents a blog post. A tag is a word of a post that starts with `#`. Tags are case-sensitive.
+      - `k`: An integer representing the number of top trending tags to return.
+
+      **Output**
+
+      - A list of the top `k` trending tags in descending order of their frequency. If multiple tags have the same frequency, they are returned in lexicographical order.
+Algorithm_35123_I:
+  title: Letter frequency analysis
+  why: The dataset gives no exact limits.
+  constraints:
+  - "Ignore the case of the letters (i.e., 'A' and 'a' are treated the same)."
+  - Exclude non-alphabetic characters from the count.
+  - "The string has at most 10^4 characters, and all of them are printable ASCII characters."
+Algorithm_35365_I:
+  title: Npc conversation
+  why: The dataset gives no exact limits.
+  constraints:
+  - "If a player's input is not found in `conversationMap`, the NPC should respond with `\"I don't understand you.\"`"
+  - There are at most 1000 inputs.
+Algorithm_36093_I:
+  title: Can accept bookings
+  why: The dataset gives no exact limits.
+  constraints:
+  - "`currentBookings` will always be a non-negative integer."
+  - "`newReservations` will always be a non-negative integer."
+  - "`maxCapacity` will always be a positive integer."
+  - "`currentBookings` and `newReservations` will be such that their sum logically fits in an integer."
+  - No number is above 10^6.
+Algorithm_36209_I:
+  title: Count valid widgets
+  why: The bound counted the values of a generator as memory.
+  space: O(1)
+Algorithm_36378_I:
+  title: Top k expensive products
+  why: Some numbers had no limits.
+  constraints:
+  - The number of products will be at most 10^3.
+  - Each product will have a distinct price.
+  - 1 ≤ k ≤ number of products
+  - Each price is from 0 to 10^6.
+Algorithm_36556_I:
+  title: Is alternating sequence
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`0 <= arr.length <= 10^6`"
+  - "`-10^6 <= arr[i] <= 10^6`"
+  - "0 has no sign, so it can't be next to another number. A list with fewer than two numbers is an alternating sequence."
+Algorithm_36816_I:
+  title: Heap sort
+  why: "The statement asked for a new list, and the solution sorts in place."
+  statement:
+  - - "A new list containing the elements from `arr` sorted in non-decreasing order."
+    - "The elements of `arr` in non-decreasing order. The function can sort `arr` itself and return it."
+Algorithm_37081_I:
+  title: Sort by custom rule
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= arr.length <= 1000`"
+  - "`1 <= arr[i] <= 1000`"
+Algorithm_37303_I:
+  title: Is valid integer
+  why: All examples had the same result.
+  constraints:
+  - "`-10^6 <= value <= 10^6`"
+  show:
+  - - 15
+  - - 19
+Algorithm_37498_I:
+  title: Assign trainer
+  why: "It was unclear whether the first slot is the earliest one or the first in the list."
+  statement:
+  - - the first available matching time slot in
+    - the earliest matching time slot in
+  constraints:
+  - "The time slots will be in valid 24-hour time format (\"HH:MM-HH:MM\")."
+  - "The function should be implemented to address exact overlapping slots only."
+  - Each list has at most 100 slots.
+Algorithm_37622_I:
+  title: Normalize duration
+  why: The dataset gives no exact limits.
+  constraints:
+  - Both input integers can be positive, zero, or negative.
+  - "The output should properly account for any negative or excessive values in the `minutes`."
+  - Both numbers are from -10^6 to 10^6.
+Algorithm_37707_I:
+  title: Count common elements
+  why: The dataset gives no exact limits.
+  constraints:
+  - "Both `list1` and `list2` will contain integers. They can be empty."
+  - "Elements in `list1` and `list2` may be positive, negative, or zero."
+  - "Each list does not necessarily contain unique elements; duplicates are possible."
+  - "Both lists have at most 10^4 elements, and each one is from -10^9 to 10^9."
+Algorithm_37870_I:
+  title: Zero anti diagonal
+  why: Some numbers had no limits.
+  constraints:
+  - "The matrix will be a square matrix (`n * n`) with `1 <= n <= 1000`."
+  - The matrix elements will be integers.
+  - Each number is from -10^6 to 10^6.
+Algorithm_37970_I:
+  title: Find adjacent duplicates
+  why: Some numbers had no limits.
+  constraints:
+  - "If the list is empty or has only one element, the function should return `null`."
+  - Each number is from -10^9 to 10^9.
+  show:
+  - - - 1
+      - 2
+      - 2
+      - 3
+      - 4
+  - - - 3
+      - 3
+      - 3
+      - 1
+      - 1
+  - - - 1
+      - 2
+      - 3
+      - 4
+      - 5
+Algorithm_38134_I:
+  title: Top k scores
+  why: Some numbers had no limits.
+  constraints:
+  - "In case of ties (same scores), the participant who appears first in the input list should be given priority."
+  - Each score is from -10^6 to 10^6.
+Algorithm_38719_I:
+  title: Find closest match
+  why: The range of the target came from the tests.
+  constraints:
+  - "`1 <= playerSkills.length <= 10^4`"
+  - "`1 <= playerSkills[i] <= 10^4`"
+  - "`1 <= targetSkill <= 10^4`"
+Algorithm_38842_I:
+  title: Final coordinates
+  why: The dataset gives no exact limits.
+  constraints:
+  - "Each move in the list will be one of the valid characters ('U', 'D', 'L', 'R')."
+  - The list has at most 1000 moves.
+Algorithm_39349_I:
+  title: Is prime
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`0 <= n <= 2^31 - 1`"
+Algorithm_39578_I:
+  title: Diagonal product
+  why: The bound counted the values of a generator as memory.
+  constraints:
+  - "You must handle edge cases where the matrix is not square by returning 0."
+  - "If the matrix is empty or if its diagonal element(s) is(are) 0, return 0."
+  - "The matrix has at most 8 rows, and each number is from -100 to 100."
+  space: O(1)
+Algorithm_39697_I:
+  title: Dec to binary
+  why: Some numbers had no limits.
+  constraints:
+  - "`-2^31 <= decimalNum <= 2^31 - 1`"
+Algorithm_40014_I:
+  title: Bubble sort
+  why: The dataset gives no exact limits.
+  constraints:
+  - The list can be empty.
+  - Elements can be a mix of integers and floats.
+  - "The list has at most 1000 numbers, and each one is from -1000 to 1000."
+Algorithm_40015_I:
+  title: Verify data alignment
+  why: The constraints had no limits for the numbers.
+  constraints:
+  - "Both lists have the same length, which is from 0 to 1000. Two empty lists match."
+  - "Each number is from -1000 to 1000, and `tolerance` is from 0 to 10."
+  - "No difference is so close to the tolerance that rounding decides."
+  examples:
+  - - - 1.0
+      - 2.0
+      - 3.0
+      - 4.0
+    - - 1.05
+      - 2.05
+      - 3.0
+      - 4.1
+    - 0.15
+  - - - 1.0
+      - 2.0
+      - 3.0
+    - - 1.2
+      - 2.1
+      - 3.1
+    - 0.15
+Algorithm_40168_I:
+  title: Are favorites in playlists
+  why: Some numbers had no limits.
+  constraints:
+  - "The maximum possible total number of song IDs across all playlists is 10^6."
+  - The song IDs are from 1 to 10^9.
+Algorithm_40417_I:
+  title: Product of abs pairs
+  why: The dataset gives no exact limits.
+  constraints:
+  - "`0 <= list1.length <= 10^4`"
+  - "`0 <= list2.length <= 10^4`"
+  - Each number is from -10^4 to 10^4.
+  time: "O(min(n, m)), where n is the length of `list1` and m is the length of `list2`"
+  space: O(min(n, m))
+Algorithm_40827_I:
+  title: Is sorted non decreasing
+  why: All examples had the same result.
+  constraints:
+  - "`0 <= nums.length <= 10^6`"
+  - "`-10^9 <= nums[i] <= 10^9`"
+  show:
+  - - - 1
+      - 2
+      - 2
+      - 3
+      - 4
+      - 5
+      - 5
+  - - - 5
+      - 3
+      - 4
+      - 2
+      - 1
+Algorithm_41431_I:
+  title: Maximize packages
+  why: Some numbers had no limits.
+  constraints:
+  - "The input list `packages` will contain between 0 and 1000 lists."
+  - "The weights and distances in `packages` will be non-negative integers."
+  - "The capacity and `maxDistance` will be positive integers."
+  - "No weight and no distance is above 10^5, and neither are `capacity` and `maxDistance`."
+Algorithm_41686_I:
+  title: Adjust inventory
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= inventories.length <= 10^5`"
+  - "`0 <= inventories[i] <= 10^5`"
+  - "`1 <= k <= 10^4`"
+Algorithm_41903_I:
+  title: Longest positive subarray
+  why: The wording was wrong or contradictory.
+  statement:
+  - - "A list of integers representing the longest contiguous subarray of positive integers."
+    - "A list of integers representing the longest contiguous subarray of positive integers. The list is empty if no number is positive."
+Algorithm_42330_I:
+  title: Sum excluding indices
+  why: The sum did not fit an integer.
+  constraints:
+  - "`1 <= array.length <= 2000`"
+  - "`0 <= array[i] <= 10^6`"
+  - "`0 <= exclude.length <= array.length`"
+  - "`0 <= exclude[i] < array.length`"
+  - "The indices in `exclude` are unique."
+  space: "O(m), where m is the length of `exclude`"
+Algorithm_43329_I:
+  title: Is valid string
+  why: The solution accepted letters such as é.
+  constraints:
+  - "`0 <= s.length <= 10^5`"
+  - The string has only printable ASCII characters.
+  code:
+  - - s[i].islower()
+    - '''a'' <= s[i] <= ''z'''
+Algorithm_43819_I:
+  title: Format serial number
+  why: The hyphens could not be derived.
+  statement:
+  - - "Returns a string representing the reformatted serial number if valid."
+    - "If the serial number is valid, returns its characters in groups of three with a hyphen between two groups. For example, `ABC123DEF456` becomes `ABC-123-DEF-456`."
+  - - It must start with exactly three uppercase letters.
+    - It must start with three uppercase letters.
+  - - It must end with exactly three digits.
+    - It must end with three digits.
+  constraints:
+  - "The input has at most 50 characters, and all of them are printable ASCII characters."
+  show:
+  - - ABC123DEF456
+  - - AB1234DEF456
+Algorithm_43844_I:
+  title: Sort items by quantity
+  why: Some numbers had no limits.
+  constraints:
+  - The map can contain between 0 and 1000 items.
+  - All item names are unique strings.
+  - All quantities are positive integers.
+  - No quantity is above 10^6.
+Algorithm_44164_I:
+  title: Normalize vector
+  why: A test broke a limit.
+  constraints:
+  - The vector should have at least one element.
+  - "The precision of the normalized values should be up to 6 decimal places."
+  - "The vector has at most 1000 numbers, and each one is from -10^6 to 10^6."
+Algorithm_44182_I:
+  title: Find first divisible
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= start <= end <= 10^4`"
+  - "`1 <= divisor <= 100`"
+  time: O(end - start)
+Algorithm_44480_I:
+  title: Detect peaks
+  why: The dataset gives no exact limits.
+  constraints:
+  - The input list will always have a minimum length of 3.
+  - "Peaks cannot occur at the first or last position of the list."
+  - "The list has at most 10^4 elements, and each one is from -10^9 to 10^9."
+Algorithm_44635_I:
+  title: Circular neighbors
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`3 <= n <= 10^9`"
+  - "`0 <= index < n`"
+Algorithm_45046_I:
+  title: Find duplicate usernames
+  why: "The solution used the order in which the second copies appear."
+  statement:
+  - - "Returns a list of duplicate usernames (case insensitive and trimmed for spaces)."
+    - "Returns a list of the usernames that appear more than once, in lowercase and without spaces at the start or end. Each one is in the list once, in the order of its first appearance in `usernames`."
+  constraints:
+  - "`0 <= usernames.length <= 10^4`"
+  - Each username has at most 100 printable ASCII characters.
+  - "Two usernames are the same if they differ only in case or in spaces at the start or end."
+  code:
+  - - |2-
+              normalized_usernames = set()
+              duplicates = set()
+              result = []
+
+              for username in usernames:
+                  normalized_username = username.strip().lower()
+                  if normalized_username in normalized_usernames:
+                      if normalized_username not in duplicates:
+                          duplicates.add(normalized_username)
+                          result.append(normalized_username)
+                  else:
+                      normalized_usernames.add(normalized_username)
+
+              return result
+    - |2-
+              # A dict keeps the order in which its keys were added.
+              counts = {}
+              for username in usernames:
+                  normalized_username = username.strip().lower()
+                  counts[normalized_username] = counts.get(normalized_username, 0) + 1
+
+              return [username for username, count in counts.items() if count > 1]
+Algorithm_45489_I:
+  title: Calculate points
+  why: The constraints had no limits of their own.
+  constraints:
+  - "`1 <= results.length <= 1000`"
+  - "A team name has 1 to 10 letters, and a score is from 0 to 100."
+  - The two teams of a match are different.
+Algorithm_45881_I:
+  title: Calculate median
+  why: Some numbers had no limits.
+  constraints:
+  - "The length of `distances` is between 1 and `10^6`."
+  - Each distance is from 0 to 10^9.
+Algorithm_46095_I:
+  title: Longest consecutive bits
+  why: "The first sentence asked for a count and the second one for a length."
+  statement:
+  - - "counts the number of times a given bit (0 or 1) appears consecutively in a binary string. The function should return the length of the longest sequence of consecutive occurrences of the specified bit."
+    - "finds the longest run of a given bit (0 or 1) in a binary string. The function should return the length of this run, or 0 if the bit doesn't appear."
+Algorithm_46225_I:
+  title: Inventory manager
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The item names will be non-empty strings containing only alphanumeric characters and underscores."
+  - Quantities are non-negative integers.
+  - "The `operations` list will have at least one operation and no more than 1000 operations."
+  - No quantity is above 10^6.
+Algorithm_46334_I:
+  title: Running average
+  why: "A constraint spoke of an empty list, which the statement rules out."
+  constraints:
+  - "`-10^6 <= numbers[i] <= 10^6`"
+Algorithm_46680_I:
+  title: Arrange alternating
+  why: The statement did not say what happens to zeros.
+  constraints:
+  - Each number in the array will be between -10^6 and 10^6.
+  - The array will contain an even number of elements.
+  - No number in the array is 0.
+Algorithm_46961_I:
+  title: Sort tuples
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The function should handle cases where the input list has zero or one list gracefully, returning the list as is."
+  - The list has at most 10^4 pairs.
+  - Each number is from -10^9 to 10^9.
+Algorithm_47060_I:
+  title: Find high low days
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The list of prices is guaranteed to have at least one element."
+  - "In case of ties (multiple highest or lowest values), choose the first occurrence."
+  - The list has at most 1000 prices.
+  - Each price is from 0 to 10^4.
+Algorithm_47430_I:
+  title: Prime factors
+  why: "The factors of the largest numbers did not fit an integer, and the search for them would be too slow."
+  constraints:
+  - "`-2^31 < n < 2^31`"
+  - "The factorization of 1 is an empty map, and that of -1 has only the factor -1."
+  time: O(sqrt(n))
+  space: O(log n)
+Algorithm_47493_I:
+  title: Count rectangles
+  why: The result for the largest rectangle did not fit an integer.
+  statement:
+  - - (1 <= w, h <= 1000)
+    - (1 <= w, h <= 200)
+Algorithm_47540_I:
+  title: Sum and group transactions
+  why: "The statement did not say what happens to zeros, and the limit was too small."
+  constraints:
+  - "`0 <= transactions.length <= 1000`"
+  - "`-10^5 <= transactions[i] <= 10^5`"
+  - No transaction is 0.
+Algorithm_47962_I:
+  title: Has cycle including target
+  why: "The solution stopped at the first cycle, even if the target was not on it."
+  constraints:
+  - "The graph has at most `10^4` nodes, and each node has at most `10^3` edges."
+  - "A neighbor or the target can be missing from the keys. It then has no edges of its own."
+  - The graph can have several parts that aren't connected.
+  - The IDs of the nodes are from 0 to 10^9.
+  solution: |
+    class Solution:
+        def has_cycle_including_target(self, graph: dict[int, list[int]], target: int) -> bool:
+            # The target is on a cycle if a walk that leaves it can come back.
+            visited = set()
+            stack = list(graph.get(target, []))
+            while stack:
+                node = stack.pop()
+                if node == target:
+                    return True
+                if node not in visited:
+                    visited.add(node)
+                    stack.extend(graph.get(node, []))
+            return False
+Algorithm_48148_I:
+  title: Mask digits
+  why: The dataset gives no exact limits.
+  constraints:
+  - The input string will be non-empty.
+  - Digits are characters from '0' to '9'.
+  - The string has only printable ASCII characters.
+Algorithm_48156_I:
+  title: Sort words by frequency
+  why: "The statement did not say that each word is in the result once."
+  statement:
+  - - Return a list of words sorted by the specified criteria.
+    - "Return a list with each different word once, sorted by the specified criteria."
+Algorithm_48188_I:
+  title: Sanitize pairs
+  why: Some numbers had no limits.
+  constraints:
+  - Ensure the relative order of valid pairs is maintained.
+  - Each number is from -10^6 to 10^6.
+Data_Structure_1231_I:
+  title: Preorder with depth
+  why: "The statement asked for a validation that no test and no result has."
+  statement:
+  - - "but with additional requirements. Specifically, you must validate the tree's structure and report nodes' values as well as their depth level in the traversal process."
+    - "and to report the value of each node together with its depth."
+  - - "- A variable `root` of type `Node`, representing the root of the binary tree."
+    - "- `root`: the root of the binary tree. It is `null` for an empty tree."
+  constraints:
+  - The tree has at most 10^4 nodes.
+  - "The list has the nodes in preorder: a node, then its left subtree, then its right subtree."
+  - Each value is from -1000 to 1000.
+  - The depth of the tree is at most 500.
+Data_Structure_2856_I:
+  title: Find second occurrence
+  why: Some numbers had no limits.
+  constraints:
+  - "The elements of `arr` are not sorted."
+  - "The function should consider edge cases, such as an empty array or when the `target` appears only once or not at all."
+  - Each number and the target are from -10^9 to 10^9.
+Data_Structure_3264_I:
+  title: Radix sort alphanumeric
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The length of each string in `arr` will be exactly `k`."
+  - All characters are alphanumeric (i.e., [0-9, a-z, A-Z]).
+  - "There are at most 10^4 strings, and `1 <= k <= 20`."
+Data_Structure_3630_I:
+  title: Sort phone numbers
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The length of the list `phoneNumbers` will not exceed `10^6`."
+  - Each phone number is a non-negative integer.
+  - No number is above 2 * 10^9.
+Data_Structure_8044_I:
+  title: Sort intervals
+  why: "The intervals do not overlap, so together they are not longer than the list."
+  constraints:
+  - "The intervals are non-overlapping and within the bounds of the list."
+  - "The length of the intervals list will be up to `10^4`."
+  - "`1 <= arr.length <= 1000`"
+  time: "O(n^2 + m), where n is the length of `arr` and m is the number of items in `intervals`"
+Data_Structure_8539_I:
+  title: Ternary search
+  why: The bound added the logarithms of two positions.
+  constraints:
+  - "`0 <= left <= right < arr.length`"
+  - "`arr` is non-empty and contains distinct integers."
+  - "`1 <= arr.length <= 10^5`"
+  - "`-10^9 <= arr[i] <= 10^9`"
+  time: "O(log n), where n is `right - left + 1`"
+Data_Structure_9062_I:
+  title: Maximum width
+  why: Some numbers had no limits.
+  constraints:
+  - The number of nodes in the tree is at most 10^4.
+  - The values of the nodes are unique.
+  - Each value is from 0 to 10^4.
+Data_Structure_10208_I:
+  title: Number of partitions
+  why: "The statement ruled out the number itself, and the results count it."
+  statement:
+  - - "calculates the number of possible ways to partition this integer into sums of smaller integers (including 1)."
+    - "calculates in how many ways this integer can be written as a sum of positive integers. The order of the numbers doesn't matter, and `n` alone counts as one way. For example, 4 has the five partitions 4, 3 + 1, 2 + 2, 2 + 1 + 1 and 1 + 1 + 1 + 1."
+  constraints:
+  - "`1 <= n <= 50`"
+Data_Structure_10781_I:
+  title: Optimized LCM
+  why: The first sentence said nothing.
+  statement:
+  - - "You are expected to handle edge cases and ensure that the function operates within the constraints provided. Implement"
+    - Implement
+  - - "representing the Least Common Multiple of `a` and `b`."
+    - "representing the Least Common Multiple of `a` and `b`. It is never negative."
+  constraints:
+  - "`-10^6 <= a <= 10^6`"
+  - "`-10^6 <= b <= 10^6`"
+Data_Structure_11098_I:
+  title: Range query
+  why: "The constraints promised unique elements, and the statement and the tests have repeated ones."
+  statement:
+  - - "within a specified range `[low, high]`"
+    - "within a specified range `[lowVal, highVal]`"
+  constraints:
+  - "`0 <= array.length <= 10^6`"
+  - The array can have repeated elements.
+  - "`-10^9 <= array[i] <= 10^9`"
+  - "`-10^9 <= lowVal <= highVal <= 10^9`"
+Data_Structure_12589_I:
+  title: Is string accepted
+  why: "A test had a missing transition, which the constraints rule out."
+  constraints:
+  - Each state has a transition for each symbol of the alphabet.
+  - "The input string has at most 10^4 characters, and all of them are in the alphabet."
+  - There are at most 100 states.
+  drop:
+  - - - - q0
+        - - - a
+            - q1
+      - - q1
+        - - - a
+            - q0
+    - q0
+    - - q1
+    - ab
+  time: "O(n + m), where n is the length of `inputString` and m is the length of `finalStates`"
+Data_Structure_16228_I:
+  title: Jaccard similarity
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The lists can be empty, in which case the function should return 0.0."
+  - Each list has at most 10^4 integers.
+  - Each number is from -10^9 to 10^9.
+Data_Structure_18643_I:
+  title: Count digits
+  why: No test can check a rule against strings.
+  constraints:
+  - "`-2^31 <= n <= 2^31 - 1`"
+Data_Structure_19348_I:
+  title: Check pangram extended
+  why: The statement did not say that case matters.
+  constraints:
+  - "You may assume that both `inputString` and `characterSet` consist only of printable ASCII characters."
+  - Both input strings will have lengths between 1 and 10^4.
+  - Uppercase and lowercase letters are different characters.
+Data_Structure_21076_I:
+  title: Next product name
+  why: "The bound added the cost of one comparison instead of multiplying it."
+  constraints:
+  - "The length of `productNames` is between 2 and 10^4."
+  - "All character strings in `productNames` are lowercase."
+  - The names are different, and each one has 1 to 100 letters.
+  time: "O(m * log n), where n is the length of `productNames` and m is the length of `query`"
+  statement:
+  - - "The system suggests the next available product name that comes alphabetically after the user’s typed query. The product names are case-insensitive and only contain lowercase letters. The suggestions need to be wrap-around compatible, meaning if the query is greater than any product name, it should cycle back to the smallest product name."
+    - "The system suggests the first product name that comes after the typed query in alphabetical order. The product names and the query contain only lowercase letters. If no product name comes after the query, the system starts again with the first product name."
+  - - "A string representing the next available product name in alphabetical order."
+    - "A string: the first product name that comes after `query`, or the first one of the list if there is none. A name that is equal to `query` doesn't come after it."
+  - - |2-
+
+
+      **Notes**
+
+      1. Handle wrap-around scenarios correctly.
+
+      - If the `query` is the largest string or beyond the last element, it should wrap around to the first element in `productNames`.
+    - ''
+Data_Structure_21131_I:
+  title: Filter upvotes
+  why: "The rules read a promise about the IDs as one about the list."
+  constraints:
+  - "`0 <= upvotes.length <= 10^5`"
+  - Each ID is a string of 1 to 20 characters.
+  - "`1 <= n <= 100`"
+Data_Structure_21751_I:
+  title: Robust cosine similarity
+  why: "The statement allowed fractions, and the type is an integer. The bound counted the values of a generator as memory."
+  statement:
+  - - "`vec1`: A list of integers/floats"
+    - "`vec1`: A list of integers"
+  - - "`vec2`: A list of integers/floats"
+    - "`vec2`: A list of integers"
+  constraints:
+  - Both vectors have the same length, which is from 1 to 1000.
+  - Each number is from -1000 to 1000.
+  space: O(1)
+Data_Structure_22752_I:
+  title: Reverse sentence preserve spaces
+  why: The examples were on well-known pages.
+  examples:
+  - - '  green tea   is hot'
+  - - 'one  two three '
+Data_Structure_28369_I:
+  title: Contains power of two
+  why: A test is outside the stated range.
+  constraints:
+  - "`0 <= numbers.length <= 10^5`"
+  - "Each number is from `-2^31` to `2^31 - 1`."
+  - "The numbers 1, 2, 4, 8 and so on are powers of two. 0 and negative numbers aren't."
+  statement:
+  - - "You are tasked with enhancing the functionality of a simple power-of-two checker function. The current implementation only determines if a given integer is a power of two. Your task is to extend this functionality to check if a list of integers contains any power-of-two values."
+    - "Write a function `containsPowerOfTwo` that checks if a list of integers contains a power of two, such as 1, 2, 4 or 8."
+Data_Structure_28843_I:
+  title: Is sorted linked list
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The linked list can be empty (`head` is `null`)."
+  - "Each node contains an integer value `val`."
+  - Node values can be negative, zero, or positive.
+  - The list has at most 10^4 nodes.
+  - Each value is from -10^9 to 10^9.
+Data_Structure_31670_I:
+  title: Count linear search comparisons
+  why: Some numbers had no limits.
+  constraints:
+  - The elements in the array are unique.
+  - The length of the array is between 1 and 1000 inclusive.
+  - Each number and the target are from -10^9 to 10^9.
+Data_Structure_32170_I:
+  title: Radix sort
+  why: The dataset gives no exact limits.
+  constraints:
+  - "You should handle typical edge cases such as empty lists and all identical elements."
+  - "Assume all numbers in `arr` fits within the given `digitLength` when expressed in the provided `base`."
+  - The list has at most 10^4 numbers, and none is above 10^9.
+  - "`2 <= base <= 16`"
+  - "`1 <= digitLength <= 10`"
+Data_Structure_38425_I:
+  title: Detect cycle
+  why: "The solution failed for a node that appears only as a neighbor."
+  constraints:
+  - The graph has at most 500 nodes.
+  - "A neighbor can be missing from the keys. It then has no dependencies."
+  - A node can have an edge to itself, which is a cycle.
+  - The graph can be empty.
+  code:
+  - - "if not visited[neighbor]:"
+    - "if not visited.get(neighbor):"
+  - - "elif stack[neighbor]:"
+    - "elif stack.get(neighbor):"
+  show:
+  - - - - A
+        - - B
+          - C
+      - - B
+        - - D
+      - - C
+        - - F
+      - - D
+        - - E
+          - F
+      - - E
+        - - B
+      - - F
+        - []
+  - - - - A
+        - - B
+      - - B
+        - - C
+      - - C
+        - []
+Data_Structure_40360_I:
+  title: Counting sort
+  why: "The bounds used the largest value and not the size of the range."
+  constraints:
+  - "`0 <= arr.length <= 10^4`"
+  - "`-1000 <= minVal <= maxVal <= 1000`"
+  - "Each number of the list is from `minVal` to `maxVal`."
+  time: "O(n + r), where n is the length of `arr` and r is `maxVal - minVal + 1`"
+  space: O(n + r)
+Data_Structure_41094_I:
+  title: Weighted histogram
+  why: The weights did not fit an integer.
+  constraints:
+  - "`0 <= inputList.length <= 2000`"
+  - "`-10^6 <= inputList[i] <= 10^6`"
+Data_Structure_42370_I:
+  title: Fast matrix exponentiation
+  why: Most results did not fit an integer.
+  statement:
+  - - "and a positive integer `power`"
+    - "and a non-negative integer `power`"
+  constraints:
+  - "The matrix `mat` will be a square matrix with dimensions 1 ≤ d ≤ 20."
+  - "Elements in `mat` are integers between `-100` and `100`."
+  - Every number in the result fits a signed 32-bit integer.
+Data_Structure_43031_I:
+  title: Linear search with duplicates
+  why: "A note spoke of empty arrays, and the array has at least one element."
+  statement:
+  - - "Consider edge cases such as empty arrays and multiple instances"
+    - Consider multiple instances
+  constraints:
+  - The array can have duplicate elements.
+  - The array is not sorted.
+  - "`-10^9 <= array[i] <= 10^9`"
+Data_Structure_45673_I:
+  title: Count digits in string
+  why: The dataset gives no exact limits.
+  constraints:
+  - "The input string will be non-empty and can contain any printable character."
+  - "The string has at most 1000 characters, and all of them are printable ASCII characters."
+Data_Structure_48439_I:
+  title: Totient
+  why: "All divisions together are not more than the steps of the loop."
+  time: O(sqrt(n))

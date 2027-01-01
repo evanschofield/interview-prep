@@ -1,0 +1,949 @@
+# Titles of well-known problems on practice sites, written from memory. A dataset problem with one of these names, or
+# with nearly the same words in its title, is dropped. Names of textbook algorithms, such as merge sort, aren't listed.
+two sum
+two sum sorted
+three sum
+three sum closest
+four sum
+add two numbers
+longest substring without repeating characters
+longest unique substring
+longest substring k distinct characters
+longest repeating character replacement
+median two sorted arrays
+longest palindromic substring
+longest palindrome
+zigzag conversion
+reverse integer
+string to integer atoi
+palindrome number
+regular expression matching
+container most water
+max area container
+integer to roman
+roman to integer
+longest common prefix
+letter combinations phone number
+remove nth node end list
+valid parentheses
+merge two sorted lists
+generate parentheses
+merge k sorted lists
+swap nodes pairs
+reverse nodes k group
+remove duplicates sorted array
+remove element
+strstr
+substring concatenation all words
+next permutation
+longest valid parentheses
+search rotated sorted array
+search rotated array
+find first last position element sorted array
+search range
+search insert position
+valid sudoku
+sudoku solver
+solve sudoku
+count and say
+combination sum
+first missing positive
+trapping rain water
+trap water
+multiply strings
+wildcard matching
+jump game
+can jump
+min jumps
+rotate image
+rotate matrix
+group anagrams
+n queens
+solve n queens
+maximum subarray
+max sub array
+spiral matrix
+spiral order
+merge intervals
+insert interval
+length last word
+rotate list
+unique paths
+unique paths obstacles
+minimum path sum
+min path sum
+plus one
+add binary
+text justification
+climbing stairs
+climb stairs
+simplify path
+edit distance
+set matrix zeroes
+search 2d matrix
+sort colors
+minimum window substring
+min window
+combinations
+subsets
+subsets with duplicates
+word search
+largest rectangle histogram
+largest rectangle area
+maximal rectangle
+maximal square
+partition list
+scramble string
+gray code
+decode ways
+num decodings
+restore ip addresses
+unique binary search trees
+interleaving string
+is interleave
+validate binary search tree
+is valid bst
+recover binary search tree
+same tree
+symmetric tree
+is symmetric
+binary tree level order traversal
+level order
+zigzag level order traversal
+maximum depth binary tree
+max depth
+minimum depth binary tree
+construct binary tree preorder inorder
+build tree
+sorted array to bst
+sorted list to bst
+balanced binary tree
+is balanced
+path sum
+has path sum
+flatten binary tree linked list
+distinct subsequences
+populating next right pointers
+pascal triangle
+pascals triangle
+generate pascals triangle
+triangle minimum total
+best time buy sell stock
+max profit
+maximum profit stock
+binary tree maximum path sum
+max path sum
+valid palindrome
+is palindrome
+word ladder
+ladder length
+longest consecutive sequence
+longest consecutive
+sum root to leaf numbers
+surrounded regions
+palindrome partitioning
+clone graph
+gas station
+candy
+single number
+single number two
+copy list random pointer
+word break
+linked list cycle
+has cycle
+reorder list
+lru cache
+lfu cache
+insertion sort list
+sort list
+max points line
+evaluate reverse polish notation
+eval rpn
+reverse words string
+reverse words
+maximum product subarray
+max product
+find minimum rotated sorted array
+find min rotated
+min stack
+intersection two linked lists
+find peak element
+find peak
+maximum gap
+compare version numbers
+fraction to recurring decimal
+majority element
+excel sheet column title
+excel sheet column number
+factorial trailing zeroes
+trailing zeroes
+dungeon game
+largest number
+repeated dna sequences
+rotate array
+reverse bits
+number of 1 bits
+hamming weight
+house robber
+rob houses
+max rob
+binary tree right side view
+right side view
+number islands
+num islands
+count islands
+bitwise and numbers range
+happy number
+is happy
+remove linked list elements
+count primes
+isomorphic strings
+is isomorphic
+reverse linked list
+course schedule
+can finish
+find order
+implement trie
+minimum size subarray sum
+min subarray len
+kth largest element array
+find kth largest
+contains duplicate
+contains nearby duplicate
+skyline
+get skyline
+rectangle area
+basic calculator
+invert binary tree
+invert tree
+summary ranges
+majority element two
+kth smallest element bst
+power of two
+is power of two
+palindrome linked list
+lowest common ancestor
+product array except self
+product except self
+sliding window maximum
+max sliding window
+search matrix
+different ways add parentheses
+valid anagram
+is anagram
+anagrams
+meeting rooms
+min meeting rooms
+binary tree paths
+add digits
+ugly number
+nth ugly number
+missing number
+integer to english words
+number to words
+h index
+first bad version
+perfect squares
+num squares
+move zeroes
+move zeros
+peeking iterator
+find duplicate number
+find duplicate
+game of life
+word pattern
+nim game
+bulls and cows
+longest increasing subsequence
+length lis
+increasing triplet subsequence
+range sum query
+range sum
+coin change
+make change
+wiggle sort
+power of three
+count range sum
+odd even linked list
+longest increasing path matrix
+count bits
+counting bits
+integer break
+reverse string
+reverse vowels
+top k frequent elements
+top k frequent words
+top k frequent
+intersection two arrays
+russian doll envelopes
+max envelopes
+largest divisible subset
+sum of two integers
+find k pairs smallest sums
+guess number higher lower
+combination sum four
+kth smallest sorted matrix
+ransom note
+first unique character string
+first unique char
+first non repeating character
+is subsequence
+decode string
+evaluate division
+queue reconstruction height
+trapping rain water two
+split array largest sum
+fizz buzz
+arithmetic slices
+third maximum number
+add strings
+partition equal subset sum
+can partition
+pacific atlantic water flow
+pacific atlantic
+non overlapping intervals
+erase overlap intervals
+min arrows burst balloons
+burst balloons
+max coins
+path sum three
+find all anagrams string
+find anagrams
+arranging coins
+string compression
+compress string
+four sum two
+assign cookies
+one three two pattern
+repeated substring pattern
+hamming distance
+island perimeter
+target sum
+find target sum ways
+max consecutive ones
+longest ones
+next greater element
+next greater elements
+daily temperatures
+perfect number
+fibonacci number
+longest palindromic subsequence
+continuous subarray sum
+diameter binary tree
+01 matrix
+update matrix
+student attendance record
+reverse words string three
+permutation in string
+check inclusion
+subarray sum equals k
+subarray sum
+subarrays with sum k
+array partition
+matrix reshape
+subtree of another tree
+delete operation two strings
+min distance
+fence
+task scheduler
+least interval
+merge binary trees
+sum square numbers
+judge square sum
+maximum average subarray
+redundant connection
+max area of island
+max area island
+accounts merge
+find pivot index
+pivot index
+floor fill
+flood fill
+asteroid collision
+network delay time
+prefix suffix search
+min cost climbing stairs
+partition labels
+toeplitz matrix
+reorganize string
+jewels stones
+sliding puzzle
+is graph bipartite
+is bipartite
+cheapest flights k stops
+rotated digits
+keys rooms
+split fibonacci
+backspace string compare
+backspace compare
+hand straights
+boats save people
+koko eating bananas
+min eating speed
+middle linked list
+middle node
+stone game
+nth magical number
+monotonic array
+is monotonic
+fruit baskets
+total fruit
+sort array by parity
+sort by parity
+number recent calls
+long pressed name
+valid mountain array
+valid mountain
+bag tokens
+largest time given digits
+reveal cards
+squares sorted array
+sorted squares
+k closest points origin
+k closest
+odd even jump
+rotting oranges
+oranges rotting
+interval list intersections
+interval intersection
+find judge
+time map
+ship packages days
+ship within days
+longest arithmetic subsequence
+last stone weight
+last stone
+longest string chain
+shortest path binary matrix
+letter tile possibilities
+car pooling
+relative sort array
+longest common subsequence
+swim rising water
+critical connections network
+critical connections
+unique number occurrences
+unique occurrences
+remove all adjacent duplicates
+min remove make valid parentheses
+stream of characters
+jump game three
+can reach
+reduce array half
+number of good pairs
+shuffle array
+running sum array
+richest customer wealth
+maximum wealth
+kids greatest number candies
+defanging ip address
+smaller numbers than current
+number steps reduce number zero
+smallest letter greater than target
+next greatest letter
+buddy strings
+goat latin
+magic squares grid
+transpose matrix
+shortest bridge
+walls and gates
+spell checker
+alien dictionary
+graph valid tree
+valid tree
+number connected components
+encode decode strings
+count palindromic substrings
+palindromic substrings
+minimum height trees
+kill process
+word search two
+find words
+sum of subarray minimums
+tic tac toe winner
+robot return origin
+judge circle
+minimum cost connect points
+hit counter
+snakes ladders
+open lock
+number provinces
+find circle num
+next bigger number
+next bigger
+num digits one
+number digit one
+find nth digit
+summarize ranges
+missing ranges
+find missing ranges
+delete nth
+sum dig pow
+limit frequency
+keyboard row
+find words keyboard
+alternating bits
+has alternating bits
+can attend meetings
+letter combinations
+permute unique
+reorder log files
+shortest unsorted subarray
+find unsorted subarray
+diagonal order
+diagonal traverse
+diagonal traversal
+generate abbreviations
+follow pattern
+validate pattern
+pattern match
+is match
+strobogrammatic
+one edit away
+one edit distance
+next higher permutation
+next greater permutation
+num trees
+search sorted matrix
+needle haystack
+find needle
+fraction to decimal
+max contiguous subsequence sum
+max non adjacent sum
+max profit k transactions
+single number three
+min flips convert
+count flips convert
+exist
+repeat substring
+repeated substring
+reverse only letters
+longest uncommon subsequence
+max difference
+min operations
+min deletions identical
+robot return
+back to origin
+does robot return
+sum root leaf
+normalize path
+smallest missing positive
+detect capital
+detect capital use
+increment digits
+increment digit array
+add one
+sum unique elements
+fair candy swap
+can place flowers
+max sum rectangle
+k most frequent elements
+k most frequent words
+top k frequent phrases
+longest harmonious subsequence
+sum left leaves
+count battleships
+battleships board
+battleships in a board
+longest palindrome length
+longest buildable palindrome
+check permutation
+employee importance
+goal parser
+truncate sentence
+valid square
+valid triangle number
+largest perimeter triangle
+matrix diagonal sum
+lucky numbers matrix
+flipping image
+flip and invert image
+find town judge
+find center star graph
+all paths source target
+number closed islands
+minimum genetic mutation
+knight dialer
+minimum knight moves
+knight probability chessboard
+champagne tower
+super ugly number
+self dividing numbers
+three equal parts
+find common characters
+high five
+fibonacci sequence longest
+longest turbulent subarray
+longest mountain array
+max turbulence size
+peak index mountain array
+peak mountain
+subarray product less than k
+num subarray product less than k
+bitwise ors subarrays
+maximum xor two numbers array
+total hamming distance
+binary gap
+number complement
+find complement
+minimum moves equal array elements
+smallest range covering elements
+find median data stream
+running median
+sliding window median
+minimum absolute difference
+second minimum node
+leaf similar trees
+increasing order search tree
+range sum bst
+trim binary search tree
+two sum bst
+average levels binary tree
+average of levels
+n ary tree level order
+cousins binary tree
+univalued binary tree
+house robber three
+binary tree tilt
+largest values tree row
+largest values
+bottom left value
+find bottom left tree value
+count good nodes
+count complete tree nodes
+count nodes
+time needed inform employees
+shortest path alternating colors
+minimum number refueling stops
+minimum domino rotations
+stone game two
+longest valid subsequence
+crossing river
+frog jump
+ones and zeroes
+last stone weight two
+maximum length repeated subarray
+maximum length pair chain
+number longest increasing subsequence
+uncrossed lines
+delete and earn
+minimum falling path sum
+knapsack target
+compare versions
+compare version
+increment number
+increment large number
+largest product adjacent digits
+largest adjacent product
+largest product series
+calculate ways
+stair ways
+count ways stairs
+next greater
+nearest greater elements
+# Function names of known problems that differ from the titles.
+character replacement
+min add to make valid
+multiples of 3 and 5
+multiples of 3 or 5
+sum multiples
+sum of multiples 3 5
+sum of multiples below
+make connected
+minimum connections network
+min cost connect points
+length of longest substring
+longest substring k distinct
+find length of longest substring
+three sum closest
+is anagram
+is palindrome number
+top k frequent
+top k frequent words
+product except self
+longest consecutive
+max area
+daily temperatures
+car fleet
+largest rectangle area
+min eating speed
+search range
+find median sorted arrays
+reorder list
+remove nth from end
+copy random list
+add two numbers
+invert tree
+diameter of binary tree
+is balanced
+is same tree
+is subtree
+level order
+right side view
+good nodes
+is valid bst
+build tree
+max path sum
+last stone weight
+k closest
+find kth largest
+least interval
+combination sum
+permute unique
+subsets with dup
+letter combinations
+partition palindrome
+solve n queens
+num islands
+max area of island
+islands and treasure
+oranges rotting
+pacific atlantic
+can finish
+find order
+count components
+valid tree
+find redundant connection
+ladder length
+find itinerary
+swim in water
+network delay time
+alien order
+find cheapest price
+climb stairs
+min cost climbing stairs
+rob houses
+count substrings
+num decodings
+coin change
+word break
+length of lis
+can partition
+unique paths
+max profit
+change combinations
+find target sum ways
+is interleave
+longest increasing path
+num distinct
+min distance
+max coins
+is match
+max sub array
+can jump
+jump
+can complete circuit
+is n straight hand
+merge triplets
+partition labels
+check valid string
+insert interval
+erase overlap intervals
+can attend meetings
+min meeting rooms
+min interval
+rotate image
+spiral order
+set zeroes
+is happy
+plus one
+my pow
+detect squares
+single number
+hamming weight
+count bits
+reverse bits
+missing number
+get sum
+find content children
+lemonade change
+find judge
+array pair sum
+min moves
+max consecutive ones
+find disappeared numbers
+third max
+is subsequence
+str str
+length of last word
+convert to title
+title to number
+first uniq char
+find the difference
+license key formatting
+sorted squares
+backspace compare
+next greatest letter
+peak index in mountain array
+find peak element
+min subarray len
+num subarray product less than k
+find max average
+max vowels
+check inclusion
+subarray sum
+subarrays div by k
+find max length
+pivot index
+running sum
+max altitude
+largest altitude
+array sign
+min time to visit all points
+number of steps
+defang ip address
+shuffle array
+smaller numbers than current
+kids with candies
+good pairs
+num identical pairs
+maximum wealth
+sort colors
+sort by parity
+sort array by parity
+relative sort array
+sort by bits
+frequency sort
+reorganize string
+custom sort string
+eval rpn
+decode string
+asteroid collision
+remove k digits
+remove adjacent duplicates
+simplify path
+remove duplicate letters
+flood fill
+nearest exit
+shortest path binary matrix
+walls and gates
+keys and rooms
+find circle num
+min reorder
+calc equation
+all paths source target
+eventual safe nodes
+is bipartite
+min height trees
+find town judge
+number of provinces
+path with minimum effort
+min path sum
+triangle minimum total
+maximal square
+min falling path sum
+delete and earn
+integer break
+num squares
+tribonacci
+word pattern
+isomorphic strings
+min window
+minimum deletions same
+min deletions to make equal
+minimum deletions two strings
+wiggle subsequence
+max turbulence size
+candy
+boats to save people
+num rescue boats
+max units truck
+maximum units
+furthest building
+min deletions unique frequencies
+gas station
+interval intersection
+find right interval
+remove covered intervals
+min arrows
+find min arrow shots
+summary ranges
+consolidate ranges
+gcd of strings
+merge alternately
+can place flowers
+reverse vowels
+reverse words
+increasing triplet
+compress string
+move zeroes
+max operations
+longest ones
+longest subarray
+equal pairs
+close strings
+unique occurrences
+remove stars
+predict party victory
+odd even list
+pair sum
+leaf similar
+path sum
+longest zig zag
+max level sum
+guess number
+successful pairs
+suggested products
+stock span
+# The same tasks under the names that the dataset gives them
+sort rgb
+sort colors rgb
+find rotation point
+rotation point
+rotation count
+is isogram
+has pair with sum
+has pair sum
+pair with target sum
+can form by deletion
+is subsequence by deletion
+find first duplicate
+first duplicate
+knapsack
+knapsack 01
+zero one knapsack
+unbounded knapsack
+fractional knapsack
+kth smallest
+k smallest
+smallest k numbers
+k smallest elements
+swap stack pairs
+switch pairs stack
+stutter stack
+can form palindrome
+can permute palindrome
+find dominant element
+dominant element
+minimal bits to flip
+bits to flip
+bit flips to convert
+unique subsets
+all subsets
+generate subsets
+generate permutations
+all permutations
+generate combinations
+are trees identical
+identical trees
+find unique element
+find single element
+preorder traversal
+inorder
+inorder traversal
+postorder traversal
+level order traversal
+bfs binary tree
+is bst
+is valid bst inorder
+cumulative sum
+running total
+running totals
+prefix sums
+longest distinct subarray
+maximum length of distinct subarray
+longest unique subarray
+find elevation
+find peak
+count set bits
+hamming distance
