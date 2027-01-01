@@ -32,3 +32,10 @@ MAX_TESTS_BYTES = 12_000
 # TRIVIAL_LINES lines without its signature, and easy problems that only name a sorting method.
 DROP_TRIVIAL = False
 TRIVIAL_LINES = 8
+
+# How many random inputs compare a reference solution with the second solution, and the largest JSON form of the one
+# large test of a problem. A trivial exercise has one way to solve it, so its large test is smaller.
+RANDOM_INPUTS = 200
+LARGE_BYTES_MEDIUM = 120_000
+LARGE_BYTES = 40_000
+LARGE_BYTES_TRIVIAL = 12_000

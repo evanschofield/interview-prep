@@ -1,7 +1,5 @@
 """Tests for the filters that compare tests with the constraints."""
 
-import pytest
-
 from importer import convert
 
 
@@ -49,14 +47,8 @@ def test_recognizes_items_that_are_never_empty():
     assert not convert._has_empty_item([])
 
 
-def test_hidden_tests_have_distinctive_ids():
+def test_hidden_ids_are_neutral_and_unique():
     used = {"example-1"}
-    assert convert._test_id("test_empty", "add_all", used) == "hidden-empty"
-    assert convert._test_id("test_empty", "add_all", used) == "hidden-empty-2"
-    assert convert._test_id("test_add_all", "add_all", used) == "hidden-case"
-    assert len(convert._test_id("test_" + "word_" * 20, "add_all", used)) <= 36
-
-
-@pytest.mark.parametrize("name", ["test_returns_true", "test_draw", "test_no_valid_result"])
-def test_ids_do_not_name_the_result(name):
-    assert convert._test_id(name, "f", set()) == "hidden-case"
+    assert convert._test_id("case", used) == "hidden-case"
+    assert convert._test_id("case", used) == "hidden-case-2"
+    assert convert._test_id("statement", used) == "hidden-statement"

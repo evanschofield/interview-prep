@@ -176,18 +176,22 @@ faults:
 # Copies of a known problem or of a problem that stays. They go together with all their duplicates.
 copies:
   Algorithm_460_I: "Copies a known problem."
+  Algorithm_471_I: "Nearly the same as Algorithm_10587_I."
   Algorithm_941_I: "Nearly the same as Algorithm_37081_I."
   Algorithm_1105_I: "Copies a known problem."
   Algorithm_1170_I: "Nearly the same as Algorithm_28389_I."
   Algorithm_1201_I: "Nearly the same as Algorithm_44900_I."
+  Algorithm_1623_I: "Nearly the same as Algorithm_37081_I."
   Algorithm_1644_I: "Copies a known problem."
   Algorithm_1741_I: "Copies a known problem."
   Algorithm_2044_I: "Copies a known problem."
   Algorithm_2093_I: "Nearly the same as Algorithm_32289_I."
   Algorithm_2105_I: "Nearly the same as Data_Structure_3589_I."
   Algorithm_2323_I: "Copies a known problem."
+  Algorithm_2434_I: "Nearly the same as Algorithm_19313_I."
   Algorithm_2762_I: "Nearly the same as Algorithm_44737_I."
   Algorithm_2851_I: "Copies a known problem."
+  Algorithm_3293_I: "Nearly the same as Algorithm_19313_I."
   Algorithm_3719_I: "Nearly the same as Algorithm_41230_I."
   Algorithm_3720_I: "Nearly the same as Algorithm_46542_I."
   Algorithm_3900_I: "Copies a known problem."
@@ -212,10 +216,12 @@ copies:
   Algorithm_6467_I: "Nearly the same as Data_Structure_16228_I."
   Algorithm_6798_I: "Copies a known problem."
   Algorithm_7320_I: "Nearly the same as Algorithm_17728_I."
+  Algorithm_7535_I: "Nearly the same as Algorithm_19313_I."
   Algorithm_7825_I: "Nearly the same as Algorithm_45881_I."
   Algorithm_7827_I: "Copies a known problem."
   Algorithm_7962_I: "Copies a known problem."
   Algorithm_8049_I: "Nearly the same as Data_Structure_38425_I."
+  Algorithm_8519_I: "Nearly the same as Algorithm_19313_I."
   Algorithm_8801_I: "Copies a known problem."
   Algorithm_9099_I: "Nearly the same as Algorithm_38842_I."
   Algorithm_9409_I: "Nearly the same as Algorithm_44900_I."
@@ -225,6 +231,8 @@ copies:
   Algorithm_10052_I: "Copies a known problem."
   Algorithm_10097_I: "Nearly the same as Algorithm_19313_I."
   Algorithm_10128_I: "Copies a known problem."
+  Algorithm_10205_I: "Nearly the same as Algorithm_29082_I."
+  Algorithm_10372_I: "Nearly the same as Algorithm_29944_I."
   Algorithm_10444_I: "Copies a known problem."
   Algorithm_10533_I: "Copies a known problem."
   Algorithm_10661_I: "Copies a known problem."
@@ -236,6 +244,7 @@ copies:
   Algorithm_11464_I: "Copies a known problem."
   Algorithm_11668_I: "Copies a known problem."
   Algorithm_12249_I: "Nearly the same as Algorithm_31297_I."
+  Algorithm_12268_I: "Nearly the same as Algorithm_37081_I."
   Algorithm_12313_I: "Copies a known problem."
   Algorithm_12362_I: "Nearly the same as Algorithm_45881_I."
   Algorithm_12481_I: "Nearly the same as Algorithm_43779_I."
@@ -243,6 +252,7 @@ copies:
   Algorithm_12974_I: "Copies a known problem."
   Algorithm_13422_I: "Copies a known problem."
   Algorithm_13483_I: "Nearly the same as Algorithm_10306_I."
+  Algorithm_14032_I: "Nearly the same as Algorithm_19313_I."
   Algorithm_14090_I: "Nearly the same as Algorithm_40827_I."
   Algorithm_14234_I: "Nearly the same as Algorithm_14487_I."
   Algorithm_14487_I: "Nearly the same as Algorithm_20598_I."
@@ -264,17 +274,21 @@ copies:
   Algorithm_17728_I: "Copies a known problem."
   Algorithm_17867_I: "Copies a known problem."
   Algorithm_17913_I: "Copies a known problem."
+  Algorithm_18086_I: "Nearly the same as Algorithm_37081_I."
   Algorithm_18548_I: "Nearly the same as Algorithm_44737_I."
   Algorithm_18940_I: "Nearly the same as Algorithm_23045_I."
   Algorithm_18972_I: "Nearly the same as Data_Structure_48490_I."
   Algorithm_18973_I: "Nearly the same as Algorithm_31297_I."
+  Algorithm_18983_I: "Nearly the same as Algorithm_3553_I."
   Algorithm_19002_I: "Copies a known problem."
   Algorithm_19315_I: "Nearly the same as Data_Structure_47445_I."
+  Algorithm_19367_I: "Nearly the same as Algorithm_37081_I."
   Algorithm_19523_I: "Nearly the same as Algorithm_4173_I."
   Algorithm_19571_I: "Copies a known problem."
   Algorithm_19976_I: "Copies a known problem."
   Algorithm_20131_I: "Nearly the same as the other matrix multiplication."
   Algorithm_20182_I: "Copies a known problem."
+  Algorithm_20196_I: "Nearly the same as Algorithm_37081_I."
   Algorithm_20517_I: "Nearly the same as Algorithm_16119_I."
   Algorithm_20590_I: "Copies a known problem."
   Algorithm_20688_I: "Nearly the same as Algorithm_31297_I."
@@ -290,8 +304,10 @@ copies:
   Algorithm_21894_I: "Copies a known problem."
   Algorithm_22483_I: "Copies a known problem."
   Algorithm_22721_I: "Nearly the same as Algorithm_45881_I."
+  Algorithm_22839_I: "Nearly the same as Algorithm_22015_I."
   Algorithm_22985_I: "Copies a known problem."
   Algorithm_22992_I: "Copies a known problem."
+  Algorithm_23017_I: "Nearly the same as Algorithm_29082_I."
   Algorithm_23045_I: "Copies a known problem."
   Algorithm_23131_I: "Copies a known problem."
   Algorithm_23252_I: "Nearly the same as Algorithm_14040_I."
@@ -299,6 +315,7 @@ copies:
   Algorithm_23442_I: "Nearly the same as Algorithm_9937_I."
   Algorithm_23861_I: "Copies a known problem."
   Algorithm_23916_I: "Copies a known problem."
+  Algorithm_24025_I: "Copies a known problem."
   Algorithm_24104_I: "Nearly the same as Data_Structure_10451_I."
   Algorithm_24107_I: "Nearly the same as Algorithm_17032_I."
   Algorithm_24295_I: "Nearly the same as the function that deletes repeated characters."
@@ -326,6 +343,7 @@ copies:
   Algorithm_28633_I: "Copies a known problem."
   Algorithm_29262_I: "Copies a known problem."
   Algorithm_29347_I: "Nearly the same as Algorithm_1201_I."
+  Algorithm_29357_I: "Nearly the same as Algorithm_37081_I."
   Algorithm_29448_I: "Nearly the same as Algorithm_7733_I."
   Algorithm_29528_I: "Nearly the same as the function for the minimum number of hops."
   Algorithm_29797_I: "Copies a known problem."
@@ -342,11 +360,13 @@ copies:
   Algorithm_31428_I: "Nearly the same as Algorithm_45881_I."
   Algorithm_32055_I: "Copies a known problem."
   Algorithm_32195_I: "Nearly the same as Algorithm_14312_I."
+  Algorithm_32289_I: "Nearly the same as Algorithm_37081_I."
   Algorithm_32330_I: "Nearly the same as Algorithm_39626_I."
   Algorithm_32483_I: "Copies a known problem."
   Algorithm_32485_I: "Copies a known problem."
   Algorithm_33038_I: "Nearly the same as Algorithm_46799_I."
   Algorithm_33128_I: "Copies a known problem."
+  Algorithm_33154_I: "Nearly the same as Algorithm_37081_I."
   Algorithm_33293_I: "Copies a known problem."
   Algorithm_33297_I: "Nearly the same as the other minimum spanning tree."
   Algorithm_33570_I: "Nearly the same as Algorithm_46799_I."
@@ -354,7 +374,9 @@ copies:
   Algorithm_33857_I: "Nearly the same as Algorithm_36673_I."
   Algorithm_34024_I: "Nearly the same as Data_Structure_19864_I."
   Algorithm_34239_I: "Nearly the same as Algorithm_20856_I."
+  Algorithm_34654_I: "Nearly the same as Algorithm_19313_I."
   Algorithm_34815_I: "Nearly the same as Algorithm_7733_I."
+  Algorithm_34972_I: "Nearly the same as Algorithm_29082_I."
   Algorithm_35015_I: "Copies a known problem."
   Algorithm_35141_I: "Copies a known problem."
   Algorithm_35225_I: "Nearly the same as Algorithm_14312_I."
@@ -368,6 +390,7 @@ copies:
   Algorithm_38441_I: "Nearly the same as the function that extracts elements that occur once."
   Algorithm_38534_I: "Copies a known problem."
   Algorithm_38601_I: "Nearly the same as Algorithm_1201_I."
+  Algorithm_38916_I: "Nearly the same as Algorithm_44480_I."
   Algorithm_39357_I: "Nearly the same as Algorithm_29894_I."
   Algorithm_39568_I: "Nearly the same as Algorithm_2049_I."
   Algorithm_39626_I: "Copies a known problem."
@@ -394,12 +417,14 @@ copies:
   Algorithm_43169_I: "Copies a known problem."
   Algorithm_43466_I: "Copies a known problem."
   Algorithm_43557_I: "Copies a known problem."
+  Algorithm_43779_I: "Nearly the same as Algorithm_34855_I."
   Algorithm_43802_I: "Nearly the same as Algorithm_29448_I."
   Algorithm_43834_I: "Nearly the same as Algorithm_4173_I."
   Algorithm_43879_I: "Copies a known problem."
   Algorithm_44087_I: "Nearly the same as Algorithm_43844_I."
   Algorithm_44095_I: "Copies a known problem."
   Algorithm_44132_I: "Nearly the same as Algorithm_34855_I."
+  Algorithm_44176_I: "Nearly the same as Algorithm_41230_I."
   Algorithm_44297_I: "Nearly the same as Algorithm_4173_I."
   Algorithm_44341_I: "Nearly the same as Algorithm_29448_I."
   Algorithm_44431_I: "Nearly the same as Algorithm_19367_I."
@@ -409,8 +434,11 @@ copies:
   Algorithm_45067_I: "Nearly the same as Algorithm_28348_I."
   Algorithm_45162_I: "Nearly the same as Algorithm_5352_I."
   Algorithm_45337_I: "Nearly the same as Algorithm_43965_I."
+  Algorithm_45498_I: "Nearly the same as Algorithm_19313_I."
+  Algorithm_45613_I: "Nearly the same as Algorithm_29082_I."
   Algorithm_45639_I: "Nearly the same as Algorithm_27154_I."
   Algorithm_45797_I: "Nearly the same as Algorithm_10309_I."
+  Algorithm_46380_I: "Copies a known problem."
   Algorithm_46423_I: "Nearly the same as the function that removes duplicates and keeps the order."
   Algorithm_46542_I: "Nearly the same as Algorithm_44900_I."
   Algorithm_46571_I: "Copies a known problem."
@@ -488,6 +516,7 @@ copies:
   Data_Structure_32880_I: "Nearly the same as Algorithm_21238_I."
   Data_Structure_33658_I: "Nearly the same as the other minimum spanning tree."
   Data_Structure_35214_I: "Nearly the same as Data_Structure_6726_I."
+  Data_Structure_35456_I: "Nearly the same as Data_Structure_21131_I."
   Data_Structure_35634_I: "Nearly the same as Data_Structure_22810_I."
   Data_Structure_35761_I: "Nearly the same as Data_Structure_21652_I."
   Data_Structure_35873_I: "Nearly the same as Algorithm_21250_I."
@@ -513,6 +542,7 @@ copies:
   Data_Structure_44912_I: "Copies a known problem."
   Data_Structure_44954_I: "Nearly the same as Algorithm_18569_I."
   Data_Structure_44985_I: "Nearly the same as Algorithm_40827_I."
+  Data_Structure_45367_I: "Nearly the same as Algorithm_19313_I."
   Data_Structure_47245_I: "Nearly the same as Algorithm_7746_I."
   Data_Structure_47266_I: "Copies a known problem."
   Data_Structure_47390_I: "Nearly the same as Algorithm_22440_I."
@@ -520,3 +550,45 @@ copies:
   Data_Structure_48937_I: "Nearly the same as Data_Structure_12906_I."
   Data_Structure_49582_I: "Copies a known problem."
   Data_Structure_49614_I: "Nearly the same as Data_Structure_17626_I."
+
+# Corrected difficulties, with the reason. A label is only changed if it is wrong, never to balance the bank.
+difficulty:
+  Algorithm_10594_I: [medium, "Minimum spanning tree cost: The statement names the algorithm, which is a standard one."]
+  Algorithm_16542_I: [easy, "Smooth sequence: It is one pass with an average of at most three numbers."]
+  Algorithm_18529_I: [easy, "Predict next value: It puts five sums into a formula."]
+  Algorithm_19478_I: [medium, "Find available slots: It is one sort and one pass over the free times, without a hard idea."]
+  Algorithm_23348_I: [easy, "Calculate grades: It counts the values of five ranges in one pass."]
+  Algorithm_29753_I: [medium, "Detect negative cycle: It is the standard check for negative cycles without a change."]
+  Algorithm_41431_I: [easy, "Maximize packages: Sorting the weights and adding them up is the whole solution."]
+  Algorithm_46848_I: [easy, "Merge sorted unique: It is the merge step of a sort with one more comparison."]
+
+# Exceptions from the rules for trivial exercises. They matter only if DROP_TRIVIAL is set.
+keep:
+  Algorithm_1991_I: Find all substrings
+  Algorithm_2535_I: Polynomial derivative
+  Algorithm_5671_I: Matrix multiplication
+  Algorithm_17473_I: Find pair with difference
+  Algorithm_17786_I: Is submatrix present
+  Algorithm_27278_I: Find ceo
+  Algorithm_28332_I: Find intersecting intervals
+  Algorithm_28389_I: Find missing integer
+  Algorithm_29788_I: Rename on conflict
+  Algorithm_31297_I: Can accommodate
+  Algorithm_43965_I: Reorder by frequency
+  Data_Structure_3264_I: Radix sort alphanumeric
+  Data_Structure_12589_I: Is string accepted
+  Data_Structure_19148_I: Bucket sort floats
+  Data_Structure_21131_I: Filter upvotes
+  Data_Structure_32170_I: Radix sort
+  Data_Structure_40360_I: Counting sort
+  Data_Structure_42872_I: Selection sort
+  Data_Structure_47445_I: Insertion sort with trace
+trivial:
+  Algorithm_763_I: Count failed logins
+  Algorithm_10758_I: Format number with commas
+  Algorithm_14935_I: Cyclic pattern
+  Algorithm_36093_I: Can accept bookings
+  Algorithm_36514_I: Custom modulo
+  Algorithm_37303_I: Is valid integer
+  Algorithm_40004_I: Minutes to time
+  Algorithm_44635_I: Circular neighbors

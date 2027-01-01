@@ -6,13 +6,17 @@ from importlib.resources import files
 
 import yaml
 
+from . import corrections, second
+from .bank import _slug
 from .config import DATASET, DROP_TRIVIAL, REPORT, REVISION, TRIVIAL_LINES
 from .pipeline import reviewed
-from .select import is_trivial
+from .select import exceptions, is_trivial
 
 ORDER = ("Reference solution", "Tests", "Types", "Statement", "Known problem", "Technique", "Results", "Duplicates",
-         "Review", "Trivial", "Sandbox", "Balance")  # fmt: skip
+         "Review", "Trivial", "Sandbox", "Second solution", "Balance")  # fmt: skip
 LEVELS = ("easy", "medium", "hard")
+# The reasons of corrections that only add a limit that was missing.
+_ONLY_LIMITS = ("The dataset gives no exact limits.", "The constraints had no limits of their own.")
 
 
 def review_sample(problems: list[dict], seed: int, size: int = 50) -> list[dict]:
@@ -38,6 +42,26 @@ def _trivial(problems: list[dict]) -> str:
         everything, rest = Counter(map(value, problems)), Counter(map(value, kept))
         rows += [[f"{name}: {k}", n, rest[k]] for k, n in everything.most_common()]
     return _table(["Group", "All", "Without trivial exercises"], [*rows, ["**Total**", len(problems), len(kept)]])
+
+
+def _corrected(problems: list[dict]) -> tuple[list[list], list[list], list[list], int]:
+    """Lists the corrections of the bank: solutions, other errors, difficulties, and the number of added limits."""
+    solutions, others, levels, added = [], [], [], 0
+    everything = corrections.load()
+    for p in sorted(problems, key=lambda p: p["title"]):
+        c = everything.get(p["source"]["question_id"], {})
+        if "why" in c and c["why"].startswith(_ONLY_LIMITS):
+            added += 1
+        elif "why" in c:
+            (solutions if "code" in c or "solution" in c else others).append([p["id"], p["title"], c["why"]])
+        if "difficulty" in c:
+            reason = corrections.difficulties()[p["source"]["question_id"]][1].split(": ", 1)[1]
+            levels.append([p["id"], p["title"], c["difficulty"], reason])
+    return solutions, others, levels, added
+
+
+def _text_table(header: list[str], rows: list[list]) -> str:
+    return _table(header, rows).replace("---:", "---")
 
 
 def write(problems: list[dict], counts: dict, rejected: Counter, starters: tuple, size: int):
@@ -73,6 +97,9 @@ def write(problems: list[dict], counts: dict, rejected: Counter, starters: tuple
         lines.append(f"| {ids.get(question, 'removed')} | {title} | {verdict} | {note} |")
     chosen, trivial = review["notes"], _trivial(problems)
     faults, copies = reviewed()
+    solutions, others, relabeled, added = _corrected(problems)
+    inputs = [len(second.random_tests(second.SECOND[_slug(p["title"])], p)) for p in problems]
+    large = sum(any(t["id"] == "hidden-large" for t in p["tests"]) for p in problems)
     text = f"""# KodCode import report
 
 The community bank has {len(problems):,} problems from [{DATASET}](https://huggingface.co/datasets/{DATASET}) at
@@ -133,14 +160,15 @@ The table uses the first topic of each problem.
 - The dataset has no useful difficulty. The importer combines its pass rate with the technique and the length of the
   reference solution.
 - Most of the dataset asks for one pass over a list or a string, so `arrays-hashing` is the largest topic.
-- Hard problems are rare, because most hard questions of the dataset are copies of known problems, have several correct
-  results or use classes. The importer doesn't relabel others to fill the gap.
+- {levels["hard"] or "No"} problems are hard, because most hard questions of the dataset are copies of known problems, have several correct
+  results or use classes. The importer doesn't relabel others to fill the gap. The corrections below lower some levels.
 
 ## Trivial exercises
 
-Many problems need only a few lines. The setting `DROP_TRIVIAL` in `config.py` leaves them out, and it is
-{"on" if DROP_TRIVIAL else "off"}. It removes easy problems of the topic `arrays-hashing` whose solution has at most {TRIVIAL_LINES} lines, and easy
-problems that only name a sorting method.
+Many problems need only a few lines. The bank keeps them, because it should have every problem that passes the checks.
+The setting `DROP_TRIVIAL` in `config.py` is {"on" if DROP_TRIVIAL else "off"}. If it is on, it removes easy problems of the topic `arrays-hashing`
+whose solution has at most {TRIVIAL_LINES} lines, and easy problems that only name a sorting method. The file `reviewed.yaml` lists
+{len(exceptions()[0])} exceptions that are good short problems, and {len(exceptions()[1])} more trivial ones.
 
 {trivial}
 
@@ -156,8 +184,9 @@ problems that only name a sorting method.
 
 {_table(["Language", "Compiled", "Failed"], compiled)}
 
-- **Tests:** expected values come from the dataset and from examples in its statements. They aren't checked by a second
-  solution.
+- **Second solutions:** see the next section.
+- **Tests:** expected values come from the dataset, from examples in its statements and from the second solutions.
+  {large} problems have one large test, which shows whether a solution is fast enough.
 - **Tutor notes:** the dataset has none. The importer writes them from a text for each technique that it recognizes in the
   reference solution, and from facts about the tests.
 - **Complexity:** the importer derives an upper bound from the reference solution. It rejects a problem if it can't. A
@@ -166,6 +195,35 @@ problems that only name a sorting method.
   break it. They can't read every sentence, so an agent also compared the constraints with the start of every test.
 - **Known problems:** the importer compares names, parts of names, tasks, phrases and examples with lists that were
   written from memory. A copy that uses other words and examples can remain.
+
+## Second solutions
+
+The solutions and tests of the dataset have the same source, so they can share an error. All {len(problems)} problems have a second
+solution, which an agent wrote from the statement. The importer ran each reference solution in the sandbox on random inputs
+that keep the limits, including the largest values, and compared the results. It compared {sum(inputs):,} inputs, and between
+{min(inputs)} and {max(inputs)} for each problem. A problem with fewer inputs has few different ones. A problem whose results differ is rejected.
+
+Both solutions can still have the same error if the statement is misread in the same way.
+
+## Corrections
+
+The file `corrections.yaml` has each correction with its reason. {added} problems only got limits that the dataset didn't
+give. The other corrections are listed here.
+
+These {len(solutions)} reference solutions were changed:
+
+{_text_table(["ID", "Title", "Reason"], solutions)}
+
+The errors of "Is valid string" and "Sort coordinates by distance" need inputs outside the limits that the corrections
+added, so no test shows them. The old versions of the others fail the tests of the bank.
+
+These {len(others)} problems had another error in the statement, limits, tests or bounds:
+
+{_text_table(["ID", "Title", "Reason"], others)}
+
+These {len(relabeled)} difficulties were corrected:
+
+{_text_table(["ID", "Title", "Difficulty", "Reason"], relabeled)}
 
 ## Review of all statements
 
@@ -177,8 +235,8 @@ Problems that the sandbox rejects later are included in these numbers.
 ## Review of a random sample
 
 An agent read the statement, tests, solution, bounds and notes of {len(chosen)} problems, chosen with the seed
-{review["seed"]} when the bank had {review["size"]} problems. It found {bad} with a fault that breaks or confuses the problem. The limit is 5%. No sample was
-drawn after the last removals.
+{review["seed"]} when the bank had {review["size"]} problems. It found {bad} with a fault that breaks or confuses the problem. The limit
+is 5%. The faults of this sample were then corrected, and no new sample was drawn after that.
 
 | ID | Title | Verdict | Note |
 |---|---|---|---|
@@ -203,8 +261,8 @@ cleaned and translated the statements, converted the tests and wrote the titles,
 ## Repeat the import
 
 You need Docker, the sandbox images and about 1.5 GB of free space. All steps are cached in `tools/importer/.cache`.
-On the computer that built the bank, the conversion takes about one minute. The sandbox runs and the compilation after it
-took about four minutes with two parallel runs.
+On the computer that built the bank, a run without cached results took about five minutes with two parallel programs.
+That includes about one minute for the conversion.
 
 ```bash
 . scripts/dev-env.sh

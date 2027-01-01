@@ -1,7 +1,7 @@
 # The manual review of a random sample. The report shows it, so rerunning the import keeps it.
 # The sample was drawn when the bank had `size` problems. Problems that were removed because of it stay in the list.
-seed: 3141
-size: 352
+seed: 4711
+size: 315
 history: |
   Earlier samples of 50 had more faults, so the filters were tightened and the import was repeated:
 
@@ -16,62 +16,66 @@ history: |
     all statements again with a stricter standard, and rules now check the tests against every promise about the input.
   - **Seed 1207:** 5 of 50 had a fault, mostly tests that broke a promise that the rules didn't understand. The rules were
     extended, and an agent compared the constraints with the start of every test.
+  - **Seed 3141:** 2 of 50 had a fault in the bank of 352 problems. Both had inputs that the statement ruled out.
+  - **Second independent review:** 2 of 50 had a fault, and the reviewer found wrong reference solutions in other problems.
+    Every problem then got a second solution, and the corrections above were made.
+
+  After the last sample, the whole bank was searched for the faults that it showed: the word "first" with two meanings,
+  missing limits, and memory bounds that count the values of a generator.
 # A review of 30 random problems that DROP_TRIVIAL would remove.
 trivial: |
   An agent read 30 of the problems that the setting would remove (seed 2025). It found 26 trivial. "Is submatrix present",
   "Radix sort", "Remove consecutive duplicates" and "K nearest neighbors" need more thought, and the last one was then
-  removed as a copy of a known problem. So about one in ten of the removed problems is a good short one. Others that the setting
-  would remove although they are useful are "Is string accepted", "Rename on conflict", "Replace words", "Find missing
-  integer", "Insertion sort with trace", "Find intersecting intervals" and "Polynomial derivative".
+  removed as a copy of a known problem. So about one in ten was a good short one, and the exceptions were added after that.
 # Question ID: title, verdict and note
 notes:
-  Algorithm_37622_I: [Normalize duration, ok, ""]
-  Algorithm_35061_I: [Reformat string, ok, ""]
-  Algorithm_25491_I: [Bitwise multiplication, ok, ""]
-  Algorithm_44164_I: [Normalize vector, ok, ""]
-  Algorithm_1071_I: [Process flash sale, ok, ""]
-  Algorithm_17473_I: [Find pair with difference, ok, ""]
-  Algorithm_36514_I: [Custom modulo, ok, ""]
-  Algorithm_33729_I: [Longest power of two subsequence, ok, "It is the same as counting the powers of two."]
-  Algorithm_34197_I: [Find trending tags, ok, "The parameters are in the notes."]
-  Algorithm_4190_I: [Most frequent pair, ok, "The result for a product that was always bought alone isn't stated. No test has that case."]
-  Algorithm_19313_I: [Remove duplicates preserve order, ok, ""]
-  Algorithm_40348_I: [Evaluate XOR expression, ok, ""]
-  Algorithm_36474_I: [Longest doubling subsequence length, ok, ""]
-  Algorithm_28692_I: [Is point in circle, ok, ""]
-  Algorithm_14630_I: [Simulate counter, ok, ""]
-  Algorithm_40015_I: [Verify data alignment, ok, ""]
-  Algorithm_14157_I: [Compute and operations, ok, ""]
-  Algorithm_19376_I: [Top influencers, ok, ""]
-  Data_Structure_46641_I: [Has any two flags set, fault, "The statement says 32-bit integer, but tests have larger values. The problem was removed."]
-  Algorithm_14168_I: [Is XOR sequence, ok, ""]
-  Algorithm_4208_I: [Analyze review scores, fault, "The statement says integers, but a test had fractions. A rule now removes such tests."]
-  Data_Structure_19348_I: [Check pangram extended, ok, ""]
-  Data_Structure_42872_I: [Selection sort, ok, ""]
-  Data_Structure_32170_I: [Radix sort, ok, "The name of the function differs from the title."]
-  Algorithm_14610_I: [Extract error messages, ok, ""]
-  Algorithm_21455_I: [Summarize inventory, ok, "The parameters have no section of their own."]
-  Algorithm_13350_I: [Smallest permutation if permutation, ok, ""]
-  Algorithm_36378_I: [Top k expensive products, ok, ""]
-  Algorithm_34174_I: [Normalize floats, ok, ""]
-  Algorithm_7618_I: [Find earliest start time, ok, "Sorting isn't needed, so the bound is higher than the best one."]
-  Algorithm_41431_I: [Maximize packages, ok, "The level hard is high for this task."]
-  Algorithm_43329_I: [Is valid string, ok, ""]
-  Algorithm_9232_I: [Flag fraudulent transactions, ok, ""]
-  Algorithm_48156_I: [Sort words by frequency, ok, ""]
-  Algorithm_24025_I: [Remove consecutive duplicates, ok, ""]
-  Algorithm_38134_I: [Top k scores, ok, ""]
-  Algorithm_24630_I: [Maximum deliveries, ok, "The number of days is never needed."]
-  Algorithm_16119_I: [Sum squared differences, ok, ""]
-  Algorithm_28389_I: [Find missing integer, ok, ""]
-  Algorithm_40861_I: [Reorder strings, ok, ""]
-  Algorithm_29082_I: [Merge department data, ok, ""]
-  Algorithm_40168_I: [Are favorites in playlists, ok, ""]
-  Algorithm_39697_I: [Dec to binary, ok, ""]
-  Algorithm_34855_I: [Fibonacci sequence, ok, ""]
-  Algorithm_1197_I: [Count events, ok, ""]
-  Algorithm_34654_I: [Unique words, ok, ""]
-  Algorithm_15783_I: [Filter products by rating, ok, ""]
-  Algorithm_29719_I: [Balanced parentheses sequences, ok, ""]
+  Algorithm_22047_I: [Find positive multiples of three, ok, ""]
+  Algorithm_6974_I: [Neighbor sum replacement, ok, ""]
+  Data_Structure_19148_I: [Bucket sort floats, ok, ""]
+  Algorithm_12953_I: [Calculate total, ok, ""]
+  Algorithm_4030_I: [Maximum frequency, ok, ""]
+  Algorithm_39349_I: [Is prime, ok, ""]
+  Algorithm_14297_I: [Filter and sort, ok, ""]
+  Algorithm_36209_I: [Count valid widgets, ok, "The memory bound was too high. It was corrected."]
+  Algorithm_1244_I: [Detect changes, ok, ""]
+  Algorithm_46117_I: [Count zeros ones, ok, ""]
+  Algorithm_36093_I: [Can accept bookings, ok, ""]
+  Algorithm_38712_I: [Replace words, ok, ""]
+  Data_Structure_11098_I: [Range query, ok, ""]
+  Algorithm_36556_I: [Is alternating sequence, ok, ""]
+  Algorithm_25400_I: [Remove stop words, ok, ""]
+  Algorithm_23471_I: [Format name, ok, ""]
+  Algorithm_13911_I: [Update inventory, ok, ""]
+  Data_Structure_1231_I: [Preorder with depth, ok, ""]
+  Algorithm_7810_I: [Count hanoi moves, ok, ""]
   Algorithm_41302_I: [Vending machine, ok, ""]
-  Algorithm_10205_I: [Clean and sort names, ok, ""]
+  Algorithm_25691_I: [Summarize signals, ok, "The memory bound was too high. It was corrected."]
+  Algorithm_46680_I: [Arrange alternating, ok, ""]
+  Algorithm_20142_I: [Are distances symmetric, ok, ""]
+  Algorithm_29788_I: [Rename on conflict, ok, ""]
+  Algorithm_33729_I: [Longest power of two subsequence, ok, "It is the same as counting the powers of two."]
+  Algorithm_1071_I: [Process flash sale, ok, ""]
+  Algorithm_22054_I: [Is fibonacci number, ok, ""]
+  Algorithm_21455_I: [Summarize inventory, ok, "The parameters have no section of their own, but the examples show their form."]
+  Algorithm_19729_I: [Rating histogram, ok, "The memory bound was too high. It was corrected."]
+  Algorithm_10320_I: [Find reachable nodes, ok, ""]
+  Algorithm_10454_I: [Most frequent ips, ok, ""]
+  Algorithm_30749_I: [Discounted prices, ok, ""]
+  Algorithm_21243_I: [Clean identifiers, ok, ""]
+  Algorithm_23255_I: [Is arithmetic sequence, ok, ""]
+  Algorithm_5900_I: [Find storage unit, ok, ""]
+  Algorithm_21237_I: [Average amount, ok, "The list had no limit. It was added."]
+  Algorithm_33986_I: [Extract keywords, ok, ""]
+  Algorithm_45489_I: [Calculate points, ok, ""]
+  Data_Structure_18643_I: [Count digits, ok, "No test can check the rule against strings."]
+  Algorithm_21692_I: [Group and sort employees, ok, ""]
+  Data_Structure_13988_I: [Is strongly connected, ok, ""]
+  Algorithm_30264_I: [Sum of top k largest elements, ok, ""]
+  Algorithm_29685_I: [Longest activity streak, ok, ""]
+  Algorithm_29944_I: [Restock amount, ok, ""]
+  Algorithm_37498_I: [Assign trainer, fault, "\"The first slot\" could be the earliest one or the first in the list, and no test showed which. The statement now says it."]
+  Algorithm_1991_I: [Find all substrings, ok, ""]
+  Data_Structure_3264_I: [Radix sort alphanumeric, ok, ""]
+  Algorithm_37870_I: [Zero anti diagonal, ok, ""]
+  Algorithm_28389_I: [Find missing integer, ok, "The values have no stated limit besides the type."]
+  Algorithm_32168_I: [Tic tac toe outcome, ok, "The memory bound was too high. It was corrected."]

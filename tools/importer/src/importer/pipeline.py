@@ -6,13 +6,15 @@ import multiprocessing
 import os
 import warnings
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from importlib.resources import files
+from itertools import zip_longest
 from pathlib import Path
 
 import yaml
 
-from . import dataset, sandbox, select, spelling
+from . import corrections, dataset, sandbox, second, select, spelling
+from .bank import _slug
 from .config import CACHE
 from .convert import Candidate, Rejected, convert
 
@@ -20,7 +22,20 @@ LANGUAGES = ("python", "java", "cpp", "javascript", "typescript")
 RUNS = 2
 # Files that don't affect the conversion, so a change to them keeps the cached candidates.
 LATER = frozenset(
-    ["report", "review", "reviewed", "select", "cli", "pipeline", "dedupe", "bank", "sandbox", "dataset", "starters"]
+    [
+        "report",
+        "review",
+        "reviewed",
+        "select",
+        "cli",
+        "pipeline",
+        "dedupe",
+        "bank",
+        "sandbox",
+        "dataset",
+        "starters",
+        "corrections",
+    ]
 )
 
 
@@ -140,8 +155,50 @@ def readable(found: list[Candidate]) -> tuple[list[Candidate], Counter]:
     return left, rejected
 
 
+def prepare(c: Candidate) -> Candidate:
+    """Corrects a problem and adds the tests of its second solution."""
+    problem = corrections.apply(c.problem)
+    if solution := second.SECOND.get(_slug(problem["title"])):
+        problem = second.add_tests(solution, problem, bool(select.is_trivial(problem)))
+    return replace(c, problem=problem)
+
+
+def _difference(problem: dict, result: dict) -> dict:
+    """Describes the first input on which a reference solution differs from the second solution."""
+    returns, comparator = problem["signature"]["returns"], problem["comparator"]
+    first = {"title": problem["title"], "verdict": sandbox.verdict(problem, result), "status": result["status"]}
+    for t, actual in zip_longest(problem["tests"], result.get("outputs") or []):
+        if actual is None or not sandbox.matches(t["expected"], actual, returns, comparator):
+            return first | {"args": t["args"], "second": t["expected"], "reference": actual}
+    return first
+
+
+def compare(found: list[Candidate], parallel: int) -> tuple[list[Candidate], Counter]:
+    """Runs the reference solutions on random inputs, and returns those that agree with the second solutions."""
+    compared, rejected, checks = [], Counter(), []
+    for c in found:
+        solution = second.SECOND.get(_slug(c.problem["title"]))
+        if solution is None:
+            print(f"no second solution: {c.problem['title']} ({c.problem['source']['question_id']})", flush=True)
+            rejected["Second solution", "is missing"] += 1
+            continue
+        compared.append(c)
+        checks.append(c.problem | {"tests": second.random_tests(solution, c.problem)})
+    results = run_jobs([(sandbox.job("", p), 0) for p in checks], parallel)
+    agreed, differences = [], []
+    for c, p, r in zip(compared, checks, results, strict=True):
+        if sandbox.verdict(p, r) == "ok":
+            agreed.append(c)
+            continue
+        rejected["Second solution", "gives another result"] += 1
+        differences.append(_difference(p, r))
+        print("differs from the second solution:", json.dumps(differences[-1], ensure_ascii=False)[:600], flush=True)
+    (CACHE / "differences.json").write_text(json.dumps(differences, indent=1), encoding="utf-8", newline="\n")
+    return agreed, rejected
+
+
 def choose(found: list[Candidate], parallel: int) -> tuple[list[Candidate], Counter]:
-    """Removes duplicates, runs what is left and balances the bank.
+    """Removes duplicates, corrects and runs what is left, compares it with the second solutions and balances the bank.
 
     Only one problem of a group of duplicates runs. If it fails, another one of the group takes its place.
     """
@@ -149,11 +206,14 @@ def choose(found: list[Candidate], parallel: int) -> tuple[list[Candidate], Coun
     left = found
     while True:
         kept, removed = readable(left)
-        passed, failed = verify(kept, parallel)
+        passed, failed = verify([prepare(c) for c in kept], parallel)
+        passed, different = compare(passed, parallel)
+        failed += different
         if not failed:
             break
         rejected += failed
-        bad = {id(c) for c in kept} - {id(c) for c in passed}
-        left = [c for c in left if id(c) not in bad]
-    kept, full = select.balance(kept)
+        # The passed candidates are corrected copies, so the question tells which ones are missing.
+        bad = {c.problem["source"]["question_id"] for c in kept} - {c.problem["source"]["question_id"] for c in passed}
+        left = [c for c in left if c.problem["source"]["question_id"] not in bad]
+    kept, full = select.balance(passed)
     return kept, rejected + removed + full

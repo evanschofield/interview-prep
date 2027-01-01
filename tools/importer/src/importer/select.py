@@ -2,6 +2,10 @@
 
 import re
 from collections import Counter, defaultdict
+from functools import cache
+from importlib.resources import files
+
+import yaml
 
 from .config import DROP_TRIVIAL, TRIVIAL_LINES
 from .convert import Candidate
@@ -44,8 +48,20 @@ def unique(found: list[Candidate]) -> tuple[list[Candidate], Counter]:
     return kept, rejected
 
 
+@cache
+def exceptions() -> tuple[frozenset[str], frozenset[str]]:
+    """Returns the question_ids that a reviewer keeps although a rule calls them trivial, and those of more trivial ones."""
+    saved = yaml.safe_load(files("importer").joinpath("reviewed.yaml").read_text(encoding="utf-8"))
+    return frozenset(saved["keep"]), frozenset(saved["trivial"])
+
+
 def is_trivial(problem: dict) -> str | None:
     """Returns why a problem counts as a trivial exercise, or None. The bank keeps them unless DROP_TRIVIAL is set."""
+    keep, more = exceptions()
+    if problem["source"]["question_id"] in more:
+        return "was found by a reviewer"
+    if problem["source"]["question_id"] in keep:
+        return None
     name = problem["signature"]["name"]
     if problem["difficulty"] != "easy":
         return None

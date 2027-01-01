@@ -316,27 +316,11 @@ def _examples(row, checked, types, returns) -> list[Case]:
     return found
 
 
-# An ID with one of these words could give the expected result away.
-_RESULTS = frozenset(
-    """true false yes no not none null draw tie tied win wins winner winning lose loses loss won lost pass passes fail
-    fails failed valid invalid success successful impossible possible found exists exist returns return result expected
-    correct incorrect accepted rejected positive negative zero one two three four five six seven eight nine ten
-    balanced unbalanced""".split()
-)
-
-
-def _test_id(name: str, function: str, used: set[str]) -> str:
-    """Names a hidden test. The prefix makes the ID easy to find if it ever leaks, unlike a plain word such as "empty"."""
-    parts = [w for w in words(name.removeprefix("test")) if re.fullmatch(r"[a-z0-9]+", w) and w not in _RESULTS]
-    for w in words(function):
-        if w in parts:
-            parts.remove(w)
-    while len("-".join(parts)) > 29:
-        parts.pop()
-    base = "hidden-" + ("-".join(parts) or "case")
-    result, i = base, 2
+def _test_id(kind: str, used: set[str]) -> str:
+    """Names a hidden test without saying what it tests. The prefix makes the ID easy to find if it ever leaks."""
+    result, i = f"hidden-{kind}", 2
     while result in used:
-        result, i = f"{base}-{i}", i + 1
+        result, i = f"hidden-{kind}-{i}", i + 1
     used.add(result)
     return result
 
@@ -411,10 +395,8 @@ def _tests(function, cases, found, types, returns, text, shown) -> list[dict]:
     ]
     used = {t["id"] for t in tests}
     for name, args, expected, _ in hidden:
-        label = "statement" if name == "example" else name
-        tests.append(
-            {"id": _test_id(label, function, used), "visibility": "hidden", "args": args, "expected": expected}
-        )
+        kind = "statement" if name == "example" else "case"
+        tests.append({"id": _test_id(kind, used), "visibility": "hidden", "args": args, "expected": expected})
     return tests
 
 
