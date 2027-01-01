@@ -33,7 +33,9 @@ def unique(found: list[Candidate]) -> tuple[list[Candidate], Counter]:
     """Keeps the best problem of each group of near-duplicates. The curated problems always win."""
     index = Index()
     core = core_problems()
-    index.learn([c.problem["statement"] for c in found] + [p["statement"] for p in core])
+    # The curated problems don't count here. Otherwise each new one would shift the weights and could change the bank,
+    # although it has nothing in common with any problem of it.
+    index.learn([c.problem["statement"] for c in found])
     for p in core:
         code = p["solutions"][0]["code"].get("python") if p["signature"]["kind"] == "function" else None
         index.add(p["signature"]["name"], p, code)

@@ -1,5 +1,6 @@
 import pytest
 
+from importer import select
 from importer.dedupe import Index, code_key, sort_method
 
 
@@ -81,3 +82,13 @@ def test_small_results_have_to_agree_everywhere():
     differs = signed("c", "Something else entirely about trains.", [([i], i % 3 if i < 4 else 9) for i in range(5)])
     assert out.find("trains", same, None) == "gives the same results"
     assert out.find("trains", differs, None) is None
+
+
+def test_unrelated_curated_problems_do_not_change_the_weights(monkeypatch):
+    learned = []
+    curated = signed("a", "A curated story.", [([1], 2)]) | {"solutions": [{"code": {}}]}
+    curated["signature"] = curated["signature"] | {"kind": "function", "name": "story"}
+    monkeypatch.setattr(select, "core_problems", lambda: [curated])
+    monkeypatch.setattr(Index, "learn", lambda self, texts: learned.extend(texts))
+    select.unique([])
+    assert learned == []
