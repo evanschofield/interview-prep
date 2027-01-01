@@ -1,0 +1,203 @@
+topic: security
+questions:
+  - id: rf-1160
+    format: multiple_choice
+    difficulty: easy
+    prompt: A page shows `name`, a display name that another user typed. `box` is a `div` element. Which line lets a crafted name run script in the viewer's browser?
+    answer: "`box.innerHTML = name`"
+    distractors:
+      - "`box.textContent = name`"
+      - "`box.setAttribute(\"title\", name)`"
+      - "`box.append(document.createTextNode(name))`"
+    explanation: "`innerHTML` parses the string as HTML, so a name such as an image tag with an error handler runs its code. The other three store the string as plain text, which the browser never parses as markup."
+    lesson: security-basics
+  - id: rf-1161
+    format: true_false
+    difficulty: medium
+    prompt: A server template escapes `<`, `>`, `&` and both quote characters, and puts a user's URL inside a quoted `href`. This is enough to stop that link from running script when clicked. Give a reason.
+    answer: "false"
+    explanation: A URL such as `javascript:alert(1)` contains none of those characters, so escaping leaves it unchanged. Check the scheme against an allowed list, such as `https`, as well as escaping.
+    lesson: security-basics
+  - id: rf-1162
+    format: multiple_choice
+    difficulty: medium
+    prompt: A report lets the user choose `ASC` or `DESC` for its date column. With SQLite, `ORDER BY created ?` with the value `DESC` is a syntax error. What should the handler do?
+    answer: Let your code pick the keyword from two fixed ones
+    distractors:
+      - Join the user's text onto the end of the query
+      - Join the text after removing all its spaces
+      - Bind the word with quote marks around it
+    explanation: A parameter can stand only for a value, and `DESC` here is part of the statement's grammar. Compare the user's choice with the two you allow, and write your own constant into the SQL, so no user text is ever parsed.
+    lesson: security-basics
+  - id: rf-1163
+    format: multiple_choice
+    difficulty: medium
+    prompt: On Linux, a Python service runs `wc -l` on a file name chosen by a user. Which call can't be made to run a second command by any choice of `name`?
+    answer: "`run([\"wc\", \"-l\", name])`"
+    distractors:
+      - "`run(\"wc -l '\" + name + \"'\", shell=True)`"
+      - "`run(f'wc -l \"{name}\"', shell=True)`"
+      - "`run([\"sh\", \"-c\", \"wc -l \" + name])`"
+    explanation: With an argument list and no shell, the name arrives as one argument, whatever it contains. A quote in the name ends single quoting, `$(...)` still runs inside double quotes, and `sh -c` parses its string as code.
+    lesson: security-basics
+  - id: rf-1164
+    format: true_false
+    difficulty: hard
+    prompt: A program passes a user's value as its own entry in an argument list, with no shell. This guarantees that the value can't change what the called program does beyond naming its input. Give a reason.
+    answer: "false"
+    explanation: A value that starts with `-` can be read as an option by the program itself. No shell is needed for that. Validate the value, and put `--` before it when the program supports it.
+    lesson: security-basics
+  - id: rf-1165
+    format: multiple_choice
+    difficulty: hard
+    prompt: A server fetches user-supplied URLs. It resolves the host name, rejects private addresses, and then hands the original URL to an HTTP library. Redirects are disabled. How can an attacker still reach an internal address?
+    answer: The name resolves differently at the second lookup
+    distractors:
+      - The internal service redirects the request back out
+      - The attacker sends the request with a `POST` method
+      - The check covers IPv4, and the name has only a public IPv4 address
+    explanation: The library resolves the name again. The attacker runs the name server and can answer with a public address first and an internal one next, known as DNS rebinding. Connect to the very address that was checked.
+    lesson: security-basics
+  - id: rf-1166
+    format: multiple_choice
+    difficulty: medium
+    prompt: A site gives each visitor a session ID before login and keeps the same ID afterward. An attacker manages to set an ID of their choosing in a victim's browser. What can the attacker do after the victim logs in?
+    answer: Use that ID to act as the logged-in victim
+    distractors:
+      - Read the victim's password from that ID
+      - Decrypt the victim's earlier network traffic
+      - Log in as any other user of the same site
+    explanation: This is session fixation. The server marks the attacker's known ID as logged in. Issuing a new ID at login leaves the planted one worthless.
+    lesson: security-basics
+  - id: rf-1167
+    format: multiple_choice
+    difficulty: medium
+    prompt: A service issues signed tokens that expire after 60 minutes. On each request it checks only the signature and the expiry. A token is issued at 10:00, and the account is disabled at 10:05. Until when is the token accepted?
+    answer: Until 11:00
+    distractors: [Until 10:05, Until 11:05, Until the user next logs out]
+    explanation: Nothing in those two checks looks at the account, so the token stays valid for its full lifetime. To cut it off sooner, look up a revocation list or the account on each request, or use short lifetimes.
+    lesson: security-basics
+  - id: rf-1168
+    format: multiple_choice
+    difficulty: medium
+    prompt: A server verifies each JSON Web Token with whatever algorithm the token's own header names, and its library accepts `none`. What can an attacker do?
+    answer: Write any claims into an unsigned token
+    distractors:
+      - Recover the server's key from a valid token
+      - Decrypt the claims of other users' tokens
+      - Make the server sign tokens for the attacker
+    explanation: With `none` there is no signature to check, so the attacker can claim to be anyone. The server must fix the accepted algorithm in its own configuration and reject everything else.
+    lesson: security-basics
+  - id: rf-1169
+    format: true_false
+    difficulty: medium
+    prompt: A server that sends no CORS headers can still receive a form `POST` that another site's page submits from a visitor's browser. Give a reason.
+    answer: "true"
+    explanation: CORS governs whether a page may read a response from another origin. A plain form submission is sent anyway, and the server acts on it. Use `SameSite` cookies, and also an anti-forgery token or an `Origin` check.
+    lesson: security-basics
+  - id: rf-1170
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      A logged-in user updates a profile through this handler. What can the user do that wasn't intended?
+
+      ```python
+      user = load_user(session.user_id)
+      for key, value in request.json.items():
+          setattr(user, key, value)
+      save(user)
+      ```
+    answer: Set fields such as their own role
+    distractors:
+      - Edit the profile of any other user
+      - Run their own SQL
+      - Read the other users' saved passwords
+    explanation: Every field in the request is copied, including ones that the form never shows, such as `role` or `verified`. Copy only a fixed list of editable fields. The user record itself comes from the session, so it is the right user's.
+    lesson: security-basics
+  - id: rf-1171
+    format: multiple_choice
+    difficulty: medium
+    prompt: A server wants to accept TLS 1.3 early data (0-RTT) only for requests that are harmless if an attacker replays them. Which of these is safe to accept?
+    answer: A `GET` for the site's public logo file
+    distractors:
+      - A `POST` that transfers money to a friend
+      - A `GET` link that deletes a saved address
+      - A `POST` that sends a one-time email code
+    explanation: Early data can be captured and sent again. Fetching a public file twice changes nothing. A `GET` is only harmless if it really changes nothing, which a deleting link doesn't satisfy.
+    lesson: tls
+  - id: rf-1172
+    format: multiple_choice
+    difficulty: medium
+    prompt: Two programs agree on a key with Diffie-Hellman and use no certificates, signatures or earlier shared secret. Each uses a fresh secret and deletes it afterward. Which attacker succeeds?
+    answer: One who can alter messages on the path
+    distractors:
+      - One who can only record the messages
+      - One who learns the public parameters
+      - One who steals a program's key a year later
+    explanation: An active attacker runs one exchange with each side and relays the traffic, reading all of it. A recorder only sees public values. The temporary secrets are discarded, so there is no long-term key to steal.
+    lesson: tls
+  - id: rf-1173
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      What is wrong with this check, if the permission service sometimes times out?
+
+      ```python
+      def may_delete(user, doc):
+          try:
+              return permissions.check(user, doc, "delete")
+          except TimeoutError:
+              return True
+      ```
+    answer: Anyone may delete while the service is slow
+    distractors:
+      - No one may delete while the service is slow
+      - A slow check is repeated until it succeeds
+      - A user's password is exposed in the error
+    explanation: The function fails open. When it can't find out, it allows the action, and an attacker may even cause the timeouts. Access checks should deny when they can't decide.
+    lesson: security-basics
+  - id: rf-1174
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      `codes` holds three users' recovery codes, and `i` is an integer taken from the request. What does a request with `i` equal to -1 get?
+
+      ```python
+      def code_for(i):
+          if i < len(codes):
+              return codes[i]
+          return None
+      ```
+    answer: The last user's code
+    distractors: ["`None`", An `IndexError`, The first user's code]
+    explanation: -1 is less than the length, and Python reads a negative index from the end. The upper limit alone isn't a bounds check. Require `0 <= i < len(codes)`, and also check that the caller may see entry `i`.
+    lesson: security-basics
+  - id: rf-1175
+    format: multiple_choice
+    difficulty: easy
+    prompt: You find that a live API key was committed and pushed to a shared repository yesterday. Which action actually stops someone who copied it from using it?
+    answer: Revoke the key and issue a new one
+    distractors:
+      - Delete the line in a new commit
+      - Rewrite the history and force push
+      - Make the repository private today
+    explanation: Copies may already exist in clones, forks or logs, and no change to the repository reaches them. Only revoking makes the key useless. Cleaning the history comes after.
+    lesson: security-basics
+  - id: rf-1176
+    format: multiple_choice
+    difficulty: hard
+    prompt: A session cookie is set with `SameSite=Lax`. Which request, started by a page on another site, does a browser send with that cookie?
+    answer: A `GET` from a clicked link to your page
+    distractors:
+      - A `POST` from a form on the other page
+      - A `fetch` call with credentials included
+      - An image tag that loads your endpoint
+    explanation: "`Lax` allows cross-site cookies for top-level navigation with a safe method, such as following a link. It withholds them from cross-site `POST` forms and background requests. So a `GET` that changes state is still open to forgery."
+    lesson: security-basics
+  - id: rf-1177
+    format: flashcard
+    difficulty: easy
+    prompt: A colleague wants to encrypt stored passwords so that support staff can recover them. Why is storing a slow salted hash the better design?
+    answer: Whoever gets the key, including an attacker who takes it with the database, can decrypt every password. A hash can check a login without anyone being able to read the password back.
+    explanation: The system never needs the original password, only to tell whether a new attempt matches. Offer a reset instead of recovery.
+    lesson: security-basics

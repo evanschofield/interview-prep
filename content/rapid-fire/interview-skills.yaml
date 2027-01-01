@@ -1,0 +1,173 @@
+topic: interview-skills
+questions:
+  - id: rf-1200
+    format: multiple_choice
+    difficulty: easy
+    prompt: "In a coding interview, your function gets a list of `(user, timestamp)` visits, with timestamps in UTC, and must count the distinct users per day. Which question could change the result your code returns?"
+    answer: In which time zone does a day begin?
+    distractors:
+      - Is the log kept on disk or in a database?
+      - How often will people look at the counts?
+      - Who writes the log?
+    explanation: A visit near midnight falls on different dates in different time zones, so the answer changes the grouping. The other questions don't change what this function returns for the list it receives.
+    lesson: problem-solving-method
+  - id: rf-1201
+    format: multiple_choice
+    difficulty: medium
+    prompt: You propose to find the smallest difference between any two numbers of a list by comparing only neighbors, in the order given. To test the idea before coding it, which input shows that it's wrong?
+    answer: "`[10, 30, 11]`"
+    distractors: ["`[30, 11, 10]`", "`[10, 11, 30]`", "`[30, 10, 10]`"]
+    explanation: In `[10, 30, 11]` the neighbor differences are 20 and 19, but 10 and 11 differ by 1. The other inputs happen to put a closest pair side by side. Choose a test that attacks what your idea assumes, here that close values sit together.
+    lesson: problem-solving-method
+  - id: rf-1202
+    format: multiple_choice
+    difficulty: easy
+    prompt: An interviewer asks, "What would you do if a teammate's change broke the build an hour before a release?" Which opening best answers the question as asked?
+    answer: Say what you'd check first, and what you'd do next
+    distractors:
+      - Say that your team's builds have never broken so far
+      - Tell about a different conflict that you once settled
+      - Say that it depends, and stop there
+    explanation: A hypothetical question asks for your approach, so start with your steps and the facts you'd need. A real case can follow if you have a relevant one.
+    lesson: behavioral-questions
+  - id: rf-1203
+    format: true_false
+    difficulty: easy
+    prompt: If an interviewer interrupts your prepared story with a question, you should first finish the story, so that its structure isn't lost. Give a reason.
+    answer: "false"
+    explanation: The question shows what the interviewer needs for their assessment. Stop and answer it briefly. Because you prepared notes and not a script, you can go back to the story afterward if it's still useful.
+    lesson: behavioral-questions
+  - id: rf-1204
+    format: multiple_choice
+    difficulty: medium
+    prompt: Your solution is slow. The interviewer says, "What do you already know when you reach the next item?" You want to use the hint well. What do you do next?
+    answer: Work through your example with that in mind
+    distractors:
+      - Agree, and finish typing the current version
+      - Ask which structure they mean
+      - Start over with another approach in silence
+    explanation: Applying the hint to a concrete case shows that you understood it and turns it into a next step. Asking for the structure gives away the part that you're being asked to work out.
+    lesson: communicating-while-coding
+  - id: rf-1205
+    format: multiple_choice
+    difficulty: easy
+    prompt: The interviewer points at one line of your code and asks, "Are you sure about this one?" You believe that it's right. Which response finds out soonest which of you is correct?
+    answer: Trace a small input through that line aloud
+    distractors:
+      - Explain again why you wrote it that way
+      - Change the line to see if they agree then
+      - Say that you will come back to it later on
+    explanation: A trace checks what the line does, not what you meant it to do. If it's right, you've shown it. If not, you've found the bug yourself.
+    lesson: communicating-while-coding
+  - id: rf-1206
+    format: multiple_choice
+    difficulty: medium
+    prompt: A coding round has 15 minutes left. You have a correct but slow solution in mind and only part of a faster idea. The interviewer says that working, tested code matters most now. What do you do?
+    answer: Say its cost, then code and test the slow one
+    distractors:
+      - Keep working on the faster idea until time ends
+      - Code the faster idea and decide the gaps later
+      - Describe both ideas in words and skip the code
+    explanation: The stated priority is working, tested code, and only the complete idea can reliably give that in the time. Naming its cost shows that you know its limit, and you can sketch the improvement if time remains.
+    lesson: problem-solving-method
+  - id: rf-1207
+    format: true_false
+    difficulty: easy
+    prompt: Because a video interview is about you, you may record it for your own practice without telling the interviewer. Give a reason.
+    answer: "false"
+    explanation: The interviewer is recorded too, rules about consent differ between places, and interview questions are often confidential. Don't record without permission. You can ask for it, or write notes afterward where your agreements allow.
+    lesson: how-interview-rounds-work
+  - id: rf-1208
+    format: true_false
+    difficulty: easy
+    prompt: In the United States, an employer's duty under the Americans with Disabilities Act to make reasonable accommodation covers job interviews, and not only people who already work there. Give a reason.
+    answer: "true"
+    explanation: The duty includes changes that let an applicant be considered for a job, such as questions in writing or more time, unless they cause the employer undue hardship. It applies to covered employers, and you should ask early. This isn't legal advice.
+    lesson: communicating-while-coding
+  - id: rf-1209
+    format: multiple_choice
+    difficulty: medium
+    prompt: A take-home assignment was described as about 3 hours of work. After reading it, you expect at least 12, and you can give it 3. Which step tells the employer what they can fairly judge?
+    answer: Tell them, and hand in a smaller part with its gaps noted
+    distractors:
+      - Do what fits in 3 hours and submit it without comment
+      - Spend all 12 hours and report that it took about 3
+      - Withdraw from the process without giving them a reason
+    explanation: Your note shows which limits were chosen and why, so they can judge what you did. Unmarked gaps look like your normal quality, withdrawing leaves them nothing to judge, and a false time misleads them.
+    lesson: how-interview-rounds-work
+  - id: rf-1210
+    format: multiple_choice
+    difficulty: medium
+    prompt: You ask an engineer how often the team's releases are rolled back. The answer is, "Oh, you know, things happen." What does this answer alone let you conclude?
+    answer: Nothing yet about how often it happens
+    distractors:
+      - That rollbacks are frequent
+      - That the team hides problems from new staff
+      - That the team rarely has to roll anything back
+    explanation: A vague answer can mean that the person doesn't know, can't say or didn't think about it. None of that fixes a frequency. Ask for an event, such as the last rollback, or ask someone else.
+    lesson: questions-to-ask
+  - id: rf-1211
+    format: multiple_choice
+    difficulty: medium
+    prompt: A recruiter asks for your salary expectations before saying anything about pay. You want to learn the range before naming a number, without saying anything untrue. Which reply does that?
+    answer: Say you'd first like to hear what the role pays
+    distractors:
+      - Give the figure you hope for, from your research
+      - Say that another company offers you more
+      - Give the lowest offer that you would accept
+    explanation: This asks for the fact you want and claims nothing. Your hoped-for figure or your minimum may be honest, but either names a number before you know the range. An offer that doesn't exist is untrue.
+    lesson: questions-to-ask
+  - id: rf-1212
+    format: multiple_choice
+    difficulty: easy
+    prompt: A company's offer must be answered by Friday. Another company's final round, which you'd like to finish, is next week. Which step is honest and can get you more time?
+    answer: Explain the timing and ask for a later date
+    distractors:
+      - Decline the offer on Friday and wait for the other
+      - Ask the other company to move its round to this week
+      - Claim a family matter that doesn't exist
+    explanation: The employer can only move the date if you ask, and the true reason is a normal one. An earlier round may help, but it gives you no extra time, and declining gives up the offer. An invented reason misleads them.
+    lesson: questions-to-ask
+  - id: rf-1213
+    format: true_false
+    difficulty: medium
+    prompt: A rejection arrives the morning after your final round. This shows that the employer decided without comparing your interviewers' feedback. Give a reason.
+    answer: "false"
+    explanation: Interviewers can file their notes the same day, and a group can meet within hours. How fast an answer comes doesn't reveal who decided or how. Without feedback, you know the outcome and not the reason.
+    lesson: how-interview-rounds-work
+  - id: rf-1214
+    format: multiple_choice
+    difficulty: easy
+    prompt: You tell a story about a team project and say "we" throughout. The interviewer asks, "What did you do, exactly?" What is the interviewer missing?
+    answer: Which actions and choices were your own
+    distractors:
+      - A longer account of the project's background
+      - The names and titles of your other teammates
+      - A summary of what the team would do today
+    explanation: The interviewer is assessing you, not the team. Say "I" for what you decided and did, and "we" for what was shared. Don't claim other people's work to make your part look larger.
+    lesson: behavioral-questions
+  - id: rf-1215
+    format: multiple_choice
+    difficulty: medium
+    prompt: "An interviewer asks about a decision that you made with incomplete information. You have four true stories. Which one answers the question best?"
+    answer: The storage you picked for a small club app
+    distractors:
+      - A large launch where you watched leads choose
+      - A course where a teacher gave the design
+      - A club app where a friend chose the database
+    explanation: The question asks for your own decision. A small project where you chose, and can say why and what happened, shows that. A bigger project where others decided doesn't, however impressive it was.
+    lesson: behavioral-questions
+  - id: rf-1216
+    format: flashcard
+    difficulty: medium
+    prompt: Your best example comes from a former employer, and its sales figures are confidential. How can you still tell the story well and keep the secret?
+    answer: Leave the figures out and say that you can't share them. Describe the problem, your own actions and the result in general terms, without inventing or changing numbers.
+    explanation: The interviewer needs your reasoning and actions, which rarely depend on a secret. Giving away confidential data would itself count against you.
+    lesson: behavioral-questions
+  - id: rf-1217
+    format: flashcard
+    difficulty: medium
+    prompt: Why is it better to prepare a few short notes for each experience than to memorize a complete answer word for word?
+    answer: Questions come from different angles and follow-ups interrupt. Notes let you start at the part that answers this question, while a memorized speech is hard to bend or resume.
+    explanation: One event can answer several kinds of question, if you can reorder it. Reciting also tends to leave less time for the follow-ups where the interviewer learns most.
+    lesson: behavioral-questions

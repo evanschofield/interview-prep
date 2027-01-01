@@ -1,0 +1,186 @@
+topic: testing-and-git
+questions:
+  - id: rf-1120
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      `f.txt` is committed with the text `one`. You then do this. What does `f.txt` contain at the end?
+
+      ```bash
+      echo two > f.txt
+      git add f.txt
+      echo three > f.txt
+      git restore f.txt
+      ```
+    answer: "`two`"
+    distractors: ["`one`", "`three`", "Nothing, as the file is deleted"]
+    explanation: Without options, `git restore` copies the file from the index into the working tree. The index holds `two`, staged by `git add`. The edit `three` is lost. To go back to the committed version in both places, you'd name a source and restore both.
+    lesson: git
+  - id: rf-1121
+    format: multiple_choice
+    difficulty: easy
+    prompt: In a clean repository, you edit a tracked file and create a new file. Then you run `git commit -a -m "work"`, without any `git add`. What does the commit contain?
+    answer: Just the tracked edit
+    distractors:
+      - Both the edit and the new file
+      - Only the new file, as it is new
+      - Nothing, and the command fails
+    explanation: "`-a` stages changes to files that Git already tracks, including deletions, and then commits. An untracked file stays untracked until you `git add` it."
+    lesson: git
+  - id: rf-1122
+    format: true_false
+    difficulty: medium
+    prompt: With a detached `HEAD`, you make one commit and then run `git switch main`. The commit is still stored in the repository right after the switch. Give a reason.
+    answer: "true"
+    explanation: The commit stays in the repository, on no branch. Git prints a warning with its ID, and the reflog remembers it, so `git branch` with that ID brings it back. It can be removed later, after nothing refers to it.
+    lesson: git
+  - id: rf-1123
+    format: multiple_choice
+    difficulty: easy
+    prompt: Branch `feat` was created from `main` and has two commits. `main` has none since. You run `git merge feat` on `main` with default settings. What happens?
+    answer: "`main` moves to the tip of `feat`, with no new commit"
+    distractors:
+      - Git creates a merge commit with two parent commits
+      - Git copies the two commits onto `main` with new IDs
+      - Git makes one new commit that joins both changes
+    explanation: "`main` is an ancestor of `feat`, so Git can fast-forward by moving the branch name. No history has to be combined. `--no-ff` would force a merge commit."
+    lesson: git
+  - id: rf-1124
+    format: multiple_choice
+    difficulty: hard
+    prompt: On branch `feat`, you run `git rebase main` and one file conflicts. Both branches changed the same line. You run `git checkout --ours` on that file. Whose line do you get?
+    answer: The line from `main`
+    distractors:
+      - The line from `feat`
+      - The line from the common ancestor
+      - Both lines, between conflict markers
+    explanation: A rebase checks out the new base and replays your commits onto it. During the conflict, "ours" is what `HEAD` holds, which is the side of `main`, and "theirs" is your commit being replayed. In a merge into `feat` it's the other way around.
+    lesson: git
+  - id: rf-1125
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A branch has three commits, and nothing is uncommitted. What is the result of these two commands?
+
+      ```bash
+      git reset --soft HEAD~2
+      git commit -m "combined"
+      ```
+    answer: Two commits, with the same files as before
+    distractors:
+      - One commit, with only the newest change
+      - Two commits, without the last two changes
+      - Four commits, the newest one being empty
+    explanation: "`--soft` moves the branch back two commits but leaves the index and files alone. Everything from those two commits is still staged, so one new commit records it all on top of the first."
+    lesson: git
+  - id: rf-1126
+    format: true_false
+    difficulty: hard
+    prompt: You merge `feat` into `main` with a merge commit, revert that merge with `git revert -m 1`, and run `git merge feat` again, with `feat` unchanged. The second merge brings the feature's changes back. Give a reason.
+    answer: "false"
+    explanation: The revert undid the changes but didn't undo the history. `feat`'s commits are already ancestors of `main`, so Git reports that there is nothing to merge. Revert the revert to get the changes back.
+    lesson: git
+  - id: rf-1127
+    format: true_false
+    difficulty: easy
+    prompt: Once you add the name of an already tracked file to `.gitignore`, `git status` still reports your later edits to it. Give a reason.
+    answer: "true"
+    explanation: "`.gitignore` only affects files that aren't tracked. A tracked file is still watched. `git rm --cached` stops tracking it while keeping your copy, and the next commit records the deletion."
+    lesson: git
+  - id: rf-1128
+    format: multiple_choice
+    difficulty: medium
+    prompt: A `git bisect run` script builds the project and then runs one test. Some old commits don't build for an unrelated reason, so the test says nothing about them. How should the script end for such a commit?
+    answer: With exit code 125
+    distractors: [With exit code 0, With exit code 1, With exit code 128]
+    explanation: Bisect reads 0 as good, 1 to 127 as bad, except 125, which means "can't test this one". A code of 128 or higher stops the run. Marking an untestable commit good or bad would steer the search wrongly.
+    lesson: git
+  - id: rf-1129
+    format: multiple_choice
+    difficulty: hard
+    prompt: You amend a pushed commit. Meanwhile a colleague pushes a commit on top of the old one, and your editor runs `git fetch` in the background. You don't integrate anything. What does `git push --force-with-lease`, with no other options and default settings, do?
+    answer: It succeeds and removes the colleague's commit
+    distractors:
+      - It fails, since you never merged that commit
+      - It succeeds and replays that commit on yours
+      - It fails, since amended commits can't be pushed
+    explanation: The lease compares the remote branch with your remote-tracking name, and the fetch has already updated that name to include the colleague's commit. So the check passes. Adding `--force-if-includes` would refuse this push.
+    lesson: git
+  - id: rf-1130
+    format: multiple_choice
+    difficulty: easy
+    prompt: A function `pages(total, size)` returns `total // size + 1`, in Python. With `size` equal to 10, which `total` makes a test of the page count fail?
+    answer: "20"
+    distractors: ["5", "15", "21"]
+    explanation: "20 items fill exactly 2 pages, but the function returns 3. The other values leave a partly filled last page, where adding 1 happens to be right. Test at exact multiples, not only between them."
+    lesson: testing
+  - id: rf-1131
+    format: multiple_choice
+    difficulty: medium
+    prompt: A test of `save_all` uses a mock that expects three calls to `insert_one`. Every test double in the project supports `insert_many`. The code is changed to one `insert_many` call that stores the same rows. The test fails although the behavior is right. Which test would have survived?
+    answer: One that reads the rows back from a fake store
+    distractors:
+      - One that expects the three calls in a set order
+      - One that counts the calls instead of naming them
+      - One that uses a dummy in place of the store
+    explanation: A fake works like a simple store, so the test can check the outcome, which the refactoring didn't change. Tests that describe the calls break when the calls change. A dummy can't be used at all, so nothing would be checked.
+    lesson: testing
+  - id: rf-1132
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      The only test of `clamp(x, low, high)` is a property test. For random values with `low <= high`, it checks that `low <= result <= high`. Which wrong implementation passes it every time?
+    answer: One that always returns `low`
+    distractors:
+      - One that returns `x` unchanged
+      - One that returns `high + 1`
+      - One that returns `min(x, high)`
+    explanation: "`low` is always inside the range. The property is true of the right function but doesn't pin it down. Add a second one, that a value already in the range comes back unchanged, or examples at the limits."
+    lesson: testing
+  - id: rf-1133
+    format: multiple_choice
+    difficulty: medium
+    prompt: The real database has a unique constraint on email addresses, and the in-memory fake used by the unit tests doesn't. Which test can catch code that inserts the same address twice and crashes in production?
+    answer: One run against a real database
+    distractors:
+      - A unit test with more addresses in the fake
+      - A mock that expects two calls to `insert`
+      - A higher line coverage of the unit tests
+    explanation: A fake encodes your belief about the real thing. Where the belief is wrong, tests on the fake pass anyway, however many there are. Keep some tests against the real dependency.
+    lesson: testing
+  - id: rf-1134
+    format: true_false
+    difficulty: medium
+    prompt: If a test suite reaches 100% line coverage, every line's effect has been checked by at least one assertion. Give a reason.
+    answer: "false"
+    explanation: Coverage records that a line ran. A test with no assertion at all can run every line. To see whether tests check something, break the code on purpose and watch whether a test fails.
+    lesson: testing
+  - id: rf-1135
+    format: multiple_choice
+    difficulty: medium
+    prompt: A Python test builds a set of three names, turns it into a list and compares that with a fixed list. It passes in some runs and fails in others, with no code change. Why?
+    answer: String sets have no fixed order
+    distractors:
+      - A set drops one of the names in some of the runs
+      - Turning a set into a list sorts it in some runs
+      - Comparing lists ignores length in some of the runs
+    explanation: A set promises no order, and Python by default randomizes string hashes in each process, which can change it. Compare as sets, or sort both sides first.
+    lesson: testing
+  - id: rf-1136
+    format: multiple_choice
+    difficulty: medium
+    prompt: A function stamps a record with today's date. Its test calls it and then compares the stamp with a new call to `date.today()`. The test fails very rarely, at night. Which change removes the cause?
+    answer: Pass the date in, and use a fixed one in the test
+    distractors:
+      - Call `date.today()` twice in the test and use the later one
+      - Run the test again whenever it fails at night
+      - Sleep for one second before the comparison
+    explanation: The function and the test read the clock at different moments, and midnight can fall between them. When the code takes the date or a clock from outside, both see the same value.
+    lesson: testing
+  - id: rf-1137
+    format: flashcard
+    difficulty: medium
+    prompt: A test computes its expected price with the same formula as the function under test, and it passes. Why does that prove little, and what would you do instead?
+    answer: If the formula is wrong, both are wrong in the same way and still agree. Work out a few expected values by hand from the rules, including the limits, and write them as constants.
+    explanation: A test is only as good as its independent source of truth. Copying the logic into the test checks that the code equals itself.
+    lesson: testing

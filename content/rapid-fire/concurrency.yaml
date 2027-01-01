@@ -1,0 +1,224 @@
+topic: concurrency
+questions:
+  - id: rf-0960
+    format: multiple_choice
+    difficulty: medium
+    prompt: A shared `x` is 3. One task adds 4 to it, and another doubles it. Each task first reads `x` and later writes the result, as two separate atomic steps, and the steps can interleave in any order. Which final value is impossible?
+    answer: "13"
+    distractors: ["6", "7", "14"]
+    explanation: "Running one task after the other gives 14 or 10. If both read 3 first, the later write wins, which gives 7 or 6. No order gives 13, which would be adding the two separate results, 7 and 6."
+    lesson: concurrency
+  - id: rf-0961
+    format: true_false
+    difficulty: medium
+    prompt: |-
+      In Java, `done` is a plain `static boolean`, not `volatile`. A worker runs `while (!done) { n++; }` with a local `n`, and another thread later sets `done = true`. The Java memory model guarantees that the worker then stops. Give a reason.
+    answer: "false"
+    explanation: Nothing orders the write before the reads, so this is a data race, and the worker may keep seeing `false` forever. A compiler may even read the flag once. Making `done` volatile creates the ordering that's missing.
+    lesson: concurrency
+  - id: rf-0962
+    format: true_false
+    difficulty: hard
+    prompt: |-
+      In Java, `data` is a plain `int` with value 0, and `ready` is a `volatile boolean`. Thread A runs `data = 42; ready = true;`. Thread B reads `ready`, sees `true`, and then reads `data`. B is guaranteed to get 42, if nothing else writes. Give a reason.
+    answer: "true"
+    explanation: A's write to `data` happens before its volatile write, which happens before B's read that sees it, which happens before B's read of `data`. So the chain carries the plain write across. Without `volatile`, that chain is gone.
+    lesson: concurrency
+  - id: rf-0963
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A Python `queue.Queue` holds one item, and nothing will ever be added. Two threads run this code. What can happen?
+
+      ```python
+      if not q.empty():
+          item = q.get()
+      ```
+    answer: One thread can wait in `get` forever
+    distractors:
+      - One thread can get an `IndexError` from `get`
+      - Both threads get the same item
+      - Neither can fail, since the queue is thread-safe
+    explanation: Each call is safe, but the pair isn't one step. Both threads can see a non-empty queue, and only one item exists. The other `get` then blocks. Call `get_nowait` and handle `queue.Empty` instead.
+    lesson: concurrency
+  - id: rf-0964
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      A Python consumer does this with a shared list and a condition variable:
+
+      ```python
+      with cv:
+          if not items:
+              cv.wait()
+          job = items.pop()
+      ```
+
+      The producer appends one job and calls `notify`. Before the woken consumer holds the lock again, another thread takes the job. What does the woken consumer do?
+    answer: It raises `IndexError` from `pop`
+    distractors:
+      - It goes back to waiting for a job
+      - It receives the job that was already taken
+      - It blocks in `pop` until a job arrives
+    explanation: A woken thread must get the lock again, and the state may have changed by then. With `if`, it doesn't look a second time, and `pop` on an empty list raises. A `while` loop around `wait` rechecks and sleeps again.
+    lesson: concurrency
+  - id: rf-0965
+    format: multiple_choice
+    difficulty: easy
+    prompt: A pure-Python function does heavy computing, and four independent inputs are waiting. The machine has 4 cores and runs the default build of CPython 3.14. Which choice can run the four calls in parallel?
+    answer: A pool of four worker processes
+    distractors:
+      - A pool of four threads in one interpreter
+      - Four `asyncio` coroutines
+      - A pool of forty threads in one interpreter
+    explanation: In the default build, one thread at a time runs Python bytecode in an interpreter, so more threads don't add computing power. Each process has its own interpreter and lock. Coroutines share a single thread.
+    lesson: concurrency
+  - id: rf-0966
+    format: multiple_choice
+    difficulty: easy
+    prompt: In the default build of CPython 3.14, ten threads each call `time.sleep(1)`, and the main thread starts them all and joins them all. Roughly how long does this take?
+    answer: About 1 second
+    distractors: [About 10 seconds, About 0.1 seconds, About 5 seconds]
+    explanation: A blocking call such as `sleep` releases the global interpreter lock, so the ten waits overlap. The lock limits threads that run Python code, not threads that wait.
+    lesson: concurrency
+  - id: rf-0967
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      What happens when the main thread of this Python program reaches `join`?
+
+      ```python
+      lock = threading.Lock()
+
+      def report():
+          with lock:
+              print("done")
+
+      with lock:
+          t = threading.Thread(target=report)
+          t.start()
+          t.join()
+      ```
+    answer: The two threads wait for each other forever
+    distractors:
+      - "`join` frees the lock for `t`"
+      - The new thread shares the lock and prints `done`
+      - "`join` raises `RuntimeError`"
+    explanation: The main thread holds the lock while it waits for the other thread, and that thread needs the lock to finish. `join` doesn't release anything. This deadlock has only one lock, plus a wait for a thread.
+    lesson: concurrency
+  - id: rf-0968
+    format: multiple_choice
+    difficulty: medium
+    prompt: Two threads need locks `A` and `B`, in opposite orders. Each takes its first lock, then tries the second without waiting. On failure, it releases the first and starts over at once. Which problem can still occur?
+    answer: Livelock, with both retrying in step
+    distractors:
+      - Deadlock, with each holding one lock
+      - A data race on the data behind the locks
+      - A lost update to the data behind the locks
+    explanation: Neither thread waits while holding a lock, so they can't deadlock. They can both take one, fail on the other, release and repeat, again and again. Random delays or one fixed lock order help. Updates made under both locks stay safe.
+    lesson: concurrency
+  - id: rf-0969
+    format: multiple_choice
+    difficulty: medium
+    prompt: A read-write lock lets a new reader in whenever readers already hold it. Reads are short but overlap all the time, so the reader count never reaches zero. What happens to a writer that asks for the lock?
+    answer: It starves, although the system keeps working
+    distractors:
+      - It deadlocks with the readers that hold the lock
+      - It gets in when one reader leaves
+      - It writes alongside the readers and causes a race
+    explanation: The writer needs a moment with no readers, and the policy never creates one. Readers keep making progress, so there is no deadlock. A lock that holds back new readers once a writer waits prevents this.
+    lesson: concurrency
+  - id: rf-0970
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      A semaphore with 2 permits serves waiting tasks in arrival order. Five tasks arrive at time 0, in the order A to E, and each holds one permit while it runs. Their run times are 4, 1, 2, 3 and 1 seconds.
+
+      At what time does E finish?
+    answer: At 5 seconds
+    distractors: [At 1 second, At 6 seconds, At 11 seconds]
+    explanation: "A and B start at 0. C starts when B ends at 1 and ends at 3. D starts then and ends at 6. E starts when A ends at 4 and finishes at 5, before D."
+    lesson: concurrency
+  - id: rf-0971
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A semaphore with 5 permits limits calls to a partner service. The code calls `acquire`, then the service, then `release`. The service call sometimes raises, and the caller catches the error higher up. What happens over time?
+    answer: Permits leak until all callers block
+    distractors:
+      - The runtime returns each permit on error
+      - The limit slowly rises above 5 calls
+      - Only the failed callers block next time
+    explanation: An exception skips `release`, so that permit is never returned. After five failures, every `acquire` waits forever. Release in a `finally` block, or use the semaphore as a context manager in Python.
+    lesson: concurrency
+  - id: rf-0972
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      Two callers run `get()` at the same moment, and `load()` is slow. Which change makes `load()` run only once?
+
+      ```javascript
+      let cached;
+      async function get() {
+        if (!cached) cached = await load();
+        return cached;
+      }
+      ```
+    answer: Store the promise from `load()` before awaiting it
+    distractors:
+      - Add `await` before the test, as in `if (!(await cached))`
+      - Move the test after the `await`, just before the return
+      - Replace `let` with `const` and an object that holds the value
+    explanation: The first caller pauses at `await` with `cached` still empty, so the second caller also starts a load. Assigning the promise happens before any pause, and later callers await the same one. Clear it again if the load fails.
+    lesson: concurrency
+  - id: rf-0973
+    format: multiple_choice
+    difficulty: easy
+    prompt: In Node.js, a script calls `setTimeout(ring, 100)` and then runs a synchronous loop that takes 500 ms. Nothing else is scheduled. When does `ring` start?
+    answer: After about 500 ms, when the loop has ended
+    distractors:
+      - After 100 ms, by interrupting the running loop
+      - After 100 ms, on a second thread beside the loop
+      - After about 600 ms, since the delay starts late
+    explanation: The delay is a minimum. The callback waits in the event loop, which runs it only after the current code has finished. The timer's 100 ms passed during the loop, so no further wait is added.
+    lesson: concurrency
+  - id: rf-0974
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      `balance` is 100. Two threads run this at the same time. Which final balance is possible here, although a single thread could never produce it?
+
+      ```python
+      if balance >= 80:
+          with lock:
+              balance -= 80
+      ```
+    answer: "-60"
+    distractors: ["-80", "20", "100"]
+    explanation: Both threads can pass the test while the balance is still 100. The lock then makes the two subtractions happen one after the other, which gives -60. The test has to be inside the same locked section as the change.
+    lesson: concurrency
+  - id: rf-0975
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      A shared value is 5. Each task reads it, computes, and writes with compare-and-swap, retrying from the read on failure. Task A adds 1 and task B doubles. A reads first, then B reads and swaps successfully, and only then does A try its swap.
+
+      What is the final value?
+    answer: "11"
+    distractors: ["6", "10", "12"]
+    explanation: B changes 5 to 10. A's swap expects 5, finds 10 and fails, so A reads 10 and writes 11. Without the comparison, A would write 6 and lose B's update. 12 would mean that A ran first.
+    lesson: concurrency
+  - id: rf-0976
+    format: true_false
+    difficulty: medium
+    prompt: In C++, two threads write different values to the same plain `int` with no synchronization. The standard doesn't even promise that the variable ends up holding one of those two values. Give a reason.
+    answer: "true"
+    explanation: This is a data race, which C++ makes undefined behavior. The standard then places no requirement on the program at all, whatever a particular processor would do. Use `std::atomic` or a mutex.
+    lesson: concurrency
+  - id: rf-0977
+    format: flashcard
+    difficulty: medium
+    prompt: Four threads sum parts of a large list and add every number to one shared total under a single lock. This is slower than one thread. Why, and what would you change?
+    answer: All the work sits inside the lock, so the threads run one after another and also pay to hand the lock between cores. Let each thread sum into its own variable, then combine the four results at the end.
+    explanation: More cores help only with work that can overlap. Here the locked part is nearly everything. This assumes threads that can run in parallel, as in C++ or Java.
+    lesson: concurrency

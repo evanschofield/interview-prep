@@ -76,6 +76,8 @@ A change travels through three places:
 working tree  --git add-->  index (next snapshot)  --git commit-->  repository
 ```
 
+`git commit -a` stages changes to tracked files, never new ones.
+
 ### Merge
 
 A **merge** combines two lines of work, comparing both with their common ancestor. Here one branch added cumin and `main` used more lentils:
