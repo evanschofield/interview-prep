@@ -9,7 +9,7 @@
   - `llm-engineer` runs the final evaluation of `small`, `8gb` and `12gb`. Don't merge its commit `07a1988` before Gemma's cases have run again.
   - `dataset-importer`: finished its third round. The bank has 315 problems (296 easy, 19 medium, no hard ones). Each has a second solution that agrees with the reference solution on random inputs, and seven wrong reference solutions are corrected. A third independent review is running, because the same agent wrote the second solutions. The user decided on 2026-12-31 to keep the full set: every problem that passes stays, with the filter for trivial exercises off. The brief asks for 1,000, which this dataset can't provide in good quality.
   - When the bank is merged: run the importer again, update `ATTRIBUTION.md`, and add the importer's `ruff` and `pytest` to `just check` and CI.
-  - Rapid fire: the last seven topics are being written: `operating-systems`, `concurrency`, `networking`, `object-oriented-design`, `testing-and-git`, `security` and `interview-skills`.
+  - Rapid fire: the last seven topics are written and in review (126 questions): `operating-systems`, `concurrency`, `networking`, `object-oriented-design`, `testing-and-git`, `security` and `interview-skills`.
   - Core problems batch 2 (`core-0043` to `core-0048`, `core-0060` to `core-0068`): written, in review.
   - Core problems batch 3 (`core-0080` to `core-0088`, `core-0340` to `core-0345`): written, waiting for review.
   - Core problems batch 4 (`core-0100` to `core-0109` on binary search, `core-0200` to `core-0205` on intervals): being written.
