@@ -1,0 +1,284 @@
+schema_version: 1
+id: core-0048
+slug: three-shots-of-a-comet
+title: Three shots of a comet
+difficulty: hard
+topics: [two-pointers, math-geometry]
+patterns: [same-direction-pointers, counting-triples]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  An observatory photographed a comet many times. The list `times` contains the second at which each photo was taken, in ascending order. Two photos can have the same time, because two cameras were running. They are still different photos.
+
+  For a poster, the observatory wants three photos that show how the comet moves:
+
+  - Between the first and the second photo, and also between the second and the third one, at least `gap` seconds must have passed. Otherwise you see no movement.
+  - Between the first and the third photo, at most `span` seconds may have passed. Otherwise the sky in the background looks different.
+
+  Return the number of ways to choose the three photos. Two ways are different if they don't use exactly the same three photos. If no choice is possible, return `0`.
+examples:
+  - test_id: three-ways
+    explanation: "The photos at 1, 4, 7 and at 4, 7, 10 keep both rules, and so do those at 1, 4, 8 with a span of 7. For 1, 7, 10, the span is 9. For 4, 7, 8 and 4, 8, 10, the last two are too close."
+  - test_id: two-cameras
+    explanation: "Either of the two photos at second 5 can be in the middle, with 0 before and 10 after it. The two can't be used together, because no time passed between them."
+  - test_id: span-too-short
+    explanation: "The gaps alone need 8 seconds, so no three photos fit into 7."
+constraints:
+  - "`0 <= times.length <= 100000`"
+  - "`0 <= times[i] <= 2000000000`"
+  - "`times` is in ascending order and can contain equal values."
+  - "`1 <= gap, span <= 2000000000`"
+signature:
+  kind: function
+  name: posterChoices
+  params:
+    - { name: times, type: { kind: list, of: { kind: int } } }
+    - { name: gap, type: { kind: int } }
+    - { name: span, type: { kind: int } }
+  returns: { kind: long }
+tests:
+  - { id: three-ways, visibility: sample, args: [[1, 4, 7, 8, 10], 3, 7], expected: 3 }
+  - { id: two-cameras, visibility: sample, args: [[0, 5, 5, 10], 4, 10], expected: 2 }
+  - { id: span-too-short, visibility: sample, args: [[0, 4, 8, 12, 16], 4, 7], expected: 0 }
+  - { id: no-photos, visibility: hidden, purpose: Empty list, args: [[], 1, 10], expected: 0 }
+  - { id: two-photos, visibility: hidden, purpose: Too few photos, args: [[3, 9], 1, 10], expected: 0 }
+  - { id: limits-are-included, visibility: hidden, purpose: "Both gaps and the span are exactly at their limits", args: [[2, 5, 8], 3, 6], expected: 1 }
+  - { id: one-second-too-long, visibility: hidden, args: [[2, 5, 9], 3, 6], expected: 0 }
+  - { id: all-at-the-same-second, visibility: hidden, purpose: Equal times never fit together, args: [[7, 7, 7, 7], 1, 5], expected: 0 }
+  - { id: many-equal-times, visibility: hidden, purpose: "Fails code that counts times, not photos", args: [[1, 1, 1, 3, 3, 5, 5, 5, 5], 2, 4], expected: 24 }
+  - { id: middle-counts-more-than-once, visibility: hidden, purpose: "Fails code that counts each first and last photo only once, although several photos fit between them", args: [[0, 10, 11, 12, 13, 25], 5, 25], expected: 4 }
+  - { id: early-first-photos-drop-out, visibility: hidden, purpose: "Fails code that multiplies the photos before and after the middle one, although some pairs exceed the span", args: [[0, 2, 6, 10, 14, 15], 4, 12], expected: 6 }
+  - { id: long-break, visibility: hidden, purpose: "The first photos of one evening must be forgotten in the next one", args: [[0, 3, 6, 9, 100000, 100003, 100006, 100009], 3, 9], expected: 8 }
+  - { id: break-in-the-middle-of-a-choice, visibility: hidden, purpose: "The next possible photo lies far away, and later photos start again", args: [[0, 1, 2, 50, 51, 60, 70, 71, 72, 80], 5, 25], expected: 9 }
+  - { id: all-choices, visibility: hidden, purpose: Every three photos fit, args: [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 1, 9], expected: 120 }
+  - { id: end-of-the-range, visibility: hidden, purpose: "Fails code that adds the span or the gap to a time in 32 bits", args: [[0, 900000000, 1000000000, 1500000000, 1900000000, 2000000000], 500000000, 2000000000], expected: 9 }
+  - { id: gap-larger-than-everything, visibility: hidden, purpose: "Adding the gap also exceeds 32 bits", args: [[1999999998, 1999999999, 2000000000], 2000000000, 2000000000], expected: 0 }
+  - id: large-long-span
+    visibility: hidden
+    purpose: "Going through all pairs of a first and a second photo is too slow, and the result needs 64 bits"
+    generator:
+      name: compose
+      params:
+        seed: 4801
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 2000000000, order: ascending }
+          - { kind: value, value: 1000 }
+          - { kind: value, value: 1600000000 }
+    expected: 149035362969237
+  - id: large-many-equal-times
+    visibility: hidden
+    purpose: "Long blocks of equal times"
+    generator:
+      name: compose
+      params:
+        seed: 4802
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 2000, order: ascending }
+          - { kind: value, value: 150 }
+          - { kind: value, value: 1500 }
+    expected: 81171395169225
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: "Fix the middle photo. The possible first photos then form one block in the list. For each of them, the number of possible last photos is the end of its reach minus the first photo that is late enough, and this start is the same for the whole block. When the middle photo moves on, all of these borders only move forward, so a running sum over the block replaces the second loop."
+  common_mistakes:
+    - Multiplying the number of possible first photos by the number of possible last photos, although the span connects the two.
+    - Fixing the first and the last photo and forgetting that several photos can be in the middle.
+    - Counting equal times once, although each photo counts.
+    - Keeping early photos that can't reach any later one within the span anymore, which subtracts too much.
+    - Adding a gap or a span to a time in 32 bits.
+  hints:
+    - There are three photos and only one rule that connects the first with the last. Which photo has a role in both gap rules?
+    - You could choose two photos and count how many fit as the third. What does that cost for one hundred thousand photos if most pairs are possible?
+    - Choose the middle photo first. Which photos can come before it, and how does this group change if you take the next photo as the middle?
+    - Several positions that only ever move forward can mark the borders. For each possible first photo, note how far its span reaches, and think about which total of these notes you want to keep up to date.
+    - "Take 0, 2, 6, 10, 13 with a gap of 4 and a span of 12, and 6 as the middle. The photos before it are 0 and 2, and those after it are 10 and 13. Count the last photos separately for 0 and for 2. The two counts are different, so check what you would get if you multiplied 2 by 2."
+solutions:
+  - name: Choose the first two photos
+    explanation: "For each first photo, find the end of its span. Then go through the possible second photos. All photos from the first one that is late enough up to the end of the span can be the third. Both borders only move forward while the second photo moves, so each pair of photos takes constant time."
+    time_complexity: O(n^2)
+    space_complexity: O(1)
+    trade_offs: "It avoids the third loop and needs no running sum. But with a long span, there are about n^2 / 2 pairs of a first and a second photo."
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def poster_choices(self, times: list[int], gap: int, span: int) -> int:
+                n = len(times)
+                choices = 0
+                end = 0
+                for i in range(n):
+                    while end < n and times[end] - times[i] <= span:
+                        end += 1
+                    third = i
+                    for j in range(i + 1, end):
+                        if times[j] - times[i] < gap:
+                            continue
+                        while third < end and times[third] - times[j] < gap:
+                            third += 1
+                        choices += end - third
+                return choices
+      java: |
+        class Solution {
+            public long posterChoices(int[] times, int gap, int span) {
+                int n = times.length;
+                long choices = 0;
+                int end = 0;
+                for (int i = 0; i < n; i++) {
+                    while (end < n && times[end] - times[i] <= span) end++;
+                    int third = i;
+                    for (int j = i + 1; j < end; j++) {
+                        if (times[j] - times[i] < gap) continue;
+                        while (third < end && times[third] - times[j] < gap) third++;
+                        choices += end - third;
+                    }
+                }
+                return choices;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long posterChoices(std::vector<int>& times, int gap, int span) {
+                int n = std::ssize(times);
+                long long choices = 0;
+                int end = 0;
+                for (int i = 0; i < n; i++) {
+                    while (end < n && times[end] - times[i] <= span) end++;
+                    int third = i;
+                    for (int j = i + 1; j < end; j++) {
+                        if (times[j] - times[i] < gap) continue;
+                        while (third < end && times[third] - times[j] < gap) third++;
+                        choices += end - third;
+                    }
+                }
+                return choices;
+            }
+        };
+      typescript: |
+        export function posterChoices(times: number[], gap: number, span: number): bigint {
+          const n = times.length;
+          let choices = 0; // At most about 1.7 * 10^14, so a number is exact.
+          let end = 0;
+          for (let i = 0; i < n; i++) {
+            while (end < n && times[end]! - times[i]! <= span) end++;
+            let third = i;
+            for (let j = i + 1; j < end; j++) {
+              if (times[j]! - times[i]! < gap) continue;
+              while (third < end && times[third]! - times[j]! < gap) third++;
+              choices += end - third;
+            }
+          }
+          return BigInt(choices);
+        }
+  - name: Choose the middle photo and move all borders forward
+    explanation: "For each photo, store the end of its span, which is the position of the first photo that is too late for it. Then go through the middle photos. A first position marks the photos that are early enough to come before the middle one, and another marks the first photo that is late enough to come after it. A photo before the middle one is useless if its span ends before that later photo. It will be useless for every later middle photo too, so it can be dropped for good. The first photos that are left form one block. Each of them allows as many last photos as there are from the late photo to the end of its span. Added up, this is the sum of the stored ends in the block, minus the size of the block times the position of the late photo. The sum is updated when a photo joins or leaves the block."
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: "Each position only moves forward, so the time is linear. It needs one stored number per photo and more care than the direct count. Binary search can find the borders instead, which takes O(n log n) and needs prefix sums of the stored ends."
+    code:
+      python: |
+        class Solution:
+            def poster_choices(self, times: list[int], gap: int, span: int) -> int:
+                n = len(times)
+                span_end = []
+                end = 0
+                for time in times:
+                    while end < n and times[end] - time <= span:
+                        end += 1
+                    span_end.append(end)
+
+                choices = 0
+                block_start = block_end = 0  # The possible first photos
+                ends_in_block = 0
+                last = 0  # The earliest possible last photo
+                for middle in times:
+                    while middle - times[block_end] >= gap:
+                        ends_in_block += span_end[block_end]
+                        block_end += 1
+                    while last < n and times[last] - middle < gap:
+                        last += 1
+                    if last == n:
+                        break
+                    while block_start < block_end and span_end[block_start] <= last:
+                        ends_in_block -= span_end[block_start]
+                        block_start += 1
+                    choices += ends_in_block - (block_end - block_start) * last
+                return choices
+      java: |
+        class Solution {
+            public long posterChoices(int[] times, int gap, int span) {
+                int n = times.length;
+                int[] spanEnd = new int[n];
+                int end = 0;
+                for (int i = 0; i < n; i++) {
+                    while (end < n && times[end] - times[i] <= span) end++;
+                    spanEnd[i] = end;
+                }
+
+                long choices = 0;
+                int blockStart = 0; // The possible first photos
+                int blockEnd = 0;
+                long endsInBlock = 0;
+                int last = 0; // The earliest possible last photo
+                for (int middle : times) {
+                    while (middle - times[blockEnd] >= gap) endsInBlock += spanEnd[blockEnd++];
+                    while (last < n && times[last] - middle < gap) last++;
+                    if (last == n) break;
+                    while (blockStart < blockEnd && spanEnd[blockStart] <= last) endsInBlock -= spanEnd[blockStart++];
+                    choices += endsInBlock - (long) (blockEnd - blockStart) * last;
+                }
+                return choices;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long posterChoices(std::vector<int>& times, int gap, int span) {
+                int n = std::ssize(times);
+                std::vector<int> spanEnd(n);
+                int end = 0;
+                for (int i = 0; i < n; i++) {
+                    while (end < n && times[end] - times[i] <= span) end++;
+                    spanEnd[i] = end;
+                }
+
+                long long choices = 0;
+                int blockStart = 0;  // The possible first photos
+                int blockEnd = 0;
+                long long endsInBlock = 0;
+                int last = 0;  // The earliest possible last photo
+                for (int middle : times) {
+                    while (middle - times[blockEnd] >= gap) endsInBlock += spanEnd[blockEnd++];
+                    while (last < n && times[last] - middle < gap) last++;
+                    if (last == n) break;
+                    while (blockStart < blockEnd && spanEnd[blockStart] <= last) endsInBlock -= spanEnd[blockStart++];
+                    choices += endsInBlock - static_cast<long long>(blockEnd - blockStart) * last;
+                }
+                return choices;
+            }
+        };
+      typescript: |
+        export function posterChoices(times: number[], gap: number, span: number): bigint {
+          const n = times.length;
+          const spanEnd: number[] = [];
+          let end = 0;
+          for (const time of times) {
+            while (end < n && times[end]! - time <= span) end++;
+            spanEnd.push(end);
+          }
+
+          let choices = 0; // At most about 1.7 * 10^14, so a number is exact.
+          let blockStart = 0; // The possible first photos
+          let blockEnd = 0;
+          let endsInBlock = 0;
+          let last = 0; // The earliest possible last photo
+          for (const middle of times) {
+            while (middle - times[blockEnd]! >= gap) endsInBlock += spanEnd[blockEnd++]!;
+            while (last < n && times[last]! - middle < gap) last++;
+            if (last === n) break;
+            while (blockStart < blockEnd && spanEnd[blockStart]! <= last) endsInBlock -= spanEnd[blockStart++]!;
+            choices += endsInBlock - (blockEnd - blockStart) * last;
+          }
+          return BigInt(choices);
+        }
