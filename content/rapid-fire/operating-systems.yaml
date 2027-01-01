@@ -9,7 +9,7 @@ questions:
     distractors:
       - The file's data, because B got its own copy of the descriptor
       - The file's data, until every thread has closed the number
-      - Zero bytes, as if B had reached the end of the file
+      - Zero bytes, as at the end of a file
     explanation: Threads of a process share one table of open files, so a `close` by any of them closes the descriptor for all. The `read` fails with `EBADF`. Passing the number to B copied an integer, not the open file.
     lesson: processes-and-threads
   - id: rf-0921
@@ -31,7 +31,7 @@ questions:
     answer: Ready, until the scheduler picks it
     distractors:
       - Running, at once, on the core it used before
-      - Blocked, until a core has no other work
+      - Blocked, until a core is idle
       - Finished, since its request has been served
     explanation: The end of a wait only makes the thread able to run. Getting a core is a separate decision of the scheduler, which may or may not preempt another thread right away. A blocked thread never becomes running without being chosen.
     lesson: processes-and-threads
@@ -97,7 +97,7 @@ questions:
     answer: It ends through `std::terminate`
     distractors:
       - It prints `caught` and exits normally
-      - It exits normally and prints nothing
+      - It prints nothing and returns 0
       - It prints `caught`, and then `terminate` runs
     explanation: An exception doesn't travel from one thread's stack to another. Nothing on the new thread's stack catches it, so the program calls `std::terminate`. To pass an error back, catch it inside the thread and send it, for example through a `std::promise`.
     lesson: processes-and-threads

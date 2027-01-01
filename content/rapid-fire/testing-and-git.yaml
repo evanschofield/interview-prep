@@ -20,7 +20,7 @@ questions:
     format: multiple_choice
     difficulty: easy
     prompt: In a clean repository, you edit a tracked file and create a new file. Then you run `git commit -a -m "work"`, without any `git add`. What does the commit contain?
-    answer: Only the edit to the tracked file
+    answer: Just the tracked edit
     distractors:
       - Both the edit and the new file
       - Only the new file, as it is new
@@ -98,7 +98,7 @@ questions:
   - id: rf-1129
     format: multiple_choice
     difficulty: hard
-    prompt: You amend a pushed commit. Meanwhile a colleague pushes a commit on top of the old one, and your editor runs `git fetch` in the background. You don't integrate anything. What does `git push --force-with-lease`, with no other options, do?
+    prompt: You amend a pushed commit. Meanwhile a colleague pushes a commit on top of the old one, and your editor runs `git fetch` in the background. You don't integrate anything. What does `git push --force-with-lease`, with no other options and default settings, do?
     answer: It succeeds and removes the colleague's commit
     distractors:
       - It fails, since you never merged that commit
@@ -117,7 +117,7 @@ questions:
   - id: rf-1131
     format: multiple_choice
     difficulty: medium
-    prompt: A test of `save_all` uses a mock that expects three calls to `insert_one`. The code is changed to one `insert_many` call that stores the same rows. The test fails although the behavior is right. Which test would have survived?
+    prompt: A test of `save_all` uses a mock that expects three calls to `insert_one`. Every test double in the project supports `insert_many`. The code is changed to one `insert_many` call that stores the same rows. The test fails although the behavior is right. Which test would have survived?
     answer: One that reads the rows back from a fake store
     distractors:
       - One that expects the three calls in a set order
@@ -141,7 +141,7 @@ questions:
     format: multiple_choice
     difficulty: medium
     prompt: The real database has a unique constraint on email addresses, and the in-memory fake used by the unit tests doesn't. Which test can catch code that inserts the same address twice and crashes in production?
-    answer: A test of that code against a real database
+    answer: One run against a real database
     distractors:
       - A unit test with more addresses in the fake
       - A mock that expects two calls to `insert`
@@ -159,7 +159,7 @@ questions:
     format: multiple_choice
     difficulty: medium
     prompt: A Python test builds a set of three names, turns it into a list and compares that with a fixed list. It passes in some runs and fails in others, with no code change. Why?
-    answer: The order of a set of strings can differ between runs
+    answer: String sets have no fixed order
     distractors:
       - A set drops one of the names in some of the runs
       - Turning a set into a list sorts it in some runs
@@ -172,7 +172,7 @@ questions:
     prompt: A function stamps a record with today's date. Its test calls it and then compares the stamp with a new call to `date.today()`. The test fails very rarely, at night. Which change removes the cause?
     answer: Pass the date in, and use a fixed one in the test
     distractors:
-      - Call `date.today()` twice in the test and compare
+      - Call `date.today()` twice in the test and use the later one
       - Run the test again whenever it fails at night
       - Sleep for one second before the comparison
     explanation: The function and the test read the clock at different moments, and midnight can fall between them. When the code takes the date or a clock from outside, both see the same value.

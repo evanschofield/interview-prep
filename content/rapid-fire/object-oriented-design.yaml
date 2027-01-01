@@ -67,7 +67,7 @@ questions:
     difficulty: easy
     prompt: "`Uploader.upload` is documented to accept a file of any size. The subclass `MailUploader` raises an error above 25 MB. Code written for `Uploader` now fails when it receives a `MailUploader`. Which principle is broken?"
     answer: Liskov substitution
-    distractors: [Interface segregation, Single responsibility, Dependency inversion]
+    distractors: [Open-closed, Single responsibility, Dependency inversion]
     explanation: A subtype must work wherever its parent type is expected. `MailUploader` demands more of its caller than the parent promised to need. Either the parent's contract has to state a limit, or this class shouldn't be a subtype.
     lesson: object-oriented-design
   - id: rf-1084
@@ -80,7 +80,7 @@ questions:
       - Create the mail client inside the constructor
       - Move `register` into a subclass of the client
     explanation: When the dependency comes from outside, the test can pass in a spy that records messages. If the class builds the client itself, in any method, the test has no clean place to put its own.
-    lesson: object-oriented-design
+    lesson: testing
   - id: rf-1085
     format: true_false
     difficulty: medium
@@ -199,7 +199,7 @@ questions:
     distractors:
       - Each screen calls a shared check before it adds a line
       - Orders that are over the limit show a warning in red
-      - A comment on the public list of lines states the limit
+      - A code comment states the limit
     explanation: The rule has one owner when the only way to add a line goes through the check. A shared helper still relies on every caller remembering to call it.
     lesson: object-oriented-design
   - id: rf-1095

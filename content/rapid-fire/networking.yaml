@@ -3,12 +3,12 @@ questions:
   - id: rf-1000
     format: multiple_choice
     difficulty: easy
-    prompt: A program sends a 100-byte UDP datagram and then a 50-byte one. Both arrive, in that order. The receiver calls `recvfrom` twice with a 4,096-byte buffer. What do the two calls return?
-    answer: 100 bytes, then 50 bytes
+    prompt: A sensor gateway sends a 900-byte UDP datagram and then a 20-byte one. Both arrive, in that order. The receiver calls `recvfrom` twice with a 4,096-byte buffer. What do the two calls return?
+    answer: 900 bytes, then 20 bytes
     distractors:
-      - 150 bytes, then nothing until more arrives
-      - Any split of the 150 bytes between the calls
-      - 50 bytes, then 100 bytes, as a rule of UDP
+      - 920 bytes, then nothing until more arrives
+      - Any split of the 920 bytes between the calls
+      - 20 bytes, then 900 bytes, as a rule of UDP
     explanation: UDP keeps datagram boundaries, so each call returns at most one datagram. TCP is different, because it delivers a byte stream that can be split or joined in any way. UDP still doesn't promise that datagrams arrive, or arrive in order.
     lesson: networking
   - id: rf-1001
@@ -37,7 +37,7 @@ questions:
     distractors:
       - Two complete messages, and no bytes left over
       - No complete message until the connection closes
-      - One message of 6 bytes, since reads join them
+      - One message of 6 bytes
     explanation: "`00 03` announces 3 bytes, which are `61 62 63`. `00 04` announces 4 bytes, but only `64` has arrived. The receiver keeps the remaining 3 bytes of input, length included, and reads again."
     lesson: networking
   - id: rf-1003
@@ -47,7 +47,7 @@ questions:
     answer: The connection is refused almost at once
     distractors:
       - The attempt hangs until the client times out
-      - The connection opens, and requests get 404
+      - The server answers with 404
       - The connection opens, then stays silent forever
     explanation: "`127.0.0.1` accepts only connections that arrive on the machine's own loopback interface. Nothing listens on the port at the network address, so the server's TCP stack answers with a reset. Bind to that address, or to all interfaces, if remote clients should connect."
     lesson: networking
@@ -81,7 +81,7 @@ questions:
     distractors:
       - Doubling the bandwidth of the link
       - Using a second link of the same speed
-      - Doubling the receive window size
+      - Doubling the window size
     explanation: Sending 1 kB at 50 Mbit/s takes about 0.16 ms, while each request waits 80 ms for its round trip. Halving that saves 40 ms per request. Doubling the bandwidth saves only about 0.08 ms.
     lesson: networking
   - id: rf-1007
@@ -100,7 +100,7 @@ questions:
     distractors:
       - The server moves each one to a new port
       - The client uses a new IP address per tab
-      - The TLS server name differs per tab
+      - The TLS server names differ
     explanation: A TCP connection is identified by both addresses and both ports. The laptop picks a different source port for each connection, so one server port can serve very many of them. The server name in TLS is not part of TCP.
     lesson: networking
   - id: rf-1009
@@ -180,6 +180,6 @@ questions:
     distractors:
       - The client's writes keep succeeding without any limit
       - The server's TCP stack drops the oldest unread bytes
-      - The server's TCP stack closes the connection as idle
+      - The connection is closed as idle
     explanation: Unread data fills the server's receive buffer, so the window that it advertises shrinks to zero. The client's stack then stops sending, its own buffer fills, and the write call waits. This is flow control at work.
     lesson: networking

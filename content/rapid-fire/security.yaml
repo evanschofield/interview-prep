@@ -21,13 +21,13 @@ questions:
   - id: rf-1162
     format: multiple_choice
     difficulty: medium
-    prompt: A web handler lets the user choose the sort column. With SQLite, `ORDER BY ?` and the value `name` runs without error but doesn't sort by name. What should the handler do?
-    answer: Map the choice to a column name from a fixed list
+    prompt: A report lets the user choose `ASC` or `DESC` for its date column. With SQLite, `ORDER BY created ?` with the value `DESC` is a syntax error. What should the handler do?
+    answer: Let your code pick the keyword from two fixed ones
     distractors:
-      - Join the user's text into the query inside quotes
-      - Join the text into the query after removing spaces
-      - Send the column name as a second bound parameter
-    explanation: A parameter is always a value, so `?` sorts every row by the same constant string. Names are part of the statement and can't be bound. Picking from your own list means that no user text ever reaches the SQL.
+      - Join the user's text onto the end of the query
+      - Join the text after removing all its spaces
+      - Bind the word with quote marks around it
+    explanation: A parameter can stand only for a value, and `DESC` here is part of the statement's grammar. Compare the user's choice with the two you allow, and write your own constant into the SQL, so no user text is ever parsed.
     lesson: security-basics
   - id: rf-1163
     format: multiple_choice
@@ -55,7 +55,7 @@ questions:
     distractors:
       - The internal service redirects the request back out
       - The attacker sends the request with a `POST` method
-      - The URL is longer than the check is able to read
+      - The check covers IPv4, and the name has only a public IPv4 address
     explanation: The library resolves the name again. The attacker runs the name server and can answer with a public address first and an internal one next, known as DNS rebinding. Connect to the very address that was checked.
     lesson: security-basics
   - id: rf-1166
@@ -74,7 +74,7 @@ questions:
     difficulty: medium
     prompt: A service issues signed tokens that expire after 60 minutes. On each request it checks only the signature and the expiry. A token is issued at 10:00, and the account is disabled at 10:05. Until when is the token accepted?
     answer: Until 11:00
-    distractors: [Until 10:05, Until 11:05, Until the signing key's next use]
+    distractors: [Until 10:05, Until 11:05, Until the user next logs out]
     explanation: Nothing in those two checks looks at the account, so the token stays valid for its full lifetime. To cut it off sooner, look up a revocation list or the account on each request, or use short lifetimes.
     lesson: security-basics
   - id: rf-1168
@@ -93,7 +93,7 @@ questions:
     difficulty: medium
     prompt: A server that sends no CORS headers can still receive a form `POST` that another site's page submits from a visitor's browser. Give a reason.
     answer: "true"
-    explanation: CORS governs whether a page may read a response from another origin. A plain form submission is sent anyway, and the server acts on it. Defend changes with `SameSite` cookies, an anti-forgery token or an `Origin` check.
+    explanation: CORS governs whether a page may read a response from another origin. A plain form submission is sent anyway, and the server acts on it. Use `SameSite` cookies, and also an anti-forgery token or an `Origin` check.
     lesson: security-basics
   - id: rf-1170
     format: multiple_choice
@@ -110,7 +110,7 @@ questions:
     answer: Set fields such as their own role
     distractors:
       - Edit the profile of any other user
-      - Run SQL statements in the database
+      - Run their own SQL
       - Read the other users' saved passwords
     explanation: Every field in the request is copied, including ones that the form never shows, such as `role` or `verified`. Copy only a fixed list of editable fields. The user record itself comes from the session, so it is the right user's.
     lesson: security-basics
@@ -128,7 +128,7 @@ questions:
   - id: rf-1172
     format: multiple_choice
     difficulty: medium
-    prompt: Two programs agree on a key with Diffie-Hellman and use no certificates, signatures or earlier shared secret. Which attacker succeeds?
+    prompt: Two programs agree on a key with Diffie-Hellman and use no certificates, signatures or earlier shared secret. Each uses a fresh secret and deletes it afterward. Which attacker succeeds?
     answer: One who can alter messages on the path
     distractors:
       - One who can only record the messages

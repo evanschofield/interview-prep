@@ -37,7 +37,7 @@ questions:
     answer: One thread can wait in `get` forever
     distractors:
       - One thread can get an `IndexError` from `get`
-      - Both threads can receive the same item
+      - Both threads get the same item
       - Neither can fail, since the queue is thread-safe
     explanation: Each call is safe, but the pair isn't one step. Both threads can see a non-empty queue, and only one item exists. The other `get` then blocks. Call `get_nowait` and handle `queue.Empty` instead.
     lesson: concurrency
@@ -69,7 +69,7 @@ questions:
     answer: A pool of four worker processes
     distractors:
       - A pool of four threads in one interpreter
-      - Four coroutines in one `asyncio` event loop
+      - Four `asyncio` coroutines
       - A pool of forty threads in one interpreter
     explanation: In the default build, one thread at a time runs Python bytecode in an interpreter, so more threads don't add computing power. Each process has its own interpreter and lock. Coroutines share a single thread.
     lesson: concurrency
@@ -101,9 +101,9 @@ questions:
       ```
     answer: The two threads wait for each other forever
     distractors:
-      - "`join` releases the lock, so `done` is printed"
+      - "`join` frees the lock for `t`"
       - The new thread shares the lock and prints `done`
-      - "`join` raises `RuntimeError` for the held lock"
+      - "`join` raises `RuntimeError`"
     explanation: The main thread holds the lock while it waits for the other thread, and that thread needs the lock to finish. `join` doesn't release anything. This deadlock has only one lock, plus a wait for a thread.
     lesson: concurrency
   - id: rf-0968
@@ -124,7 +124,7 @@ questions:
     answer: It starves, although the system keeps working
     distractors:
       - It deadlocks with the readers that hold the lock
-      - It gets the lock as soon as one reader releases it
+      - It gets in when one reader leaves
       - It writes alongside the readers and causes a race
     explanation: The writer needs a moment with no readers, and the policy never creates one. Readers keep making progress, so there is no deadlock. A lock that holds back new readers once a writer waits prevents this.
     lesson: concurrency
