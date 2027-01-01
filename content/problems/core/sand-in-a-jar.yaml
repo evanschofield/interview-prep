@@ -1,0 +1,256 @@
+schema_version: 1
+id: core-0082
+slug: sand-in-a-jar
+title: Sand in a jar
+difficulty: easy
+topics: [stacks]
+patterns: [stack-simulation, run-length-encoding]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  Lina makes pictures from colored sand in a tall glass jar. The jar is empty at first. Each item of `steps` is a pair `[color, grams]`:
+
+  - If `color` is `1` or more, Lina pours `grams` grams of sand of this color on top of the sand in the jar.
+  - If `color` is `0`, she uses a spoon to take `grams` grams of sand out of the jar, always from the top. If the jar contains less than that, she takes everything.
+
+  The layers never mix. If sand lies directly on sand of the same color, both look like one layer.
+
+  Return the layers that you see in the jar at the end, from the bottom to the top. Each layer is a pair `[color, grams]`, and two neighboring layers always have different colors. If the jar is empty, return an empty list.
+examples:
+  - test_id: part-of-a-layer
+    explanation: The spoon takes all 20 grams of color 2 and 10 grams of color 1.
+  - test_id: same-color-meets
+    explanation: After the spoon has taken all of color 3, the new sand of color 5 lies directly on the old sand of color 5.
+  - test_id: spoon-takes-everything
+    explanation: The jar contains only 12 grams when Lina wants to take 100. Then she pours new sand.
+constraints:
+  - "`0 <= steps.length <= 100000`"
+  - "`0 <= color <= 1000000000`"
+  - "`1 <= grams <= 2000000000`"
+  - The jar never contains more than 2000000000 grams.
+signature:
+  kind: function
+  name: layersInJar
+  params:
+    - { name: steps, type: { kind: list, of: { kind: list, of: { kind: int } } } }
+  returns: { kind: list, of: { kind: list, of: { kind: int } } }
+tests:
+  - { id: part-of-a-layer, visibility: sample, args: [[[1, 50], [2, 20], [0, 30]]], expected: [[1, 40]] }
+  - { id: same-color-meets, visibility: sample, args: [[[5, 10], [3, 4], [0, 4], [5, 6]]], expected: [[5, 16]] }
+  - { id: spoon-takes-everything, visibility: sample, args: [[[7, 12], [0, 100], [2, 9]]], expected: [[2, 9]] }
+  - { id: nothing-happens, visibility: hidden, purpose: Smallest input, args: [[]], expected: [] }
+  - { id: spoon-in-empty-jar, visibility: hidden, purpose: Fails code that takes sand from an empty jar, args: [[[0, 5]]], expected: [] }
+  - { id: one-pour, visibility: hidden, args: [[[4, 1]]], expected: [[4, 1]] }
+  - { id: exactly-everything, visibility: hidden, purpose: Fails code that keeps a layer of 0 grams, args: [[[4, 8], [6, 3], [0, 11]]], expected: [] }
+  - { id: exactly-one-layer, visibility: hidden, purpose: Fails code that keeps a layer of 0 grams on top of another one, args: [[[4, 8], [6, 3], [0, 3]]], expected: [[4, 8]] }
+  - { id: same-color-twice, visibility: hidden, purpose: Fails code that shows two neighboring layers of the same color, args: [[[9, 5], [9, 5], [9, 7]]], expected: [[9, 17]] }
+  - { id: same-color-not-neighboring, visibility: hidden, purpose: Fails code that adds up all sand of the same color, args: [[[1, 5], [2, 6], [1, 7], [2, 8]]], expected: [[1, 5], [2, 6], [1, 7], [2, 8]] }
+  - { id: merged-layer-is-taken-partly, visibility: hidden, purpose: The spoon goes through a layer that was poured in two steps, args: [[[3, 10], [8, 4], [8, 5], [0, 7]]], expected: [[3, 10], [8, 2]] }
+  - { id: through-many-layers, visibility: hidden, purpose: Fails code that takes sand from at most one or two layers, args: [[[1, 9], [2, 3], [3, 3], [4, 3], [5, 3], [0, 14]]], expected: [[1, 7]] }
+  - { id: several-spoons, visibility: hidden, args: [[[1, 10], [2, 10], [0, 4], [0, 4], [0, 4], [3, 5], [0, 1]]], expected: [[1, 8], [3, 4]] }
+  - { id: too-much-then-exact, visibility: hidden, purpose: Fails code that remembers the missing sand and takes it from the next pour, args: [[[6, 10], [0, 25], [6, 20], [0, 5]]], expected: [[6, 15]] }
+  - { id: two-layers-away-then-meets, visibility: hidden, purpose: Colors meet after a part of the lower layer is gone too, args: [[[2, 30], [7, 5], [4, 5], [0, 15], [2, 1], [7, 1]]], expected: [[2, 26], [7, 1]] }
+  - { id: two-billion-grams, visibility: hidden, purpose: "Taking the sand gram by gram is too slow", args: [[[1, 5], [1000000000, 1999999994], [0, 1999999996], [1, 1]]], expected: [[1, 4]] }
+  - id: full-again-and-again
+    visibility: hidden
+    purpose: "Lina fills the jar and takes nearly everything out several times, so the sand adds up to far more than 32 bits"
+    args: [[[1, 15], [2, 1999999980], [0, 1999999981], [3, 1999999980], [0, 1999999981], [4, 1999999980], [0, 1999999981], [5, 1999999980], [0, 1999999981], [6, 1999999980], [0, 1999999981], [7, 1999999980], [0, 1999999981], [8, 1999999980], [0, 1999999981], [9, 1999999980], [0, 1999999981], [10, 1999999980], [0, 1999999981], [11, 1999999980], [0, 1999999981], [12, 1999999980], [0, 1999999981], [13, 1999999980], [0, 1999999981], [2, 4]]]
+    expected: [[1, 3], [2, 4]]
+  - { id: huge-spoons, visibility: hidden, purpose: "Fails code that adds up what both spoons want in 32 bits", args: [[[1, 1000000000], [0, 2000000000], [0, 2000000000], [2, 999999999], [2, 1], [0, 1]]], expected: [[2, 999999999]] }
+  - id: large-many-steps
+    visibility: hidden
+    purpose: Many layers are partly taken
+    generator:
+      name: compose
+      params:
+        seed: 8201
+        args:
+          - kind: concat
+            parts:
+              - { kind: list, count: 60000, of: { kind: concat, parts: [{ kind: ints, count: 1, min: 1, max: 3 }, { kind: ints, count: 1, min: 1, max: 30000 }] } }
+              - { kind: list, count: 39000, of: { kind: concat, parts: [{ kind: ints, count: 1, min: 0, max: 1 }, { kind: ints, count: 1, min: 1, max: 30000 }] } }
+              - { kind: value, value: [[0, 906602452]] }
+              - { kind: list, count: 4, of: { kind: concat, parts: [{ kind: ints, count: 1, min: 1, max: 1000000000 }, { kind: ints, count: 1, min: 1, max: 1000 }] } }
+    expected: [[1, 22509], [3, 6704], [1, 29013], [3, 21504], [2, 10270], [566418493, 584], [41762078, 337], [195980438, 728], [387039257, 75]]
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: All grams of one layer are alike, so a layer needs only its color and its weight. A spoon either removes a whole layer or makes the top layer lighter, and the number of layers that can disappear is limited by the number of pours.
+  common_mistakes:
+    - Leaving a layer of 0 grams in the jar after the spoon has taken exactly the rest of it.
+    - Forgetting that new sand can meet sand of the same color after the layers between them are gone.
+    - Taking sand from an empty jar when the spoon wants more than there is.
+  hints:
+    - Compare the size of the numbers in the steps with the number of steps. Which part of the jar can a step change at all?
+    - You could store the color of each gram. How many items would the jar hold, and how many of them would tell you something new?
+    - What does a spoon do to the layers that it reaches? For all of them except one, the result is the same.
+    - The sand that was poured last is taken first. Choose a structure with this property, and think about what one item in it should describe.
+    - "Pour 8 grams of color 1, 5 grams of color 2 and 4 grams of color 3. Take 10 grams and write down after each touched layer how many grams the spoon still needs. Then pour 2 grams of color 1 and draw what you see."
+solutions:
+  - name: Take the sand gram by gram
+    explanation: Keep the visible layers in a list. Poured sand makes the top layer heavier if the color is the same, and is a new layer otherwise. For a spoon, take a single gram from the top layer, remove the layer if nothing is left of it, and repeat this for each gram.
+    time_complexity: O(n + g)
+    space_complexity: O(n)
+    trade_offs: Every gram is handled in the same simple way, so there is no special case for a layer that is taken partly. The time depends on the weight g of the sand that is taken out, and not only on the number of steps n.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def layers_in_jar(self, steps: list[list[int]]) -> list[list[int]]:
+                jar = []
+                for color, grams in steps:
+                    if color > 0:
+                        if jar and jar[-1][0] == color:
+                            jar[-1][1] += grams
+                        else:
+                            jar.append([color, grams])
+                        continue
+                    while grams > 0 and jar:
+                        jar[-1][1] -= 1
+                        grams -= 1
+                        if jar[-1][1] == 0:
+                            jar.pop()
+                return jar
+      java: |
+        class Solution {
+            public int[][] layersInJar(int[][] steps) {
+                List<int[]> jar = new ArrayList<>();
+                for (int[] step : steps) {
+                    int color = step[0];
+                    int grams = step[1];
+                    if (color > 0) {
+                        if (!jar.isEmpty() && jar.getLast()[0] == color) jar.getLast()[1] += grams;
+                        else jar.add(new int[] {color, grams});
+                        continue;
+                    }
+                    while (grams > 0 && !jar.isEmpty()) {
+                        jar.getLast()[1]--;
+                        grams--;
+                        if (jar.getLast()[1] == 0) jar.removeLast();
+                    }
+                }
+                return jar.toArray(new int[0][]);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<std::vector<int>> layersInJar(std::vector<std::vector<int>>& steps) {
+                std::vector<std::vector<int>> jar;
+                for (const auto& step : steps) {
+                    int color = step[0];
+                    int grams = step[1];
+                    if (color > 0) {
+                        if (!jar.empty() && jar.back()[0] == color) jar.back()[1] += grams;
+                        else jar.push_back({color, grams});
+                        continue;
+                    }
+                    while (grams > 0 && !jar.empty()) {
+                        jar.back()[1]--;
+                        grams--;
+                        if (jar.back()[1] == 0) jar.pop_back();
+                    }
+                }
+                return jar;
+            }
+        };
+      typescript: |
+        export function layersInJar(steps: number[][]): number[][] {
+          const jar: number[][] = [];
+          for (const [color, amount] of steps) {
+            if (color! > 0) {
+              const top = jar.at(-1);
+              if (top && top[0] === color) top[1]! += amount!;
+              else jar.push([color!, amount!]);
+              continue;
+            }
+            let grams = amount!;
+            while (grams > 0 && jar.length > 0) {
+              const top = jar[jar.length - 1]!;
+              top[1]!--;
+              grams--;
+              if (top[1] === 0) jar.pop();
+            }
+          }
+          return jar;
+        }
+  - name: Stack of layers
+    explanation: Keep a stack with one item for each visible layer. Pouring makes the top layer heavier or adds a new one. A spoon compares what it still needs with the weight of the top layer. If it needs at least as much, the whole layer goes away and the spoon needs that much less. Otherwise the top layer gets lighter and the spoon is full.
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: The time depends only on the number of steps n and not on the weights. One spoon can remove many layers, but each layer is removed only once.
+    code:
+      python: |
+        class Solution:
+            def layers_in_jar(self, steps: list[list[int]]) -> list[list[int]]:
+                jar = []
+                for color, grams in steps:
+                    if color == 0:
+                        while jar and jar[-1][1] <= grams:
+                            grams -= jar.pop()[1]
+                        if jar:
+                            jar[-1][1] -= grams
+                    elif jar and jar[-1][0] == color:
+                        jar[-1][1] += grams
+                    else:
+                        jar.append([color, grams])
+                return jar
+      java: |
+        class Solution {
+            public int[][] layersInJar(int[][] steps) {
+                List<int[]> jar = new ArrayList<>();
+                for (int[] step : steps) {
+                    int color = step[0];
+                    int grams = step[1];
+                    if (color == 0) {
+                        while (!jar.isEmpty() && jar.getLast()[1] <= grams) grams -= jar.removeLast()[1];
+                        if (!jar.isEmpty()) jar.getLast()[1] -= grams;
+                    } else if (!jar.isEmpty() && jar.getLast()[0] == color) {
+                        jar.getLast()[1] += grams;
+                    } else {
+                        jar.add(new int[] {color, grams});
+                    }
+                }
+                return jar.toArray(new int[0][]);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<std::vector<int>> layersInJar(std::vector<std::vector<int>>& steps) {
+                std::vector<std::vector<int>> jar;
+                for (const auto& step : steps) {
+                    int color = step[0];
+                    int grams = step[1];
+                    if (color == 0) {
+                        while (!jar.empty() && jar.back()[1] <= grams) {
+                            grams -= jar.back()[1];
+                            jar.pop_back();
+                        }
+                        if (!jar.empty()) jar.back()[1] -= grams;
+                    } else if (!jar.empty() && jar.back()[0] == color) {
+                        jar.back()[1] += grams;
+                    } else {
+                        jar.push_back({color, grams});
+                    }
+                }
+                return jar;
+            }
+        };
+      typescript: |
+        export function layersInJar(steps: number[][]): number[][] {
+          const jar: number[][] = [];
+          for (const [color, amount] of steps) {
+            const top = jar.at(-1);
+            if (color === 0) {
+              let grams = amount!;
+              while (jar.length > 0 && jar[jar.length - 1]![1]! <= grams) grams -= jar.pop()![1]!;
+              if (jar.length > 0) jar[jar.length - 1]![1]! -= grams;
+            } else if (top && top[0] === color) {
+              top[1]! += amount!;
+            } else {
+              jar.push([color!, amount!]);
+            }
+          }
+          return jar;
+        }
