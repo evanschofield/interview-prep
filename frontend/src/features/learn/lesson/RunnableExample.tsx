@@ -62,7 +62,8 @@ export function RunnableExample({
   const sandboxDown = useQuery(healthQuery).data?.sandbox === "unavailable";
   const language = availableLanguage(code, wanted);
   const original = code[language] ?? "";
-  const current = edits[language] ?? original;
+  const codeIn = (id: Language) => edits[id] ?? code[id] ?? "";
+  const current = codeIn(language);
   const changed = current !== original;
 
   const run = useMutation({
@@ -114,10 +115,10 @@ export function RunnableExample({
                 height: lineCount(current) * LINE_HEIGHT * settings.editor_font_size + 18,
               }}
             >
-              <Suspense fallback={<CodeBlock code={current} language={id} />}>
+              <Suspense fallback={<CodeBlock code={codeIn(id)} language={id} />}>
                 <Editor
                   ref={editor}
-                  read={() => current}
+                  read={() => codeIn(id)}
                   language={id}
                   fontSize={settings.editor_font_size}
                   vim={settings.vim_mode}
@@ -131,7 +132,8 @@ export function RunnableExample({
               </Suspense>
             </div>
           ) : (
-            <CodeBlock code={current} language={id} />
+            // The panel that is being left stays for a moment, so each one shows its own code.
+            <CodeBlock code={codeIn(id)} language={id} />
           ),
         }))}
       />
