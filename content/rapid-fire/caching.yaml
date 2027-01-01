@@ -1,0 +1,195 @@
+topic: caching
+questions:
+  - id: rf-0720
+    format: multiple_choice
+    difficulty: easy
+    prompt: Every cache miss causes one database query. The request rate stays the same, and the hit ratio falls from 99% to 98%. What happens to the number of queries that misses send to the database?
+    answer: It doubles
+    distractors: [It rises by about 1%, It rises by about 2%, It rises by a half]
+    explanation: The miss ratio goes from 1% to 2%, so twice as many requests reach the database. A change of one point looks small in the hit ratio and is large for whatever serves the misses.
+    lesson: caching
+  - id: rf-0721
+    format: multiple_choice
+    difficulty: medium
+    prompt: A site receives 8,000 reads per second, and each cache miss costs one database query. The database can take 500 of these queries per second. What is the lowest hit ratio that keeps it within that limit?
+    answer: 93.75%
+    distractors: [6.25%, 90%, 99%]
+    explanation: At most 500 of 8,000 reads may miss, which is 6.25%, so at least 93.75% must hit. At 90% the database would get 800 queries per second. A ratio of 99% is enough too, but it isn't the lowest.
+    lesson: caching
+  - id: rf-0722
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A price is cached with a long expiry, and each writer puts its new value into the cache after its database commit:
+
+      ```text
+      1. Writer A commits price 10
+      2. Writer B commits price 12
+      3. Writer B puts 12 into the cache
+      4. Writer A puts 10 into the cache
+      ```
+
+      What do readers see afterward?
+    answer: "10 until the entry expires, although the database holds 12"
+    distractors:
+      - "12, because the cache keeps the value of the later commit"
+      - "10, which matches what the database now holds as well"
+      - "12 until the entry expires, and only after that 10"
+    explanation: A plain cache keeps whatever arrived last, and nothing says that writes reach it in commit order. Deleting the entry after a commit avoids this order problem. A cache that compares version numbers does too.
+    lesson: caching
+  - id: rf-0723
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A writer deletes the cache entry first and then updates the database. The app uses cache-aside. Between these two steps a reader asks for the same item. What can happen?
+    answer: The reader caches the old value, which then outlives the update
+    distractors:
+      - The reader gets an error until the writer has finished its update
+      - The reader caches the new value before the database has stored it
+      - The reader finds nothing cached, so it returns an empty result
+    explanation: The reader misses, reads the database, which still has the old value, and stores it. The update then commits and nothing removes the entry. Delete after the commit. That still leaves a rarer race with a reader that missed earlier.
+    lesson: caching
+  - id: rf-0724
+    format: multiple_choice
+    difficulty: easy
+    prompt: With which way of writing can a cache server's crash lose writes that users were already told had succeeded?
+    answer: Write-behind
+    distractors: [Write-through, Cache-aside with delete on write, Cache-aside with only a time to live]
+    explanation: Write-behind confirms a write once it is in the cache and copies it to the database later. What hasn't been copied when the cache dies is gone. In the other three, the database has the write before the user hears about it.
+    lesson: caching
+  - id: rf-0725
+    format: multiple_choice
+    difficulty: medium
+    prompt: During a rolling release, a new page asks for `app.7d2.js`. The request reaches a server that isn't updated yet and gets "not found". A minute later every server has the file, yet some visitors still get "not found" from the delivery network. What is the likely cause?
+    answer: An edge stored the "not found" answer and still serves it
+    distractors:
+      - Edges pick up new files from the origin only in timed batches
+      - The updated servers keep refusing a path that they once refused
+      - A new file name can't be fetched until the old one is purged
+    explanation: A delivery network can store error answers for a while, so one early miss is served to others. Put new files on all servers, or in shared storage, before any page links to them.
+    lesson: content-delivery-networks
+  - id: rf-0726
+    format: flashcard
+    difficulty: medium
+    prompt: Why can the response header `Vary`, set to `User-Agent`, ruin the hit ratio of a delivery network that honors it?
+    answer: The edge keeps a separate copy for each distinct value of the header. There are thousands of user agent strings, so most requests find no copy made for theirs.
+    explanation: "`Vary` adds request headers to what tells copies apart. It suits headers with few values, such as `Accept-Encoding`. Some delivery networks ignore most of `Vary`, so check yours."
+    lesson: content-delivery-networks
+  - id: rf-0727
+    format: multiple_choice
+    difficulty: medium
+    prompt: A new video is released to viewers everywhere. Each of the 60 edge locations of a delivery network misses it once and fetches it from your origin. Which addition would let the origin send it about once instead?
+    answer: One more cache layer that all edges fetch through
+    distractors:
+      - A longer time to live on the video at every edge
+      - A content hash in the file name of the video
+      - A second copy of the origin behind a load balancer
+    explanation: The layer, often called an origin shield, fetches the video once and serves the other edges from its copy. A longer lifetime helps only an edge that already has the file. A second origin shares the load but doesn't reduce it.
+    lesson: content-delivery-networks
+  - id: rf-0728
+    format: multiple_choice
+    difficulty: hard
+    prompt: A delivery network serves videos behind signed URLs. Each viewer gets a different signature in the query string, the edge checks it on every request, and the cache key includes the whole query string. Why is the hit ratio near zero?
+    answer: Each signature makes a separate cache key for the same video
+    distractors:
+      - A signed request can never be answered from a shared cache
+      - Checking a signature forces the edge to ask the origin again
+      - Query strings stop the edge from storing any response at all
+    explanation: The edge looks up a copy by its key, and the signature makes every viewer's key different. Check the signature at the edge, then leave it out of the key. The check still happens on each request, so access stays controlled.
+    lesson: content-delivery-networks
+  - id: rf-0729
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      An empty LRU cache holds 3 entries. These keys are requested in this order, and every miss adds the key:
+
+      ```text
+      K  L  M  L  N  K  M
+      ```
+
+      Which keys does it hold at the end?
+    answer: K, M and N
+    distractors: ["K, L and M", "K, L and N", "L, M and N"]
+    explanation: After K, L, M and the hit on L, K is the oldest, so N evicts it. Then K misses and evicts M. Then M misses and evicts L. That leaves N, K and M. Forgetting that the hit on L refreshes it gives a different result.
+    lesson: lru-cache
+  - id: rf-0730
+    format: true_false
+    difficulty: medium
+    prompt: A report reads the same 500 product rows in the same order, pass after pass, through an LRU cache that nothing else uses. Raising the cache from 400 rows to 450 makes some of these reads hit from the second pass on. Give a reason.
+    answer: "false"
+    explanation: Between two reads of one row, 499 other rows are read. That is more than 450, so each row is evicted before its next turn, just as with 400. Only room for all 500 changes the result, and then every later read hits.
+    lesson: lru-cache
+  - id: rf-0731
+    format: multiple_choice
+    difficulty: hard
+    prompt: A flood of requests asks for random user IDs that don't exist and never repeat. The application already caches the users that it finds. Which addition keeps most of this flood off the database?
+    answer: A Bloom filter of all existing IDs, checked first
+    distractors:
+      - A cache entry that records "not found" for each missing ID
+      - A longer time to live for the users that are found
+      - A larger cache with least-recently-used eviction
+    explanation: An ID that is asked for only once can't be helped by anything stored after its first request. A Bloom filter answers "certainly not there" for most such IDs. A few false positives still reach the database, and new users must be added to the filter.
+    lesson: bloom-filters
+  - id: rf-0732
+    format: multiple_choice
+    difficulty: medium
+    prompt: One product becomes so popular that reading its single cache key saturates one node of a partitioned cache, while the other nodes are nearly idle. The data may be 2 s old. Which change helps most?
+    answer: Keep the item in each application server's memory for 2 s
+    distractors:
+      - Add more cache nodes so that the keys are spread further
+      - Give the key a much longer time to live on its node
+      - Switch the cache's eviction to least frequently used
+    explanation: A single key lives on one node, however many nodes there are. A short local copy means each application server asks that node only once every 2 s. Lifetime and eviction don't change how often the key is read.
+    lesson: caching
+  - id: rf-0733
+    format: multiple_choice
+    difficulty: medium
+    prompt: A Redis 8.0 server has a memory limit set and keeps the default `maxmemory-policy`. The limit is reached. What happens to a `SET` that needs more memory for a new key?
+    answer: It fails with an error, and the stored keys stay
+    distractors:
+      - It evicts the least recently used key and succeeds
+      - It evicts a random key with an expiry and succeeds
+      - It succeeds by moving an old key to disk
+    explanation: The default policy is `noeviction`, which rejects writes that need memory. To use Redis as a cache, set an eviction policy such as `allkeys-lru`. Many managed services choose a different default, so check yours.
+    lesson: caching
+  - id: rf-0734
+    format: multiple_choice
+    difficulty: medium
+    prompt: Eight application servers each keep their own in-process cache with a time to live of 60 seconds. A server that updates a setting deletes the entry from its own cache after the commit. What do users see?
+    answer: Some can get the old value from other servers for up to about 60 s
+    distractors:
+      - All get the new value, since one delete clears all eight caches
+      - All get the old value for 60 s, then all the new one together
+      - Only users of the updating server can get the old value
+    explanation: An in-process cache is private to its server, so the other seven don't hear about the delete. Their copies last until they expire. Use a shared cache, publish invalidations to all servers, or accept the delay.
+    lesson: caching
+  - id: rf-0735
+    format: multiple_choice
+    difficulty: hard
+    prompt: A cache is filled from a database replica that lags at most 5 s. A reader can stall up to 10 s between its read and its store, and the 60 s time to live starts at the store. With no invalidation, how old can a served value be at most, counted from when it was replaced on the primary?
+    answer: 75 s
+    distractors: [60 s, 65 s, 70 s]
+    explanation: The replica can still return a value that was replaced 5 s ago, the reader can store it 10 s later, and the entry then lives 60 s. The delays add up. Counting the expiry from the time of the read removes the stall, but not the lag.
+    lesson: caching
+  - id: rf-0736
+    format: multiple_choice
+    difficulty: medium
+    prompt: You change a page at the origin server and then purge it from the delivery network. A colleague proposes to purge first and then change the origin, so that no time is lost. What can go wrong with that order?
+    answer: An edge can fetch the old page again between the two steps
+    distractors:
+      - An edge can refuse the purge because the page is still fresh
+      - Browsers drop their copies early and overload the origin
+      - The origin can't be changed while the edges hold no copy
+    explanation: After a purge the next request makes the edge fetch from the origin. If the origin still serves the old page, the edge stores it again for its full lifetime. Purge only after the origin serves the new version.
+    lesson: content-delivery-networks
+  - id: rf-0737
+    format: multiple_choice
+    difficulty: easy
+    prompt: A shop caches each rendered product page under the product ID. The page shows prices in the visitor's chosen currency. Visitors report seeing other currencies. What is the fix?
+    answer: Make the currency part of the cache key
+    distractors:
+      - Make the time to live of each entry shorter
+      - Delete a page from the cache after a price change
+      - Use write-through when a price changes
+    explanation: The stored page depends on two inputs, but the key names only one, so the first visitor's currency is served to everyone. A shorter lifetime or better invalidation only changes which currency is stuck.
+    lesson: caching

@@ -1,0 +1,209 @@
+topic: graphs
+questions:
+  - id: rf-0360
+    format: multiple_choice
+    difficulty: easy
+    prompt: An undirected graph has 6 vertices, no self-loops and at most one edge between two vertices. What is the largest number of edges it can have?
+    answer: "15"
+    distractors: ["12", "30", "36"]
+    explanation: Each of the 6 vertices can join 5 others, which gives 30 edge ends. Every edge has two ends, so there are at most 15 edges. 30 counts each pair twice.
+    lesson: graphs
+  - id: rf-0361
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      A breadth-first search starts at A and takes neighbors in the order listed. In which order are the vertices removed from the queue?
+
+      ```text
+      A: C, B
+      B: D
+      C: E
+      D: (none)
+      E: (none)
+      ```
+    answer: A, C, B, E, D
+    distractors:
+      - A, C, E, B, D
+      - A, B, C, D, E
+      - A, C, B, D, E
+    explanation: A adds C and then B. C leaves first and adds E, then B adds D, so E is ahead of D. A, C, E, B, D is the order of a depth-first search.
+    lesson: breadth-first-search
+  - id: rf-0362
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      A union-find starts with the items 0 to 6, each in its own group. How many groups are there after these calls?
+
+      ```text
+      union(0, 1)
+      union(2, 3)
+      union(1, 0)
+      union(3, 4)
+      union(4, 2)
+      ```
+    answer: "4"
+    distractors: ["2", "3", "5"]
+    explanation: Only three calls join different groups, so 7 - 3 = 4 remain. `union(1, 0)` and `union(4, 2)` join items that are already together. Subtracting 1 for all five calls gives 2.
+    lesson: union-find
+  - id: rf-0363
+    format: complexity
+    difficulty: easy
+    prompt: A graph with V vertices and E edges is stored as an adjacency matrix. What is the time of a breadth-first search that reaches every vertex?
+    answer: "Θ(V²)"
+    distractors: ["Θ(V + E)", "Θ(E log V)", "Θ(VE)"]
+    explanation: To find the neighbors of a vertex, you scan its whole row of V cells, and you do that once for each vertex. O(V + E) needs adjacency lists.
+    lesson: graphs
+  - id: rf-0364
+    format: which_structure
+    difficulty: easy
+    prompt: Friendships are added one at a time and never removed. Between additions, you must often answer whether two people are linked through any chain of friends. Which structure fits best?
+    answer: A union-find, merged with each new friendship
+    distractors:
+      - An adjacency matrix, searched for every question
+      - A min-heap of friendships, ordered by time added
+      - A topological order of the people, rebuilt often
+    explanation: A union-find merges two groups and compares their representatives in almost constant amortized time. A search per question reads the graph again each time.
+    lesson: union-find
+  - id: rf-0365
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      Kruskal's algorithm runs on these undirected edges. Which is the first edge that it rejects?
+
+      ```text
+      A-B 1    B-C 2    A-C 3    C-D 4    B-D 5
+      ```
+    answer: A-C
+    distractors: [B-C, C-D, B-D]
+    explanation: A-B and B-C are taken first, so A and C are already connected when A-C comes up, and it would close a cycle. B-D is rejected too, but later.
+    lesson: minimum-spanning-trees
+  - id: rf-0366
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      Dijkstra's algorithm starts at S on these directed edges. In which order are the vertices settled?
+
+      ```text
+      S->A 4    S->B 1    B->A 2    B->C 5    A->C 1
+      ```
+    answer: S, B, A, C
+    distractors:
+      - S, A, B, C
+      - S, B, C, A
+      - S, A, C, B
+    explanation: B is settled at distance 1 and improves A from 4 to 3. A is settled next and improves C from 6 to 4. The weight of the direct edge S->A doesn't decide the order, the best known distance does.
+    lesson: shortest-paths
+  - id: rf-0367
+    format: multiple_choice
+    difficulty: medium
+    prompt: A task list has the rules a before c, b before c, c before d and b before e. Which of these is not a valid topological order?
+    answer: a, c, b, d, e
+    distractors:
+      - a, b, c, d, e
+      - b, a, e, c, d
+      - b, e, a, c, d
+    explanation: An order must respect every rule. In a, c, b, d, e, task c comes before its prerequisite b. A graph can have many valid orders, so an unfamiliar one isn't wrong for that reason.
+    lesson: topological-sort
+  - id: rf-0368
+    format: true_false
+    difficulty: medium
+    prompt: If you add the same positive number to the weight of every edge, the shortest path between two vertices always stays the same. Give a reason.
+    answer: "false"
+    explanation: A path gains the number once per edge, so paths with more edges are penalized more. With edges of 1 and 1 against a single edge of 3, adding 5 makes the totals 12 and 8.
+    lesson: shortest-paths
+  - id: rf-0369
+    format: multiple_choice
+    difficulty: medium
+    prompt: A breadth-first search marks each vertex when it adds it to the queue. Which list could be the distances of the vertices in the queue at one moment, from front to back?
+    answer: 4, 4, 5, 5, 5
+    distractors:
+      - 3, 4, 4, 5, 5
+      - 5, 5, 4, 4, 4
+      - 4, 4, 6, 6, 6
+    explanation: The queue holds vertices at distance d followed by vertices at distance d + 1, and nothing else. A vertex at distance 5 is added only while one at distance 4 is expanded, after every vertex at distance 3 has left.
+    lesson: breadth-first-search
+  - id: rf-0370
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A program looks for a cycle in a directed graph like this: for each edge u->v, report a cycle if `find(u) == find(v)`, else call `union(u, v)`. On which graph is its answer wrong?
+    answer: "a->b, a->c, b->c"
+    distractors:
+      - "a->b, b->c, c->a"
+      - "a->b, c->b, c->d"
+      - "a->b, b->c, c->d"
+    explanation: Union-find ignores direction. The edges a->b, a->c and b->c join the same vertices twice, but no directed path returns to its start. Directed graphs need a search with three states or in-degrees.
+    lesson: union-find
+  - id: rf-0371
+    format: multiple_choice
+    difficulty: medium
+    prompt: A search for the fewest steps in a maze marks cells when it adds them to a list, but it removes the newest cell first instead of the oldest. What can go wrong?
+    answer: Some distances come out too large
+    distractors:
+      - Some reachable cells are never visited
+      - The search never ends if paths form a loop
+      - Some cells are expanded more than once
+    explanation: Removing the newest cell gives a depth-first kind of order. Marking still visits every reachable cell exactly once, but the first route that reaches a cell may be a long detour.
+    lesson: breadth-first-search
+  - id: rf-0372
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      Each job takes one hour, there are enough workers for any number of jobs at once, and an arrow means "must finish before". What is the fewest hours for all six jobs?
+
+      ```text
+      1->3    2->3    3->5    2->4    4->5    4->6
+      ```
+    answer: "3"
+    distractors: ["2", "4", "6"]
+    explanation: The longest chain, such as 2, 3, 5, has three jobs, and they can't overlap. Jobs 1 and 2 run first, then 3 and 4, then 5 and 6. Six would be the time with a single worker.
+    lesson: topological-sort
+  - id: rf-0373
+    format: true_false
+    difficulty: medium
+    prompt: "In a connected undirected graph without cycles, the path along which a depth-first search from s first reaches any vertex has the fewest possible edges. Give a reason."
+    answer: "true"
+    explanation: "A connected graph without cycles is a tree, so only one simple path joins two vertices, and any search must use it. In a graph with cycles, depth-first search can reach a vertex by a longer path than necessary."
+    lesson: depth-first-search
+  - id: rf-0374
+    format: flashcard
+    difficulty: medium
+    prompt: In a directed graph, how can two searches from a single vertex s tell you whether every vertex can reach every other?
+    answer: Search from s, then search from s again with every edge reversed. The answer is yes exactly when both searches reach all vertices.
+    explanation: The first search shows that s reaches everyone, and the second that everyone reaches s. Any u can then get to any v by way of s. It takes O(V + E).
+    lesson: depth-first-search
+  - id: rf-0375
+    format: true_false
+    difficulty: hard
+    prompt: Adding the same number to every edge weight of a connected graph never changes which spanning trees are minimum spanning trees. Give a reason.
+    answer: "true"
+    explanation: Every spanning tree of V vertices has exactly V - 1 edges, so each total changes by the same amount, V - 1 times the number. Their ranking stays the same. Paths differ, because their edge counts vary.
+    lesson: minimum-spanning-trees
+  - id: rf-0376
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      Dijkstra's algorithm pushes a new heap entry whenever a distance improves and never lowers an old one. It starts at S. How many entries are pushed in total, counting the one for S?
+
+      ```text
+      S->P 9    S->Q 5    S->R 1    R->Q 2    R->P 10    Q->P 3
+      ```
+    answer: "6"
+    distractors: ["4", "5", "7"]
+    explanation: S is pushed, then P at 9, Q at 5 and R at 1. R lowers Q to 3, but its path to P, at 11, is no improvement. Q then lowers P to 6. The two old entries stay in the heap until they are popped and skipped.
+    lesson: shortest-paths
+  - id: rf-0377
+    format: true_false
+    difficulty: hard
+    prompt: In a depth-first search of an undirected graph, every edge that isn't part of the search tree joins a vertex to one of its ancestors, or to itself. Give a reason.
+    answer: "true"
+    explanation: Take such an edge u-v with u entered first. The search can't finish u while v is unvisited, so v is entered below u. No edge can join two separate branches.
+    lesson: depth-first-search
+  - id: rf-0378
+    format: complexity
+    difficulty: hard
+    prompt: The E edges of a connected graph are already sorted by weight. Kruskal's algorithm uses union by size and path compression. What is the tightest of these bounds on its time?
+    answer: O(E α(V))
+    distractors: [O(E log V), O(E√V), O(VE)]
+    explanation: With the sort gone, what remains is at most two finds and one union per edge, each O(α(V)) amortized. The usual O(E log V) comes from sorting.
+    lesson: minimum-spanning-trees

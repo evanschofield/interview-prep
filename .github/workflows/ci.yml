@@ -48,7 +48,7 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --reporter=list,html
+      - run: npm run test:e2e -- --reporter=list,html,github
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: playwright-report, path: playwright-report/, retention-days: 7 }
@@ -122,7 +122,8 @@ jobs:
       - run: docker compose --profile images build "$SERVICE"
       - name: Fail on high or critical issues that have a fix
         run: |
-          image="$(docker images -q --filter "label=com.docker.compose.service=$SERVICE" | head -n 1)"
+          image="$(docker images -q "interview-prep-$SERVICE" | head -n 1)"
+          [ -n "$image" ] || { echo "::error::No image for $SERVICE"; exit 1; }
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
             anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77 \
             "docker:$image" --only-fixed --fail-on high
@@ -135,7 +136,11 @@ jobs:
         with: { go-version-file: go.mod }
       - run: sandbox/dev.sh build
       - run: go test -count=1 -tags sandbox ./sandbox/...
-      - run: go test -count=1 -tags sandbox ./backend/internal/execution
+      # The annotations show the reason for a failure without opening the log.
+      - name: Test the execution client
+        run: |
+          go test -count=1 -tags sandbox ./backend/internal/execution 2>&1 | tee test.log ||
+            { grep -E '^ *(--- FAIL|[a-z_]+_test\.go:[0-9]+:|panic:)' test.log | head -n 9 | cut -c1-500 | sed 's/^ */::error::/'; exit 1; }
       - name: Run every solution and lesson example
         run: |
           eval "$(sandbox/dev.sh up)"

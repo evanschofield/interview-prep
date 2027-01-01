@@ -1,0 +1,182 @@
+topic: stacks-and-queues
+questions:
+  - id: rf-0200
+    format: multiple_choice
+    difficulty: easy
+    prompt: "You run these operations on an empty stack: push 1, push 2, pop, push 3, push 4, pop, pop. Which values do the three pops return, in order?"
+    answer: 2, 4, 3
+    distractors: ["1, 2, 3", "2, 3, 4", "4, 3, 2"]
+    explanation: A pop always takes the newest item still on the stack. The first one takes 2 before 3 and 4 exist, and the last two take 4 and then 3.
+    lesson: stacks
+  - id: rf-0201
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What do the two `println` calls print, in order?
+
+      ```java
+      Stack<Integer> old = new Stack<>();
+      Deque<Integer> deque = new ArrayDeque<>();
+      for (int i = 1; i <= 3; i++) {
+          old.push(i);
+          deque.push(i);
+      }
+      System.out.println(old);
+      System.out.println(deque);
+      ```
+    answer: "`[1, 2, 3]`, then `[3, 2, 1]`"
+    distractors:
+      - "`[3, 2, 1]`, then `[1, 2, 3]`"
+      - "`[3, 2, 1]`, then `[3, 2, 1]`"
+      - "`[1, 2, 3]`, then `[1, 2, 3]`"
+    explanation: "`Stack` extends `Vector` and lists its elements from the bottom. `ArrayDeque.push` adds at the front, so it lists the top first. Code that switches classes and then iterates can silently change order."
+    lesson: stacks
+  - id: rf-0202
+    format: multiple_choice
+    difficulty: medium
+    prompt: A ring buffer of capacity 5 has head index 3 and holds 4 items. You remove one item from the front and then add one. At which index is the new item written?
+    answer: "2"
+    distractors: ["1", "3", "4"]
+    explanation: Removing moves the head to 4 and leaves 3 items. The next free slot is (4 + 3) mod 5, which is 2. Removal from the front doesn't change where the back is.
+    lesson: queues
+  - id: rf-0203
+    format: multiple_choice
+    difficulty: medium
+    prompt: "A queue made of two stacks has a bug. Before every removal it moves all items from the inbox to the outbox, even when the outbox still has items. You add `a` and then `b`, remove one item, add `c`, and remove again. Which item does the second removal return?"
+    answer: "`c`"
+    distractors: ["`b`", "`a`", "None, as the queue is empty"]
+    explanation: The first removal leaves `b` on the outbox. The bug then pushes `c` on top of `b`, so `c` comes out before `b`. Items may move only when the outbox is empty.
+    lesson: queues
+  - id: rf-0204
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What is the value of the postfix expression `7 2 3 * - 4 +`?
+    answer: "5"
+    distractors: ["19", "3", "−3"]
+    explanation: "`2 3 *` gives 6, then `7 6 -` gives 1, and `1 4 +` gives 5. The minus takes the item below the top as its left side, so swapping the two gives 3."
+    lesson: stacks
+  - id: rf-0205
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What does this Python code print?
+
+      ```python
+      from collections import deque
+      d = deque(maxlen=3)
+      for i in range(5):
+          d.append(i)
+      d.appendleft(9)
+      print(list(d))
+      ```
+    answer: "`[9, 2, 3]`"
+    distractors: ["`[9, 3, 4]`", "`[9, 0, 1]`", "`[9, 2, 3, 4]`"]
+    explanation: After the loop the deque holds 2, 3, 4. A full deque with `maxlen` drops an item from the end opposite to the one you add to, so adding on the left drops 4.
+    lesson: deques
+  - id: rf-0206
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What does this Java code print?
+
+      ```java
+      Deque<Integer> d = new ArrayDeque<>();
+      d.push(1);
+      d.push(2);
+      d.add(3);
+      System.out.println(d.pop());
+      ```
+    answer: "2"
+    distractors: ["3", "1", "It throws"]
+    explanation: "`push` and `pop` work at the front of an `ArrayDeque`, but `add` appends at the back. The order is 2, 1, 3, so `pop` returns 2. Mixing the two kinds of names causes this surprise."
+    lesson: deques
+  - id: rf-0207
+    format: true_false
+    difficulty: easy
+    prompt: In C++, `int x = s.pop();` removes the top of a `std::stack<int>` and stores it in `x`. Give a reason.
+    answer: "false"
+    explanation: "`pop` returns `void`, so the line doesn't compile. Read the value with `top()` first, then call `pop()`."
+    lesson: stacks
+  - id: rf-0208
+    format: true_false
+    difficulty: medium
+    prompt: In Java, calling `offer(null)` on an `ArrayDeque` throws an exception instead of returning `false`. Give a reason.
+    answer: "true"
+    explanation: "`ArrayDeque` rejects `null` with a `NullPointerException`. `poll` and `peek` use `null` to mean that the deque is empty, so a stored `null` would be ambiguous."
+    lesson: queues
+  - id: rf-0209
+    format: true_false
+    difficulty: medium
+    prompt: A ring buffer of 8 slots stores only a head and a tail index, and keeps one slot empty to tell full from empty. It can hold at most 7 items. Give a reason.
+    answer: "true"
+    explanation: Equal indexes mean empty. If all 8 slots were filled, the tail would wrap around to the head and look the same, so one slot is given up.
+    lesson: queues
+  - id: rf-0210
+    format: complexity
+    difficulty: easy
+    prompt: A queue is built from two stacks and holds n items, all in the inbox. What is the worst-case time of the next single removal?
+    answer: Θ(n)
+    distractors: [Θ(1), Θ(log n), Θ(n²)]
+    explanation: All n items must move to the outbox before the oldest is on top. Removal is O(1) amortized, but that bound is about a sequence, not about this one call.
+    lesson: amortized-analysis
+  - id: rf-0211
+    format: complexity
+    difficulty: hard
+    prompt: You sort a stack of n items using one extra stack and one variable. You pop an item, move larger items back from the extra stack to the input, then push the item. What is the worst-case time?
+    answer: Θ(n²)
+    distractors: [Θ(n), Θ(n log n), Θ(n³)]
+    explanation: This is insertion sort on two stacks. In the worst order, each new item sends back everything already placed, about 1 + 2 + ... + n moves.
+    lesson: stacks
+  - id: rf-0212
+    format: which_structure
+    difficulty: easy
+    prompt: A text editor keeps the last 50 actions for undo. The newest action is undone first, and the oldest is dropped when a 51st arrives. Which fits best?
+    answer: A double-ended queue
+    distractors: [A plain stack, A plain queue, A priority queue]
+    explanation: You add and undo at one end and drop old actions at the other. A stack can't remove from the bottom, and a queue can't remove the newest.
+    lesson: deques
+  - id: rf-0213
+    format: which_structure
+    difficulty: medium
+    prompt: Sensor readings arrive one at a time. After each one you must report the largest of the latest 1,000, using constant amortized time per reading. Which fits best?
+    answer: A deque of positions with decreasing values
+    distractors:
+      - A max-heap holding all of the latest values
+      - A stack of values with the maximum beside each
+      - A queue of values with one stored maximum
+    explanation: A new reading removes smaller ones from the back, and expired ones leave at the front. A heap costs O(log n), and one stored maximum must be recomputed when it expires.
+    lesson: deques
+  - id: rf-0214
+    format: multiple_choice
+    difficulty: medium
+    prompt: A monotonic stack finds the next larger value. It keeps values that still wait for an answer. After it processes 5, 3, 4, 2 in that order, what is on the stack, from bottom to top?
+    answer: 5, 4, 2
+    distractors: ["5, 3, 2", "5, 3, 4, 2", "2, 3, 4, 5"]
+    explanation: When 4 arrives, it is the answer for 3, which is popped. Then 2 is pushed on top of 4. Only values with no larger value after them remain.
+    lesson: stacks
+  - id: rf-0215
+    format: multiple_choice
+    difficulty: hard
+    prompt: Graph edges cost either 0 or 1. A search from one node uses a deque instead of a priority queue. Where does it add a neighbor whose distance it has just improved?
+    answer: Front for a 0 edge, back for a 1 edge
+    distractors:
+      - Front for a 1 edge, back for a 0 edge
+      - Front for both edges, as they are cheap
+      - Back for both edges, as in a plain search
+    explanation: A 0 edge gives the same distance as the node being handled, so it must be taken before nodes that are one farther. This keeps the deque in distance order.
+    lesson: deques
+  - id: rf-0216
+    format: flashcard
+    difficulty: medium
+    prompt: Why would you give the queue between a fast producer and a slower consumer a maximum size?
+    answer: Without a limit it grows until memory runs out and waiting times keep rising. A full queue forces the producer to slow down, block or drop work.
+    explanation: A buffer absorbs short bursts, but no size fixes a producer that is faster on average. The limit makes the overload visible and is called backpressure.
+    lesson: queues
+  - id: rf-0217
+    format: flashcard
+    difficulty: easy
+    prompt: Why can a loop that uses your own stack handle much deeper work than the same algorithm written with recursion?
+    answer: Your stack lives on the heap, which can use far more memory than the call stack of a thread. The call stack has a small fixed limit or a recursion limit.
+    explanation: The space used still grows with the depth, so the bound doesn't improve. Only the limit that you hit is much higher.
+    lesson: recursion

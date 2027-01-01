@@ -1,0 +1,123 @@
+id: sd-023
+slug: restaurant-till-switches
+title: Feature switches for restaurant tills
+difficulty: easy
+categories: [configuration]
+prompt: |
+  A company sells ordering software to restaurants. In each restaurant, several tills, kitchen screens and handheld order pads run it and pass orders to one another. New features are released behind switches that the company turns on for some restaurants at a time, and turns off again if something goes wrong.
+
+  A feature can change what an order contains, so devices that disagree can show a kitchen the wrong dish. A restaurant's internet connection can be down for hours, and service goes on.
+
+  Design the service that manages the switches and gets them to the devices.
+clarifications:
+  - question: How many restaurants and devices are there?
+    answer: 5,000 restaurants with about 10 devices each.
+  - question: How many switches are there, and how often do they change?
+    answer: About 40 are in use. Product managers make a few dozen changes a day, choosing restaurants by name, by country or as a percentage of all.
+  - question: How do devices in a restaurant communicate?
+    answer: Over the restaurant's own network. One till is already the local server, and every order passes through it. The software copies open orders to the other tills. If the local server breaks, the existing software lets staff make another till the server. Your first design may leave that case out.
+  - question: When may a feature appear?
+    answer: Never in the middle of a service. Every restaurant closes for some hours each day, and the company knows its opening hours.
+  - question: How fast must a broken feature be turned off?
+    answer: Within 1 minute in a restaurant that is online, even during service.
+  - question: Are all devices on the same app version?
+    answer: No. Some are weeks behind, and an old app doesn't know a new feature.
+  - question: What must a product manager be able to see?
+    answer: Which restaurants are actually running a feature, which can differ from where it was turned on.
+  - question: Can the apps be changed?
+    answer: Yes. The company writes all of them, including the local server.
+stage_guidance:
+  requirements: List what product managers and restaurants need from the service, and which qualities matter most. Ask about anything the description leaves open.
+  estimates: Estimate the request rates and the amount of data.
+  api: Describe the messages between product managers, the service and the restaurants, including the error cases.
+  data_model: Decide what is kept by the company and what in each restaurant.
+  high_level: Name the main components and follow one change from a product manager to a kitchen screen.
+  deep_dives: Pick the two parts that carry the most risk and explain them in detail.
+  trade_offs: Say what you gave up, what limits you reach first and how you would notice problems.
+rubric:
+  - id: agreement
+    stage: requirements
+    criterion: States what must agree and when a change may happen
+    look_for: "Required: devices that handle the same order must understand it the same way, turning on waits for a closed restaurant, and turning off can't wait. Extra: restaurants keep working without the company's service."
+  - id: load
+    stage: estimates
+    criterion: Shows that the load is small
+    look_for: "Required: a rate for restaurants fetching changes, a few hundred a second or less, and no more infrastructure than that needs. Extra: counts fetches by restaurant rather than by device."
+  - id: changes
+    stage: api
+    criterion: Keeps two product managers from overwriting each other
+    look_for: "Required: a change states the version it was based on, or changes are narrow operations that can't undo each other. Turning a switch off is never lost. Extra: an audit history."
+  - id: storage
+    stage: data_model
+    criterion: Keeps the switch state where it survives restarts and outages
+    look_for: "Required: the restaurant stores what is running and what is waiting on disk. Extra: records what each restaurant last reported."
+  - id: delivery
+    stage: high_level
+    criterion: Has one point in each restaurant that decides which features are on
+    look_for: "Required: the local server or an equivalent agreement fetches the switches, and devices follow it. A design where each device fetches alone meets this only if it shows how they still agree. Extra: repeated or delayed replies can't bring back an older state."
+  - id: open-orders
+    stage: deep_dives
+    criterion: Handles orders that are open when a switch changes
+    look_for: "Required: says how an order made with a feature is shown and processed after the feature is turned off. Extra: the order records which features made it."
+  - id: activation
+    stage: deep_dives
+    criterion: Turns features on only when it is safe
+    look_for: "Required: waits for a closed period and considers devices with old apps, and works if the restaurant goes offline after downloading the change. Extra: a restart during service doesn't activate anything."
+  - id: visibility
+    stage: trade_offs
+    criterion: Says how a failed or missing change is noticed
+    look_for: "Required: restaurants report what they run and when they were last heard from. Extra: an offline restaurant can't be turned off remotely, with a way for staff to do it."
+follow_ups:
+  - A feature that adds a new kind of order line is turned off at the busiest hour. What happens to the orders already in the kitchen?
+  - The local server till breaks while the restaurant's internet is down. What does the replacement know?
+  - A spare order pad with an old app is switched on in the middle of dinner. What happens?
+  - A restaurant has been offline for three days and has a broken feature. What can be done?
+sample_answer:
+  stages:
+    requirements: |
+      Product managers turn switches on for chosen restaurants, turn them off and see where each one runs. Restaurants get changes without staff work. Measuring which variant sells better is out of scope.
+
+      Devices that handle an order must understand it alike. A new feature appears only while the restaurant is closed. A turn-off arrives within a minute where there is a connection. The company's service being down must not stop a restaurant.
+    estimates: |
+      Only local servers talk to the company. If each asks every 30 seconds, that is 5,000 / 30, about 170 requests a second. A reply listing the switches for one restaurant is about 1 KB, so 170 KB a second. There are 40 switches, 5,000 restaurants and a few dozen changes a day. One small relational database and two application servers are enough, the second for availability.
+    api: |
+      `PUT /switches/{id}` sets the target restaurants, the lowest app version that knows the feature and on or off. It carries the version the manager saw, and a stale one gets `409`. `POST /switches/{id}/off` needs no version and always works. It raises the version, so an older edit can't turn the switch back on.
+
+      `POST /restaurants/{id}/sync`, signed with the restaurant's key, sends the active features, the revision last applied, the app versions of its devices and any turn-offs made by staff, each with an ID. The reply holds a `generation`, a `revision`, the opening hours, the switches that should be on there and the staff turn-offs on record, each marked in force or cleared. Support clears one with `DELETE /restaurants/{id}/turn-offs/{turnOffId}`, and the local server drops it only when it sees that mark.
+    data_model: |
+      The company keeps `switch` (version, targets, lowest app version, off), `restaurant`, staff turn-offs, a change history and one `revision` row. Every change to switches, targets or opening hours raises that row in the same transaction. Because changes queue for its lock, a higher revision is never visible before a lower one. A sync reads revision and switches in one repeatable read transaction. For each restaurant the last report is stored.
+
+      A percentage selects restaurants by a hash of switch and restaurant IDs, so raising it keeps those already chosen. Only the company's servers compute it.
+
+      The local server keeps on disk the **wanted** set from the company, the **active** set and the staff turn-offs.
+    high_level: |
+      1. A manager turns a switch on. The database records it.
+      2. Within 30 seconds, an online local server syncs and stores the new wanted set. It compares the generation first and then the revision, and ignores a reply that is older than the last one applied.
+      3. When the restaurant is closed, meaning outside opening hours with no order changed for an hour, it copies the wanted features that all its devices support and staff haven't turned off into the active set, and tells the devices.
+      4. Turn-offs are removed from the active set at once.
+
+      Polling is enough for a one minute limit, and needs no open connection to each restaurant.
+    deep_dives: |
+      **Orders and switches.** The local server writes into each order line the features it was made with, and devices read the line by that, not by their own settings. One rule makes turn-offs safe: a feature only adds to an order, and every line also carries, in plain text written when it is made, the item and everything the feature added, such as "no nuts". When a feature is turned off, devices show affected open lines as that text, marked for staff to check. The local server rejects a new line that uses an inactive feature, for example from a pad that hasn't heard yet, and the pad reloads.
+
+      **Old and new devices.** At activation, a feature needs every device seen in the last week to know it. If an older device connects during service, the local server turns off what that device doesn't know, using the same plain text. It turns it on again only at a closed time.
+
+      **A replacement server,** if the question comes up, starts with nothing active and needs no internet for that. It is safe, because turning off always is, and features return at the first closed time after a sync. A staff turn-off that never reached the company is lost with the old till.
+
+      **Ahead of time.** A change downloaded in the afternoon activates that night, even if the connection fails in between. A restaurant that was offline at the change activates at the first closed time after it hears of it.
+    trade_offs: |
+      A turn-on can take a day, and longer for a restaurant that is offline or has one old device. That is the price of never changing mid-service. The plain-text rule limits what a feature may do. A feature that replaces the order format breaks that rule, so every device needs both formats for a release, and it shouldn't be turned off while orders are open.
+
+      An offline restaurant can't be reached. Give staff a local "turn off" for each feature, used with support on the phone. It lasts until support clears it, whatever other changes arrive.
+
+      Show for each switch the restaurants wanted, running, held back by an old app and not heard from in an hour.
+
+      **Recovery.** Changes are confirmed once a synchronous standby has them, and only that standby is promoted, with the old primary cut off. After a restore from backup, raise the generation, so restaurants accept the lower revisions, and compare the switches with the history before opening the service. A wrongly restored turn-on would otherwise activate that night.
+  alternatives:
+    - choice: Every device asks a hosted flag service itself
+      when_better: Features affect only how one screen looks. Devices then needn't agree, and nothing has to be built into the local server.
+    - choice: A kept-open connection from each local server, with changes pushed
+      when_better: A turn-off must arrive in seconds. It costs 5,000 connections and still needs a fetch after each reconnection.
+    - choice: Ship features in app releases and turn them on by date
+      when_better: Releases are frequent and reach all devices, and a broken feature can wait for the next one.
+related_lessons: []

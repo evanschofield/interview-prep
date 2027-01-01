@@ -268,6 +268,25 @@ test("contents, search anchors and neighbors lead to the right place", async ({ 
   );
 });
 
+test("a link to a section stays in place when the figure loads late", async ({ page }) => {
+  await answer(page, {
+    "GET /lessons": lessons,
+    "GET /lessons/hash-tables": lesson({ body: `${body}\n\n## Complexity\n\nAgain.` }),
+  });
+  await page.route(/\/learn\/visualizations\/index/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await page.goto(`${NO_BACKEND}${LESSON}#complexity-1`);
+  await expect(page.getByRole("region", { name: "Hash collisions" })).toBeAttached();
+  await expect(page.getByRole("heading", { name: "Complexity" }).last()).toBeInViewport();
+  // Only the main area scrolls. If the document could scroll too, the page would slide under its own frame.
+  const spare = await page.evaluate(
+    () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+  );
+  expect(spare).toBe(0);
+});
+
 test("a lesson can be marked as read", async ({ page, log }) => {
   let refuse = true;
   await openLesson(page, {

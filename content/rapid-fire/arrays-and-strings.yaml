@@ -1,0 +1,206 @@
+topic: arrays-and-strings
+questions:
+  - id: rf-0080
+    format: multiple_choice
+    difficulty: easy
+    prompt: A grid with 4 rows and 7 columns is stored row by row in one array. At which index is the cell in row 2, column 5, counting from 0?
+    answer: "19"
+    distractors: ["13", "22", "37"]
+    explanation: Each full row before it holds 7 cells, one for every column, so the index is 2 × 7 + 5. Multiplying by the number of rows is the usual slip.
+    lesson: arrays
+  - id: rf-0081
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What does this Python code print?
+
+      ```python
+      a = [[1], [2]]
+      b = a[:]
+      b[0].append(9)
+      b[1] = [7]
+      print(a)
+      ```
+    answer: "`[[1, 9], [2]]`"
+    distractors: ["`[[1], [2]]`", "`[[1, 9], [7]]`", "`[[1], [7]]`"]
+    explanation: The slice makes a new outer list that holds the same two inner lists. Appending changes a shared inner list, while assigning to `b[1]` only changes which list `b` refers to.
+    lesson: arrays
+  - id: rf-0082
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What does this Python code print?
+
+      ```python
+      a = [2, 2, 3]
+      for x in a:
+          if x == 2:
+              a.remove(x)
+      print(a)
+      ```
+    answer: "`[2, 3]`"
+    distractors: ["`[3]`", "`[2, 2, 3]`", "`[2]`"]
+    explanation: After the first removal the second 2 moves to index 0, but the loop goes on at index 1 and reads 3. Changing a list while you iterate over it skips items.
+    lesson: arrays
+  - id: rf-0083
+    format: multiple_choice
+    difficulty: easy
+    prompt: "A dynamic array holds 10 items and has spare capacity. You insert a new item at index 2, counting from 0. How many of the old items move?"
+    answer: "8"
+    distractors:
+      - "2"
+      - "7"
+      - "10"
+    explanation: "Every item from index 2 to index 9 moves one place right to open a gap, which is 8 items. The two before the gap stay. Inserting near the front therefore costs time in proportion to the length."
+    lesson: arrays
+  - id: rf-0084
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What does this Python code print?
+
+      ```python
+      a = [1]
+      b = a
+      a += [2]
+      a = a + [3]
+      print(b)
+      ```
+    answer: "`[1, 2]`"
+    distractors:
+      - "`[1]`"
+      - "`[1, 2, 3]`"
+      - "`[1, 3]`"
+    explanation: "Both names refer to one list. `a += [2]` extends that list, so `b` sees the change. `a + [3]` builds a new list and only `a` is moved to it."
+    lesson: arrays
+  - id: rf-0085
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What does this Java code print?
+
+      ```java
+      int[][] a = {{1, 2}, {3, 4}};
+      int[][] b = a.clone();
+      b[0][0] = 9;
+      b[1] = new int[] {7, 7};
+      System.out.println(a[0][0] + " " + a[1][0]);
+      ```
+    answer: "`9 3`"
+    distractors: ["`1 3`", "`9 7`", "`1 7`"]
+    explanation: A two-dimensional array is an array of references to rows. `clone` copies only those references, so writing into a row is seen through both, but replacing a row in `b` doesn't change `a`.
+    lesson: arrays
+  - id: rf-0086
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What does this Java code print?
+
+      ```java
+      List<Integer> list = new ArrayList<>(List.of(10, 20, 30));
+      list.remove(1);
+      System.out.println(list);
+      ```
+    answer: "`[10, 30]`"
+    distractors: ["`[20, 30]`", "`[10, 20, 30]`", "`[10, 20]`"]
+    explanation: "`List` has both `remove(int index)` and `remove(Object o)`. An `int` argument selects the index version without boxing, so the item at index 1 goes."
+    lesson: arrays
+  - id: rf-0087
+    format: true_false
+    difficulty: easy
+    prompt: In Python, `a[5:]` returns an empty list when the list `a` has only three items. Give a reason.
+    answer: "true"
+    explanation: A slice clips its bounds to the length of the list, so the result is an empty list. Reading the single item `a[5]` does raise `IndexError`, so a wrong slice bound can pass unnoticed.
+    lesson: arrays
+  - id: rf-0088
+    format: true_false
+    difficulty: medium
+    prompt: In C++, after `v.reserve(100)` on an empty `std::vector`, a pointer to `v[0]` taken after the first `push_back` stays valid through the next 99 calls of `push_back`. Give a reason.
+    answer: "true"
+    explanation: A vector reallocates only when its size would pass its capacity, and `reserve` made the capacity at least 100. The 101st item may move everything and leave the pointer dangling.
+    lesson: arrays
+  - id: rf-0089
+    format: true_false
+    difficulty: medium
+    prompt: In TypeScript, `[...s].length` counts the characters that a reader sees in any string `s`. Give a reason.
+    answer: "false"
+    explanation: Spreading a string splits it into code points. One visible character can be several of them, such as a letter followed by a combining accent, or many emoji. `Intl.Segmenter` splits by grapheme cluster.
+    lesson: strings
+  - id: rf-0090
+    format: multiple_choice
+    difficulty: medium
+    prompt: |
+      What do these two lines print, in order?
+
+      ```java
+      System.out.println("a,b,,".split(",").length);
+      ```
+
+      ```python
+      print(len("a,b,,".split(",")))
+      ```
+    answer: 2, then 4
+    distractors: ["4, then 2", "2, then 2", "4, then 4"]
+    explanation: Java's one-argument `split` drops trailing empty strings. Python's `split` with a separator keeps every empty piece. Java keeps them too if you pass a negative limit.
+    lesson: strings
+  - id: rf-0091
+    format: multiple_choice
+    difficulty: hard
+    prompt: In Python, two strings both display as `é`, yet `==` returns `False`. Neither contains spaces or invisible control characters. What is the most likely cause and fix?
+    answer: They use different code points, so normalize both
+    distractors:
+      - They are different objects, so compare them with `is`
+      - They use different byte orders, so encode both first
+      - They have different memory widths, so convert both
+    explanation: One string can hold the single code point U+00E9 and the other `e` plus a combining accent. `unicodedata.normalize` brings both to one form. `is` tests identity, which is stricter still.
+    lesson: strings
+  - id: rf-0092
+    format: complexity
+    difficulty: easy
+    prompt: You answer q queries, each asking for the sum of a range of a fixed array of n numbers. You may build a helper array first. What is the best total worst-case time?
+    answer: "Θ(n + q)"
+    distractors: ["Θ(n · q)", "Θ(n + q log n)", "Θ(n log n + q)"]
+    explanation: Prefix sums take O(n) to build, and each range sum is then one subtraction. A tree of partial sums also works but costs O(log n) per query, which only pays off when values change.
+    lesson: prefix-sums
+  - id: rf-0093
+    format: complexity
+    difficulty: medium
+    prompt: To find all palindromic substrings, you test every substring of a string of length n separately, moving two indexes inward. What is the worst-case time?
+    answer: Θ(n³)
+    distractors: [Θ(n²), Θ(n⁴), Θ(n² log n)]
+    explanation: There are about n²/2 substrings, and testing one costs time in proportion to its length. In a string of one repeated letter every test runs to the middle. Growing outward from each center takes Θ(n²).
+    lesson: strings
+  - id: rf-0094
+    format: complexity
+    difficulty: hard
+    prompt: The naive search tries every start position and compares left to right until a mismatch. For a text of n copies of `a` and a pattern of m − 1 copies of `a` followed by `b`, with m ≤ n, how many character comparisons does it make?
+    answer: (n − m + 1) · m
+    distractors: [n · m, n + m, (n − m + 1) · (m − 1)]
+    explanation: Each of the n − m + 1 start positions matches m − 1 characters and fails on the last one, so it costs m comparisons. KMP stays linear here by not rereading matched characters.
+    lesson: string-matching
+  - id: rf-0095
+    format: multiple_choice
+    difficulty: hard
+    prompt: "In Knuth-Morris-Pratt, what is the prefix table of the pattern `abacabab`? Each entry is the length of the longest proper prefix that is also a suffix, up to that position."
+    answer: "`0, 0, 1, 0, 1, 2, 3, 2`"
+    distractors: ["`0, 0, 1, 0, 1, 2, 3, 4`", "`0, 0, 1, 0, 1, 2, 3, 0`", "`0, 0, 1, 0, 1, 2, 3, 1`"]
+    explanation: "At the last `b`, the border `aba` can't grow, because the pattern has `c` next. The match falls back to the shorter border `a`, which is followed by `b` and grows to `ab`, of length 2. It doesn't restart from 0."
+    lesson: string-matching
+  - id: rf-0096
+    format: which_structure
+    difficulty: medium
+    prompt: A list of hourly profits, some negative, is fixed. You want the number of contiguous stretches that total exactly k, in one pass. What do you keep while scanning?
+    answer: A hash map counting earlier running totals
+    distractors:
+      - A window that shrinks while its total exceeds k
+      - A sorted array holding the earlier single values
+      - A stack of the positions where the total rose
+    explanation: A stretch totals k when an earlier running total equals the current one minus k. A sliding window relies on the total growing as the window grows, which negative values break.
+    lesson: prefix-sums
+  - id: rf-0097
+    format: flashcard
+    difficulty: medium
+    prompt: In C++ or Java, why is summing a large `int` grid row by row usually much faster than column by column, although both are O(rows × cols)?
+    answer: Row by row reads neighboring memory, which the processor cache has already loaded. Column by column jumps a whole row ahead each time.
+    explanation: A cache loads a block of nearby bytes at once. Big O counts operations and ignores how much each memory access costs. In Java, each row is a separate array.
+    lesson: arrays

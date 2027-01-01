@@ -1,0 +1,189 @@
+topic: backtracking
+questions:
+  - id: rf-0560
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      For `[1, 2, 3]`, which subset is recorded fifth?
+
+      ```python
+      def choose(start, picked):
+          out.append(picked[:])
+          for i in range(start, len(a)):
+              picked.append(a[i])
+              choose(i + 1, picked)
+              picked.pop()
+      ```
+    answer: "`[1, 3]`"
+    distractors: ["`[2]`", "`[2, 3]`", "`[1, 2, 3]`"]
+    explanation: Each call records on entry and then goes deeper before trying the next choice. The order is [], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3].
+    lesson: backtracking
+  - id: rf-0561
+    format: multiple_choice
+    difficulty: easy
+    prompt: A search for n queens places one queen in each row. Which two values of a square `(r, c)` identify its two diagonals?
+    answer: "`r - c` and `r + c`"
+    distractors:
+      - "`r * c` and `r + c`"
+      - "`r - c` and `c - r`"
+      - "`r % c` and `c % r`"
+    explanation: Moving down and right keeps r - c the same, and moving down and left keeps r + c the same. Keeping each in a set makes the attack check constant time. r - c and c - r describe the same diagonal.
+    lesson: backtracking
+  - id: rf-0562
+    format: true_false
+    difficulty: easy
+    prompt: A grid search for a word marks each cell that it uses and never unmarks it after a path fails. It can then say that a word is missing when it is there. Give a reason.
+    answer: "true"
+    explanation: A failed path leaves its cells blocked for every later path, although a later path may need them in a different order. Unmarking when the call returns restores the grid.
+    lesson: backtracking
+  - id: rf-0563
+    format: which_structure
+    difficulty: easy
+    prompt: A Sudoku solver must test quickly whether a digit may go in an empty cell, and undo its placements. Which is the best fit?
+    answer: A set of used digits for every row, column and box
+    distractors:
+      - A list of all the filled cells, in the order filled
+      - A heap of the empty cells, ordered by their position
+      - A trie of the rows that have been completed
+    explanation: The test is three set lookups, and placing or removing a digit updates three sets. A bit mask works as such a set. Scanning a list of filled cells costs much more on every try.
+    lesson: backtracking
+  - id: rf-0564
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      `a` holds different positive integers. What happens if the recursive call below passes `i` instead of `i + 1`?
+
+      ```python
+      def choose(start, left):
+          if left == 0:
+              out.append(picked[:])
+          for i in range(start, len(a)):
+              if a[i] <= left:
+                  picked.append(a[i])
+                  choose(i + 1, left - a[i])
+                  picked.pop()
+      ```
+    answer: Each item can be picked again and again
+    distractors:
+      - The same set is listed once in every order
+      - The last item of the list is never picked
+      - The search never ends for positive items
+    explanation: The next level may start at the same index, so it can take that item once more. The indices still never go backward, so orders don't repeat, and positive items make `left` shrink until no item fits.
+    lesson: backtracking
+  - id: rf-0565
+    format: multiple_choice
+    difficulty: medium
+    prompt: How many different strings can you make by arranging all the letters of `AABC`?
+    answer: "12"
+    distractors: ["16", "18", "24"]
+    explanation: Four distinct letters would give 24 orders. The two As are alike, so each string is counted twice, and 24 / 2 = 12. A search that treats the As as different lists every string twice.
+    lesson: backtracking
+  - id: rf-0566
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A search records every valid string of 3 pairs of parentheses. It tries `(` before `)`. Which string is recorded third?
+    answer: "`(())()`"
+    distractors: ["`()(())`", "`(()())`", "`()()()`"]
+    explanation: "Trying `(` first gives `((()))`, then `(()())`, then `(())()`, then `()(())` and last `()()()`. A `)` is allowed only while fewer `)` than `(` have been placed."
+    lesson: backtracking
+  - id: rf-0567
+    format: complexity
+    difficulty: medium
+    prompt: You list and store every string of length n over an alphabet of k ≥ 2 letters. What is the running time?
+    answer: "Θ(n·kⁿ)"
+    distractors: ["Θ(k·nᵏ)", "Θ(n·k)", "Θ(n²·k)"]
+    explanation: There are kⁿ strings, each of length n to copy. The search tree has fewer than twice kⁿ nodes when k is at least 2, so copying the results dominates.
+    lesson: backtracking
+  - id: rf-0568
+    format: multiple_choice
+    difficulty: medium
+    prompt: How many calls does a search make, including the first, if at each level it either takes or skips the next of 4 items and stops after the fourth?
+    answer: "31"
+    distractors: ["16", "30", "32"]
+    explanation: The levels hold 1, 2, 4, 8 and 16 calls, which sums to 2⁵ - 1 = 31. Only the 16 leaves are complete subsets.
+    lesson: backtracking
+  - id: rf-0569
+    format: multiple_choice
+    difficulty: medium
+    prompt: A plain permutation search on 3 items calls itself once for every partial arrangement, including the empty one and the full ones. How many calls are made?
+    answer: "16"
+    distractors: ["6", "9", "27"]
+    explanation: There is 1 empty arrangement, 3 of length one, 6 of length two and 6 full ones. Counting only the 6 results misses the work in the inner nodes.
+    lesson: backtracking
+  - id: rf-0570
+    format: true_false
+    difficulty: medium
+    prompt: Choosing the empty Sudoku cell with the fewest possible digits next, instead of the first empty cell, can change which solutions the full search finds. Give a reason.
+    answer: "false"
+    explanation: Every solution gives that cell one of its possible digits, and the search tries all of them. The choice of cell changes the shape and size of the search tree, not the set of solutions.
+    lesson: backtracking
+  - id: rf-0571
+    format: true_false
+    difficulty: medium
+    prompt: In Python, if each recursive call receives `path + [x]` instead of appending `x` to `path`, you don't need to pop afterward. Give a reason.
+    answer: "true"
+    explanation: "`path + [x]` builds a new list, so the caller's `path` never changes and there is nothing to undo. The price is a copy of the path on every call."
+    lesson: backtracking
+  - id: rf-0572
+    format: multiple_choice
+    difficulty: medium
+    prompt: Which of these tasks calls for dynamic programming rather than plain backtracking?
+    answer: Count the ways to climb 80 stairs in steps of 1 or 2
+    distractors:
+      - List every subset of a set of 15 different items
+      - List the orders of 8 tasks that obey given rules
+      - Count the ways to place 8 queens with no attacks
+    explanation: "The climbing count has about 4 × 10^16 paths but only 80 different subproblems, so caching removes almost all the work. The listing tasks must produce each result, and the queen search is small and rarely repeats a state."
+    lesson: dynamic-programming
+  - id: rf-0573
+    format: flashcard
+    difficulty: medium
+    prompt: A depth-first traversal marks a vertex visited for good, but a search for all simple paths between two vertices unmarks it on return. Why, and what does it cost?
+    answer: Another path may need the same vertex after a different prefix. The price is that the number of explored paths can be exponential.
+    explanation: Reachability needs each vertex once, which takes O(V + E). Listing paths must revisit vertices, once for every route that leads to them.
+    lesson: depth-first-search
+  - id: rf-0574
+    format: multiple_choice
+    difficulty: hard
+    prompt: A search looks for subsets of positive integers that add up to exactly T. Which rule can safely cut a branch at once?
+    answer: The sum so far plus everything left is below T
+    distractors:
+      - The sum so far plus the largest item left is below T
+      - The next item doesn't divide what is still missing
+      - The sum so far is below T/2 with half the items used
+    explanation: If even all remaining items can't reach T, no subset of them can. The largest item alone says nothing about several items together, and the other two rules discard reachable totals.
+    lesson: backtracking
+  - id: rf-0575
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      This lists the orders of `abc` by swapping. In which place is `cba` listed?
+
+      ```python
+      def permute(a, k):
+          if k == len(a):
+              out.append("".join(a))
+          for i in range(k, len(a)):
+              a[k], a[i] = a[i], a[k]
+              permute(a, k + 1)
+              a[k], a[i] = a[i], a[k]
+      ```
+    answer: Fifth
+    distractors: [Third, Fourth, Sixth]
+    explanation: The order is abc, acb, bac, bca, cba, cab. When c is swapped to the front the rest reads b, a, because a moved to c's old place. So the list isn't in alphabetical order.
+    lesson: backtracking
+  - id: rf-0576
+    format: flashcard
+    difficulty: hard
+    prompt: You must split numbers into groups with equal sums by placing one number at a time into a group. Why place the largest numbers first?
+    answer: Large numbers fit in few places, so impossible choices fail near the root of the search tree, where cutting a branch removes the most work.
+    explanation: Small numbers fit almost anywhere. Placed first, they create many partial solutions that only fail much deeper. The worst case stays exponential.
+    lesson: backtracking
+  - id: rf-0577
+    format: true_false
+    difficulty: hard
+    prompt: A search puts items into k equal boxes of the same target. If an item put in one empty box leads nowhere, trying it in another empty box can't help. Give a reason.
+    answer: "true"
+    explanation: Empty boxes are interchangeable. Any solution with the item in another empty box becomes one with it in the first after renaming the two boxes, so it was already ruled out.
+    lesson: backtracking

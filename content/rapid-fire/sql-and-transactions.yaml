@@ -1,0 +1,270 @@
+topic: sql-and-transactions
+questions:
+  - id: rf-1040
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      The column `x` holds four values: 5, 5, `NULL` and 7. What does this query return, in order?
+
+      ```sql
+      SELECT count(*), count(x), count(DISTINCT x) FROM t;
+      ```
+    answer: 4, 3, 2
+    distractors: ["4, 4, 3", "4, 3, 3", "3, 3, 2"]
+    explanation: "`count(*)` counts rows. `count(x)` counts values that aren't `NULL`. `count(DISTINCT x)` counts the different values among those, here 5 and 7."
+    lesson: sql
+  - id: rf-1041
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      The `int` column `x` of table `t` has no value above 100. What does this query return in PostgreSQL?
+
+      ```sql
+      SELECT count(*), sum(x) FROM t WHERE x > 100;
+      ```
+    answer: One row with 0 and `NULL`
+    distractors: ["One row with 0 and 0", "One row with `NULL` and `NULL`", "No rows at all"]
+    explanation: An aggregate query without `GROUP BY` always returns one row. Counting nothing gives 0, but a sum of no values is `NULL`. Use `coalesce(sum(x), 0)` if you need a number.
+    lesson: sql
+  - id: rf-1042
+    format: true_false
+    difficulty: hard
+    prompt: In PostgreSQL, a column declared `qty int CHECK (qty > 0)`, without `NOT NULL`, accepts an insert of `NULL`. Give a reason.
+    answer: "true"
+    explanation: A check fails only when its condition is false. `NULL > 0` is unknown, so the row passes. This is the reverse of `WHERE`, which drops unknown rows. Add `NOT NULL` to require a value.
+    lesson: sql
+  - id: rf-1043
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      Table `l` has the `k` values 1, `NULL` and 2. Table `r` has 1, `NULL` and 3. How many rows does this query return?
+
+      ```sql
+      SELECT * FROM l JOIN r ON l.k = r.k;
+      ```
+    answer: "1"
+    distractors: ["0", "2", "3"]
+    explanation: Only 1 matches 1. The comparison `NULL = NULL` is unknown, not true, so the two `NULL` rows don't join. A join keeps only rows for which the condition is true.
+    lesson: sql
+  - id: rf-1044
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      `staff(dept, salary)` holds these rows: department a has salaries 120, 90 and 150; b has 200 and 80; c has 110, 130 and 100. Which departments does this return?
+
+      ```sql
+      SELECT dept FROM staff
+      WHERE salary > 100
+      GROUP BY dept
+      HAVING count(*) >= 2
+      ORDER BY dept;
+      ```
+    answer: a and c
+    distractors: ["a, b and c", "c only", "a only"]
+    explanation: "`WHERE` removes rows first, leaving two salaries in a, one in b and two in c. `HAVING` then filters the groups. Counting before the filter would wrongly keep b."
+    lesson: sql
+  - id: rf-1045
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      The rows `(id, v)` are (1, 10), (2, 20) and (3, 30). What are the values of `z` in id order in PostgreSQL?
+
+      ```sql
+      SELECT id, last_value(v) OVER (ORDER BY id) AS z FROM t ORDER BY id;
+      ```
+    answer: 10, 20, 30
+    distractors: ["30, 30, 30", "10, 10, 10", "20, 30, 30"]
+    explanation: With `ORDER BY` and no frame clause, the window ends at the current row and its ties, so the last value is the row's own. For the last value of the whole set, extend the frame to `UNBOUNDED FOLLOWING`.
+    lesson: sql
+  - id: rf-1046
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      The `salary` values are 90, 90, 80, 80 and 70. How many rows does this query count?
+
+      ```sql
+      SELECT count(*) FROM (
+          SELECT dense_rank() OVER (ORDER BY salary DESC) AS r FROM staff
+      ) AS ranked
+      WHERE r <= 2;
+      ```
+    answer: "4"
+    distractors: ["2", "3", "5"]
+    explanation: "`dense_rank` gives 1, 1, 2, 2, 3, so four rows pass. `rank` would give 1, 1, 3, 3, 5 and keep two. `row_number` numbers every row and also keeps two."
+    lesson: sql
+  - id: rf-1047
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      The column `c` of table `t` holds `'x'`, `NULL` and `NULL`. How many rows does this return?
+
+      ```sql
+      SELECT c, count(*) FROM t GROUP BY c;
+      ```
+    answer: "2"
+    distractors: ["1", "3", "0"]
+    explanation: Although `NULL = NULL` is unknown, `GROUP BY` puts all `NULL` values into one group. So there is a group for `'x'` with 1 row and a group for `NULL` with 2.
+    lesson: sql
+  - id: rf-1048
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      A table's `guests` value is 6, with a limit of 8. Both sessions use PostgreSQL's Read Committed level.
+
+      ```sql
+      -- A: BEGIN;
+      UPDATE booking SET guests = guests + 2 WHERE id = 1 AND guests + 2 <= 8;
+      -- B: BEGIN;
+      UPDATE booking SET guests = guests + 1 WHERE id = 1 AND guests + 1 <= 8;
+      -- A: COMMIT;  then B: COMMIT;
+      ```
+
+      What happens to B's update?
+    answer: It waits for A, then updates no row
+    distractors:
+      - It waits for A, then sets `guests` to 9
+      - It waits for A, then writes 7 over A's 8
+      - It fails at once with a serialization error
+    explanation: B must wait for the row that A changed. After A commits, PostgreSQL checks the condition again on the new version, where 8 + 1 is too many. Check the row count, since zero rows is not an error.
+    lesson: transactions
+  - id: rf-1049
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      Table `n` has 1 row. Both sessions use PostgreSQL. Each insert commits at once.
+
+      ```text
+      A: BEGIN ISOLATION LEVEL REPEATABLE READ;
+      B: INSERT INTO n VALUES (2);
+      A: SELECT count(*) FROM n;
+      B: INSERT INTO n VALUES (3);
+      A: SELECT count(*) FROM n;
+      ```
+
+      What are A's two counts?
+    answer: 2 and 2
+    distractors: ["1 and 1", "2 and 3", "1 and 3"]
+    explanation: The snapshot is taken at the first query of the transaction, not at `BEGIN`, so the first insert is visible. The second commits after the snapshot and stays hidden.
+    lesson: transactions
+  - id: rf-1050
+    format: true_false
+    difficulty: medium
+    prompt: In PostgreSQL, while one transaction holds a row with `SELECT ... FOR UPDATE`, a plain `SELECT` of that row in another transaction returns without waiting for the first one to end. Give a reason.
+    answer: "true"
+    explanation: A plain read takes no row lock. It returns the version that is committed in its snapshot. Another `FOR UPDATE`, or an `UPDATE` or `DELETE` of the row, would wait.
+    lesson: transactions
+  - id: rf-1051
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      Table `claim` has no unique constraint and no row for seat 5. Two PostgreSQL transactions at Read Committed each run this, both selecting before either commits:
+
+      ```sql
+      SELECT * FROM claim WHERE seat = 5 FOR UPDATE;
+      -- no row found, so:
+      INSERT INTO claim (seat) VALUES (5);
+      COMMIT;
+      ```
+
+      What is the result?
+    answer: Both commit, and seat 5 has two rows
+    distractors:
+      - The second `SELECT` waits, then finds the row
+      - The second `INSERT` fails with a lock error
+      - The two transactions deadlock, and one aborts
+    explanation: "`FOR UPDATE` locks the rows that it returns. It returned none, so there is nothing to wait on. A unique constraint on `seat` makes the second insert fail."
+    lesson: transactions
+  - id: rf-1052
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      Table `k(id int PRIMARY KEY)` is empty. In PostgreSQL, without savepoints, a client sends each statement and ignores errors:
+
+      ```sql
+      BEGIN;
+      INSERT INTO k VALUES (1);
+      INSERT INTO k VALUES (1);
+      INSERT INTO k VALUES (2);
+      COMMIT;
+      ```
+
+      How many rows does `k` hold afterward?
+    answer: "0"
+    distractors: ["1", "2", "3"]
+    explanation: The second insert fails and aborts the whole transaction. PostgreSQL then rejects the third insert, and `COMMIT` rolls back. Some other databases undo only the failed statement.
+    lesson: transactions
+  - id: rf-1053
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      The column `x` holds 30, `NULL`, `NULL` and 60. What do the two averages give?
+
+      ```sql
+      SELECT avg(x), avg(coalesce(x, 0)) FROM t;
+      ```
+    answer: 45 and 22.5
+    distractors: ["22.5 and 22.5", "45 and 45", "`NULL` and 22.5"]
+    explanation: "`avg` skips `NULL` values, so the first is 90 / 2. `coalesce` turns each `NULL` into 0 first, so the second is 90 / 4. Choose by what a missing value means in your data."
+    lesson: sql
+  - id: rf-1054
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A row has `free` set to 10. In PostgreSQL:
+
+      ```text
+      B: BEGIN ISOLATION LEVEL REPEATABLE READ;  SELECT free FROM room;
+      A: UPDATE room SET free = free - 1;        -- commits
+      B: UPDATE room SET free = free - 2;
+      ```
+
+      What happens to B's update?
+    answer: It fails with a serialization error
+    distractors:
+      - It succeeds, and `free` becomes 7
+      - It succeeds, and `free` becomes 8
+      - It succeeds but updates no row
+    explanation: B's snapshot is older than A's change to the same row, so PostgreSQL refuses to update it and B must retry the whole transaction. At Read Committed, B would subtract from the new value and get 7.
+    lesson: transactions
+  - id: rf-1055
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      A SQLite database is in WAL mode. Connection A has a busy timeout of 3 s.
+
+      ```text
+      A: BEGIN;  SELECT x FROM t;
+      B: UPDATE t SET x = 2;   -- commits
+      A: UPDATE t SET x = x + 10;
+      ```
+
+      What happens to A's update?
+    answer: It fails at once, and A must restart its transaction
+    distractors:
+      - It waits 3 s and then succeeds, giving `x = 12`
+      - It succeeds at once on A's old value of `x`
+      - It waits until B's connection is closed
+    explanation: A's snapshot is older than the latest commit, so A can't become the writer. Waiting can't help, and the error is `SQLITE_BUSY_SNAPSHOT`. Start a transaction that will write with `BEGIN IMMEDIATE`.
+    lesson: transactions
+  - id: rf-1056
+    format: true_false
+    difficulty: medium
+    prompt: |-
+      A transfer in PostgreSQL debits one account and credits another in one transaction. At Read Committed, a single `SELECT sum(balance) FROM account` in another session can include the debit but not the credit. Give a reason.
+    answer: "false"
+    explanation: One statement reads one snapshot, so it sees the whole transaction or none of it. Two separate statements can see different snapshots, so reading the two accounts one by one can show a half-done total.
+    lesson: transactions
+  - id: rf-1057
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      Table `a` holds `x` values 1, 1 and 2. Table `b` holds 2 and 3. How many rows does each query return, first with `UNION`, then with `UNION ALL`?
+
+      ```sql
+      SELECT x FROM a UNION SELECT x FROM b;
+      SELECT x FROM a UNION ALL SELECT x FROM b;
+      ```
+    answer: 3 and 5
+    distractors: ["4 and 5", "5 and 3", "3 and 4"]
+    explanation: "`UNION` removes duplicate rows from the combined result, also duplicates that came from the same table, leaving 1, 2 and 3. `UNION ALL` keeps all 5."
+    lesson: sql

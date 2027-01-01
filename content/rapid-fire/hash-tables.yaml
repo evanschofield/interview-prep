@@ -4,8 +4,8 @@ questions:
     format: complexity
     difficulty: easy
     prompt: What is the average time to look up a key in a hash table with n entries, assuming a good hash function and a bounded load factor?
-    answer: O(1)
-    distractors: [O(log n), O(n), O(n log n)]
+    answer: "Θ(1)"
+    distractors: ["Θ(log n)", "Θ(n)", "Θ(n log n)"]
     explanation: An even spread leaves a constant expected number of entries per bucket, so a lookup does a constant expected number of comparisons.
     lesson: hash-tables
   - id: rf-0002
@@ -63,8 +63,8 @@ questions:
     format: complexity
     difficulty: easy
     prompt: You count how often each of n short words appears by using a hash map. What is the expected total time, assuming a good hash function and a bounded word length?
-    answer: O(n)
-    distractors: [O(n√n), O(n log n), O(n²)]
+    answer: "Θ(n)"
+    distractors: ["Θ(n√n)", "Θ(n log n)", "Θ(n²)"]
     explanation: Each word needs one lookup and one update, both constant time on average. n words therefore take O(n).
     lesson: hash-tables
   - id: rf-0123
@@ -115,8 +115,8 @@ questions:
     format: complexity
     difficulty: medium
     prompt: A hash table uses chaining with plain linked lists. You insert n distinct keys that all have the same hash value, and each insert first checks for a duplicate. What is the total time?
-    answer: O(n²)
-    distractors: [O(n), O(n log n), O(n³)]
+    answer: "Θ(n²)"
+    distractors: ["Θ(n)", "Θ(n log n)", "Θ(n³)"]
     explanation: All keys share one chain, and growing the table can't separate equal hash values. The inserts compare 0, 1, and so on up to n − 1 keys, which totals O(n²).
     lesson: hash-tables
   - id: rf-0129
@@ -165,8 +165,8 @@ questions:
     format: complexity
     difficulty: hard
     prompt: An open-addressing table has load factor α < 1. Assuming uniform hashing (not linear probing) and no deletions, how does the expected number of probes of an unsuccessful search grow?
-    answer: O(1/(1 − α))
-    distractors: [O(1 + α), O(1/α), O(log(1/(1 − α)))]
+    answer: "Θ(1/(1 − α))"
+    distractors: ["Θ(1 + α)", "Θ(1/α)", "Θ(log(1/(1 − α)))"]
     explanation: Probe i + 1 happens only if the first i slots probed are full, which has a chance of at most α^i. Adding these chances for i = 0, 1, 2 and so on gives at most 1/(1 − α).
     lesson: hash-tables
   - id: rf-0134

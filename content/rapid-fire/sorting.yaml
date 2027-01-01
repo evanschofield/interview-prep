@@ -1,0 +1,187 @@
+topic: sorting
+questions:
+  - id: rf-0400
+    format: multiple_choice
+    difficulty: easy
+    prompt: Insertion sort orders `[5, 2, 8, 1, 9, 3]` from smallest to largest. What does the array look like just after the value 1 has been inserted?
+    answer: "`[1, 2, 5, 8, 9, 3]`"
+    distractors:
+      - "`[1, 2, 3, 8, 9, 5]`"
+      - "`[1, 2, 8, 5, 9, 3]`"
+      - "`[1, 2, 3, 5, 8, 9]`"
+    explanation: Insertion sort keeps the items it has seen in order and hasn't looked at the rest. After inserting 1, the first four items are 1, 2, 5, 8, and 9 and 3 are untouched.
+    lesson: simple-sorts
+  - id: rf-0401
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      In Python, what does this print?
+
+      ```python
+      print(sorted([10, 1, 5, 40], key=str))
+      ```
+    answer: "`[1, 10, 40, 5]`"
+    distractors: ["`[1, 5, 10, 40]`", "`[5, 40, 10, 1]`", "`[10, 1, 5, 40]`"]
+    explanation: The key turns each number into a string, and strings compare character by character. "10" comes before "5" because "1" is less than "5". The list still holds the numbers.
+    lesson: quicksort
+  - id: rf-0402
+    format: true_false
+    difficulty: easy
+    prompt: Top-down merge sort, without shortcuts, makes fewer comparisons than insertion sort on every list of 1000 distinct numbers. Give a reason.
+    answer: "false"
+    explanation: On a list that is already sorted, insertion sort makes 999 comparisons, one for each new item. Merge sort still splits and merges at every level and needs several thousand.
+    lesson: simple-sorts
+  - id: rf-0403
+    format: multiple_choice
+    difficulty: easy
+    prompt: You want a table ordered by department and, within each department, by name. You may sort twice with a stable sort. Which order of passes works?
+    answer: First by name, then by department
+    distractors:
+      - First by department, then by name
+      - Either order gives the same table
+      - Neither, since two passes lose one key
+    explanation: The last pass decides the main order. It is stable, so rows of one department keep the name order from the pass before. Sorting by name last scatters the departments.
+    lesson: simple-sorts
+  - id: rf-0404
+    format: multiple_choice
+    difficulty: easy
+    prompt: Exam scores are integers from 0 to 100, and you must sort ten million of them. Which method has the lowest worst-case time complexity?
+    answer: Counting sort
+    distractors: [Merge sort, Heap sort, Insertion sort]
+    explanation: "Counting sort keeps one counter for each of the 101 possible scores, adds 1 to a counter for every exam, then writes each score as often as it was counted. That is Θ(n + 101), so linear. The others compare scores, which needs at least about n log n comparisons in the worst case."
+    lesson: merge-sort
+  - id: rf-0405
+    format: multiple_choice
+    difficulty: medium
+    prompt: What is the largest number of comparisons that the merge step needs to merge two sorted lists of 4 items each?
+    answer: "7"
+    distractors: ["8", "12", "16"]
+    explanation: Every comparison moves one item to the output, and the last item moves without one, so at most 8 - 1 comparisons are needed. That happens when the two lists interleave to the very end.
+    lesson: merge-sort
+  - id: rf-0406
+    format: multiple_choice
+    difficulty: medium
+    prompt: A sort is running on `[7, 4, 6, 2, 5, 1, 3]`. After two passes of its outer loop the array is `[1, 2, 6, 4, 5, 7, 3]`. Which sort is it?
+    answer: Selection sort
+    distractors: [Insertion sort, Bubble sort, Merge sort]
+    explanation: The two smallest values are already in their final places, and each got there by one swap. After two passes, insertion sort would have ordered only the first three items, and bubble sort would have moved 6 and 7 to the end.
+    lesson: simple-sorts
+  - id: rf-0407
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      This Lomuto partition uses the last item as the pivot. What is `a` after `partition([8, 3, 9, 4, 7, 5])`?
+
+      ```python
+      def partition(a):
+          pivot, store = a[-1], 0
+          for i in range(len(a) - 1):
+              if a[i] < pivot:
+                  a[store], a[i] = a[i], a[store]
+                  store += 1
+          a[store], a[-1] = a[-1], a[store]
+      ```
+    answer: "`[3, 4, 5, 8, 7, 9]`"
+    distractors:
+      - "`[3, 4, 5, 7, 8, 9]`"
+      - "`[4, 3, 5, 8, 7, 9]`"
+      - "`[3, 4, 5, 9, 7, 8]`"
+    explanation: 3 and 4 are swapped to the front, which moves 8 to position 3, and then the pivot changes places with 9. Partitioning doesn't sort either side, so 8 stays before 7.
+    lesson: quicksort
+  - id: rf-0408
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      `partition(a, lo, hi)` takes the last item of `a[lo:hi]` as the pivot, moves the smaller items before it and returns the pivot's final index. What is wrong with this quicksort?
+
+      ```python
+      def quicksort(a, lo, hi):
+          if hi - lo > 1:
+              p = partition(a, lo, hi)
+              quicksort(a, lo, p)
+              quicksort(a, p, hi)
+      ```
+    answer: A call can repeat its own range forever
+    distractors:
+      - The item just before the pivot is never sorted
+      - The pivot can move away from its final index
+      - It always needs a second array of n items
+    explanation: The second call includes the pivot. With [7, 7], no item is smaller than the pivot, so p equals lo and the call gets the same range and the same array again. It must start at p + 1.
+    lesson: quicksort
+  - id: rf-0409
+    format: which_structure
+    difficulty: medium
+    prompt: Each item of a long stream is at most k positions away from its place in sorted order. You want to output the items sorted as they arrive, in O(n log k) time. Which structure fits best?
+    answer: A min-heap of k + 1 items
+    distractors:
+      - A max-heap of k + 1 items
+      - A stack of the last k items
+      - A hash map of the last k items
+    explanation: The next item in sorted order is always among the next k + 1 that haven't been output. A min-heap returns the smallest of them in O(log k).
+    lesson: heaps
+  - id: rf-0410
+    format: true_false
+    difficulty: medium
+    prompt: Because every comparison sort needs Ω(n log n) comparisons in the worst case, no way of sorting can run faster than that. Give a reason.
+    answer: "false"
+    explanation: "The bound covers only sorts that learn about keys by comparing them. Counting sort counts each value in an array, using the value as the index. Radix sort groups keys by one digit at a time. With a small range of values or short keys, both take linear time."
+    lesson: merge-sort
+  - id: rf-0411
+    format: flashcard
+    difficulty: medium
+    prompt: Radix sort orders three-digit numbers by the last digit, then the middle one, then the first. Why must the passes after the first be stable?
+    answer: A later pass must keep the order of numbers with the same digit, because that order was set by the earlier, less significant digits.
+    explanation: "Each pass groups the numbers by one digit only. With 121 and 123, the pass on the last digit puts 121 first. Their other digits are equal, so the later passes must not swap them. A stable pass keeps items with equal digits in the order they already have."
+    lesson: merge-sort
+  - id: rf-0412
+    format: multiple_choice
+    difficulty: medium
+    prompt: A file of records is 50 GB, and the computer can use 4 GB of memory. Which approach suits sorting it?
+    answer: Sort chunks that fit in memory, then merge them
+    distractors:
+      - Run quicksort on the file, swapping on disk
+      - Build one heap over all of the records in memory
+      - Run insertion sort, keeping one record in memory
+    explanation: External merge sort reads and writes mostly in long sequential runs, which disks do well. Quicksort and insertion sort would make scattered or repeated disk accesses, and a heap of everything doesn't fit.
+    lesson: merge-sort
+  - id: rf-0413
+    format: true_false
+    difficulty: medium
+    prompt: In Python, `sorted(rows, key=f, reverse=True)` returns rows with equal keys in their original order. Give a reason.
+    answer: "true"
+    explanation: The Python documentation says that `reverse=True` keeps the sort stable. Sorting ascending and then reversing the list would give a different result, because it flips the rows with equal keys.
+    lesson: merge-sort
+  - id: rf-0414
+    format: multiple_choice
+    difficulty: hard
+    prompt: In Java, the comparator `(a, b) -> a - b` sorts `Integer` values. For which pair does it give the wrong order?
+    answer: "-2000000000 and 2000000000"
+    distractors:
+      - "-2000000000 and -1000000000"
+      - "0 and 2147483647"
+      - "1000000000 and 2000000000"
+    explanation: The true difference, -4000000000, doesn't fit in an `int` and wraps to a positive number. The other differences fit. Use `Integer.compare(a, b)`.
+    lesson: quicksort
+  - id: rf-0415
+    format: true_false
+    difficulty: hard
+    prompt: In C++, passing `[](int a, int b) { return a <= b; }` to `std::sort` is a safe way to sort values that may repeat. Give a reason.
+    answer: "false"
+    explanation: The comparison must be a strict weak ordering, so it must return false for two equal values. With `<=` it says that each comes before the other, and the behavior of `std::sort` is undefined.
+    lesson: quicksort
+  - id: rf-0416
+    format: multiple_choice
+    difficulty: hard
+    prompt: What is the smallest number of comparisons that is enough to sort any 4 distinct items in the worst case?
+    answer: "5"
+    distractors: ["6", "8", "12"]
+    explanation: There are 24 possible orders, and 4 yes-or-no answers distinguish at most 16. Five suffice. Sort two pairs, compare the two smaller and the two larger items, then compare the two in the middle.
+    lesson: merge-sort
+  - id: rf-0417
+    format: complexity
+    difficulty: hard
+    prompt: In a list of n distinct numbers, every number is at most 3 positions from its sorted position. What is the running time of insertion sort on it?
+    answer: "Θ(n)"
+    distractors: ["Θ(n log n)", "Θ(n²)", "Θ(n³)"]
+    explanation: Insertion sort takes about n steps plus one shift per pair in the wrong order. Each item can be out of order only with items near it, at most a constant number, so the shifts are O(n).
+    lesson: simple-sorts

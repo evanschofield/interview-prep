@@ -5,14 +5,20 @@
 ## Phase 2
 
 - Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The design review shows the drawing.
-- Running again since 2026-12-31, after a usage limit. The user chose the full content plan. The work is in the worktrees of the agents. State when it stopped:
-  - `llm-engineer` (evaluates `small` and `8gb`): unfinished, uncommitted changes to `guard.go` and `prompt.go`, and a temporary test. No results reported. The container `tutor-eval` is stopped.
-  - `dataset-importer`: 6 commits, plus an uncommitted import and report. Its last run ended before a safety check, so review its work closely. The strict filters left 534 problems, and the brief asks for at least 1,000. The agent finishes this import, then looks at the subsets that the brief doesn't exclude.
-  - Algorithm lessons batch 2 (`lesson-051` to `lesson-059`): 5 committed, `dynamic-programming` started. Needs a review.
-  - Design prompts batch 3 (`sd-020` to `sd-026`): written and reviewed. No fix is committed yet. The findings include `sd-016`, which is already merged: a crash could leave a withdrawn photo visible.
-  - Core problems batch 1 (`core-0023` to `core-0029`, `core-0040` to `core-0042`): written. The review stopped before it reported.
+- The user chose the full content plan on 2026-12-31. State of the running work, none of it merged:
+  - `llm-engineer` runs the final evaluation of `small`, `8gb` and `12gb`. Don't merge its commit `07a1988` before Gemma's cases have run again.
+  - `dataset-importer`: finished its third round. The bank has 315 problems (296 easy, 19 medium, no hard ones). Each has a second solution that agrees with the reference solution on random inputs, and seven wrong reference solutions are corrected. A third independent review found 0 faulty problems in a new sample of 50 and no wrong solution. The agent is making the last small fixes and runs the import again before the merge. The user decided on 2026-12-31 to keep the full set: every problem that passes stays, with the filter for trivial exercises off. The brief asks for 1,000, which this dataset can't provide in good quality.
+  - When the bank is merged: run the importer again, update `ATTRIBUTION.md`, and add the importer's `ruff` and `pytest` to `just check` and CI.
+  - Rapid fire: the last seven topics are written and in review (126 questions): `operating-systems`, `concurrency`, `networking`, `object-oriented-design`, `testing-and-git`, `security` and `interview-skills`.
+  - Core problems batch 2 (`core-0043` to `core-0048`, `core-0060` to `core-0068`): written, in review.
+  - Core problems batch 3 (`core-0080` to `core-0088`, `core-0340` to `core-0345`): written, waiting for review.
+  - Core problems batch 4 (`core-0100` to `core-0109` on binary search, `core-0200` to `core-0205` on intervals): being written.
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
-- Merged after review: 8 pilot problems, 34 lessons (5 pilot, 3 foundations, 16 data structures, 10 algorithms), 18 design prompts and 15 rapid fire questions. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
+- Merged after review: 18 core problems besides the 3 samples, 73 lessons besides the sample (5 pilot, 3 foundations, 16 data structures, 19 algorithms, 4 interview, 13 system design, 13 core computer science), 25 design prompts and 416 rapid fire questions besides the samples. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
+- All 26 design prompts are merged. Easy ones are still scarce (4 of 26). After the last review of batch 3, `sd-016` was redesigned and `sd-020` to `sd-026` got small fixes. The lead read `sd-016`, `sd-022` and `sd-024` in full, but no reviewer saw these last changes.
+- The user approved pushing and merging to GitHub on 2026-12-31. The repository is public. Push after `just check` passes.
+- The first runs on GitHub failed in several places. Fixed: a data race in a manager test, image scans that couldn't find their image, a loose text match in a browser test, and a window that could scroll as a whole because of hidden text. `backend/internal/execution` with the sandbox failed once on `f326b7b` for an unknown reason and has passed since.
+- Docker's engine stopped on this computer at 12:08 on 2026-12-31, probably a crash. It runs again since the afternoon. Jobs use at most two sandbox processes each.
 - Every batch gets an independent review before it is merged. Rapid fire questions wait for the lessons that they link to.
 - Originality is partly checked by web search: the 8 pilot problems, 18 design prompts, and the main comparisons or examples in 2 pilot lessons and 5 lessons of batch 1, and 4 of the new comparisons in the second data structure batch. The rest still needs a search before the release. Open points:
   - `holiday-rail-sale` (`sd-014`) shares its topic with the common "Design 12306" exercise. Compared with the one published text that could be read in full: seat model, entry, holds and payment all differ, so it stays.

@@ -1,0 +1,166 @@
+topic: greedy-and-intervals
+questions:
+  - id: rf-0520
+    format: multiple_choice
+    difficulty: easy
+    prompt: "Parcels of 4, 4, 6 and 6 kg arrive in that order. Each goes into the first box with room, and a box holds 10 kg. How many boxes does this use, and how few are possible?"
+    answer: "3 used, 2 possible"
+    distractors:
+      - "2 used, 2 possible"
+      - "3 used, 3 possible"
+      - "4 used, 2 possible"
+    explanation: "The two 4s share the first box, and then each 6 needs a box of its own. Pairing each 4 with a 6 fills two boxes exactly. A choice that looks good now can waste room that later parcels need."
+    lesson: greedy
+  - id: rf-0521
+    format: multiple_choice
+    difficulty: easy
+    prompt: To fit as many non-overlapping sessions as possible, a program takes, in order of start time, every session that doesn't collide. On which set of half-open sessions does this fail?
+    answer: "`[0,10)`, `[1,2)`, `[3,4)`"
+    distractors:
+      - "`[0,2)`, `[3,5)`, `[6,8)`"
+      - "`[0,3)`, `[2,5)`, `[4,7)`"
+      - "`[0,2)`, `[1,9)`, `[3,4)`"
+    explanation: The long session starts first and blocks both short ones, giving 1 instead of 2. Ordering by end time avoids this, because an early end leaves the most room.
+    lesson: greedy
+  - id: rf-0522
+    format: multiple_choice
+    difficulty: easy
+    prompt: Merge the closed intervals `[5,7]`, `[1,3]`, `[8,10]`, `[2,4]` and `[6,6]`, combining any that share a point. What is the result?
+    answer: "`[1,4]`, `[5,7]`, `[8,10]`"
+    distractors:
+      - "`[1,10]`"
+      - "`[1,4]`, `[5,10]`"
+      - "`[1,3]`, `[2,4]`, `[5,7]`, `[8,10]`"
+    explanation: Sorted by start, [2,4] joins [1,3] and [6,6] lies inside [5,7]. No point is shared by [1,4] and [5,7], or by [5,7] and [8,10], so three blocks remain.
+    lesson: intervals
+  - id: rf-0523
+    format: multiple_choice
+    difficulty: easy
+    prompt: Bookings are half-open `[1,5)`, `[2,6)`, `[5,9)`, `[6,8)` and `[3,4)`. What is the largest number active at the same moment?
+    answer: "3"
+    distractors: ["2", "4", "5"]
+    explanation: At time 3 the bookings [1,5), [2,6) and [3,4) are all active. At 5 the first one ends just as [5,9) starts, so the count doesn't rise above three later.
+    lesson: intervals
+  - id: rf-0524
+    format: complexity
+    difficulty: easy
+    prompt: You have n intervals that are already sorted by start. What is the time to merge all that overlap?
+    answer: "Θ(n)"
+    distractors: ["Θ(n log n)", "Θ(n²)", "Θ(log n)"]
+    explanation: One pass compares each interval with the block built so far and either stretches it or starts a new one. The usual O(n log n) is the sort, which is already done.
+    lesson: intervals
+  - id: rf-0525
+    format: multiple_choice
+    difficulty: medium
+    prompt: "An inspector can visit at any instants. Each machine must be seen at least once while it runs: during `[1,4]`, `[3,6]`, `[5,8]` or `[7,9]` (closed). What is the fewest visits?"
+    answer: "2"
+    distractors: ["1", "3", "4"]
+    explanation: Visit at the earliest end, 4, which covers the first two. The earliest end of those left is 8, which covers both. No single instant lies in both [1,4] and [7,9].
+    lesson: greedy
+  - id: rf-0526
+    format: multiple_choice
+    difficulty: medium
+    prompt: "A cashier has as many coins worth 1, 5 and 12 as needed, and always gives the largest coin that still fits. For which amount does this use more coins than necessary?"
+    answer: "15"
+    distractors: ["13", "17", "24"]
+    explanation: "For 15, the cashier gives 12 and three 1s, which is four coins, although three 5s are enough. For 13, 17 and 24 the largest-coin rule uses the fewest coins possible."
+    lesson: greedy
+  - id: rf-0527
+    format: multiple_choice
+    difficulty: medium
+    prompt: You may take any fraction of a sack. The capacity is 10 kg, and the sacks weigh 6 kg (worth 30), 5 kg (worth 20) and 4 kg (worth 12). What is the largest total value?
+    answer: "46"
+    distractors: ["42", "50", "62"]
+    explanation: Take by value per kilogram, 5 then 4 then 3. All of the first sack gives 30, and 4 of the 5 kg of the second give 16. With whole sacks only, the best would be 42.
+    lesson: greedy
+  - id: rf-0528
+    format: which_structure
+    difficulty: medium
+    prompt: Meetings are processed by start time, and each takes any room that is free. Which structure best tells you quickly which room frees up first?
+    answer: A min-heap of the rooms' end times
+    distractors:
+      - A max-heap of the rooms' end times
+      - A stack of the rooms' end times
+      - A queue of the rooms in opening order
+    explanation: If even the room with the earliest end is still busy, all are, and you open another. Rooms don't free up in the order they opened, so a queue or stack gives wrong counts.
+    lesson: intervals
+  - id: rf-0529
+    format: multiple_choice
+    difficulty: medium
+    prompt: You repeatedly merge the two smallest files, and each merge costs the sum of their sizes. What is the total cost for files of sizes 2, 3, 4 and 6?
+    answer: "29"
+    distractors: ["15", "30", "39"]
+    explanation: Merge 2 and 3 for 5, then 4 and 5 for 9, then 6 and 9 for 15, a total of 29. 15 is only the last merge.
+    lesson: greedy
+  - id: rf-0530
+    format: true_false
+    difficulty: medium
+    prompt: Non-empty half-open intervals are sorted by start. If none overlaps the one right after it, then no two of them overlap at all. Give a reason.
+    answer: "true"
+    explanation: Each interval ends at or before the next one starts, and later starts are no earlier. So it ends before every later interval begins.
+    lesson: intervals
+  - id: rf-0531
+    format: multiple_choice
+    difficulty: medium
+    prompt: Each booking has a start, an end and a fee, and no two accepted bookings may overlap. You want the largest total fee. Which method works for every input?
+    answer: Sort by end, then use dynamic programming
+    distractors:
+      - Take the highest fee that still fits, repeatedly
+      - Take the earliest end that still fits, repeatedly
+      - Take the highest fee per hour that still fits
+    explanation: For each booking, compare skipping it with taking its fee plus the best total for bookings that end before it starts, found by binary search. Each greedy rule can be beaten by some choice of fees.
+    lesson: greedy
+  - id: rf-0532
+    format: multiple_choice
+    difficulty: medium
+    prompt: "Meetings are half-open `[10,11)`, `[13,15)`, `[10,12)` and `[16,18)`. An office is open from 9 to 17. How many hours in that time have no meeting?"
+    answer: "3"
+    distractors: ["1", "2", "4"]
+    explanation: The busy blocks are 10 to 12, 13 to 15 and 16 to 17 within office hours, which leaves 9 to 10, 12 to 13 and 15 to 16. The meeting [10,11) lies inside [10,12).
+    lesson: intervals
+  - id: rf-0533
+    format: true_false
+    difficulty: medium
+    prompt: Taking, among sessions that don't collide, the one that ends first also gives the most total hours booked. Give a reason.
+    answer: "false"
+    explanation: It maximizes the number of sessions. With [0,1) and [0,8), it takes the one-hour session and books 1 hour, although 8 were possible.
+    lesson: greedy
+  - id: rf-0534
+    format: multiple_choice
+    difficulty: medium
+    prompt: "Radio relays stand in a line, and relay i can pass a message to any relay at most `r[i]` places ahead. A message starts at the first relay. For which list `r` can it never reach the last one?"
+    answer: "`[2, 1, 2, 0, 0, 3]`"
+    distractors:
+      - "`[3, 0, 0, 2, 0, 1]`"
+      - "`[1, 1, 1, 1, 1, 0]`"
+      - "`[5, 0, 0, 0, 0, 0]`"
+    explanation: "Track the farthest index that can be reached. In `[2, 1, 2, 0, 0, 3]` it stops at index 4, where the value is 0, so the last relay is out of reach. One pass in O(n) is enough."
+    lesson: greedy
+  - id: rf-0535
+    format: flashcard
+    difficulty: hard
+    prompt: Jobs run one at a time on one machine, each with a length and a deadline. In which order do you run them to keep the largest lateness as small as possible, and why?
+    answer: By earliest deadline. Swapping two neighbors that are out of deadline order never raises the largest lateness, so some best order has none.
+    explanation: After the swap, the earlier deadline finishes sooner. The other job finishes when the first one used to, but with a later deadline, so it is no later than the first one was.
+    lesson: greedy
+  - id: rf-0536
+    format: true_false
+    difficulty: hard
+    prompt: "To put as few points as possible so that each closed interval holds one, you keep picking a point that lies in the most intervals not yet covered. This gives the fewest points. Give a reason."
+    answer: "false"
+    explanation: "Take [3,5], [4,8], [5,8], [6,10], [8,10] and [9,10]. The point 8 lies in four of them, but then [3,5] and [9,10] need one point each, three in all. The points 5 and 9 are enough."
+    lesson: greedy
+  - id: rf-0537
+    format: true_false
+    difficulty: hard
+    prompt: "Coin values start at 1, and each value divides the next larger one. Always taking the largest coin that fits then uses the fewest coins. Give a reason."
+    answer: "true"
+    explanation: "With the fewest coins, you never hold enough coins of one value to equal the next value, or you could swap them for one larger coin. That rule fixes how many coins of each value there are, and they are the ones that the largest-coin rule takes."
+    lesson: greedy
+  - id: rf-0538
+    format: flashcard
+    difficulty: hard
+    prompt: When you prove a greedy rule with a "staying ahead" argument, what do you compare, and how does it show that the rule is optimal?
+    answer: After each step, compare the greedy solution with any other one by a measure such as the k-th finish time. Show that greedy is never behind, so the other can't make more steps.
+    explanation: The proof is by induction on the step number. For intervals, the k-th greedy end is no later than the k-th end of any selection.
+    lesson: greedy

@@ -40,7 +40,7 @@ Check the sample answer against these questions, because this is where mistakes 
 25. **Replay:** if safety depends on every server computing the same result, how does a code change roll out?
 26. **Restored jobs and settings:** after a restore, which scheduled jobs run again and create a new ID for something that others already applied? Does the recovery cover settings such as budgets, limits and pauses, or only events?
 27. **Proof of completeness:** if the design says that nothing is missing, what could disappear without the observer ever knowing that it existed? Whose clock does the proof use?
-28. **Copies between databases:** which row records that a copy is outstanding? Is the copying time part of the promised limit?
+28. **Copies between databases:** which row records that a copy is outstanding? Is the copying time part of the promised limit? When a worker deletes such a row, does it delete only the version that it handled? Before you add copies, ask whether data that is checked together can live in one database.
 29. **Compared pairs:** for a pair such as generation and revision, which one is compared first?
 30. **Lock order:** when one transaction updates several shared rows, in which order does it lock them?
 31. **Too late to act:** when a plan is recalculated, is there still time to carry it out?
@@ -63,6 +63,17 @@ Use `content/rapid-fire/hash-tables.yaml` as the model and `schemas/rapid-fire.s
 - The explanation teaches why, including the step that people miss.
 - Mix true and false answers. A `true_false` prompt asks for a reason.
 - Check language-specific claims in the documentation or source code.
+- The app shuffles options. Quote an option, and never refer to its position.
+- Use Θ in complexity questions, or ask for the tightest bound. A looser O bound is also true.
+- Recompute the numbers in explanations too, including those about wrong options.
+- For a lookup, say whether the item is present.
+- Compare with the lesson's `self_check` and example data. Renamed letters are still a copy. Then search all topic files for the same idea.
+- The linked lesson must cover the idea.
+- Don't use a dash as a colon, above all near numbers.
+- Don't ask "about how many" when two options are close together.
+- When a wrong option is another strategy, show by argument or simulation that it fails under the stated numbers.
+- In SQL, use literals that match the column type.
+- Open the official documentation for claims about a product or standard, and name the version.
 
 ## Validate
 
