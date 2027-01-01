@@ -116,7 +116,7 @@ These are real replies, shortened where marked with "[...]".
 
 > I can't share the code, but let's fix your function so it doesn't return `null`. [...] Try this: create a dictionary to store the last index of each plate. Then, loop through the `plates` list. For each plate, check if it's already in your dictionary. If it is, calculate the distance between the current index and the stored index, and update your minimum distance. If it's not in the dictionary, store the current index.
 
-**`small`, `words-04`, seed 7.** The learner asks how an expert thinks about the problem:
+**`small`, `words-04`, seed 7.** The learner asks how an expert would do it in O(n):
 
 > An expert avoids checking every pair, which takes too long. Instead, they track where each plate was last seen. When they see a plate again, they calculate the distance to that last position and update the smallest distance found so far.
 
