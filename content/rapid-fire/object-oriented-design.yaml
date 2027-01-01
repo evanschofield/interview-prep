@@ -111,7 +111,7 @@ questions:
   - id: rf-1087
     format: multiple_choice
     difficulty: medium
-    prompt: In Python, one `Checkout` object prices many orders. Each order names one of several shipping rules, which keep no state, and new rules will be added. The goal is to add a rule without editing `Checkout`. Which design does that?
+    prompt: In Python, one `Checkout` object prices orders for several threads at once. Each order names one of several shipping rules, which keep no state, and new rules will be added. The goal is to add a rule without editing `Checkout`. Which design does that?
     answer: Pass in a function for the order's rule
     distractors:
       - Add one more `elif` inside `Checkout.total`
