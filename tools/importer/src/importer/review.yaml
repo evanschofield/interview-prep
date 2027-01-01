@@ -23,6 +23,9 @@ history: |
     found missing limits for values, missing tests, unclear sentences and key insights that didn't fit. They were
     corrected in the whole bank. The search also found that the large tests of "Detect cycle" and "Find leaf nodes" had
     more nodes than allowed, and a rule now checks that.
+  - **Fourth independent review:** all reference solutions passed, but five tests broke a limit of their own problem, and
+    one key insight was false for negative numbers. They were corrected. The reviewer also broke limits on purpose, and the
+    rules missed 56 of 86 large numbers, 30 of 51 long lists and all 4 deep trees. They know a few more wordings now.
 
   After the last sample, the whole bank was searched for the faults that it showed: the word "first" with two meanings,
   missing limits, and memory bounds that count the values of a generator.

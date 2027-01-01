@@ -358,6 +358,15 @@ Algorithm_9946_I:
   - "`1 <= diffs.length <= 10^4`"
   - "`-10^4 <= diffs[i] <= 10^4`"
   - "`-10^4 <= first <= 10^4`"
+Algorithm_10240_I:
+  title: Watering plants
+  why: A test broke a limit.
+  constraints:
+  - "`heights.length == growthRate.length`"
+  - "`1 <= heights.length <= 10^3`"
+  - "`1 <= heights[i] <= 10^3`"
+  - "`0 <= growthRate[i] <= 10^3`"
+  - "`1 <= time <= 10^3`"
 Algorithm_10320_I:
   title: Find reachable nodes
   why: The dataset gives no exact limits.
@@ -399,13 +408,13 @@ Algorithm_12550_I:
   - There are at most 10^4 entries.
 Algorithm_12953_I:
   title: Calculate total
-  why: The dataset gives no exact limits.
+  why: A test broke a limit.
   constraints:
   - "All item names in the `order` map will also be present in the `prices` map."
   - "There will be at least one item in the `order`."
   - "Quantities in the `order` map will be positive integers."
   - "Prices in the `prices` map will be positive floats with up to two decimal places."
-  - "There are at most 1000 items, no quantity is above 100, and no price is above 100."
+  - "There are at most 1000 items, no quantity is above 1000, and no price is above 100."
 Algorithm_13744_I:
   title: Longest even subsequence length
   why: The constraints had no limits of their own.
@@ -990,6 +999,12 @@ Algorithm_32292_I:
   - "`0 <= items.length <= 1000`"
   - "Each ID is from 1 to 10^5, and each priority is from 1 to 10^4."
   - "`0 <= slots <= items.length`"
+Algorithm_32815_I:
+  title: Check course availability
+  why: A test broke a limit.
+  constraints:
+  - The number of courses will be between 1 and 100.
+  - "The number of registered participants is from 0 to 1000, and the capacity is from 1 to 1000."
 Algorithm_33729_I:
   title: Longest power of two subsequence
   why: A test is above the stated range.
@@ -1214,6 +1229,23 @@ Algorithm_40015_I:
   - "Both lists have the same length, which is from 0 to 1000. Two empty lists match."
   - "Each number is from -1000 to 1000, and `tolerance` is from 0 to 10."
   - "No difference is so close to the tolerance that rounding decides."
+  examples:
+  - - - 1.0
+      - 2.0
+      - 3.0
+      - 4.0
+    - - 1.05
+      - 2.05
+      - 3.0
+      - 4.1
+    - 0.15
+  - - - 1.0
+      - 2.0
+      - 3.0
+    - - 1.2
+      - 2.1
+      - 3.1
+    - 0.15
 Algorithm_40168_I:
   title: Are favorites in playlists
   why: Some numbers had no limits.
@@ -1313,11 +1345,11 @@ Algorithm_43844_I:
   - No quantity is above 10^6.
 Algorithm_44164_I:
   title: Normalize vector
-  why: The dataset gives no exact limits.
+  why: A test broke a limit.
   constraints:
   - The vector should have at least one element.
   - "The precision of the normalized values should be up to 6 decimal places."
-  - "The vector has at most 1000 numbers, and each one is from -100 to 100."
+  - "The vector has at most 1000 numbers, and each one is from -10^6 to 10^6."
 Algorithm_44182_I:
   title: Find first divisible
   why: The constraints had no limits of their own.
@@ -1603,9 +1635,8 @@ Data_Structure_16228_I:
   - Each number is from -10^9 to 10^9.
 Data_Structure_18643_I:
   title: Count digits
-  why: The dataset gives no exact limits.
+  why: No test can check a rule against strings.
   constraints:
-  - Do not convert the number to a string.
   - "`-2^31 <= n <= 2^31 - 1`"
 Data_Structure_19348_I:
   title: Check pangram extended

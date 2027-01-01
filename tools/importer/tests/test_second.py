@@ -142,9 +142,19 @@ def test_a_correction_that_no_longer_fits_is_an_error():
 
 def test_corrections_change_the_technique_the_notes_and_the_examples():
     first, *_, last = (t["args"] for t in SUM["tests"])
-    c = {"technique": "grouping", "insight": "An idea.", "topics": ["stacks"], "show": [last, first]}
+    c = {
+        "technique": "grouping",
+        "also": ["sorting"],
+        "insight": "An idea.",
+        "mistake": "An error.",
+        "detail": "a detail.",
+        "topics": ["stacks"],
+        "show": [last, first],
+    }
     p = corrections.apply(SUM, {"Q": c})
-    assert p["patterns"][0] == "grouping"
+    assert p["patterns"] == ["grouping", "sorting"]
+    assert p["tutor_notes"]["common_mistakes"][0] == "An error."
+    assert p["tutor_notes"]["hints"][0].endswith("a detail.")
     assert p["topics"] == ["stacks"]
     assert p["tutor_notes"]["key_insight"] == "An idea."
     assert p["solutions"][0]["name"] == "Grouping by key"
@@ -168,3 +178,11 @@ def test_every_reviewed_insight_belongs_to_a_problem_of_the_bank():
     for question, c in corrections.load().items():
         if "insight" in c and question in known:
             assert known[question]["tutor_notes"]["key_insight"] == c["insight"]
+
+
+def test_results_do_not_depend_on_the_order_of_a_set():
+    # Python orders the strings of a set differently in each run, which would change the files of the bank.
+    for p in bank():
+        if p["signature"]["returns"]["kind"] == "map" and p["tests"][-1]["id"] == "hidden-large":
+            result = second.expected(second.SECOND[_slug(p["title"])], p, p["tests"][-1]["args"])
+            assert json.dumps(result) == json.dumps(p["tests"][-1]["expected"]), p["slug"]

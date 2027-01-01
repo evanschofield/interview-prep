@@ -13,6 +13,7 @@ from .second import SECOND, breaks_limits, expected
 
 # A solution still shows these techniques if a reviewer finds another one more important.
 _STAY = frozenset(["hash-map", "hash-set", "sorting", "frequency-count", "breadth-first-search", "depth-first-search"])
+_TEXTS = ("insight", "mistake", "slow", "property", "structure", "track", "detail")
 
 
 @cache
@@ -30,7 +31,7 @@ def load() -> dict[str, dict]:
     for question, (level, _) in difficulties().items():
         out[question] = out.get(question, {}) | {"difficulty": level}
     for question, c in yaml.safe_load(folder.joinpath("insights.yaml").read_text(encoding="utf-8")).items():
-        out[question] = out.get(question, {}) | {k: c[k] for k in ("technique", "insight", "topics") if k in c}
+        out[question] = out.get(question, {}) | {k: v for k, v in c.items() if k != "title"}
     return out
 
 
@@ -59,13 +60,15 @@ def apply(problem: dict, corrections: dict[str, dict] | None = None) -> dict:
     if "technique" in c:
         others = [x for x in p["patterns"] if x in _STAY and x != c["technique"]]
         p["patterns"] = [c["technique"], *others][:4]
+    if "also" in c:
+        p["patterns"] = [p["patterns"][0], *c["also"]]
     solution = p["solutions"][0]
     code = _replace(solution["code"]["python"], c.get("code", []), name)
     solution["code"]["python"] = c.get("solution", code)
     solution["time_complexity"] = c.get("time", solution["time_complexity"])
     solution["space_complexity"] = c.get("space", solution["space_complexity"])
     _correct_tests(p, c)
-    notes.rewrite(p, c.get("insight", ""))
+    notes.rewrite(p, {k: c[k] for k in _TEXTS if k in c})
     if "code" in c or "solution" in c:
         solution["explanation"] = solution["explanation"].replace(
             "This is the reference solution of the dataset,", "This is the corrected reference solution of the dataset,"

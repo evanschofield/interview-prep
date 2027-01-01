@@ -4,6 +4,9 @@
 # insight:    replaces the general sentence of the technique. The tutor uses it while the problem is unsolved, so it names
 #             an idea and not the steps.
 # topics:     replaces the topics
+# also:       replaces the secondary techniques
+# mistake, slow, property, structure, track: replace the text of the technique with the same name
+# detail:     replaces the detail that the first hint points to
 
 Algorithm_175_I:
   title: Hex to binary
@@ -26,6 +29,7 @@ Algorithm_1071_I:
 Algorithm_1197_I:
   title: Count events
   insight: In ordered timestamps, the events of a query are neighbors, so their number follows from two positions.
+  also: []
 Algorithm_1244_I:
   title: Detect changes
   technique: linear-search
@@ -146,7 +150,12 @@ Algorithm_6974_I:
 Algorithm_7618_I:
   title: Find earliest start time
   technique: sorting
-  insight: The starts of the meetings don't influence the answer, only their ends do.
+  insight: The event has to wait for every meeting, so only the ends of the meetings matter.
+  mistake: Taking the end of the meeting that starts last. An earlier one can end later.
+  slow: Do you have to know how the meetings overlap, or is there a simpler question?
+  property: Which meeting keeps the event waiting the longest?
+  structure: What do you need from each meeting, and what do you want to know about all of these values?
+  track: the ends of the meetings and what they say about the start of the event
 Algorithm_7746_I:
   title: Process commands
   insight: Only the smallest number is ever asked for, so the others don't have to be in order.
@@ -159,6 +168,7 @@ Algorithm_7857_I:
 Algorithm_7917_I:
   title: Count unique elements in range
   insight: The values inside the range are next to each other, so the two ends of this part are all you have to find.
+  also: [hash-set]
 Algorithm_8143_I:
   title: Sort events
   insight: Only the start decides, and the format already puts earlier times first in the alphabet.
@@ -271,6 +281,7 @@ Algorithm_15783_I:
   title: Filter products by rating
   technique: item-by-item
   insight: Each product is judged by its own ratings, and only the IDs that are left have to be in order.
+  mistake: Leaving out a product whose average is equal to the minimum, or forgetting to sort the IDs.
 Algorithm_15810_I:
   title: Stable length sort
   insight: Only the length decides, and strings of equal length keep the order of the input.
@@ -278,6 +289,7 @@ Algorithm_16029_I:
   title: Filter and reverse
   technique: item-by-item
   insight: The sign decides about each number alone, and the order of those that are left is simply turned around.
+  mistake: Leaving out 0, which isn't negative, or keeping the original order.
 Algorithm_16119_I:
   title: Sum squared differences
   insight: Each position adds its own square, which is never negative.
@@ -364,6 +376,14 @@ Algorithm_22047_I:
   title: Find positive multiples of three
   technique: item-by-item
   insight: Two conditions decide about each number, and 0 passes only one of them.
+Algorithm_22054_I:
+  title: Is fibonacci number
+  insight: A number shows by itself whether it is in the sequence, through a property that connects it with square numbers.
+  mistake: Using a rounded square root, or an integer type that is too small for the square of a large number.
+  slow: You could build the sequence up to the number. Can you answer without any of its terms?
+  property: Which known property connects the Fibonacci numbers with square numbers?
+  structure: Think about a fixed number of checks for square numbers that work without rounding.
+  track: the numbers that you test and whether each one is a square
 Algorithm_22228_I:
   title: Find long duration calls
   technique: item-by-item
@@ -387,6 +407,7 @@ Algorithm_23255_I:
 Algorithm_23348_I:
   title: Calculate grades
   insight: Each score belongs to exactly one grade, so only five counts are needed.
+  also: []
 Algorithm_23471_I:
   title: Format name
   technique: item-by-item
@@ -451,6 +472,7 @@ Algorithm_27824_I:
   title: Filter books by price
   technique: item-by-item
   insight: Each book is judged by its own price, and only the titles that are left have to be in order.
+  mistake: Leaving out a price that is equal to one end of the range, or forgetting to sort the titles.
 Algorithm_27878_I:
   title: Precompute LCM and query
   insight: The greatest common divisor gives the least common multiple, and the order of a pair doesn't matter.
@@ -473,6 +495,7 @@ Algorithm_28892_I:
   title: Find nodes at level
   insight: The level of a child follows from the level of its parent.
   topics: [trees]
+  also: []
 Algorithm_29082_I:
   title: Merge department data
   insight: It doesn't matter which department a value comes from or how often it occurs.
@@ -576,6 +599,12 @@ Algorithm_34077_I:
 Algorithm_34174_I:
   title: Normalize floats
   insight: Every result needs the smallest and the largest value, so the whole list has to be seen before the first result.
+  mistake: Dividing by 0 if all values are equal.
+  detail: all values can be equal.
+  slow: Can you write down the first result before you have seen the whole list?
+  property: Which facts about the whole list does every result need?
+  structure: Think about two passes. What does the first one find out, and what does the second one do with it?
+  track: what you know about the whole list, and then each result
 Algorithm_34855_I:
   title: Fibonacci sequence
   insight: Each term needs only the two terms before it.
@@ -589,6 +618,14 @@ Algorithm_35365_I:
   title: Npc conversation
   technique: item-by-item
   insight: Each input has its own answer, and one that isn't in the map has a fixed one.
+Algorithm_36093_I:
+  title: Can accept bookings
+  insight: It makes no difference which bookings are old and which are new, because each one takes one room.
+  mistake: Rejecting bookings that fill the hotel exactly.
+  slow: Do you have to look at the bookings one by one?
+  property: What would the hotel look like if all new reservations were accepted?
+  structure: Think about one comparison. Which number belongs on each side of it?
+  track: the number of rooms that would be taken
 Algorithm_36209_I:
   title: Count valid widgets
   technique: item-by-item
@@ -712,6 +749,12 @@ Algorithm_43844_I:
 Algorithm_44164_I:
   title: Normalize vector
   insight: Every result needs the length of the vector, so the whole list has to be seen before the first result.
+  mistake: Dividing by 0 if all values are 0.
+  detail: all values can be 0.
+  slow: Can you write down the first result before you have seen the whole list?
+  property: Which facts about the whole list does every result need?
+  structure: Think about two passes. What does the first one find out, and what does the second one do with it?
+  track: what you know about the whole list, and then each result
 Algorithm_44182_I:
   title: Find first divisible
   technique: linear-search
@@ -771,6 +814,9 @@ Algorithm_46961_I:
 Algorithm_47060_I:
   title: Find high low days
   insight: Two positions are enough, and only a strictly better price replaces one of them.
+Algorithm_47430_I:
+  title: Prime factors
+  also: [frequency-count]
 Algorithm_47493_I:
   title: Count rectangles
   insight: The number of places for one size depends on the width and the height separately.
@@ -822,7 +868,7 @@ Data_Structure_10208_I:
   insight: If the allowed parts are added one after the other, no order of the same parts is counted twice.
 Data_Structure_10781_I:
   title: Optimized LCM
-  insight: The product of two numbers is the product of their greatest common divisor and their least common multiple.
+  insight: Apart from the sign, the product of two numbers is the product of their greatest common divisor and their least common multiple.
 Data_Structure_11098_I:
   title: Range query
   insight: The matching indices form one block, so only its two ends have to be found.
@@ -879,6 +925,7 @@ Data_Structure_32930_I:
 Data_Structure_33929_I:
   title: Count occurrences
   insight: In a sorted list, equal values are next to each other, so their number follows from two positions.
+  also: []
 Data_Structure_37112_I:
   title: Enhanced search
   insight: The first match fixes the index, and every match changes the count.
@@ -914,3 +961,4 @@ Data_Structure_47445_I:
 Data_Structure_48439_I:
   title: Totient
   insight: "Only the different prime factors of `n` matter, and each one rules out a fixed share of the numbers."
+  also: []

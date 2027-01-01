@@ -116,16 +116,21 @@ def _goal(statement: str) -> str:
     return ""
 
 
-def tutor_notes(signature: dict, statement: str, tests: list[dict], technique: Technique, insight: str = "") -> dict:
-    """Builds the key insight, the common mistakes and the five hints. ``insight`` replaces the one of the technique."""
-    text = {k: v.replace("{x}", main_input(signature)) for k, v in techniques()[technique.main].items()}
+def tutor_notes(
+    signature: dict, statement: str, tests: list[dict], technique: Technique, own: dict | None = None
+) -> dict:
+    """Builds the key insight, the common mistakes and the five hints. ``own`` replaces texts of the technique."""
+    own = own or {}
+    text = {k: v.replace("{x}", main_input(signature)) for k, v in (techniques()[technique.main] | own).items()}
     inputs, results = input_facts(signature, tests), result_facts(signature, tests)
     mistakes = [text["mistake"], *results, *inputs][:4]
     detail = next(iter(results + inputs), "")
     first = "Say in your own words what the function has to return"
     goal = _goal(statement)
     first += f'. The statement puts it like this: "{goal}".' if goal else "."
-    if detail:
+    if "detail" in own:
+        first += f" A detail that is easy to miss: {own['detail']}"
+    elif detail:
         first += f" A detail that is easy to miss: {_as_detail(detail)}"
     else:
         first += " Then check your understanding against the first example."
@@ -134,7 +139,7 @@ def tutor_notes(signature: dict, statement: str, tests: list[dict], technique: T
         "What changes, and what stays the same?"
     )
     return {
-        "key_insight": insight or text["insight"],
+        "key_insight": text["insight"],
         "common_mistakes": mistakes,
         "hints": [first, text["slow"], text["property"], text["structure"], fifth],
     }
@@ -188,11 +193,9 @@ def solution(technique: Technique, result: Result, code: str) -> dict:
     }
 
 
-def rewrite(problem: dict, insight: str = ""):
+def rewrite(problem: dict, own: dict | None = None):
     """Writes the notes and the texts of the solution again, after the technique, the statement or the tests changed."""
     main, *also = problem["patterns"]
     technique = Technique(main, also, problem["topics"])
-    problem["tutor_notes"] = tutor_notes(
-        problem["signature"], problem["statement"], problem["tests"], technique, insight
-    )
+    problem["tutor_notes"] = tutor_notes(problem["signature"], problem["statement"], problem["tests"], technique, own)
     problem["solutions"][0] |= _about(technique)

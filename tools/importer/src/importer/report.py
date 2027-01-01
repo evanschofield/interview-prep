@@ -200,7 +200,8 @@ whose solution has at most {TRIVIAL_LINES} lines, and easy problems that only na
 - **Complexity:** the importer derives an upper bound from the reference solution. It rejects a problem if it can't. A
   bound can be higher than the best possible one, for example for a list that is built one character at a time.
 - **Promises about the input:** rules read each sentence of the constraints and of the input section, and drop tests that
-  break it. They can't read every sentence, so an agent also compared the constraints with the start of every test.
+  break it. They know only some wordings, so they find some violations and prove nothing. An agent also compared the
+  constraints with the start of every test.
 - **Known problems:** the importer compares names, parts of names, tasks, phrases and examples with lists that were
   written from memory. A copy that uses other words and examples can remain.
 
