@@ -122,8 +122,8 @@ questions:
     distractors:
       - One that expects the three calls in a set order
       - One that counts the calls instead of naming them
-      - One that uses a dummy in place of the store
-    explanation: A fake works like a simple store, so the test can check the outcome, which the refactoring didn't change. Tests that describe the calls break when the calls change. A dummy can't be used at all, so nothing would be checked.
+      - One that checks how many rows each call gets
+    explanation: A fake works like a simple store, so the test can check the outcome, which the refactoring didn't change. Tests that describe the calls, by order, number or size, break when the calls change.
     lesson: testing
   - id: rf-1132
     format: multiple_choice

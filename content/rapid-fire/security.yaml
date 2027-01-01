@@ -109,10 +109,10 @@ questions:
       ```
     answer: Set fields such as their own role
     distractors:
-      - Edit the profile of any other user
+      - Edit a profile without logging in
       - Run their own SQL
       - Read the other users' saved passwords
-    explanation: Every field in the request is copied, including ones that the form never shows, such as `role` or `verified`. Copy only a fixed list of editable fields. The user record itself comes from the session, so it is the right user's.
+    explanation: Every field in the request is copied, including ones that the form never shows, such as `role` or `verified`. Copy only a fixed list of editable fields. The handler still needs a session, because it loads the user from there.
     lesson: security-basics
   - id: rf-1171
     format: multiple_choice

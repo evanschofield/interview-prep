@@ -120,7 +120,7 @@ questions:
   - id: rf-1212
     format: multiple_choice
     difficulty: easy
-    prompt: A company's offer must be answered by Friday. Another company's final round, which you'd like to finish, is next week. Which step is honest and can get you more time?
+    prompt: A company's offer must be answered by Friday. Another company's final round, which you'd like to finish, is next week. Which step is honest and can get you more time to decide on the offer?
     answer: Explain the timing and ask for a later date
     distractors:
       - Decline the offer on Friday and wait for the other

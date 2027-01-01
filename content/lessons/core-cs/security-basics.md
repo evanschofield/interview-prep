@@ -41,7 +41,7 @@ request -> who are you? -> load the object -> may you do this to it? -> encode -
 
 ### Access control
 
-**Authentication** establishes who someone is. **Authorization** decides what they may do. Check it on the server, on every request, for the particular object, and deny unless a rule allows. Hiding a button protects nothing, because anyone can send a request without your page. Against **mass assignment**, copy only listed request fields.
+**Authentication** establishes who someone is. **Authorization** decides what they may do. Check it on the server, on every request, for the particular object, and deny unless a rule allows. Hiding a button protects nothing, because anyone can send a request without your page. Copying every request field lets users set hidden ones (**mass assignment**), so copy only a fixed list.
 
 A missing object check is an **insecure direct object reference** (IDOR). Broken access control tops the OWASP (Open Worldwide Application Security Project) Top 10:2025 list of web risks.
 
