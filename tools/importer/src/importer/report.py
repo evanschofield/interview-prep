@@ -16,7 +16,11 @@ ORDER = ("Reference solution", "Tests", "Types", "Statement", "Known problem", "
          "Review", "Trivial", "Sandbox", "Second solution", "Balance")  # fmt: skip
 LEVELS = ("easy", "medium", "hard")
 # The reasons of corrections that only add a limit that was missing.
-_ONLY_LIMITS = ("The dataset gives no exact limits.", "The constraints had no limits of their own.")
+_ONLY_LIMITS = (
+    "The dataset gives no exact limits.",
+    "The constraints had no limits of their own.",
+    "Some numbers had no limits.",
+)
 
 
 def review_sample(problems: list[dict], seed: int, size: int = 50) -> list[dict]:
@@ -53,7 +57,9 @@ def _corrected(problems: list[dict]) -> tuple[list[list], list[list], list[list]
         if "why" in c and c["why"].startswith(_ONLY_LIMITS):
             added += 1
         elif "why" in c:
-            (solutions if "code" in c or "solution" in c else others).append([p["id"], p["title"], c["why"]])
+            (solutions if ("code" in c or "solution" in c) and "types" not in c else others).append(
+                [p["id"], p["title"], c["why"]]
+            )
         if "difficulty" in c:
             reason = corrections.difficulties()[p["source"]["question_id"]][1].split(": ", 1)[1]
             levels.append([p["id"], p["title"], c["difficulty"], reason])
@@ -98,6 +104,8 @@ def write(problems: list[dict], counts: dict, rejected: Counter, starters: tuple
     chosen, trivial = review["notes"], _trivial(problems)
     faults, copies = reviewed()
     solutions, others, relabeled, added = _corrected(problems)
+    own = [corrections.load().get(p["source"]["question_id"], {}) for p in problems]
+    insights, techniques = (sum(k in c for c in own) for k in ("insight", "technique"))
     inputs = [len(second.random_tests(second.SECOND[_slug(p["title"])], p)) for p in problems]
     large = sum(any(t["id"] == "hidden-large" for t in p["tests"]) for p in problems)
     text = f"""# KodCode import report
@@ -203,6 +211,11 @@ solution, which an agent wrote from the statement. The importer ran each referen
 that keep the limits, including the largest values, and compared the results. It compared {sum(inputs):,} inputs, and between
 {min(inputs)} and {max(inputs)} for each problem. A problem with fewer inputs has few different ones. A problem whose results differ is rejected.
 
+The random inputs don't include the largest lengths. Most lists have at most 12 items more than the shortest one that is
+allowed, and one input in five has lists with up to 150 more. Only the large test of a problem has a longer input, and
+its size is limited so that the bank stays small. Where the stated limit is higher, no test shows how a solution behaves
+at that length.
+
 Both solutions can still have the same error if the statement is misread in the same way.
 
 ## Corrections
@@ -224,6 +237,10 @@ These {len(others)} problems had another error in the statement, limits, tests o
 These {len(relabeled)} difficulties were corrected:
 
 {_text_table(["ID", "Title", "Difficulty", "Reason"], relabeled)}
+
+The notes and solutions of the importer have general texts for each technique. An agent compared the key insight of every
+problem with its solution. The file `insights.yaml` has an own key insight for {insights} problems, and another technique
+for {techniques} of them.
 
 ## Review of all statements
 
@@ -272,11 +289,10 @@ bash sandbox/dev.sh down importer
 just check-content
 ```
 
-To run the bank through the same judge as the app, export it as YAML files and check them:
+To run the bank through the same judge as the app:
 
 ```bash
-cd tools/importer && uv run importer --export .cache/check/problems && cd ../..
-just check-solutions 8120 importer tools/importer/.cache/check
+just check-solutions 8120 importer -j 2 content/problems/community
 ```
 """
     REPORT.write_text(text, encoding="utf-8", newline="\n")

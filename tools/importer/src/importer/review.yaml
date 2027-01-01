@@ -19,6 +19,10 @@ history: |
   - **Seed 3141:** 2 of 50 had a fault in the bank of 352 problems. Both had inputs that the statement ruled out.
   - **Second independent review:** 2 of 50 had a fault, and the reviewer found wrong reference solutions in other problems.
     Every problem then got a second solution, and the corrections above were made.
+  - **Third independent review:** 0 of 50 had a fault, and the reviewer found no wrong reference solution. The reviewer
+    found missing limits for values, missing tests, unclear sentences and key insights that didn't fit. They were
+    corrected in the whole bank. The search also found that the large tests of "Detect cycle" and "Find leaf nodes" had
+    more nodes than allowed, and a rule now checks that.
 
   After the last sample, the whole bank was searched for the faults that it showed: the word "first" with two meanings,
   missing limits, and memory bounds that count the values of a generator.
