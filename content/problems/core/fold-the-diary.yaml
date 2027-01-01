@@ -1,0 +1,246 @@
+schema_version: 1
+id: core-0044
+slug: fold-the-diary
+title: Fold the diary
+difficulty: medium
+topics: [two-pointers, arrays-hashing]
+patterns: [fast-and-slow-pointers, frequency-count]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A rowing club keeps a diary. `routes[i]` is the number of the route that the club rowed on day `i`, starting with day `0`.
+
+  After every even number of days, the coach folds the diary in the middle and compares the two halves. The first half has the older days, and the second half has the newer ones. The order of the routes within a half doesn't matter, only how often each route occurs.
+
+  The coach is happy if at most `changes` entries of the second half would have to be replaced by other routes to give both halves the same routes, each the same number of times.
+
+  The coach folds after 2 days, after 4 days, after 6 days and so on, as long as the diary has enough entries. Each time, all entries from day `0` to that day are included. Return how often the coach is happy.
+examples:
+  - test_id: happy-twice
+    explanation: "The halves are (4) and (4) after 2 days, (4, 4) and (7, 9) after 4 days, and (4, 4, 7) and (9, 7, 4) after 6 days. They would need 0, 2 and 1 changes. With at most 1 change, the coach is happy after 2 and after 6 days."
+  - test_id: order-does-not-matter
+    explanation: "After 2 days, routes 1 and 2 differ. After 4 days, both halves contain routes 1 and 2 once. After 6 days, the halves are (1, 2, 2) and (1, 3, 3), which are different."
+  - test_id: last-day-is-ignored
+    explanation: The coach folds only after 2 days. The third day never becomes part of a complete fold.
+constraints:
+  - "`1 <= routes.length <= 200000`"
+  - "`1 <= routes[i] <= 1000000000`"
+  - "`0 <= changes <= 100000`"
+signature:
+  kind: function
+  name: happyFolds
+  params:
+    - { name: routes, type: { kind: list, of: { kind: int } } }
+    - { name: changes, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: happy-twice, visibility: sample, args: [[4, 4, 7, 9, 7, 4], 1], expected: 2 }
+  - { id: order-does-not-matter, visibility: sample, args: [[1, 2, 2, 1, 3, 3], 0], expected: 1 }
+  - { id: last-day-is-ignored, visibility: sample, args: [[5, 5, 8], 0], expected: 1 }
+  - { id: single-day, visibility: hidden, purpose: Too short for any fold, args: [[3], 5], expected: 0 }
+  - { id: two-different-days, visibility: hidden, args: [[3, 4], 0], expected: 0 }
+  - { id: two-different-days-one-change, visibility: hidden, purpose: "Fails code that counts the difference on both sides, which gives 2 for one change", args: [[3, 4], 1], expected: 1 }
+  - { id: always-the-same-route, visibility: hidden, purpose: Every fold is happy, args: [[6, 6, 6, 6, 6, 6, 6, 6], 0], expected: 4 }
+  - { id: same-kinds-other-counts, visibility: hidden, purpose: "Fails code that compares only which routes occur, not how often", args: [[1, 1, 2, 1, 2, 2], 0], expected: 1 }
+  - { id: happy-again-later, visibility: hidden, purpose: Fails code that stops at the first unhappy fold, args: [[1, 2, 3, 3, 2, 1, 1, 1], 1], expected: 2 }
+  - { id: middle-moves-to-the-first-half, visibility: hidden, purpose: "Fails code that adds the two new days but leaves the middle day in the second half", args: [[1, 1, 1, 2, 2, 2, 1, 2], 0], expected: 1 }
+  - { id: repeated-block, visibility: hidden, purpose: The whole diary is one block twice, args: [[8, 3, 5, 3, 9, 8, 3, 5, 3, 9], 0], expected: 1 }
+  - { id: all-different, visibility: hidden, purpose: Fold k needs k changes, args: [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3], expected: 3 }
+  - { id: changes-exactly-enough, visibility: hidden, purpose: The limit itself is allowed, args: [[1, 1, 1, 1, 2, 2, 2, 2], 2], expected: 3 }
+  - { id: surplus-on-both-sides, visibility: hidden, purpose: "The first half has too much of two routes, and the second half of three others", args: [[1, 1, 2, 2, 3, 4, 5, 3], 3], expected: 3 }
+  - { id: large-route-numbers, visibility: hidden, purpose: Fails code that uses the route numbers as positions in an array, args: [[1000000000, 999999999, 999999999, 1000000000], 0], expected: 1 }
+  - { id: odd-length, visibility: hidden, purpose: "The last day is alone, so four folds take place", args: [[2, 2, 5, 5, 2, 2, 5, 5, 2], 1], expected: 3 }
+  - id: large-few-routes
+    visibility: hidden
+    purpose: Counting both halves again for every fold is too slow
+    generator:
+      name: compose
+      params:
+        seed: 4401
+        args:
+          - { kind: ints, count: 200000, min: 1, max: 40 }
+          - { kind: value, value: 700 }
+    expected: 56866
+  - id: large-many-routes
+    visibility: hidden
+    purpose: Comparing the counts of all routes for every fold is too slow
+    generator:
+      name: compose
+      params:
+        seed: 4402
+        args:
+          - { kind: ints, count: 200000, min: 1, max: 1000000000 }
+          - { kind: value, value: 60000 }
+    expected: 60003
+comparator: { kind: exact }
+limits: { time_ms: 300, memory_mb: 256 }
+tutor_notes:
+  key_insight: "The end of the diary moves two days per fold, and the middle moves one. So only three entries matter for each new fold: one day changes from the second half to the first, and two new days join the second half. If the difference for each route is stored, the number of needed changes can be corrected for these three entries only."
+  common_mistakes:
+    - Counting the surplus of both halves, which counts each needed change twice.
+    - Comparing which routes occur in each half instead of how often.
+    - Adding the new days without moving the middle day to the first half.
+    - Moving the middle day but treating it as a change of 1 in the difference, although it leaves one half and joins the other.
+    - Going through all stored routes after each step to add up the differences.
+  hints:
+    - The order inside a half is irrelevant, and both halves always have the same length. What must be true for each single route if the halves match?
+    - You could count both halves again after every fold. For a long diary, how many entries would you read that did not change their half since the last fold?
+    - Compare the fold after 4 days with the fold after 6 days, and mark the entries whose half is different or new. How many are there, and does this number grow with the diary?
+    - One marker at the end and one in the middle are enough if they move at different speeds. Keep, for each route, how much more often it occurs in one half than in the other, and one total next to it.
+    - "Write down the diary 1, 1, 2, 1 with a line after the first day, and then with a line after the second day. For each route, note first half minus second half both times. Watch how the difference for route 1 reacts when its second day crosses the line, compared with when a new day of route 1 is added."
+solutions:
+  - name: Count both halves for every fold
+    explanation: "For each fold, count the routes of the first half, and take away one for each entry of the second half. Every route that the first half still has too often stands for that many entries that the second half is missing. Because the halves are equally long, the second half has exactly as many entries too many, and those are the ones to replace."
+    time_complexity: O(n^2)
+    space_complexity: O(n)
+    trade_offs: It follows the statement directly and is easy to check. But the fold after n days reads n entries, so all folds together read about n^2 / 4 entries.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        from collections import Counter
+
+
+        class Solution:
+            def happy_folds(self, routes: list[int], changes: int) -> int:
+                happy = 0
+                for half in range(1, len(routes) // 2 + 1):
+                    extra = Counter(routes[:half])
+                    extra.subtract(routes[half : 2 * half])
+                    if sum(count for count in extra.values() if count > 0) <= changes:
+                        happy += 1
+                return happy
+      java: |
+        class Solution {
+            public int happyFolds(int[] routes, int changes) {
+                int happy = 0;
+                for (int half = 1; 2 * half <= routes.length; half++) {
+                    Map<Integer, Integer> extra = new HashMap<>();
+                    for (int i = 0; i < half; i++) extra.merge(routes[i], 1, Integer::sum);
+                    for (int i = half; i < 2 * half; i++) extra.merge(routes[i], -1, Integer::sum);
+                    int needed = 0;
+                    for (int count : extra.values()) needed += Math.max(count, 0);
+                    if (needed <= changes) happy++;
+                }
+                return happy;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int happyFolds(std::vector<int>& routes, int changes) {
+                int n = std::ssize(routes);
+                int happy = 0;
+                for (int half = 1; 2 * half <= n; half++) {
+                    std::unordered_map<int, int> extra;
+                    for (int i = 0; i < half; i++) extra[routes[i]]++;
+                    for (int i = half; i < 2 * half; i++) extra[routes[i]]--;
+                    int needed = 0;
+                    for (auto& [route, count] : extra) needed += std::max(count, 0);
+                    if (needed <= changes) happy++;
+                }
+                return happy;
+            }
+        };
+      typescript: |
+        export function happyFolds(routes: number[], changes: number): number {
+          let happy = 0;
+          for (let half = 1; 2 * half <= routes.length; half++) {
+            const extra = new Map<number, number>();
+            for (let i = 0; i < half; i++) extra.set(routes[i]!, (extra.get(routes[i]!) ?? 0) + 1);
+            for (let i = half; i < 2 * half; i++) extra.set(routes[i]!, (extra.get(routes[i]!) ?? 0) - 1);
+            let needed = 0;
+            for (const count of extra.values()) needed += Math.max(count, 0);
+            if (needed <= changes) happy++;
+          }
+          return happy;
+        }
+  - name: Two markers at different speeds
+    explanation: "Store for each route how much more often it occurs in the first half than in the second. The positive differences add up to the number of needed changes. For the next fold, two new days join the second half, which lowers two differences by 1. The day at the middle goes from the second half to the first, which raises its difference by 2. Before a difference changes, take its positive part out of the total, and afterward put the new positive part back."
+    time_complexity: O(n) expected
+    space_complexity: O(n)
+    trade_offs: Every fold costs only three small updates. It needs a map with an entry for each different route, and the total is only right if every update goes through the same correction.
+    code:
+      python: |
+        from collections import defaultdict
+
+
+        class Solution:
+            def happy_folds(self, routes: list[int], changes: int) -> int:
+                extra = defaultdict(int)  # occurrences in the first half minus those in the second
+                needed = happy = 0
+                for middle in range(len(routes) // 2):
+                    end = 2 * middle
+                    for route, change in ((routes[end], -1), (routes[end + 1], -1), (routes[middle], 2)):
+                        before = extra[route]
+                        after = before + change
+                        extra[route] = after
+                        needed += (after if after > 0 else 0) - (before if before > 0 else 0)
+                    if needed <= changes:
+                        happy += 1
+                return happy
+      java: |
+        class Solution {
+            // Occurrences in the first half minus those in the second.
+            private final Map<Integer, Integer> extra = new HashMap<>();
+            private int needed = 0;
+
+            public int happyFolds(int[] routes, int changes) {
+                int happy = 0;
+                for (int middle = 0; 2 * middle + 1 < routes.length; middle++) {
+                    change(routes[2 * middle], -1);
+                    change(routes[2 * middle + 1], -1);
+                    change(routes[middle], 2);
+                    if (needed <= changes) happy++;
+                }
+                return happy;
+            }
+
+            private void change(int route, int amount) {
+                int before = extra.getOrDefault(route, 0);
+                extra.put(route, before + amount);
+                needed += Math.max(before + amount, 0) - Math.max(before, 0);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int happyFolds(std::vector<int>& routes, int changes) {
+                int n = std::ssize(routes);
+                std::unordered_map<int, int> extra;  // first half minus second half
+                int needed = 0;
+                auto change = [&](int route, int amount) {
+                    int& difference = extra[route];
+                    needed -= std::max(difference, 0);
+                    difference += amount;
+                    needed += std::max(difference, 0);
+                };
+
+                int happy = 0;
+                for (int middle = 0; 2 * middle + 1 < n; middle++) {
+                    change(routes[2 * middle], -1);
+                    change(routes[2 * middle + 1], -1);
+                    change(routes[middle], 2);
+                    if (needed <= changes) happy++;
+                }
+                return happy;
+            }
+        };
+      typescript: |
+        export function happyFolds(routes: number[], changes: number): number {
+          const extra = new Map<number, number>(); // first half minus second half
+          let needed = 0;
+          const change = (route: number, amount: number): void => {
+            const before = extra.get(route) ?? 0;
+            extra.set(route, before + amount);
+            needed += Math.max(before + amount, 0) - Math.max(before, 0);
+          };
+
+          let happy = 0;
+          for (let middle = 0; 2 * middle + 1 < routes.length; middle++) {
+            change(routes[2 * middle]!, -1);
+            change(routes[2 * middle + 1]!, -1);
+            change(routes[middle]!, 2);
+            if (needed <= changes) happy++;
+          }
+          return happy;
+        }

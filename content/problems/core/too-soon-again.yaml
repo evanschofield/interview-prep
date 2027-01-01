@@ -1,0 +1,274 @@
+schema_version: 1
+id: core-0063
+slug: too-soon-again
+title: Too soon again
+difficulty: medium
+topics: [sliding-window, arrays-hashing]
+patterns: [variable-size-window, last-seen-map]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A dance teacher recorded a long evening. `songs[i]` is the number of the song that was played at position `i`. The teacher wants to publish one part of the recording without any cuts, so the part consists of songs that were played directly one after another.
+
+  Listeners notice when a song comes back too soon. Within a part, a song at some position is an *early repeat* if at least one of the `rest` positions directly before it has the same song. Only positions inside the part matter, because nobody hears what was played before it.
+
+  Each position counts at most once as an early repeat, even if the same song was played several times shortly before.
+
+  Return the length of the longest part with at most `limit` early repeats.
+examples:
+  - test_id: one-early-repeat
+    explanation: "In the part from position 2 to position 5, the songs are 1, 2, 1 and 3. Only the second 1 is an early repeat. The 2 isn't one, because the earlier 2 is outside the part. The two parts with five songs have three and two early repeats."
+  - test_id: first-play-is-outside
+    explanation: "The part begins after the first 5. Now the other 5 has no earlier play inside the part, so it is no early repeat."
+  - test_id: long-enough-rest
+    explanation: "There are two other songs between the plays of each song, and only the two positions directly before a song matter. No song is an early repeat."
+constraints:
+  - "`1 <= songs.length <= 100000`"
+  - "`1 <= songs[i] <= 1000000000`"
+  - "`1 <= rest <= 100000`"
+  - "`0 <= limit <= 100000`"
+signature:
+  kind: function
+  name: longestPart
+  params:
+    - { name: songs, type: { kind: list, of: { kind: int } } }
+    - { name: rest, type: { kind: int } }
+    - { name: limit, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: one-early-repeat, visibility: sample, args: [[1, 2, 1, 2, 1, 3], 2, 1], expected: 4 }
+  - { id: first-play-is-outside, visibility: sample, args: [[5, 5, 7, 8], 3, 0], expected: 3 }
+  - { id: long-enough-rest, visibility: sample, args: [[4, 6, 9, 4, 6, 9, 4], 2, 0], expected: 7 }
+  - { id: one-song, visibility: hidden, purpose: Smallest input, args: [[3], 1, 0], expected: 1 }
+  - { id: same-song-no-repeats-allowed, visibility: hidden, purpose: Only parts of one song work, args: [[2, 2, 2, 2], 1, 0], expected: 1 }
+  - { id: same-song-counts-once-per-position, visibility: hidden, purpose: "Fails code that counts pairs of equal songs, which gives more than one for a position", args: [[2, 2, 2, 2, 2, 2], 5, 3], expected: 4 }
+  - { id: distance-equal-to-rest, visibility: hidden, purpose: The last of the positions before a song still matters, args: [[1, 2, 3, 1, 4], 3, 0], expected: 4 }
+  - { id: distance-one-more-than-rest, visibility: hidden, purpose: One position further away doesn't matter anymore, args: [[1, 2, 3, 1, 4], 2, 0], expected: 5 }
+  - { id: repeat-ends-with-the-first-play, visibility: hidden, purpose: "Fails code that forgets that a repeat isn't early anymore when the earlier play leaves the part", args: [[8, 1, 8, 2, 3, 4, 2, 5, 6], 3, 1], expected: 8 }
+  - { id: distant-repeat-is-never-early, visibility: hidden, purpose: "Fails code that treats every song that occurs twice as an early repeat, whatever the distance", args: [[1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 1], 3, 1], expected: 11 }
+  - { id: only-the-last-play-counts, visibility: hidden, purpose: "Fails code that measures from the first play of a song and not from its latest one", args: [[7, 1, 2, 7, 3, 7, 4, 5, 7], 2, 0], expected: 5 }
+  - { id: leaving-song-without-early-repeat, visibility: hidden, purpose: "Fails code that lowers the number of early repeats whenever a song leaves that occurs again later", args: [[6, 1, 2, 3, 6, 4, 4, 5, 5, 1], 2, 1], expected: 8 }
+  - { id: limit-larger-than-needed, visibility: hidden, purpose: The whole recording works, args: [[1, 1, 2, 2, 1, 1], 6, 50], expected: 6 }
+  - { id: rest-longer-than-the-recording, visibility: hidden, args: [[1, 2, 3, 2, 1, 4, 3], 100, 2], expected: 6 }
+  - { id: best-part-in-the-middle, visibility: hidden, args: [[1, 1, 1, 2, 3, 4, 2, 5, 3, 6, 6, 6], 4, 1], expected: 6 }
+  - { id: alternating-songs, visibility: hidden, args: [[9, 10, 9, 10, 9, 10, 9, 10], 2, 3], expected: 5 }
+  - { id: large-song-numbers, visibility: hidden, purpose: Fails code that uses the song numbers as positions in an array, args: [[1000000000, 5, 1000000000, 999999999, 5], 2, 0], expected: 4 }
+  - id: large-long-parts
+    visibility: hidden
+    purpose: "Starting again at each position is too slow, because each part can be very long"
+    generator:
+      name: compose
+      params:
+        seed: 6301
+        args:
+          - { kind: ints, count: 100000, min: 1, max: 5000 }
+          - { kind: value, value: 2000 }
+          - { kind: value, value: 15000 }
+    expected: 46457
+  - id: large-short-rest
+    visibility: hidden
+    purpose: Many repeats with too much distance to count
+    generator:
+      name: compose
+      params:
+        seed: 6302
+        args:
+          - { kind: ints, count: 100000, min: 1, max: 300 }
+          - { kind: value, value: 40 }
+          - { kind: value, value: 5000 }
+    expected: 41133
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: "An early repeat always belongs to two neighboring plays of the same song, and it exists only while both are inside the part. So the part can grow at its end and shrink at its beginning. When a song leaves at the beginning, only its next play can stop being an early repeat, and it does so if it is inside the part and close enough."
+  common_mistakes:
+    - Keeping a repeat in the count although the earlier play is no longer in the part.
+    - Taking back an early repeat for each song that leaves, without checking that its next play is in the part and close enough.
+    - Counting all pairs of equal songs that are close together, although each position counts once.
+    - Treating songs with exactly `rest` positions between them as an early repeat, or leaving out the last of the `rest` positions.
+    - Measuring from the first play of a song and not from the most recent one.
+  hints:
+    - The same song can be an early repeat in one part and not in another. What does this depend on, apart from the distance?
+    - You could start a new part at each position and extend it until there are too many early repeats. How much of the counting is the same for two neighboring starts?
+    - If a part is fine, is every shorter part inside it fine as well? Think about what can happen to the number of early repeats when you take away the first song.
+    - Two borders that only move forward are enough. For the step at the front border, find out which single later position is affected, and what you need to know in advance to find it at once.
+    - "Take the songs 3, 5, 3, 3 with a rest of 2 and count the early repeats of the whole list. Then take away the first 3 and count again, and then the 5 and the next 3. For each step, note whether the number changed, and which later play was responsible."
+solutions:
+  - name: Extend a part from each start
+    explanation: "Begin at each position with an empty part. Add songs one after another, and store for each song where it was played last within the part. If that is at most `rest` positions ago, the new song is an early repeat. Stop before there are too many."
+    time_complexity: O(n * p) expected
+    space_complexity: O(n)
+    trade_offs: "Each part starts without knowledge of earlier songs, which fits the rules. But if the longest part has p songs, up to n * p songs are looked at."
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def longest_part(self, songs: list[int], rest: int, limit: int) -> int:
+                longest = 0
+                for start in range(len(songs)):
+                    last_played = {}
+                    early = 0
+                    end = start
+                    while end < len(songs):
+                        song = songs[end]
+                        if song in last_played and end - last_played[song] <= rest:
+                            early += 1
+                            if early > limit:
+                                break
+                        last_played[song] = end
+                        end += 1
+                    longest = max(longest, end - start)
+                return longest
+      java: |
+        class Solution {
+            public int longestPart(int[] songs, int rest, int limit) {
+                int longest = 0;
+                for (int start = 0; start < songs.length; start++) {
+                    Map<Integer, Integer> lastPlayed = new HashMap<>();
+                    int early = 0;
+                    int end = start;
+                    for (; end < songs.length; end++) {
+                        Integer last = lastPlayed.put(songs[end], end);
+                        if (last != null && end - last <= rest && ++early > limit) break;
+                    }
+                    longest = Math.max(longest, end - start);
+                }
+                return longest;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int longestPart(std::vector<int>& songs, int rest, int limit) {
+                int n = std::ssize(songs);
+                int longest = 0;
+                for (int start = 0; start < n; start++) {
+                    std::unordered_map<int, int> lastPlayed;
+                    int early = 0;
+                    int end = start;
+                    for (; end < n; end++) {
+                        auto [entry, isNew] = lastPlayed.try_emplace(songs[end], end);
+                        if (!isNew && end - entry->second <= rest && ++early > limit) break;
+                        entry->second = end;
+                    }
+                    longest = std::max(longest, end - start);
+                }
+                return longest;
+            }
+        };
+      typescript: |
+        export function longestPart(songs: number[], rest: number, limit: number): number {
+          let longest = 0;
+          for (let start = 0; start < songs.length; start++) {
+            const lastPlayed = new Map<number, number>();
+            let early = 0;
+            let end = start;
+            for (; end < songs.length; end++) {
+              const last = lastPlayed.get(songs[end]!);
+              if (last !== undefined && end - last <= rest && ++early > limit) break;
+              lastPlayed.set(songs[end]!, end);
+            }
+            longest = Math.max(longest, end - start);
+          }
+          return longest;
+        }
+  - name: Move both borders and link neighboring plays
+    explanation: "While the end of the part moves forward, link each play of a song to its next one. The new song is an early repeat if the previous play is inside the part and at most `rest` positions away. If there are now too many early repeats, take songs away at the beginning. When a song leaves, look at its next play. If there is one inside the part and at most `rest` positions later, that play isn't an early repeat anymore, because all older plays left before. Taking songs away never adds an early repeat, so a part that was too long for one end is too long for all later ends."
+    time_complexity: O(n) expected
+    space_complexity: O(n)
+    trade_offs: "Each song enters and leaves once. The links to the next play cost one number for each position."
+    code:
+      python: |
+        class Solution:
+            def longest_part(self, songs: list[int], rest: int, limit: int) -> int:
+                last_played = {}
+                next_play = [len(songs)] * len(songs)  # Stays this large until the next play is read
+                early = start = longest = 0
+                for end, song in enumerate(songs):
+                    previous = last_played.get(song, -1)
+                    last_played[song] = end
+                    if previous >= start:
+                        next_play[previous] = end
+                        if end - previous <= rest:
+                            early += 1
+                    while early > limit:
+                        if next_play[start] - start <= rest and next_play[start] <= end:
+                            early -= 1
+                        start += 1
+                    longest = max(longest, end - start + 1)
+                return longest
+      java: |
+        class Solution {
+            public int longestPart(int[] songs, int rest, int limit) {
+                int n = songs.length;
+                Map<Integer, Integer> lastPlayed = new HashMap<>();
+                int[] nextPlay = new int[n];
+                Arrays.fill(nextPlay, n); // Stays this large until the next play is read
+                int early = 0;
+                int start = 0;
+                int longest = 0;
+                for (int end = 0; end < n; end++) {
+                    Integer previous = lastPlayed.put(songs[end], end);
+                    if (previous != null && previous >= start) {
+                        nextPlay[previous] = end;
+                        if (end - previous <= rest) early++;
+                    }
+                    while (early > limit) {
+                        if (nextPlay[start] <= end && nextPlay[start] - start <= rest) early--;
+                        start++;
+                    }
+                    longest = Math.max(longest, end - start + 1);
+                }
+                return longest;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int longestPart(std::vector<int>& songs, int rest, int limit) {
+                int n = std::ssize(songs);
+                std::unordered_map<int, int> lastPlayed;
+                std::vector<int> nextPlay(n, n);  // Stays this large until the next play is read
+                int early = 0;
+                int start = 0;
+                int longest = 0;
+                for (int end = 0; end < n; end++) {
+                    auto [entry, isNew] = lastPlayed.try_emplace(songs[end], end);
+                    int previous = isNew ? -1 : entry->second;
+                    entry->second = end;
+                    if (previous >= start) {
+                        nextPlay[previous] = end;
+                        if (end - previous <= rest) early++;
+                    }
+                    while (early > limit) {
+                        if (nextPlay[start] <= end && nextPlay[start] - start <= rest) early--;
+                        start++;
+                    }
+                    longest = std::max(longest, end - start + 1);
+                }
+                return longest;
+            }
+        };
+      typescript: |
+        export function longestPart(songs: number[], rest: number, limit: number): number {
+          const n = songs.length;
+          const lastPlayed = new Map<number, number>();
+          const nextPlay = new Array<number>(n).fill(n); // Stays this large until the next play is read
+          let early = 0;
+          let start = 0;
+          let longest = 0;
+          songs.forEach((song, end) => {
+            const previous = lastPlayed.get(song) ?? -1;
+            lastPlayed.set(song, end);
+            if (previous >= start) {
+              nextPlay[previous] = end;
+              if (end - previous <= rest) early++;
+            }
+            while (early > limit) {
+              if (nextPlay[start]! <= end && nextPlay[start]! - start <= rest) early--;
+              start++;
+            }
+            longest = Math.max(longest, end - start + 1);
+          });
+          return longest;
+        }

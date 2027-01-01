@@ -1,0 +1,257 @@
+schema_version: 1
+id: core-0047
+slug: clear-the-footbridge
+title: Clear the footbridge
+difficulty: medium
+topics: [two-pointers, greedy]
+patterns: [opposite-ends]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A narrow footbridge is `length` meters long. The list `positions` contains the distance of each person on it from the left end, in ascending order. At second `0`, a loudspeaker asks everyone to leave.
+
+  Everybody walks 1 meter per second to one of the two ends. The bridge is so narrow that people can't pass each other. So some of the people, counted from the left, go to the left end, and all others go to the right end. Either group can be empty.
+
+  There is a gate at each end. A gate lets one person through as soon as that person arrives, but after that it stays closed for `pace` seconds. The next person can go through exactly `pace` seconds after the previous one, or later. People who have to wait stand close together, so waiting doesn't slow down anyone's walk to the gate. Going through a gate takes no time.
+
+  Choose who goes where so that the bridge is empty as early as possible. Return the second at which the last person goes through a gate, or `0` if nobody is on the bridge.
+examples:
+  - test_id: do-not-send-everyone-to-the-nearest-gate
+    explanation: "Three people go left. They arrive at seconds 1, 2 and 3 and go through at 1, 6 and 11. The other two go right and arrive after 10 and 4 seconds, so they go through at seconds 4 and 10. If the person at 10 went left too, the left gate would need until second 16."
+  - test_id: no-waiting
+    explanation: "Each person walks to the nearer end. They need 2 and 3 seconds, and nobody has to wait."
+  - test_id: single-person
+    explanation: The person is 3 meters from the right end.
+constraints:
+  - "`0 <= positions.length <= 200000`"
+  - "`1 <= length <= 1000000000`"
+  - "`0 <= positions[i] <= length`"
+  - Two people never have the same position.
+  - "`1 <= pace <= 1000000000`"
+signature:
+  kind: function
+  name: clearBridge
+  params:
+    - { name: positions, type: { kind: list, of: { kind: int } } }
+    - { name: length, type: { kind: int } }
+    - { name: pace, type: { kind: int } }
+  returns: { kind: long }
+tests:
+  - { id: do-not-send-everyone-to-the-nearest-gate, visibility: sample, args: [[1, 2, 3, 10, 16], 20, 5], expected: 11 }
+  - { id: no-waiting, visibility: sample, args: [[2, 9], 12, 1], expected: 3 }
+  - { id: single-person, visibility: sample, args: [[7], 10, 4], expected: 3 }
+  - { id: empty-bridge, visibility: hidden, purpose: Nobody has to leave, args: [[], 5, 3], expected: 0 }
+  - { id: already-at-the-gates, visibility: hidden, purpose: "Both people stand at a gate, so the bridge is empty at second 0", args: [[0, 8], 8, 7], expected: 0 }
+  - { id: middle-of-the-bridge, visibility: hidden, purpose: Both ways are equally long, args: [[4], 8, 1], expected: 4 }
+  - { id: everyone-close-to-the-left, visibility: hidden, purpose: "Fails code that sends each person to the nearer end, because walking far is faster than waiting", args: [[0, 1, 2, 3, 4], 10, 6], expected: 12 }
+  - { id: equal-groups-are-a-trap, visibility: hidden, purpose: Fails code that sends the same number of people to each end, args: [[1, 2, 3, 4, 5, 90], 100, 2], expected: 10 }
+  - { id: everyone-goes-left, visibility: hidden, purpose: One group is empty, args: [[1, 2, 3], 50, 1], expected: 3 }
+  - { id: everyone-goes-right, visibility: hidden, purpose: "The other group is empty, so the loop must not assume one person per side", args: [[47, 48, 49], 50, 1], expected: 3 }
+  - { id: gap-ends-the-waiting, visibility: hidden, purpose: "Fails code that multiplies the group size by the pace, because the last person arrives long after the others", args: [[1, 2, 3, 40], 100, 3], expected: 40 }
+  - { id: late-arrival-then-queue, visibility: hidden, purpose: "The queue starts again behind someone who arrives late, on both sides", args: [[1, 20, 21, 22, 60, 61, 62, 63], 80, 4], expected: 29 }
+  - { id: slow-gates, visibility: hidden, purpose: Waiting takes much longer than walking, args: [[1, 3, 4, 6, 7, 9, 12], 13, 100], expected: 301 }
+  - { id: tie-between-the-sides, visibility: hidden, purpose: "The next person is equally late on both sides", args: [[2, 5, 8], 10, 3], expected: 5 }
+  - { id: result-above-32-bits, visibility: hidden, purpose: "Fails code that adds the pace in 32 bits", args: [[1, 2, 3, 4, 5, 6, 7], 10, 1000000000], expected: 3000000001 }
+  - { id: long-walk-first, visibility: hidden, args: [[499999999, 500000000, 500000001], 1000000000, 1], expected: 500000000 }
+  - id: large-crowd-in-the-middle
+    visibility: hidden
+    purpose: Working out both groups again for each split is too slow
+    generator:
+      name: compose
+      params:
+        seed: 4701
+        args:
+          - { kind: ints, count: 200000, min: 300000000, max: 800000000, order: ascending, distinct: true }
+          - { kind: value, value: 1000000000 }
+          - { kind: value, value: 4000 }
+    expected: 650001172
+  - id: large-long-queues
+    visibility: hidden
+    purpose: The result needs 64-bit numbers
+    generator:
+      name: compose
+      params:
+        seed: 4702
+        args:
+          - { kind: ints, count: 200000, min: 0, max: 1000000000, order: ascending, distinct: true }
+          - { kind: value, value: 1000000000 }
+          - { kind: value, value: 999999937 }
+    expected: 99998993705749
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: "Fill both groups from the outside. For the next person on each side, work out when they would be through their gate. The side with the earlier time can take its person for good, because the only alternative sends that person, and everyone between, to the other gate, which then needs at least until the later time."
+  common_mistakes:
+    - Sending each person to the nearer end, although a queue there can take longer than a walk to the far end.
+    - Giving both groups the same number of people.
+    - Computing the time of a group as its size times the pace, which ignores someone who arrives after the queue is gone.
+    - Adding the walking time and the waiting time, although people walk while others go through the gate.
+    - Comparing how late the gates are now, not how late they would be with their next person.
+  hints:
+    - Because nobody can pass, a plan is only one number, which says how many people go left. What decides when a single person is through the gate?
+    - You could try each possible split and work through both queues every time. Which part of that work is repeated when one more person goes left?
+    - Moving one person from the right group to the left one never makes the left group faster and never makes the right group slower. How does this help with the search for a balance?
+    - Build both groups at the same time, beginning with the people closest to the ends. Think about which of the two next people can be given their gate without regret.
+    - "Take people at 1, 2 and 3 on a bridge of 10 meters with a pace of 8. If all go left, they are through at seconds 1, 9 and 17. Now let only the person at 1 go left. When would the one at 2 be through on the left, and when would the one at 3 be through on the right? Compare the two times, not the two walks."
+solutions:
+  - name: Try every split
+    explanation: "For each number of people who go left, work through both queues. A person goes through the gate on arrival or `pace` seconds after the one in front, whichever is later. The last time of the slower gate is the time for this split, and the smallest one is the answer."
+    time_complexity: O(n^2)
+    space_complexity: O(1)
+    trade_offs: It is a direct translation of the rules. But neighboring splits differ in one person only, and it still works through everybody again.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def clear_bridge(self, positions: list[int], length: int, pace: int) -> int:
+                n = len(positions)
+                best = None
+                for left in range(n + 1):
+                    left_done = right_done = -pace  # The first person never waits.
+                    for i in range(left):
+                        left_done = max(left_done + pace, positions[i])
+                    for i in range(n - 1, left - 1, -1):
+                        right_done = max(right_done + pace, length - positions[i])
+                    done = max(left_done, right_done, 0)
+                    if best is None or done < best:
+                        best = done
+                return best
+      java: |
+        class Solution {
+            public long clearBridge(int[] positions, int length, int pace) {
+                int n = positions.length;
+                long best = Long.MAX_VALUE;
+                for (int left = 0; left <= n; left++) {
+                    long leftDone = -pace; // The first person never waits.
+                    long rightDone = -pace;
+                    for (int i = 0; i < left; i++) {
+                        leftDone = Math.max(leftDone + pace, positions[i]);
+                    }
+                    for (int i = n - 1; i >= left; i--) {
+                        rightDone = Math.max(rightDone + pace, length - positions[i]);
+                    }
+                    best = Math.min(best, Math.max(0, Math.max(leftDone, rightDone)));
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long clearBridge(std::vector<int>& positions, int length, int pace) {
+                int n = std::ssize(positions);
+                long long best = std::numeric_limits<long long>::max();
+                for (int left = 0; left <= n; left++) {
+                    long long leftDone = -pace;  // The first person never waits.
+                    long long rightDone = -pace;
+                    for (int i = 0; i < left; i++) {
+                        leftDone = std::max<long long>(leftDone + pace, positions[i]);
+                    }
+                    for (int i = n - 1; i >= left; i--) {
+                        rightDone = std::max<long long>(rightDone + pace, length - positions[i]);
+                    }
+                    best = std::min(best, std::max({leftDone, rightDone, 0LL}));
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function clearBridge(positions: number[], length: number, pace: number): bigint {
+          const n = positions.length;
+          let best = Infinity;
+          for (let left = 0; left <= n; left++) {
+            let leftDone = -pace; // The first person never waits.
+            let rightDone = -pace;
+            for (let i = 0; i < left; i++) {
+              leftDone = Math.max(leftDone + pace, positions[i]!);
+            }
+            for (let i = n - 1; i >= left; i--) {
+              rightDone = Math.max(rightDone + pace, length - positions[i]!);
+            }
+            best = Math.min(best, Math.max(leftDone, rightDone, 0));
+          }
+          return BigInt(best);
+        }
+  - name: Fill both groups from the outside
+    explanation: "Keep the time at which each gate let its last person through. Look at the leftmost and the rightmost person without a gate, and work out when each would be through on their own side. Suppose the left one would be earlier or equally early, at time t. In a plan that sends this person right, the rightmost person goes right too, and isn't through before their time, which is at least t. The left gate would be done with its people before t. So sending the leftmost person left, which ends at t, never makes this plan slower. The same holds the other way around. Repeat until everybody has a gate."
+    time_complexity: O(n)
+    space_complexity: O(1)
+    trade_offs: "It decides each person once and needs no extra memory. Two lists with the times of all groups from the left and from the right also give O(n) time, with O(n) memory and without the need for the argument above."
+    code:
+      python: |
+        class Solution:
+            def clear_bridge(self, positions: list[int], length: int, pace: int) -> int:
+                left_done = right_done = -pace  # The first person never waits.
+                i, j = 0, len(positions) - 1
+                while i <= j:
+                    left_next = max(left_done + pace, positions[i])
+                    right_next = max(right_done + pace, length - positions[j])
+                    if left_next <= right_next:
+                        left_done = left_next
+                        i += 1
+                    else:
+                        right_done = right_next
+                        j -= 1
+                return max(left_done, right_done, 0)
+      java: |
+        class Solution {
+            public long clearBridge(int[] positions, int length, int pace) {
+                long leftDone = -pace; // The first person never waits.
+                long rightDone = -pace;
+                int i = 0;
+                int j = positions.length - 1;
+                while (i <= j) {
+                    long leftNext = Math.max(leftDone + pace, positions[i]);
+                    long rightNext = Math.max(rightDone + pace, length - positions[j]);
+                    if (leftNext <= rightNext) {
+                        leftDone = leftNext;
+                        i++;
+                    } else {
+                        rightDone = rightNext;
+                        j--;
+                    }
+                }
+                return Math.max(0, Math.max(leftDone, rightDone));
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long clearBridge(std::vector<int>& positions, int length, int pace) {
+                long long leftDone = -pace;  // The first person never waits.
+                long long rightDone = -pace;
+                int i = 0;
+                int j = static_cast<int>(positions.size()) - 1;
+                while (i <= j) {
+                    long long leftNext = std::max<long long>(leftDone + pace, positions[i]);
+                    long long rightNext = std::max<long long>(rightDone + pace, length - positions[j]);
+                    if (leftNext <= rightNext) {
+                        leftDone = leftNext;
+                        i++;
+                    } else {
+                        rightDone = rightNext;
+                        j--;
+                    }
+                }
+                return std::max({leftDone, rightDone, 0LL});
+            }
+        };
+      typescript: |
+        export function clearBridge(positions: number[], length: number, pace: number): bigint {
+          let leftDone = -pace; // The first person never waits.
+          let rightDone = -pace;
+          let i = 0;
+          let j = positions.length - 1;
+          while (i <= j) {
+            const leftNext = Math.max(leftDone + pace, positions[i]!);
+            const rightNext = Math.max(rightDone + pace, length - positions[j]!);
+            if (leftNext <= rightNext) {
+              leftDone = leftNext;
+              i++;
+            } else {
+              rightDone = rightNext;
+              j--;
+            }
+          }
+          return BigInt(Math.max(leftDone, rightDone, 0));
+        }

@@ -1,0 +1,278 @@
+schema_version: 1
+id: core-0066
+slug: a-line-for-every-pair
+title: A line for every pair
+difficulty: medium
+topics: [sliding-window, math-geometry]
+patterns: [variable-size-window, sorting, running-sum]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  Several houses stand along a straight road. `positions[i]` is the distance of house `i` from the beginning of the road in meters. The list has no particular order, and two houses can have the same position, because they face each other across the road.
+
+  A club wants to connect some of the houses with old telephones. The telephones are so simple that every two connected houses need their own line between them. The line between two houses is as long as the distance between their positions. So with three houses, three lines are necessary, and with four houses, six lines.
+
+  The club has `wire` meters of telephone wire. It can choose any houses.
+
+  Return the largest number of houses that can be connected. A single house needs no wire.
+examples:
+  - test_id: three-close-houses
+    explanation: "The houses at 12, 15 and 16 need lines of 3, 1 and 4 meters, together 8. A fourth house, such as the one at 20, would add 8, 5 and 4 meters."
+  - test_id: same-position
+    explanation: "Lines between houses at the same position have a length of 0. All three houses at 7 can be connected without any wire."
+  - test_id: all-houses
+    explanation: "The six lines are 1, 3, 6, 2, 5 and 3 meters long, exactly 20 meters together."
+constraints:
+  - "`1 <= positions.length <= 100000`"
+  - "`0 <= positions[i] <= 1000000000`"
+  - "`0 <= wire <= 1000000000000000`, which is `10^15`"
+signature:
+  kind: function
+  name: connectedHouses
+  params:
+    - { name: positions, type: { kind: list, of: { kind: int } } }
+    - { name: wire, type: { kind: long } }
+  returns: { kind: int }
+tests:
+  - { id: three-close-houses, visibility: sample, args: [[20, 12, 40, 16, 15], 10], expected: 3 }
+  - { id: same-position, visibility: sample, args: [[7, 3, 7, 9, 7], 0], expected: 3 }
+  - { id: all-houses, visibility: sample, args: [[4, 1, 2, 7], 20], expected: 4 }
+  - { id: one-house, visibility: hidden, purpose: Smallest input, args: [[500], 0], expected: 1 }
+  - { id: no-wire, visibility: hidden, purpose: "One house is always possible", args: [[1, 5, 9], 0], expected: 1 }
+  - { id: two-houses-exact, visibility: hidden, purpose: All of the wire can be used, args: [[10, 4], 6], expected: 2 }
+  - { id: two-houses-one-meter-short, visibility: hidden, args: [[10, 4], 5], expected: 1 }
+  - { id: one-meter-short-of-all, visibility: hidden, purpose: "Fails code with a wrong sum for the last house", args: [[4, 1, 2, 7], 19], expected: 3 }
+  - { id: neighbors-only-is-a-trap, visibility: hidden, purpose: "Fails code that only pays for lines between neighbors", args: [[0, 1, 2, 3, 4, 5], 5], expected: 3 }
+  - { id: lines-to-one-house-is-a-trap, visibility: hidden, purpose: "Fails code that only pays for lines to one central house", args: [[0, 2, 4, 6, 8, 10], 20], expected: 4 }
+  - { id: cheapest-pair-is-a-trap, visibility: hidden, purpose: "Fails code that starts with the closest pair and grows from there", args: [[0, 1, 50, 53, 56, 59], 30], expected: 4 }
+  - { id: best-group-at-the-end, visibility: hidden, args: [[90, 0, 91, 30, 92, 60, 93], 10], expected: 4 }
+  - { id: best-group-at-the-start, visibility: hidden, args: [[90, 0, 1, 30, 3, 60, 2], 10], expected: 4 }
+  - { id: several-leave-at-once, visibility: hidden, purpose: "Several houses must be dropped after one step far away", args: [[1, 2, 3, 4, 5, 100, 101, 102], 25], expected: 5 }
+  - { id: nine-and-ten, visibility: hidden, purpose: Fails code that sorts numbers as text, args: [[100, 9, 10, 11, 1000], 5], expected: 3 }
+  - { id: all-at-one-position, visibility: hidden, args: [[8, 8, 8, 8, 8, 8], 0], expected: 6 }
+  - { id: long-road, visibility: hidden, purpose: "Fails code that adds the lengths in 32 bits", args: [[0, 0, 0, 1000000000, 1000000000, 1000000000, 1000000000], 5000000000], expected: 5 }
+  - id: large-many-houses
+    visibility: hidden
+    purpose: "Growing a new group from each house is too slow"
+    generator:
+      name: compose
+      params:
+        seed: 6601
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 1000000 }
+          - { kind: value, value: 300000000000000 }
+    expected: 56529
+  - id: large-uneven-road
+    visibility: hidden
+    purpose: "The densest part of the road is in the middle"
+    generator:
+      name: compose
+      params:
+        seed: 6602
+        args:
+          - kind: concat
+            parts:
+              - { kind: ints, count: 30000, min: 0, max: 1000000000 }
+              - { kind: ints, count: 40000, min: 400000000, max: 410000000 }
+              - { kind: ints, count: 30000, min: 0, max: 1000000000 }
+          - { kind: value, value: 1000000000000000 }
+    expected: 28967
+comparator: { kind: exact }
+limits: { time_ms: 300, memory_mb: 256 }
+tutor_notes:
+  key_insight: "The best group always consists of neighbors on the sorted road, so a window is enough. When a house joins at the right end, all its new lines go to the left. Their total length is its position times the number of houses, minus the sum of their positions, so no loop over the group is necessary."
+  common_mistakes:
+    - Paying only for the lines between neighbors, or only for the lines to one house.
+    - Adding up the new lines one by one whenever a house joins or leaves.
+    - Keeping the list in its original order, although only neighbors on the road form a good group.
+    - Including the leaving house in the number or in the sum of the others when its lines are taken away.
+    - Multiplying a position by a number of houses in 32 bits.
+  hints:
+    - The number of lines grows faster than the number of houses. Which houses would you choose if you had to connect exactly three of them with as little wire as possible?
+    - If you know the group's first house, you could add houses until the wire runs out. How often would the same line be measured again when you try the next first house?
+    - Suppose that a group leaves out a house that stands between two of its members. Can you exchange one member for it without using more wire?
+    - Sort the houses and move a window along the road. Think about which two numbers about the houses inside tell you the length of all lines to a new house at the end.
+    - "Connect houses at 2, 5 and 6, which takes 3 + 1 + 4 = 8 meters. Now add a house at 10. Work out its three lines one by one, and then again from the number 3 and the sum 13 only. Do the same for removing the house at 2 afterward."
+solutions:
+  - name: Grow a group from each house
+    explanation: "Sort the houses. Take each one as the leftmost house of a group and add the next ones to the right. Keep the sum of the distances to the leftmost house, which gives the length of all lines to a new house at once. Stop when the wire isn't enough. It is safe to add neighbors only: in the total length of all lines, houses in the right half of the group count positively and those in the left half negatively. Moving every house toward the middle one, onto the closest free neighbor, never makes the total larger."
+    time_complexity: O(n log n + n * g)
+    space_complexity: O(n)
+    trade_offs: "Each new house costs constant time, but every group starts from the beginning. With groups of up to g houses, that is up to n * g steps."
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def connected_houses(self, positions: list[int], wire: int) -> int:
+                road = sorted(positions)
+                best = 0
+                for first in range(len(road)):
+                    used = 0
+                    distances = 0  # The sum of the distances from the first house
+                    size = 0
+                    while first + size < len(road):
+                        distance = road[first + size] - road[first]
+                        used += distance * size - distances
+                        if used > wire:
+                            break
+                        distances += distance
+                        size += 1
+                    best = max(best, size)
+                return best
+      java: |
+        class Solution {
+            public int connectedHouses(int[] positions, long wire) {
+                int[] road = positions.clone();
+                Arrays.sort(road);
+                int best = 0;
+                for (int first = 0; first < road.length; first++) {
+                    long used = 0;
+                    long distances = 0; // The sum of the distances from the first house
+                    int size = 0;
+                    while (first + size < road.length) {
+                        long distance = road[first + size] - road[first];
+                        used += distance * size - distances;
+                        if (used > wire) break;
+                        distances += distance;
+                        size++;
+                    }
+                    best = Math.max(best, size);
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int connectedHouses(std::vector<int>& positions, long long wire) {
+                std::vector<int> road = positions;
+                std::ranges::sort(road);
+                int n = std::ssize(road);
+                int best = 0;
+                for (int first = 0; first < n; first++) {
+                    long long used = 0;
+                    long long distances = 0;  // The sum of the distances from the first house
+                    int size = 0;
+                    while (first + size < n) {
+                        long long distance = road[first + size] - road[first];
+                        used += distance * size - distances;
+                        if (used > wire) break;
+                        distances += distance;
+                        size++;
+                    }
+                    best = std::max(best, size);
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function connectedHouses(positions: number[], wire: bigint): number {
+          const road = [...positions].sort((a, b) => a - b);
+          const available = Number(wire); // At most 10^15, so a number is exact.
+          let best = 0;
+          for (let first = 0; first < road.length; first++) {
+            let used = 0;
+            let distances = 0; // The sum of the distances from the first house
+            let size = 0;
+            while (first + size < road.length) {
+              const distance = road[first + size]! - road[first]!;
+              used += distance * size - distances;
+              if (used > available) break;
+              distances += distance;
+              size++;
+            }
+            best = Math.max(best, size);
+          }
+          return best;
+        }
+  - name: Slide a window along the road
+    explanation: "Sort the houses and keep a group of neighbors, the sum of their positions and the wire that they need. A new house at the right end is at least as far along the road as all others, so its lines need its position times their number, minus their sum. If this is too much wire, take houses away at the left end. The lines of a leaving house need the sum of the others minus its position times their number. A group that is too expensive stays too expensive with more houses, so the left end never has to move back."
+    time_complexity: O(n log n)
+    space_complexity: O(n)
+    trade_offs: "After sorting, each house joins and leaves once. Without the sum of positions, each step would have to measure all lines of a house."
+    code:
+      python: |
+        class Solution:
+            def connected_houses(self, positions: list[int], wire: int) -> int:
+                road = sorted(positions)
+                best = 0
+                first = 0
+                used = total = 0  # The wire and the sum of the positions in the group
+                for last, position in enumerate(road):
+                    used += position * (last - first) - total
+                    total += position
+                    while used > wire:
+                        leaving = road[first]
+                        total -= leaving
+                        used -= total - leaving * (last - first)
+                        first += 1
+                    best = max(best, last - first + 1)
+                return best
+      java: |
+        class Solution {
+            public int connectedHouses(int[] positions, long wire) {
+                int[] road = positions.clone();
+                Arrays.sort(road);
+                int best = 0;
+                int first = 0;
+                long used = 0;  // The wire that the group needs
+                long total = 0; // The sum of the positions in the group
+                for (int last = 0; last < road.length; last++) {
+                    used += (long) road[last] * (last - first) - total;
+                    total += road[last];
+                    while (used > wire) {
+                        total -= road[first];
+                        used -= total - (long) road[first] * (last - first);
+                        first++;
+                    }
+                    best = Math.max(best, last - first + 1);
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int connectedHouses(std::vector<int>& positions, long long wire) {
+                std::vector<int> road = positions;
+                std::ranges::sort(road);
+                int n = std::ssize(road);
+                int best = 0;
+                int first = 0;
+                long long used = 0;   // The wire that the group needs
+                long long total = 0;  // The sum of the positions in the group
+                for (int last = 0; last < n; last++) {
+                    used += static_cast<long long>(road[last]) * (last - first) - total;
+                    total += road[last];
+                    while (used > wire) {
+                        total -= road[first];
+                        used -= total - static_cast<long long>(road[first]) * (last - first);
+                        first++;
+                    }
+                    best = std::max(best, last - first + 1);
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function connectedHouses(positions: number[], wire: bigint): number {
+          const road = [...positions].sort((a, b) => a - b);
+          // One more house needs at most 10^14 meters, so all values stay far below 2^53 and are exact.
+          const available = Number(wire);
+          let best = 0;
+          let first = 0;
+          let used = 0; // The wire that the group needs
+          let total = 0; // The sum of the positions in the group
+          road.forEach((position, last) => {
+            used += position * (last - first) - total;
+            total += position;
+            while (used > available) {
+              const leaving = road[first]!;
+              total -= leaving;
+              used -= total - leaving * (last - first);
+              first++;
+            }
+            best = Math.max(best, last - first + 1);
+          });
+          return best;
+        }
