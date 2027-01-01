@@ -1,7 +1,9 @@
-"""Finds tests that break what a statement promises about its input.
+"""Finds some of the tests that break what a statement promises about its input.
 
 Every rule reads one sentence of the constraints or of the input section. A sentence that a rule misreads only costs a
 test, but a test that breaks a promise makes a correct solution fail, so the rules are strict.
+
+The rules know only some wordings. A test that passes them can still break a limit, so they prove nothing.
 """
 
 import re
@@ -249,8 +251,59 @@ def _keeps_nodes(sentence: str, args: list, types: list[dict]) -> bool:
     if not found:
         return True
     most = _number(found[1] or found[2])
-    shapes = [a for a, t in zip(args, types, strict=True) if t["kind"] in ("binary_tree", "linked_list", "map")]
-    return all(sum(x is not None for x in shape or []) <= most for shape in shapes)
+    return all(_count_nodes(a, t) <= most for a, t in zip(args, types, strict=True))
+
+
+def _count_nodes(shape, t: dict) -> int:
+    if t["kind"] == "map" and t["value"] == {"kind": "list", "of": t["key"]}:
+        # Some nodes of a graph appear only as neighbors.
+        return len({k for k, _ in shape} | {n for _, neighbors in shape for n in neighbors})
+    if t["kind"] in ("binary_tree", "linked_list", "map"):
+        return sum(x is not None for x in shape or [])
+    return 0
+
+
+_DEPTH = re.compile(r"\bdepth of the tree is at most " + _N, re.I)
+
+
+def _depth(tree: list) -> int:
+    """The number of levels of a tree in level order, in which a missing node has no children of its own."""
+    level, depth, rest = 1 if tree and tree[0] is not None else 0, 0, iter(tree[1:])
+    while level:
+        depth += 1
+        level = sum(next(rest, None) is not None for _ in range(2 * level))
+    return depth
+
+
+_MANY = r"(?:(\d+) \* )?" + _N
+_ABOVE = re.compile(r"\bno ([^,;.]+?) (?:is|are) above " + _MANY + r"(?:,? and neither (?:is|are) ([^;.]+))?", re.I)
+_MOST = re.compile(r"\beach ([^,;.]+?) (?:is|are) at most " + _MANY + r"()", re.I)
+
+
+def _words(name: str) -> set[str]:
+    return {w.lower().rstrip("s") for w in re.findall(r"[A-Z]?[a-z]+", name)}
+
+
+def _is_plain(t: dict) -> bool:
+    """Whether all numbers of a value mean the same. The numbers of a record, which is a list in a list, don't."""
+    numbers = ("int", "long", "float")
+    return t["kind"] in numbers or (t.get("value") or t.get("of") or {}).get("kind") in numbers
+
+
+def _keeps_most(sentence: str, args: list, types: list[dict], shown: list[str]) -> bool:
+    """Whether the numbers keep "No X is above N" and "Each X and the Y are at most N"."""
+    plain = [i for i, t in enumerate(types) if _is_plain(t)]
+    for m in [*_ABOVE.finditer(sentence), *_MOST.finditer(sentence)]:
+        most = int(m[2] or 1) * _number(m[3])
+        told = _words(f"{m[1]} {m[4] or ''}")
+        about = [i for i in plain if _words(shown[i]) <= told or ("number" in told and len(told) == 1)]
+        unnamed = [i for i in plain if not _words(shown[i]) <= _words(sentence)]
+        if not about and len(unnamed) == 1:
+            # "No quantity is above 100" is about `order` if the sentence names all other parameters with numbers.
+            about = unnamed
+        if any(x > most for i in about for x in _numbers(args[i])):
+            return False
+    return True
 
 
 def allowed(args: list, types: list[dict], shown: list[str], text: list[str]) -> bool:
@@ -258,6 +311,12 @@ def allowed(args: list, types: list[dict], shown: list[str], text: list[str]) ->
     sizes = {n: len(a) for n, a in zip(shown, args, strict=True) if isinstance(a, (str, list))}
     for sentence in text:
         if not _keeps_relations(sentence, sizes) or not _keeps_nodes(sentence, args, types):
+            return False
+        if not _keeps_most(sentence, args, types, shown):
+            return False
+        if (m := _DEPTH.search(sentence)) and any(
+            _depth(a) > _number(m[1]) for a, t in zip(args, types, strict=True) if t["kind"] == "binary_tree" and a
+        ):
             return False
         for i in _targets(sentence, shown, types):
             if breaks(sentence, args[i], types[i]["kind"]):

@@ -81,3 +81,46 @@ def test_trees_and_graphs_keep_the_number_of_nodes(sentence):
     assert limits.allowed([[1, None, 2]], [tree], ["root"], [sentence])
     assert not limits.allowed([[1, 2, 3]], [tree], ["root"], [sentence])
     assert not limits.allowed([[["a", []], ["b", []], ["c", []]]], [graph], ["graph"], [sentence])
+
+
+def test_nodes_that_appear_only_as_neighbors_count():
+    graph = {"kind": "map", "key": STRING, "value": WORDS}
+    sentence = ["The graph has at most 2 nodes."]
+    assert limits.allowed([[["a", ["b"]]]], [graph], ["graph"], sentence)
+    assert not limits.allowed([[["a", ["b", "c"]]]], [graph], ["graph"], sentence)
+
+
+def test_trees_keep_their_depth():
+    sentence = ["The depth of the tree is at most 2."]
+    tree = {"kind": "binary_tree"}
+    assert limits.allowed([[]], [tree], ["root"], sentence)
+    assert limits.allowed([[1, 2, 3]], [tree], ["root"], sentence)
+    assert not limits.allowed([[1, None, 2, None, 3]], [tree], ["root"], sentence)
+
+
+PRICES = {"kind": "map", "key": STRING, "value": {"kind": "float"}}
+ORDER = {"kind": "map", "key": STRING, "value": {"kind": "int"}}
+
+
+@pytest.mark.parametrize(
+    ("args", "types", "names", "sentence"),
+    [
+        ([[101]], [INTS], ["prices"], "No price is above 100."),
+        ([[5], 101], [INTS, {"kind": "int"}], ["transactions", "threshold"],
+         "No amount is above 100, and neither is the threshold."),
+        ([[101], [5]], [INTS, INTS], ["prices", "discounts"], "Each price and each discount is at most 100."),
+        ([[5], 101], [INTS, {"kind": "int"}], ["prices1", "budget"], "Each price and the budget are at most 100."),
+        ([[["a", 101]], [["a", 1.0]]], [ORDER, PRICES], ["order", "prices"],
+         "There are at most 9 items, no quantity is above 100, and no price is above 10."),
+        ([[3 * 10**9]], [INTS], ["nums"], "No number is above 2 * 10^9."),
+    ],
+)  # fmt: skip
+def test_numbers_keep_their_largest_value(args, types, names, sentence):
+    assert not limits.allowed(args, types, names, [sentence])
+    small = [[[v[0], 1] if isinstance(v, list) else 1 for v in a] if isinstance(a, list) else 1 for a in args]
+    assert limits.allowed(small, types, names, [sentence])
+
+
+def test_the_numbers_of_a_record_can_mean_different_things():
+    records = {"kind": "list", "of": INTS}
+    assert limits.allowed([[[1609459200, 50]]], [records], ["transactions"], ["No amount is above 10^5."])
