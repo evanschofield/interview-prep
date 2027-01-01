@@ -44,7 +44,7 @@ questions:
   - id: rf-0844
     format: multiple_choice
     difficulty: medium
-    prompt: Old mobile apps read `price` as a number of euros and can't all be updated for a year. New apps need each price as an amount with a currency. All prices stay in euros during that year. Which change keeps both kinds of app working?
+    prompt: Old mobile apps read `price` as a number of euros, ignore fields they don't know, and can't all be updated for a year. New apps need each price as an amount with a currency. All prices stay in euros during that year. Which change keeps both kinds of app working?
     answer: Add a new object field and keep sending `price` as before
     distractors:
       - Turn `price` into an object and announce it in the changelog

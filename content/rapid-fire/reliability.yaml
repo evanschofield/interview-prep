@@ -104,7 +104,7 @@ questions:
       - The renewal script has logged errors on two runs in a row
       - The last renewal run took much longer than its usual time
       - The server's CPU stays high while the renewal script runs
-    explanation: A script that never runs logs nothing. Check the result that you need, from outside the machine that should produce it. With a threshold below 30 days, the alert stays quiet while renewal works.
+    explanation: A script that never runs logs nothing. Check the result that you need, from outside the machine that should produce it. A weekly run renews with at least 23 days left, so an alert at 20 stays quiet while renewal works.
     lesson: observability
   - id: rf-0891
     format: multiple_choice

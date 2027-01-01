@@ -5,7 +5,7 @@ title: Transactions
 section: core-cs
 order: 9
 summary: Make several database steps succeed or fail together, and stop concurrent transactions from breaking a rule.
-minutes: 8
+minutes: 9
 has_code: false
 related_lessons: [sql, database-indexes, concurrency]
 related_problems: []
