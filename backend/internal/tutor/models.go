@@ -32,6 +32,7 @@ type Tier struct {
 	MaxOutputTokens int      `json:"max_output_tokens"`
 	Flags           []string `json:"flags"`
 	Evaluated       bool     `json:"evaluated"`
+	QualityNote     string   `json:"quality_note"`
 }
 
 // GPU is one graphics device from the hardware file.

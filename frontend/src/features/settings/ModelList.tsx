@@ -90,6 +90,7 @@ function ModelRow({ tier, recommended }: { tier: Tier; recommended: boolean }) {
             .filter(Boolean)
             .join(", ")}
         </p>
+        <p className="mt-1 max-w-prose">{tier.quality_note}</p>
         <p className="mt-1">
           <StateText tier={tier} />
         </p>

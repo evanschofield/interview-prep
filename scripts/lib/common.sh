@@ -285,6 +285,7 @@ print_tiers() {
     [ "$id" = "$1" ] && mark='  (recommended)'
     printf '  %-6s %-34s %8s download, %s license%s\n' "$id" "$(tier_field "$id" model_name)" \
       "$(gigabytes "$(tier_field "$id" size_bytes)")" "$(tier_field "$id" license)" "$mark"
+    printf '         %s\n' "$(tier_field "$id" quality_note)"
   done
 }
 

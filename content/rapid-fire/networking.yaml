@@ -1,0 +1,185 @@
+topic: networking
+questions:
+  - id: rf-1000
+    format: multiple_choice
+    difficulty: easy
+    prompt: A sensor gateway sends a 900-byte UDP datagram and then a 20-byte one. Both arrive, in that order. The receiver calls `recvfrom` twice with a 4,096-byte buffer. What do the two calls return?
+    answer: 900 bytes, then 20 bytes
+    distractors:
+      - 920 bytes, then nothing until more arrives
+      - Any split of the 920 bytes between the calls
+      - 20 bytes, then 900 bytes, as a rule of UDP
+    explanation: UDP keeps datagram boundaries, so each call returns at most one datagram. TCP is different, because it delivers a byte stream that can be split or joined in any way. UDP still doesn't promise that datagrams arrive, or arrive in order.
+    lesson: networking
+  - id: rf-1001
+    format: multiple_choice
+    difficulty: medium
+    prompt: A TCP sender transmits two segments of 500 bytes, starting at sequence number 0. The receiver acknowledges 500 and then 1000. The first acknowledgment is lost, and the second arrives before any timer expires. What does the sender resend?
+    answer: Nothing, since 1000 covers all earlier bytes
+    distractors:
+      - The first segment, whose own reply never came
+      - Both segments, to restore the expected order
+      - The second segment, as its reply came too soon
+    explanation: A TCP acknowledgment is cumulative. The number 1000 says that every byte before 1000 arrived, including the first segment, so the lost reply doesn't matter.
+    lesson: networking
+  - id: rf-1002
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A protocol sends each message as a 2-byte big-endian length, followed by that many bytes. A receiver has read these bytes so far, in hexadecimal:
+
+      ```text
+      00 03 61 62 63 00 04 64
+      ```
+
+      What does it have?
+    answer: One complete message, and part of a second
+    distractors:
+      - Two complete messages, and no bytes left over
+      - No complete message until the connection closes
+      - One message of 6 bytes
+    explanation: "`00 03` announces 3 bytes, which are `61 62 63`. `00 04` announces 4 bytes, but only `64` has arrived. The receiver keeps the remaining 3 bytes of input, length included, and reads again."
+    lesson: networking
+  - id: rf-1003
+    format: multiple_choice
+    difficulty: medium
+    prompt: A web server listens only on `127.0.0.1`, port 8080. A client on another computer connects to port 8080 at the server's network address. No firewall is involved. What does the client see?
+    answer: The connection is refused almost at once
+    distractors:
+      - The attempt hangs until the client times out
+      - The server answers with 404
+      - The connection opens, then stays silent forever
+    explanation: "`127.0.0.1` accepts only connections that arrive on the machine's own loopback interface. Nothing listens on the port at the network address, so the server's TCP stack answers with a reset. Bind to that address, or to all interfaces, if remote clients should connect."
+    lesson: networking
+  - id: rf-1004
+    format: multiple_choice
+    difficulty: medium
+    prompt: A DNS record has a TTL of 86,400 seconds, and resolvers honor it. A server will move to a new address. You want every resolver to hold the old address for at most 60 seconds at the moment of the move. When must you lower the TTL to 60?
+    answer: At least 24 hours before the move
+    distractors:
+      - At least 60 seconds before the move
+      - At the same moment as the address change
+      - At least 60 minutes before the move
+    explanation: A resolver that fetched the record just before your change keeps it, with its old TTL, for up to 86,400 seconds. Only after that has every cache seen the short TTL. The lead time depends on the old value, not the new one.
+    lesson: networking
+  - id: rf-1005
+    format: multiple_choice
+    difficulty: medium
+    prompt: A browser is downloading 20 files over one HTTP/2 connection. One TCP segment that carries part of the first file is lost. What happens to later segments, which carry parts of other files, when they arrive?
+    answer: TCP holds them back until the lost one is resent
+    distractors:
+      - HTTP/2 hands them to their files without any delay
+      - TCP drops them all, and the server resends everything
+      - HTTP/2 opens a second connection to deliver them
+    explanation: TCP delivers bytes in order and knows nothing about HTTP/2 streams, so all of them wait behind the gap. This is head-of-line blocking. HTTP/3 runs over QUIC, where a loss delays only the streams whose data it held.
+    lesson: http
+  - id: rf-1006
+    format: multiple_choice
+    difficulty: easy
+    prompt: A client far from a server makes many small requests of 1 kB, one after another, on an open connection. The round trip takes 80 ms, and the link carries 50 Mbit/s. Which change speeds this up most?
+    answer: Halving the round-trip time
+    distractors:
+      - Doubling the bandwidth of the link
+      - Using a second link of the same speed
+      - Doubling the window size
+    explanation: Sending 1 kB at 50 Mbit/s takes about 0.16 ms, while each request waits 80 ms for its round trip. Halving that saves 40 ms per request. Doubling the bandwidth saves only about 0.08 ms.
+    lesson: networking
+  - id: rf-1007
+    format: multiple_choice
+    difficulty: medium
+    prompt: A client opens a new HTTPS connection with TCP and then a full TLS 1.3 handshake. There is no resumption, early data or TCP Fast Open, and DNS is already resolved. With a 70 ms round trip and instant processing, how long after the client sends its first TCP segment does the response start to arrive?
+    answer: After about 210 ms
+    distractors: [After about 70 ms, After about 140 ms, After about 350 ms]
+    explanation: One round trip sets up TCP, one does the TLS handshake, and one carries the request and the start of the response. Three times 70 ms is 210 ms. Reusing the connection would leave only the last one.
+    lesson: tls
+  - id: rf-1008
+    format: multiple_choice
+    difficulty: easy
+    prompt: Two browser tabs on one laptop hold separate TCP connections to the same server address, on port 443. What lets the server's operating system tell the two connections apart?
+    answer: The client's port numbers differ
+    distractors:
+      - The server moves each one to a new port
+      - The client uses a new IP address per tab
+      - The TLS server names differ
+    explanation: A TCP connection is identified by both addresses and both ports. The laptop picks a different source port for each connection, so one server port can serve very many of them. The server name in TLS is not part of TCP.
+    lesson: networking
+  - id: rf-1009
+    format: true_false
+    difficulty: medium
+    prompt: If a TCP client closes a connection before the server does, it's the client, not the server, that waits in `TIME-WAIT` afterward. Give a reason.
+    answer: "true"
+    explanation: "`TIME-WAIT` belongs to the side that closes first, whichever role it has. That side stays to resend its last acknowledgment if needed, and to let old segments die out. A server that closes first collects these states itself."
+    lesson: networking
+  - id: rf-1010
+    format: multiple_choice
+    difficulty: medium
+    prompt: An API endpoint that receives `POST` requests has moved permanently. The old address should answer so that clients repeat the request at the new address as a `POST` with the same body, and can remember the move. Which status code does that?
+    answer: 308 Permanent Redirect
+    distractors: [301 Moved Permanently, 307 Temporary Redirect, 303 See Other]
+    explanation: 308 is permanent and doesn't allow the method to change. After a 301, many clients turn a `POST` into a `GET`. 307 keeps the method too, but it is temporary, and 303 asks for a `GET`.
+    lesson: http
+  - id: rf-1011
+    format: multiple_choice
+    difficulty: medium
+    prompt: A browser cached a page that came with `Cache-Control` set to `max-age=60` and an `ETag`. Ninety seconds later it needs the page again through an ordinary link. The page hasn't changed. What happens?
+    answer: It asks the server, gets a 304 and reuses its copy
+    distractors:
+      - It uses its copy without sending anything to the server
+      - It asks the server and gets the whole page with a 200
+      - It deletes its copy, and then asks for the page anew
+    explanation: After 60 seconds the copy is stale, not useless. The browser sends `If-None-Match` with the stored tag, and a match gives a 304 without content. Before the 60 seconds were over, it would not have asked at all.
+    lesson: http
+  - id: rf-1012
+    format: true_false
+    difficulty: easy
+    prompt: A response with `Cache-Control` set to `private` may not be stored by anyone, including the user's own browser. Give a reason.
+    answer: "false"
+    explanation: "`private` bars shared caches, such as a content delivery network, but lets the user's own cache keep the response. `no-store` is the directive that asks every cache not to keep it."
+    lesson: http
+  - id: rf-1013
+    format: true_false
+    difficulty: hard
+    prompt: A cache may reuse a 200 response to a `GET` without asking the server, although the response has neither `Cache-Control` nor `Expires`, only a `Last-Modified` date from last year. Give a reason.
+    answer: "true"
+    explanation: HTTP allows heuristic freshness. With no explicit lifetime, a cache may guess one, often from how long the content had been unchanged. So leaving the header out doesn't turn caching off.
+    lesson: http
+  - id: rf-1014
+    format: multiple_choice
+    difficulty: hard
+    prompt: A new HTTPS server works in the browsers that you tried, but a script in a minimal container fails with an error that it cannot build a chain to a trusted root. The certificate is from a public authority. What is the most likely server fault?
+    answer: It doesn't send the intermediate certificate
+    distractors:
+      - It doesn't send the authority's root certificate
+      - It sends a certificate for a different host name
+      - It offers only TLS 1.3 to connecting clients
+    explanation: Some browsers have the intermediate cached or can fetch it, so they can still build the chain. A client without it can't. The root doesn't need to be sent, since clients hold it in their trust store. A wrong name would fail in browsers too.
+    lesson: tls
+  - id: rf-1015
+    format: flashcard
+    difficulty: medium
+    prompt: A client sends an order over TCP. The server's machine acknowledges every byte, and then the server program crashes. What does the client know about the order, and how can a protocol tell it more?
+    answer: Only that the server's TCP stack received the bytes, not that the program read or saved them. The application has to send its own reply after it has stored the order.
+    explanation: TCP acknowledgments come from the operating system. If the client gets no reply from the application, it can't tell whether the order was processed, so repeating it must be made safe, for example with an order ID.
+    lesson: networking
+  - id: rf-1016
+    format: multiple_choice
+    difficulty: medium
+    prompt: A TCP sender that uses fast retransmit receives three duplicate acknowledgments that all ask for byte 4000, long before its retransmission timer expires. What does it do?
+    answer: Resend the segment that starts at byte 4000
+    distractors:
+      - Wait for the timer before it sends that segment
+      - Resend all data from byte 0 of the connection
+      - Close the connection and set up a new one
+    explanation: Duplicate acknowledgments show that later segments are arriving while one is missing. Three of them are taken as enough evidence of loss to resend it at once, which is much faster than waiting for the timer.
+    lesson: networking
+  - id: rf-1017
+    format: multiple_choice
+    difficulty: medium
+    prompt: A server program keeps a TCP connection open but stops reading from it. The client keeps writing with a blocking socket and no timeout. What happens in the end?
+    answer: The client's write blocks once the buffers are full
+    distractors:
+      - The client's writes keep succeeding without any limit
+      - The server's TCP stack drops the oldest unread bytes
+      - The connection is closed as idle
+    explanation: Unread data fills the server's receive buffer, so the window that it advertises shrinks to zero. The client's stack then stops sending, its own buffer fills, and the write call waits. This is flow control at work.
+    lesson: networking

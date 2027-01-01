@@ -29,7 +29,8 @@
       "context_tokens": 8192,
       "max_output_tokens": 400,
       "flags": [],
-      "evaluated": false
+      "evaluated": true,
+      "quality_note": "Often gives wrong hints, and can call correct code wrong. Sometimes gives a solution away. Without a graphics card, a hint can take 20 seconds or more."
     },
     {
       "id": "8gb",
@@ -44,7 +45,8 @@
       "context_tokens": 8192,
       "max_output_tokens": 600,
       "flags": ["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"],
-      "evaluated": false
+      "evaluated": true,
+      "quality_note": "Fast, but often gives the key idea away when you ask for a solution. About one in five highlights points at the wrong place."
     },
     {
       "id": "12gb",
@@ -59,7 +61,8 @@
       "context_tokens": 16384,
       "max_output_tokens": 800,
       "flags": ["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"],
-      "evaluated": true
+      "evaluated": true,
+      "quality_note": "The best model tested. Most hints are accurate, but it can give the key idea away if you keep asking."
     },
     {
       "id": "24gb",
@@ -74,7 +77,8 @@
       "context_tokens": 16384,
       "max_output_tokens": 800,
       "flags": ["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"],
-      "evaluated": false
+      "evaluated": false,
+      "quality_note": "Not tested with this app yet."
     }
   ]
 }

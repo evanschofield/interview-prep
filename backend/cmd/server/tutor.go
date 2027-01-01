@@ -49,7 +49,7 @@ func (a modelAdapter) List(context.Context) (api.ModelList, error) {
 		return list, err
 	}
 	for _, t := range a.models.List() {
-		list.Tiers = append(list.Tiers, api.ModelTier{Id: t.ID, ModelName: t.ModelName, License: t.License, SizeBytes: t.SizeBytes, DownloadedBytes: t.DownloadedBytes, State: api.ModelTierState(t.State)})
+		list.Tiers = append(list.Tiers, api.ModelTier{Id: t.ID, ModelName: t.ModelName, QualityNote: t.QualityNote, License: t.License, SizeBytes: t.SizeBytes, DownloadedBytes: t.DownloadedBytes, State: api.ModelTierState(t.State)})
 	}
 	return list, nil
 }

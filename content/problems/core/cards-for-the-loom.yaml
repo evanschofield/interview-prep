@@ -1,0 +1,243 @@
+schema_version: 1
+id: core-0340
+slug: cards-for-the-loom
+title: Cards for the loom
+difficulty: easy
+topics: [bit-manipulation]
+patterns: [bit-mask, counting-bits]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  An old weaving machine reads patterns from cardboard cards. Each card has 30 places, numbered from `0` to `29`. At each place, the card has either a hole or no hole.
+
+  A card is written as one number. Bit `p` of the number is `1` if the card has a hole at place `p`, and `0` if it has none. Bit `0` is the lowest bit. For example, `13` is `1101` in binary, so this card has holes at the places 0, 2 and 3.
+
+  A weaver needs a card with exactly the holes in `pattern`. To save cardboard, the weaver wants to use one of the old cards in the list `cards`. New holes can be punched into an old card, but a hole can't be closed again.
+
+  Return the index of the old card that needs the fewest new holes to become the card `pattern`. If several cards need the same number, return the smallest of their indexes. If no old card can be used, return `-1`.
+examples:
+  - test_id: one-card-has-a-wrong-hole
+    explanation: "The pattern `1101` has holes at the places 0, 2 and 3. Card 0 (`0001`) needs two new holes. Card 1 (`0111`) has a hole at place 1, where the pattern has none. Card 2 (`1100`) needs only one new hole."
+  - test_id: no-card-fits
+    explanation: Both cards have a hole that the pattern doesn't have.
+  - test_id: card-is-ready
+    explanation: Card 1 already has exactly the right holes.
+constraints:
+  - "`0 <= cards.length <= 100000`"
+  - "`0 <= cards[i], pattern <= 1073741823`, which is 2^30 - 1"
+signature:
+  kind: function
+  name: bestCard
+  params:
+    - { name: cards, type: { kind: list, of: { kind: int } } }
+    - { name: pattern, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: one-card-has-a-wrong-hole, visibility: sample, args: [[1, 7, 12], 13], expected: 2 }
+  - { id: no-card-fits, visibility: sample, args: [[2, 18], 13], expected: -1 }
+  - { id: card-is-ready, visibility: sample, args: [[4, 5, 1], 5], expected: 1 }
+  - { id: no-cards, visibility: hidden, purpose: Smallest input, args: [[], 9], expected: -1 }
+  - { id: card-without-holes, visibility: hidden, purpose: "A card without holes can become every pattern", args: [[0], 1073741823], expected: 0 }
+  - { id: pattern-without-holes, visibility: hidden, purpose: "Only a card without holes can become a pattern without holes", args: [[1, 536870912, 0, 0], 0], expected: 2 }
+  - { id: first-of-equals, visibility: hidden, purpose: Fails code that returns the last of several equally good cards, args: [[8, 1, 2, 4], 15], expected: 0 }
+  - { id: same-number-of-holes, visibility: hidden, purpose: "Fails code that compares only how many holes the cards have", args: [[14, 7, 3], 11], expected: 2 }
+  - { id: larger-number-is-worse, visibility: hidden, purpose: Fails code that takes the largest number that is not above the pattern, args: [[16, 7, 24], 31], expected: 1 }
+  - { id: smaller-but-wrong-hole, visibility: hidden, purpose: Fails code that accepts every card with a smaller number than the pattern, args: [[17, 0], 24], expected: 1 }
+  - { id: shared-hole-is-not-enough, visibility: hidden, purpose: Fails code that accepts a card as soon as it shares a hole with the pattern, args: [[22, 2], 18], expected: 1 }
+  - { id: most-similar-but-impossible, visibility: hidden, purpose: "Fails code that counts all differences, also those at places where a hole must be closed", args: [[1023, 1], 511], expected: 1 }
+  - { id: difference-of-the-numbers, visibility: hidden, purpose: "Fails code that takes the smallest difference between the numbers", args: [[56, 47], 63], expected: 1 }
+  - { id: highest-place, visibility: hidden, purpose: Fails code that ignores place 29, args: [[536870913, 1, 536870912], 536870914], expected: 2 }
+  - { id: wrong-hole-at-the-highest-place, visibility: hidden, purpose: Place 29 must be checked too, args: [[536870927, 3], 15], expected: 1 }
+  - { id: all-holes, visibility: hidden, args: [[1073741823, 1073741822, 1073741823], 1073741823], expected: 0 }
+  - { id: wrong-hole-at-the-lowest-place, visibility: hidden, purpose: Fails code that ignores place 0, args: [[1073741823, 1048576], 1073741822], expected: 1 }
+  - id: large-random-cards
+    visibility: hidden
+    purpose: Most cards have a wrong hole
+    generator:
+      name: compose
+      params:
+        seed: 34001
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 1073741823 }
+          - { kind: value, value: 1072693231 }
+    expected: 65322
+  - id: large-many-candidates
+    visibility: hidden
+    purpose: Many cards can be used
+    generator:
+      name: compose
+      params:
+        seed: 34002
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 1048574 }
+          - { kind: value, value: 537919487 }
+    expected: 473
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: An old card can be used exactly when all its holes are also holes of the pattern, so the order or size of the numbers says nothing. For a card that can be used, the new holes are simply the places where the two differ.
+  common_mistakes:
+    - Comparing the numbers themselves, although a smaller number can still have a hole at a wrong place.
+    - Accepting a card that only shares some holes with the pattern.
+    - Counting the differences without checking first if one of them would have to be closed.
+    - Leaving out parentheses around a bit operation in a comparison, which changes the meaning in C++ and JavaScript.
+    - Returning the last of several equally good cards instead of the first.
+  hints:
+    - Punching works in one direction only. What does this mean for a card that has a hole where the pattern has none?
+    - You could compare the card and the pattern place by place. Which of the four possible combinations at one place are harmless, which one costs work, and which one rules the card out?
+    - Think of a card as a set of places. Which relation between two sets must hold so that the old card can be used?
+    - One operation on two whole numbers compares all 30 places at once. Look for a combination of operators that leaves only the forbidden holes, and another one that leaves only the missing holes.
+    - "Write the pattern 10110 and below it the cards 10010, 11010 and 00100. Mark the forbidden holes in one color and the missing ones in another. Then write down, as binary numbers, only the forbidden holes of each card, and see which of these numbers is special."
+solutions:
+  - name: Compare place by place
+    explanation: "For each card, look at all 30 places. If the card has a hole where the pattern has none, the card can't be used. If the pattern has a hole that the card doesn't have, count one new hole. Keep the card with the smallest count, and replace it only if a later card needs fewer holes."
+    time_complexity: O(n * b)
+    space_complexity: O(1)
+    trade_offs: It needs only the operation that reads a single bit. With b = 30 places and n cards, it does up to 30 steps for each card, which is still fast enough here.
+    code:
+      python: |
+        class Solution:
+            def best_card(self, cards: list[int], pattern: int) -> int:
+                best = -1
+                fewest = 31
+                for i, card in enumerate(cards):
+                    new_holes = 0
+                    for place in range(30):
+                        has = card >> place & 1
+                        needed = pattern >> place & 1
+                        if has > needed:
+                            break
+                        new_holes += needed - has
+                    else:
+                        if new_holes < fewest:
+                            best, fewest = i, new_holes
+                return best
+      java: |
+        class Solution {
+            public int bestCard(int[] cards, int pattern) {
+                int best = -1;
+                int fewest = 31;
+                for (int i = 0; i < cards.length; i++) {
+                    int newHoles = 0;
+                    boolean usable = true;
+                    for (int place = 0; place < 30 && usable; place++) {
+                        int has = cards[i] >> place & 1;
+                        int needed = pattern >> place & 1;
+                        if (has > needed) usable = false;
+                        newHoles += needed - has;
+                    }
+                    if (usable && newHoles < fewest) {
+                        best = i;
+                        fewest = newHoles;
+                    }
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int bestCard(std::vector<int>& cards, int pattern) {
+                int best = -1;
+                int fewest = 31;
+                for (int i = 0; i < std::ssize(cards); i++) {
+                    int newHoles = 0;
+                    bool usable = true;
+                    for (int place = 0; place < 30 && usable; place++) {
+                        int has = cards[i] >> place & 1;
+                        int needed = pattern >> place & 1;
+                        if (has > needed) usable = false;
+                        newHoles += needed - has;
+                    }
+                    if (usable && newHoles < fewest) {
+                        best = i;
+                        fewest = newHoles;
+                    }
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function bestCard(cards: number[], pattern: number): number {
+          let best = -1;
+          let fewest = 31;
+          cards.forEach((card, i) => {
+            let newHoles = 0;
+            for (let place = 0; place < 30; place++) {
+              const has = (card >> place) & 1;
+              const needed = (pattern >> place) & 1;
+              if (has > needed) return;
+              newHoles += needed - has;
+            }
+            if (newHoles < fewest) {
+              best = i;
+              fewest = newHoles;
+            }
+          });
+          return best;
+        }
+  - name: Compare whole cards with masks
+    explanation: "The expression `card & ~pattern` keeps only the holes that the pattern doesn't have. If it isn't zero, skip the card. Otherwise, `card ^ pattern` has a `1` at each place that needs a new hole. Count these bits, and keep the first card with the smallest count."
+    time_complexity: O(n)
+    space_complexity: O(1)
+    trade_offs: It handles all places of a card at once. Java, C++ and Python can count the bits with a library function. In TypeScript, a short loop clears the lowest set bit until none is left, which takes at most 30 steps.
+    code:
+      python: |
+        class Solution:
+            def best_card(self, cards: list[int], pattern: int) -> int:
+                best = -1
+                fewest = 31
+                for i, card in enumerate(cards):
+                    if card & ~pattern == 0:
+                        new_holes = (card ^ pattern).bit_count()
+                        if new_holes < fewest:
+                            best, fewest = i, new_holes
+                return best
+      java: |
+        class Solution {
+            public int bestCard(int[] cards, int pattern) {
+                int best = -1;
+                int fewest = 31;
+                for (int i = 0; i < cards.length; i++) {
+                    if ((cards[i] & ~pattern) != 0) continue;
+                    int newHoles = Integer.bitCount(cards[i] ^ pattern);
+                    if (newHoles < fewest) {
+                        best = i;
+                        fewest = newHoles;
+                    }
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int bestCard(std::vector<int>& cards, int pattern) {
+                int best = -1;
+                int fewest = 31;
+                for (int i = 0; i < std::ssize(cards); i++) {
+                    if ((cards[i] & ~pattern) != 0) continue;
+                    int newHoles = std::popcount(static_cast<unsigned>(cards[i] ^ pattern));
+                    if (newHoles < fewest) {
+                        best = i;
+                        fewest = newHoles;
+                    }
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function bestCard(cards: number[], pattern: number): number {
+          let best = -1;
+          let fewest = 31;
+          cards.forEach((card, i) => {
+            if ((card & ~pattern) !== 0) return;
+            let newHoles = 0;
+            for (let missing = card ^ pattern; missing !== 0; missing &= missing - 1) newHoles++;
+            if (newHoles < fewest) {
+              best = i;
+              fewest = newHoles;
+            }
+          });
+          return best;
+        }

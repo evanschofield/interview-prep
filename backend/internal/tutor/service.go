@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/evanschofield/interview-prep/internal/problem"
 	"github.com/evanschofield/interview-prep/schemas"
@@ -545,6 +546,9 @@ func (t *Tutor) stream(ctx context.Context, s session, req Completion, g *guard,
 		var full strings.Builder
 		sent, checked := 0, 0
 		usage, err := t.generate(ctx, s, req, func(text string) error {
+			if full.Len() == 0 {
+				text = strings.TrimLeftFunc(text, unicode.IsSpace) // the stored reply has no space around it, so the shown one must not either
+			}
 			full.WriteString(text)
 			if full.Len()-checked < checkEvery {
 				return nil
@@ -578,7 +582,7 @@ func (t *Tutor) stream(ctx context.Context, s session, req Completion, g *guard,
 		t.observe(Trace{Raw: full.String(), Rejected: rejected.reason, Usage: usage})
 		if err == nil {
 			if attempt == 0 {
-				return text, emitRest(emit, full.String()[sent:])
+				return text, emitRest(emit, text[min(sent, len(text)):])
 			}
 			return text, emit(Event{Kind: EventReplace, Text: text})
 		}

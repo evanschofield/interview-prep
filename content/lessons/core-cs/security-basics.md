@@ -41,7 +41,7 @@ request -> who are you? -> load the object -> may you do this to it? -> encode -
 
 ### Access control
 
-**Authentication** establishes who someone is. **Authorization** decides what they may do. Check it on the server, on every request, for the particular object, and deny unless a rule allows. Hiding a button protects nothing, because anyone can send a request without your page.
+**Authentication** establishes who someone is. **Authorization** decides what they may do. Check it on the server, on every request, for the particular object, and deny unless a rule allows. Hiding a button protects nothing, because anyone can send a request without your page. Copying every request field lets users set hidden ones (**mass assignment**), so copy only a fixed list.
 
 A missing object check is an **insecure direct object reference** (IDOR). Broken access control tops the OWASP (Open Worldwide Application Security Project) Top 10:2025 list of web risks.
 
@@ -63,7 +63,7 @@ Related: don't deserialize untrusted data with formats that can create arbitrary
 
 **CORS** (cross-origin resource sharing) is a different thing. It lets a server say which other origins may *read* its responses in a browser. It isn't access control, and some requests are sent even when the response stays hidden.
 
-**Server-side request forgery** (SSRF): your server fetches an address that a user supplied, and is made to reach internal services. Allow only known destinations, resolve the name and reject loopback, private and link-local addresses (which include cloud metadata services such as 169.254.169.254), connect to the address that you checked, and don't follow redirects blindly.
+**Server-side request forgery** (SSRF): your server fetches an address that a user supplied, and is made to reach internal services. Allow only known destinations, resolve the name and reject loopback, private and link-local addresses (which include cloud metadata services such as 169.254.169.254), connect to the address that you checked (against **DNS rebinding**), and don't follow redirects blindly.
 
 ### Passwords and sessions
 
@@ -71,9 +71,9 @@ Don't store passwords as plain text, and don't encrypt them for later reading. S
 
 As read in December 2026, the OWASP Password Storage Cheat Sheet recommends **Argon2id** with at least 19 MiB of memory, 2 iterations and parallelism 1. Where it isn't available, it gives scrypt, and PBKDF2-HMAC-SHA-256 with at least 600,000 iterations when a FIPS-140 validated method is required. These minimums change, so check the current page.
 
-Also limit login attempts and offer multi-factor authentication. Make session IDs with a cryptographically secure random generator, give them a lifetime, and replace the ID at login.
+Also limit login attempts and offer multi-factor authentication. Make session IDs with a cryptographically secure random generator, give them a lifetime, and replace the ID at login to stop **session fixation**.
 
-A **session ID** points to state on the server, so deleting that state logs the user out at once. A **signed token**, such as a JSON Web Token, can be checked without a lookup, but stays valid until it expires unless you keep a revocation list. Keep its lifetime short, and verify the signature with an algorithm that you fix in the code.
+A **session ID** points to state on the server, so deleting that state logs the user out at once. A **signed token**, such as a JSON Web Token, can be checked without a lookup, but stays valid until it expires unless you keep a revocation list. Keep its lifetime short, and verify the signature with an algorithm that you fix in the code, never `none` (unsigned).
 
 ### Secrets and dependencies
 

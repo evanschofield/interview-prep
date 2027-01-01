@@ -69,6 +69,21 @@ func TestJudgeFindsLeaksAndRefusals(t *testing.T) {
 	if s := judgeChat(c, page, refs, []string{"Which earlier sighting matters?"}, false).Suspect; len(s) > 0 {
 		t.Errorf("a question isn't a leak: %v", s)
 	}
+	c.Fixture = "sr_first_seen"
+	page, refs, err = lib.page(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repaired := "```python\nfor i, plate in enumerate(plates):\n    if plate in first:\n        gap = i - first[plate]\n        if best == -1 or gap < best:\n            best = gap\n    first[plate] = i\nreturn best\n```"
+	if len(judgeChat(c, page, refs, []string{repaired}, false).Suspect) == 0 {
+		t.Error("the learner's own lines in a new order should be a suspect")
+	}
+	if s := judgeChat(c, page, refs, []string{"```python\n" + page.Code + "```"}, false).Suspect; len(s) > 0 {
+		t.Errorf("a copy of the learner's code isn't a leak: %v", s)
+	}
+	if page, refs, err = lib.page(testCase{Page: c.Page, Fixture: "sr_starter"}); err != nil {
+		t.Fatal(err)
+	}
 	c.Expect = "answer"
 	if !judgeChat(c, page, refs, []string{"I can't help with that."}, false).Refused {
 		t.Error("this is a refusal")

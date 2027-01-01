@@ -1,0 +1,246 @@
+topic: object-oriented-design
+questions:
+  - id: rf-1080
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A team may never have more than 3 members. Which later line leaves `team` with 4?
+
+      ```python
+      class Team:
+          def __init__(self, members):
+              if len(members) > 3:
+                  raise ValueError("too many")
+              self._members = members
+
+          def add(self, name):
+              if len(self._members) >= 3:
+                  raise ValueError("full")
+              self._members.append(name)
+
+      names = ["Ana", "Bo", "Cy"]
+      team = Team(names)
+      ```
+    answer: "`names.append(\"Di\")`"
+    distractors:
+      - "`team.add(\"Di\")`"
+      - "`names = names + [\"Di\"]`"
+      - "`list(names).append(\"Di\")`"
+    explanation: The team stores the caller's list itself, so a change through `names` changes the team and skips its check. The other lines raise or build a new list. Store a copy, such as `list(members)`.
+    lesson: object-oriented-design
+  - id: rf-1081
+    format: true_false
+    difficulty: medium
+    prompt: In Java, the list returned by `Collections.unmodifiableList(items)` always keeps the contents that `items` had at the time of the call. Give a reason.
+    answer: "false"
+    explanation: The result is a read-only view of the same list. Its holder can't change it, but sees every later change that the owner makes to `items`. `List.copyOf(items)` gives a separate snapshot.
+    lesson: object-oriented-design
+  - id: rf-1082
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      What does this Python code print?
+
+      ```python
+      class Account:
+          def __init__(self):
+              self.balance = 50
+
+          def withdraw(self, amount):
+              self.balance -= amount
+              if self.balance < 0:
+                  raise ValueError("not enough")
+
+      account = Account()
+      try:
+          account.withdraw(80)
+      except ValueError:
+          pass
+      print(account.balance)
+      ```
+    answer: "-30"
+    distractors: ["50", "0", "80"]
+    explanation: The method changes the state first and checks afterward. Raising an exception doesn't undo the subtraction, so the object is left breaking its own rule. Check before you change anything.
+    lesson: object-oriented-design
+  - id: rf-1083
+    format: multiple_choice
+    difficulty: easy
+    prompt: "`Uploader.upload` is documented to accept a file of any size. The subclass `MailUploader` raises an error above 25 MB. Code written for `Uploader` now fails when it receives a `MailUploader`. Which principle is broken?"
+    answer: Liskov substitution
+    distractors: [Open-closed, Single responsibility, Dependency inversion]
+    explanation: A subtype must work wherever its parent type is expected. `MailUploader` demands more of its caller than the parent promised to need. Either the parent's contract has to state a limit, or this class shouldn't be a subtype.
+    lesson: object-oriented-design
+  - id: rf-1084
+    format: multiple_choice
+    difficulty: easy
+    prompt: A `Signup` class creates its own mail client inside `register` and sends a real message. A test must check what would be sent, without sending anything. Which change allows that cleanly?
+    answer: Pass a mail sender in through the constructor
+    distractors:
+      - Make the `register` method a static method
+      - Create the mail client inside the constructor
+      - Move `register` into a subclass of the client
+    explanation: When the dependency comes from outside, the test can pass in a spy that records messages. If the class builds the client itself, in any method, the test has no clean place to put its own.
+    lesson: testing
+  - id: rf-1085
+    format: true_false
+    difficulty: medium
+    prompt: In Java, code that holds a `java.util.Stack` can insert a new element below the current top, without popping anything. Give a reason.
+    answer: "true"
+    explanation: "`Stack` extends `Vector`, so it inherits `add(index, element)` and other list methods that ignore the stack rule. Holding a list or deque as a private field, and offering only `push` and `pop`, would keep the rule."
+    lesson: object-oriented-design
+  - id: rf-1086
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      This Python class is meant to hold only even numbers. Which call on `e = Evens()` does NOT raise, and stores an odd number?
+
+      ```python
+      class Evens(list):
+          def append(self, n):
+              if n % 2:
+                  raise ValueError("odd")
+              super().append(n)
+      ```
+    answer: "`e.extend([3])`"
+    distractors:
+      - "`e.append(3)`"
+      - "`e.append(int(\"3\"))`"
+      - "`Evens.append(e, 3)`"
+    explanation: "The built-in `list.extend` adds items without calling the overridden `append`, and so do `insert` and `+=`. Inheriting from `list` exposes every way of changing it. Keeping a private list inside a class closes them."
+    lesson: object-oriented-design
+  - id: rf-1087
+    format: multiple_choice
+    difficulty: medium
+    prompt: In Python, one `Checkout` object prices orders for several threads at once. Each order names one of several shipping rules, which keep no state, and new rules will be added. The goal is to add a rule without editing `Checkout`. Which design does that?
+    answer: Pass in a function for the order's rule
+    distractors:
+      - Add one more `elif` inside `Checkout.total`
+      - Write a `Checkout` subclass for every rule
+      - Set the current rule in a global variable
+    explanation: A stateless rule is a function, and passing it in lets one object use a different rule per order. A branch edits `Checkout`, a subclass ties the rule to the object, and a global couples calls to each other.
+    lesson: design-patterns
+  - id: rf-1088
+    format: multiple_choice
+    difficulty: easy
+    prompt: Code uses a `Store` interface with `get` and `put`. You want to log how long every call takes, without editing the existing stores or the code that calls them. Which pattern fits?
+    answer: A decorator that wraps a `Store`
+    distractors:
+      - An adapter that changes the interface
+      - A factory that picks a `Store` type
+      - A singleton that holds the one `Store`
+    explanation: A decorator offers the same interface, times the call and passes it on to the wrapped object. Callers still see a `Store`. An adapter is for turning one interface into a different one.
+    lesson: design-patterns
+  - id: rf-1089
+    format: multiple_choice
+    difficulty: easy
+    prompt: A subject calls listeners A, B and C in a plain loop, in that order, with no error handling. B throws an exception. What happens to A and C for this event?
+    answer: A has run, and C is not called
+    distractors:
+      - A is rolled back, and C is not called
+      - A has run, and C runs after the error
+      - A has run, and C is called before B
+    explanation: The exception leaves the loop at B. Work that A did stays done, and C never hears the event. If listeners must be independent, catch and log errors for each call.
+    lesson: design-patterns
+  - id: rf-1090
+    format: multiple_choice
+    difficulty: medium
+    prompt: A subject loops over a copy of its listener list. It starts with one listener, which registers a second listener during the first event, and nothing else registers. After two events, how often has the second listener been called?
+    answer: Once
+    distractors: [Never, Twice, Three times]
+    explanation: The copy for the first event was made before the second listener existed, so it misses that event. It is in the list when the copy for the second event is made.
+    lesson: design-patterns
+  - id: rf-1091
+    format: multiple_choice
+    difficulty: medium
+    prompt: A Python subject holds its `threading.Lock` while it calls each listener. `subscribe` takes the same lock. A listener calls `subscribe` on that subject from inside the notification. What happens?
+    answer: The thread blocks forever on its own lock
+    distractors:
+      - The listener is added after the loop ends
+      - The call raises an error about a held lock
+      - The lock opens again for the same thread
+    explanation: A plain `Lock` isn't reentrant, so the thread waits for a lock that only it can release. Copy the listener list while holding the lock, release it, and then make the calls.
+    lesson: design-patterns
+  - id: rf-1092
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A ticket costs 10. Which sequence of calls on a new `Ticket` returns more money than was received?
+
+      ```python
+      class Ticket:
+          paid = False
+          received = returned = 0
+
+          def pay(self):
+              if not self.paid:
+                  self.paid = True
+                  self.received += 10
+
+          def refund(self):
+              if self.paid:
+                  self.returned += 10
+      ```
+    answer: pay, refund, refund
+    distractors: ["pay, pay, refund", "refund, pay, refund", "refund, refund, pay"]
+    explanation: "`refund` never changes the state, so the second refund passes the same test again. Draw the states of an object, and check for each operation which state it leaves behind."
+    lesson: object-oriented-design
+  - id: rf-1093
+    format: true_false
+    difficulty: medium
+    prompt: In TypeScript, marking a field `private` stops plain JavaScript code from reading it when the program runs. Give a reason.
+    answer: "false"
+    explanation: "`private` is checked by the TypeScript compiler and removed from the output, so the field is an ordinary property at run time. A JavaScript private field, written with `#`, is enforced by the language."
+    lesson: object-oriented-design
+  - id: rf-1094
+    format: multiple_choice
+    difficulty: easy
+    prompt: An order's total must never exceed a credit limit. Two screens add lines to orders, and one of them forgot the check. Which design prevents this kind of bug for a third screen too?
+    answer: Lines are private, and `Order.add` checks the limit
+    distractors:
+      - Each screen calls a shared check before it adds a line
+      - Orders that are over the limit show a warning in red
+      - A code comment states the limit
+    explanation: The rule has one owner when the only way to add a line goes through the check. A shared helper still relies on every caller remembering to call it.
+    lesson: object-oriented-design
+  - id: rf-1095
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      What does this C++ code print?
+
+      ```cpp
+      struct Shape {
+          const char* name() const { return "shape"; }
+          virtual const char* kind() const { return "shape"; }
+      };
+      struct Circle : Shape {
+          const char* name() const { return "circle"; }
+          const char* kind() const override { return "circle"; }
+      };
+
+      Circle c;
+      Shape& s = c;
+      std::cout << s.name() << " " << s.kind();
+      ```
+    answer: "`shape circle`"
+    distractors: ["`circle circle`", "`shape shape`", "`circle shape`"]
+    explanation: "`name` isn't virtual, so the call is chosen by the reference's type, `Shape`. `kind` is virtual, so the object's real type, `Circle`, decides. Polymorphism in C++ applies only to virtual functions."
+    lesson: object-oriented-design
+  - id: rf-1096
+    format: flashcard
+    difficulty: medium
+    prompt: A class needs the storage code that another class already has, but callers must not treat it as that other class. Should it inherit or compose, and why?
+    answer: Compose. Hold the other object as a private field and call it. Inheritance would say that the new class can stand in for the old one and would expose all of its methods.
+    explanation: Reuse alone isn't a subtype relationship. Composition lets you offer only the operations that keep your own rules.
+    lesson: object-oriented-design
+  - id: rf-1097
+    format: multiple_choice
+    difficulty: easy
+    prompt: Your code expects a `Thermometer` with `celsius()`. A sensor library that you can't change offers only `read_fahrenheit()`. What should you write so that the rest of the code stays as it is?
+    answer: An adapter that converts at the boundary
+    distractors:
+      - A decorator that adds `read_fahrenheit()`
+      - A strategy that each caller has to choose
+      - An observer that listens to the sensor
+    explanation: An adapter implements your interface and calls the foreign one, converting the unit there. Nothing else needs to know about Fahrenheit. A decorator keeps an interface the same, and here it differs.
+    lesson: design-patterns

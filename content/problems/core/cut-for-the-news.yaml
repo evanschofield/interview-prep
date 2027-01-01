@@ -1,0 +1,293 @@
+schema_version: 1
+id: core-0062
+slug: cut-for-the-news
+title: A cut for the news
+difficulty: medium
+topics: [sliding-window, arrays-hashing]
+patterns: [fixed-size-window, frequency-count, count-of-counts]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A radio host has prepared a list of songs. `artists[i]` is the number of the artist of song `i`. Now the news will take longer than planned, and exactly `cut` songs must go.
+
+  The technician can only remove one block of neighboring songs. The songs before and after the block stay.
+
+  Listeners complain if they hear the same artist too often. So the host looks for a block that makes the most frequent artist of the remaining songs as rare as possible.
+
+  For each possible block, take the number of remaining songs by the artist who has the most of them. Return the smallest of these numbers. If no songs remain, return `0`.
+examples:
+  - test_id: cut-in-the-middle
+    explanation: "Artist 5 has four songs. If songs 2 and 3 go, artist 5 has two left, and artists 3 and 8 have one each. No other block of two songs contains more than one song of artist 5."
+  - test_id: other-artist-becomes-the-most-frequent
+    explanation: "Artist 1 has three songs and artist 2 has two. Cutting the first two songs leaves two of artist 2. Cutting the last two leaves three of artist 1. Cutting songs 1 and 2 leaves one of artist 1 but two of artist 2."
+  - test_id: everything-goes
+    explanation: The block contains all songs.
+constraints:
+  - "`1 <= cut <= artists.length <= 100000`"
+  - "`1 <= artists[i] <= 1000000000`"
+signature:
+  kind: function
+  name: mostFrequentAfterCut
+  params:
+    - { name: artists, type: { kind: list, of: { kind: int } } }
+    - { name: cut, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: cut-in-the-middle, visibility: sample, args: [[5, 3, 5, 5, 8, 5], 2], expected: 2 }
+  - { id: other-artist-becomes-the-most-frequent, visibility: sample, args: [[1, 1, 1, 2, 2], 2], expected: 2 }
+  - { id: everything-goes, visibility: sample, args: [[4, 4, 9], 3], expected: 0 }
+  - { id: one-song, visibility: hidden, purpose: Smallest input, args: [[7], 1], expected: 0 }
+  - { id: one-song-remains, visibility: hidden, purpose: "Only the first or the last song can remain", args: [[2, 2, 2, 2], 3], expected: 1 }
+  - { id: single-artist, visibility: hidden, purpose: Every block is equally good, args: [[6, 6, 6, 6, 6], 2], expected: 3 }
+  - { id: all-different, visibility: hidden, purpose: "The result can't be below 1 while songs remain", args: [[1, 2, 3, 4, 5, 6], 3], expected: 1 }
+  - { id: best-block-is-first, visibility: hidden, purpose: Fails code that never looks at the first block, args: [[3, 3, 3, 1, 3, 2, 3], 3], expected: 2 }
+  - { id: best-block-is-last, visibility: hidden, purpose: Fails code that stops one block too early, args: [[3, 1, 3, 2, 3, 3, 3], 3], expected: 2 }
+  - { id: two-artists-share-the-maximum, visibility: hidden, purpose: "Fails code that lowers the maximum as soon as one of the most frequent artists loses a song", args: [[1, 1, 1, 2, 2, 2], 1], expected: 3 }
+  - { id: block-of-the-top-artist-is-a-trap, visibility: hidden, purpose: "Fails code that only tries to remove as many songs of the most frequent artist as possible", args: [[1, 1, 3, 2, 1, 2, 2, 1, 2, 1], 3], expected: 3 }
+  - { id: maximum-rises-again, visibility: hidden, purpose: "Fails code that only ever lowers the maximum while the block moves", args: [[7, 7, 1, 2, 3, 4, 7, 7, 7], 2], expected: 3 }
+  - { id: enter-and-leave-same-artist, visibility: hidden, purpose: "The song that comes back and the one that goes have the same artist", args: [[4, 1, 4, 2, 4, 3, 4], 2], expected: 3 }
+  - { id: cut-one, visibility: hidden, args: [[9, 8, 9, 8, 9], 1], expected: 2 }
+  - { id: large-artist-numbers, visibility: hidden, purpose: Fails code that uses the artist numbers as positions in an array, args: [[1000000000, 1, 1000000000, 1000000000, 999999999], 2], expected: 1 }
+  - { id: long-mixed-list, visibility: hidden, args: [[2, 5, 2, 2, 7, 5, 5, 2, 7, 7, 7, 5, 2, 7, 5], 5], expected: 4 }
+  - id: large-many-artists
+    visibility: hidden
+    purpose: Going through the counts of all artists for each block is too slow
+    generator:
+      name: compose
+      params:
+        seed: 6201
+        args:
+          - { kind: ints, count: 100000, min: 1, max: 60000 }
+          - { kind: value, value: 2000 }
+    expected: 9
+  - id: large-top-artist-in-the-middle
+    visibility: hidden
+    purpose: "The best block is somewhere in the middle of a long list"
+    generator:
+      name: compose
+      params:
+        seed: 6202
+        args:
+          - kind: concat
+            parts:
+              - { kind: ints, count: 40000, min: 1, max: 50 }
+              - { kind: ints, count: 20000, min: 1, max: 10 }
+              - { kind: ints, count: 40000, min: 1, max: 50 }
+          - { kind: value, value: 15000 }
+    expected: 2183
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: "When the block moves by one song, one count goes up by 1 and one goes down by 1, so the largest count changes by at most 1. To see if it falls, it is enough to know how many artists have exactly the largest count."
+  common_mistakes:
+    - Lowering the largest count when one artist loses a song, although another artist still has as many.
+    - Choosing the block only for the artist who is most frequent at the start, although another one can take over.
+    - Keeping the songs inside the block in the counts instead of those outside it.
+    - Looking for the block with the most frequent artist inside it, which is a different question.
+    - Forgetting the first or the last possible block.
+  hints:
+    - The result describes the songs that stay, not those that go. Which artist can become the most frequent one after a cut?
+    - You could count the remaining songs again for each block. If you update the counts instead, what is still slow about finding the largest one?
+    - Compare two blocks that differ by one step. How many counts are different, by how much, and what does this mean for the largest count?
+    - Besides the count of each artist, a second kind of count helps, one that looks at the counts themselves. Think about which question it must answer when an artist with the largest count loses a song.
+    - "Take the songs 1, 2, 1, 2, 3 and a block of one song. With the block on the first song, artist 1 has 1 song left and artist 2 has 2. Move the block by one, and then once more. Write down both counts and the largest one each time, and note when it stays the same although an artist with the largest count lost a song."
+solutions:
+  - name: Update the counts and search the largest one
+    explanation: "Count the songs outside the first block. When the block moves by one, the song at its old beginning comes back and the song after its old end goes. After each move, look at the counts of all artists to find the largest one."
+    time_complexity: O(n * a)
+    space_complexity: O(a)
+    trade_offs: "Updating the counts is fast. But the search looks at all a artists for each block, and there can be as many artists as songs."
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        from collections import Counter
+
+
+        class Solution:
+            def most_frequent_after_cut(self, artists: list[int], cut: int) -> int:
+                remaining = Counter(artists)
+                remaining.subtract(artists[:cut])
+                best = max(remaining.values())
+                for end in range(cut, len(artists)):
+                    remaining[artists[end]] -= 1
+                    remaining[artists[end - cut]] += 1
+                    best = min(best, max(remaining.values()))
+                return best
+      java: |
+        class Solution {
+            public int mostFrequentAfterCut(int[] artists, int cut) {
+                Map<Integer, Integer> remaining = new HashMap<>();
+                for (int i = 0; i < artists.length; i++) {
+                    remaining.merge(artists[i], i < cut ? 0 : 1, Integer::sum);
+                }
+                int best = Collections.max(remaining.values());
+                for (int end = cut; end < artists.length; end++) {
+                    remaining.merge(artists[end], -1, Integer::sum);
+                    remaining.merge(artists[end - cut], 1, Integer::sum);
+                    best = Math.min(best, Collections.max(remaining.values()));
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int mostFrequentAfterCut(std::vector<int>& artists, int cut) {
+                int n = std::ssize(artists);
+                std::unordered_map<int, int> remaining;
+                for (int i = 0; i < n; i++) remaining[artists[i]] += i < cut ? 0 : 1;
+                auto largest = [&] {
+                    int result = 0;
+                    for (auto& [artist, count] : remaining) result = std::max(result, count);
+                    return result;
+                };
+
+                int best = largest();
+                for (int end = cut; end < n; end++) {
+                    remaining[artists[end]]--;
+                    remaining[artists[end - cut]]++;
+                    best = std::min(best, largest());
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function mostFrequentAfterCut(artists: number[], cut: number): number {
+          const remaining = new Map<number, number>();
+          artists.forEach((artist, i) => {
+            remaining.set(artist, (remaining.get(artist) ?? 0) + (i < cut ? 0 : 1));
+          });
+          const largest = (): number => {
+            let result = 0;
+            for (const count of remaining.values()) result = Math.max(result, count);
+            return result;
+          };
+
+          let best = largest();
+          for (let end = cut; end < artists.length; end++) {
+            remaining.set(artists[end]!, remaining.get(artists[end]!)! - 1);
+            remaining.set(artists[end - cut]!, remaining.get(artists[end - cut]!)! + 1);
+            best = Math.min(best, largest());
+          }
+          return best;
+        }
+  - name: Count the counts
+    explanation: "Store the number of remaining songs per artist, and also how many artists have each number of songs. When a song comes back, its artist's new count may be a new largest count. When a song goes, the largest count only falls if no artist has it anymore, and then it falls by exactly 1, because the artist who lost the song now has one less. So each move of the block takes a fixed number of steps."
+    time_complexity: O(n) expected
+    space_complexity: O(n)
+    trade_offs: "It never searches for the largest count, but it has to keep two kinds of counts in step. A binary search on the result also works in O(n log n), by testing if some block removes enough songs of every artist."
+    code:
+      python: |
+        from collections import Counter
+
+
+        class Solution:
+            def most_frequent_after_cut(self, artists: list[int], cut: int) -> int:
+                remaining = Counter(artists[cut:])
+                artists_with = [0] * (len(artists) + 1)  # how many artists have this many songs
+                for count in remaining.values():
+                    artists_with[count] += 1
+                largest = max(remaining.values(), default=0)
+
+                best = largest
+                for end in range(cut, len(artists)):
+                    back = artists[end - cut]
+                    count = remaining[back]
+                    artists_with[count] -= 1
+                    artists_with[count + 1] += 1
+                    remaining[back] = count + 1
+                    if count + 1 > largest:
+                        largest = count + 1
+
+                    gone = artists[end]
+                    count = remaining[gone]
+                    artists_with[count] -= 1
+                    artists_with[count - 1] += 1
+                    remaining[gone] = count - 1
+                    if artists_with[largest] == 0:
+                        largest -= 1
+                    if largest < best:
+                        best = largest
+                return best
+      java: |
+        class Solution {
+            public int mostFrequentAfterCut(int[] artists, int cut) {
+                int n = artists.length;
+                Map<Integer, Integer> remaining = new HashMap<>();
+                int[] artistsWith = new int[n + 1]; // how many artists have this many songs
+                int largest = 0;
+                for (int i = cut; i < n; i++) {
+                    int count = remaining.merge(artists[i], 1, Integer::sum);
+                    artistsWith[count - 1]--;
+                    artistsWith[count]++;
+                    largest = Math.max(largest, count);
+                }
+
+                int best = largest;
+                for (int end = cut; end < n; end++) {
+                    int more = remaining.merge(artists[end - cut], 1, Integer::sum);
+                    artistsWith[more - 1]--;
+                    artistsWith[more]++;
+                    largest = Math.max(largest, more);
+
+                    int less = remaining.merge(artists[end], -1, Integer::sum);
+                    artistsWith[less + 1]--;
+                    artistsWith[less]++;
+                    if (artistsWith[largest] == 0) largest--;
+                    best = Math.min(best, largest);
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int mostFrequentAfterCut(std::vector<int>& artists, int cut) {
+                int n = std::ssize(artists);
+                std::unordered_map<int, int> remaining;
+                std::vector<int> artistsWith(n + 1, 0);  // how many artists have this many songs
+                auto change = [&](int artist, int amount) {
+                    int& count = remaining[artist];
+                    artistsWith[count]--;
+                    count += amount;
+                    artistsWith[count]++;
+                    return count;
+                };
+
+                int largest = 0;
+                for (int i = cut; i < n; i++) largest = std::max(largest, change(artists[i], 1));
+                int best = largest;
+                for (int end = cut; end < n; end++) {
+                    largest = std::max(largest, change(artists[end - cut], 1));
+                    change(artists[end], -1);
+                    if (artistsWith[largest] == 0) largest--;
+                    best = std::min(best, largest);
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function mostFrequentAfterCut(artists: number[], cut: number): number {
+          const n = artists.length;
+          const remaining = new Map<number, number>();
+          const artistsWith = new Array<number>(n + 1).fill(0); // how many artists have this many songs
+          const change = (artist: number, amount: number): number => {
+            const before = remaining.get(artist) ?? 0;
+            const after = before + amount;
+            remaining.set(artist, after);
+            artistsWith[before]!--;
+            artistsWith[after]!++;
+            return after;
+          };
+
+          let largest = 0;
+          for (let i = cut; i < n; i++) largest = Math.max(largest, change(artists[i]!, 1));
+          let best = largest;
+          for (let end = cut; end < n; end++) {
+            largest = Math.max(largest, change(artists[end - cut]!, 1));
+            change(artists[end]!, -1);
+            if (artistsWith[largest] === 0) largest--;
+            best = Math.min(best, largest);
+          }
+          return best;
+        }

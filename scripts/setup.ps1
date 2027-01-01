@@ -77,6 +77,7 @@ function Select-Tier([string]$Requested, [bool]$SkipTutor, [bool]$AcceptSuggesti
     foreach ($tier in (Get-ModelsConfig).tiers) {
         $mark = if ($tier.id -eq $recommended.id) { '  (recommended)' } else { '' }
         Write-Host ('  {0,-6} {1,-34} {2,8} download, {3} license{4}' -f $tier.id, $tier.model_name, (Format-Gigabyte $tier.size_bytes), $tier.license, $mark)
+        Write-Host "         $($tier.quality_note)"
     }
     Write-Host "  none   No tutor. Written hints still work.`n"
     while ($true) {

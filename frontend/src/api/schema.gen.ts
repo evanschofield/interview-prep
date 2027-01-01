@@ -949,6 +949,8 @@ export interface components {
         ModelTier: {
             id: string;
             model_name: string;
+            /** @description What to expect from this model */
+            quality_note: string;
             /** Format: int64 */
             size_bytes: number;
             license: string;

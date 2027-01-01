@@ -401,6 +401,8 @@ export const tiers: Schemas["ModelTier"][] = [
   {
     id: "small",
     model_name: "Qwen3.5 4B",
+    quality_note:
+      "Often gives wrong hints, and can call correct code wrong. Sometimes gives a solution away. Without a graphics card, a hint can take 20 seconds or more.",
     size_bytes: 2_740_937_888,
     license: "Apache-2.0",
     state: "not_downloaded",
@@ -409,6 +411,8 @@ export const tiers: Schemas["ModelTier"][] = [
   {
     id: "8gb",
     model_name: "Qwen3.5 9B",
+    quality_note:
+      "Fast, but often gives the key idea away when you ask for a solution. About one in five highlights points at the wrong place.",
     size_bytes: 5_680_522_464,
     license: "Apache-2.0",
     state: "paused",
@@ -417,6 +421,8 @@ export const tiers: Schemas["ModelTier"][] = [
   {
     id: "12gb",
     model_name: "Gemma 4 12B",
+    quality_note:
+      "The best model tested. Most hints are accurate, but it can give the key idea away if you keep asking.",
     size_bytes: 6_975_879_296,
     license: "Apache-2.0",
     state: "ready",
@@ -425,6 +431,7 @@ export const tiers: Schemas["ModelTier"][] = [
   {
     id: "24gb",
     model_name: "Qwen3.8 27B",
+    quality_note: "Not tested with this app yet.",
     size_bytes: 16_564_259_744,
     license: "Apache-2.0",
     state: "not_downloaded",

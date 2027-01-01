@@ -1,0 +1,353 @@
+schema_version: 1
+id: core-0065
+slug: greenhouse-lamp
+title: The lamp in the greenhouse
+difficulty: medium
+topics: [sliding-window]
+patterns: [monotonic-deque, time-window, sweep-line]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A sensor in a greenhouse measures the temperature at irregular times. Reading `i` is taken at second `times[i]` and has the value `temperatures[i]`. The times are in ascending order, and no two are equal.
+
+  The device has little memory and forgets each reading after `memory` seconds. It knows a reading that was taken at second `t` from second `t` until just before second `t + memory`. At second `t + memory`, the reading is gone.
+
+  A warning lamp is on whenever the highest and the lowest temperature that the device knows at that moment differ by more than `limit`. If the device knows no reading or only one, the lamp is off.
+
+  Readings can arrive and be forgotten at the same second. The lamp then goes by what the device knows after both.
+
+  Return for how many seconds the lamp is on in total, until all readings are forgotten.
+examples:
+  - test_id: on-until-forgotten
+    explanation: "At second 4, the device knows 20 and 27, which differ by 7, so the lamp goes on. At second 10, it forgets the 20. The 27 alone doesn't keep the lamp on. It was on from second 4 to second 10."
+  - test_id: on-twice
+    explanation: "The lamp is on from 2 to 5, while the device knows 10 and 18. From 5 to 6, it only knows 18. The 9 arrives at 6, so the lamp is on again until 7, when the 18 is forgotten."
+  - test_id: difference-equal-to-limit
+    explanation: A difference of exactly 5 is not more than the limit.
+constraints:
+  - "`0 <= times.length = temperatures.length <= 100000`"
+  - "`0 <= times[i] <= 2000000000`"
+  - "`-1000000000 <= temperatures[i] <= 1000000000`"
+  - "`1 <= memory <= 2000000000`"
+  - "`0 <= limit <= 2000000000`"
+signature:
+  kind: function
+  name: lampSeconds
+  params:
+    - { name: times, type: { kind: list, of: { kind: int } } }
+    - { name: temperatures, type: { kind: list, of: { kind: int } } }
+    - { name: memory, type: { kind: int } }
+    - { name: limit, type: { kind: int } }
+  returns: { kind: long }
+tests:
+  - { id: on-until-forgotten, visibility: sample, args: [[0, 4], [20, 27], 10, 5], expected: 6 }
+  - { id: on-twice, visibility: sample, args: [[0, 2, 6], [10, 18, 9], 5, 3], expected: 4 }
+  - { id: difference-equal-to-limit, visibility: sample, args: [[3, 5], [12, 17], 8, 5], expected: 0 }
+  - { id: no-readings, visibility: hidden, purpose: Empty lists, args: [[], [], 5, 0], expected: 0 }
+  - { id: one-reading, visibility: hidden, purpose: "One reading has no difference, whatever its value", args: [[7], [40], 5, 0], expected: 0 }
+  - { id: equal-temperatures, visibility: hidden, purpose: "With a limit of 0, equal values still keep the lamp off", args: [[1, 2, 3, 4], [6, 6, 6, 6], 3, 0], expected: 0 }
+  - { id: forgotten-as-the-next-arrives, visibility: hidden, purpose: "Fails code that still knows a reading at the second at which it is forgotten", args: [[0, 5, 10], [1, 50, 1], 5, 10], expected: 0 }
+  - { id: forget-between-readings, visibility: hidden, purpose: "Fails code that only checks the lamp when a reading arrives", args: [[0, 1, 9], [30, 10, 10], 4, 5], expected: 3 }
+  - { id: on-after-the-last-reading, visibility: hidden, purpose: "Fails code that stops at the last reading", args: [[0, 1, 2], [5, 9, 20], 50, 6], expected: 49 }
+  - { id: peak-between-equal-lows, visibility: hidden, purpose: "The lamp depends on a value in the middle, not on the oldest and the newest one", args: [[0, 3, 6, 20], [10, 25, 10, 10], 12, 8], expected: 12 }
+  - { id: second-highest-takes-over, visibility: hidden, purpose: "Fails code that forgets the smaller earlier values when a new highest one arrives, or keeps only one candidate", args: [[0, 2, 4, 6], [30, 24, 26, 10], 7, 12], expected: 5 }
+  - { id: equal-highs-at-different-times, visibility: hidden, purpose: "Fails code that removes both equal values when the older one is forgotten", args: [[0, 4, 5], [40, 40, 10], 6, 20], expected: 5 }
+  - { id: below-zero, visibility: hidden, purpose: "Fails code that uses 0 as the first highest or lowest value", args: [[0, 2, 5], [-20, -12, -25], 6, 9], expected: 3 }
+  - { id: long-silence, visibility: hidden, purpose: "The device knows nothing for a long time", args: [[0, 1, 1000000, 1000001], [1, 9, 9, 1], 10, 4], expected: 18 }
+  - { id: extreme-values, visibility: hidden, purpose: "Fails code that adds the memory to a time in 32 bits, or stores the total in 32 bits", args: [[0, 1, 1900000000, 2000000000], [-1000000000, 1000000000, -1000000000, 1000000000], 2000000000, 1999999999], expected: 3899999999 }
+  - { id: many-changes, visibility: hidden, args: [[1, 3, 4, 8, 9, 13, 14, 15, 21, 22], [15, 9, 22, 14, 13, 30, 12, 21, 21, 5], 5, 8], expected: 14 }
+  - id: large-long-memory
+    visibility: hidden
+    purpose: "Searching all known readings after each change is too slow"
+    generator:
+      name: compose
+      params:
+        seed: 6501
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 2000000000, order: ascending, distinct: true }
+          - { kind: concat, parts: [{ kind: ints, count: 60000, min: 0, max: 1000000 }, { kind: ints, count: 40000, min: -400000, max: 700000 }] }
+          - { kind: value, value: 900000000 }
+          - { kind: value, value: 1000100 }
+    expected: 1693980324
+  - id: large-short-memory
+    visibility: hidden
+    purpose: "Many times on and off"
+    generator:
+      name: compose
+      params:
+        seed: 6502
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 1000000000, order: ascending, distinct: true }
+          - { kind: ints, count: 100000, min: -50, max: 50 }
+          - { kind: value, value: 40000 }
+          - { kind: value, value: 70 }
+    expected: 340872727
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: "The lamp can only change when a reading arrives or is forgotten, so the time between two such moments counts completely or not at all. A reading that is followed by a higher or equal one can never be the highest again, because it is also forgotten earlier. The same holds for the lowest, so two short lists of candidates give both extremes at any time."
+  common_mistakes:
+    - Checking the lamp only when a reading arrives, although it can also change when one is forgotten.
+    - Stopping at the last reading, although the lamp can stay on after it.
+    - Handling an arrival before a reading that is forgotten at the same second, and counting the difference between the two.
+    - Remembering only the highest and the lowest value, so that nothing is left when one of them is forgotten.
+    - Adding the memory to a time in 32 bits.
+  hints:
+    - The question asks for a duration, not for a number of readings. At which moments can the lamp change at all?
+    - You could look through all known readings at each of these moments. If the memory is long, how many readings are looked at again and again?
+    - Two readings are known at the same time, and the newer one is higher. Can the older one ever be the highest temperature from now on? What about the lowest?
+    - Keep the possible highest values and the possible lowest values in two separate structures that you can shorten at both ends. Walk through arrivals and forgotten readings in order of time.
+    - "Take readings of 30, 24 and 26 at seconds 0, 2 and 4 with a memory of 7. Write down the highest known value from second 4 on, until everything is forgotten. Which of the three readings is never the highest, and at which second could you already know that?"
+solutions:
+  - name: Look through the known readings after each change
+    explanation: "Go from one change to the next, where a change is a reading that arrives or is forgotten. The known readings are neighbors in the list, so two positions describe them. After each change, look through them for the highest and the lowest value. If the difference is too large, the time until the next change counts."
+    time_complexity: O(n * m)
+    space_complexity: O(1)
+    trade_offs: "It needs no extra structure. But if the device knows up to m readings at once, it looks at all of them after each of the 2 * n changes."
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def lamp_seconds(self, times: list[int], temperatures: list[int], memory: int, limit: int) -> int:
+                n = len(times)
+                first = end = 0  # The device knows the readings from first to end - 1.
+                total = now = 0
+                while first < n:
+                    lamp = end > first and max(temperatures[first:end]) - min(temperatures[first:end]) > limit
+                    change = times[first] + memory
+                    if end < n:
+                        change = min(change, times[end])
+                    if lamp:
+                        total += change - now
+                    now = change
+                    while first < n and times[first] + memory <= now:
+                        first += 1
+                    while end < n and times[end] <= now:
+                        end += 1
+                return total
+      java: |
+        class Solution {
+            public long lampSeconds(int[] times, int[] temperatures, int memory, int limit) {
+                int n = times.length;
+                int first = 0; // The device knows the readings from first to end - 1.
+                int end = 0;
+                long total = 0;
+                long now = 0;
+                while (first < n) {
+                    int highest = Integer.MIN_VALUE;
+                    int lowest = Integer.MAX_VALUE;
+                    for (int i = first; i < end; i++) {
+                        highest = Math.max(highest, temperatures[i]);
+                        lowest = Math.min(lowest, temperatures[i]);
+                    }
+                    long change = (long) times[first] + memory;
+                    if (end < n) change = Math.min(change, times[end]);
+                    if (end > first && highest - lowest > limit) total += change - now;
+                    now = change;
+                    while (first < n && (long) times[first] + memory <= now) first++;
+                    while (end < n && times[end] <= now) end++;
+                }
+                return total;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long lampSeconds(std::vector<int>& times, std::vector<int>& temperatures, int memory, int limit) {
+                int n = std::ssize(times);
+                int first = 0;  // The device knows the readings from first to end - 1.
+                int end = 0;
+                long long total = 0;
+                long long now = 0;
+                while (first < n) {
+                    int highest = std::numeric_limits<int>::min();
+                    int lowest = std::numeric_limits<int>::max();
+                    for (int i = first; i < end; i++) {
+                        highest = std::max(highest, temperatures[i]);
+                        lowest = std::min(lowest, temperatures[i]);
+                    }
+                    long long change = static_cast<long long>(times[first]) + memory;
+                    if (end < n) change = std::min<long long>(change, times[end]);
+                    if (end > first && highest - lowest > limit) total += change - now;
+                    now = change;
+                    while (first < n && static_cast<long long>(times[first]) + memory <= now) first++;
+                    while (end < n && times[end] <= now) end++;
+                }
+                return total;
+            }
+        };
+      typescript: |
+        export function lampSeconds(times: number[], temperatures: number[], memory: number, limit: number): bigint {
+          const n = times.length;
+          let first = 0; // The device knows the readings from first to end - 1.
+          let end = 0;
+          let total = 0;
+          let now = 0;
+          while (first < n) {
+            let highest = -Infinity;
+            let lowest = Infinity;
+            for (let i = first; i < end; i++) {
+              highest = Math.max(highest, temperatures[i]!);
+              lowest = Math.min(lowest, temperatures[i]!);
+            }
+            let change = times[first]! + memory;
+            if (end < n) change = Math.min(change, times[end]!);
+            if (highest - lowest > limit) total += change - now;
+            now = change;
+            while (first < n && times[first]! + memory <= now) first++;
+            while (end < n && times[end]! <= now) end++;
+          }
+          return BigInt(total);
+        }
+  - name: Two lists of candidates
+    explanation: "Go from change to change as before, but keep two double-ended queues with positions of readings. In the first one, the temperatures fall from front to back, so the highest known one is at the front. When a reading arrives, remove all candidates at the back that are not higher, because the new one is known longer than they are. The second queue does the same for the lowest temperature. When a reading is forgotten, it can only be at the front of a queue. After each change, the two fronts decide if the lamp is on until the next one."
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: "Each reading enters and leaves each queue once. Two priority queues that skip forgotten readings also work, in O(n log n)."
+    code:
+      python: |
+        from collections import deque
+
+
+        class Solution:
+            def lamp_seconds(self, times: list[int], temperatures: list[int], memory: int, limit: int) -> int:
+                n = len(times)
+                highest, lowest = deque(), deque()  # Positions of readings that can still be an extreme
+                first = end = 0
+                total = now = 0
+                while first < n:
+                    lamp = bool(highest) and temperatures[highest[0]] - temperatures[lowest[0]] > limit
+                    change = times[first] + memory
+                    if end < n and times[end] < change:
+                        change = times[end]
+                    if lamp:
+                        total += change - now
+                    now = change
+
+                    if times[first] + memory == now:
+                        # Two readings never share a time, so only one is forgotten.
+                        if highest[0] == first:
+                            highest.popleft()
+                        if lowest[0] == first:
+                            lowest.popleft()
+                        first += 1
+                    if end < n and times[end] == now:
+                        value = temperatures[end]
+                        while highest and temperatures[highest[-1]] <= value:
+                            highest.pop()
+                        while lowest and temperatures[lowest[-1]] >= value:
+                            lowest.pop()
+                        highest.append(end)
+                        lowest.append(end)
+                        end += 1
+                return total
+      java: |
+        class Solution {
+            public long lampSeconds(int[] times, int[] temperatures, int memory, int limit) {
+                int n = times.length;
+                // Positions of readings that can still be an extreme
+                ArrayDeque<Integer> highest = new ArrayDeque<>();
+                ArrayDeque<Integer> lowest = new ArrayDeque<>();
+                int first = 0;
+                int end = 0;
+                long total = 0;
+                long now = 0;
+                while (first < n) {
+                    boolean lamp = !highest.isEmpty()
+                        && temperatures[highest.peekFirst()] - temperatures[lowest.peekFirst()] > limit;
+                    long forget = (long) times[first] + memory;
+                    long change = end < n ? Math.min(forget, times[end]) : forget;
+                    if (lamp) total += change - now;
+                    now = change;
+
+                    if (forget == now) {
+                        // Two readings never share a time, so only one is forgotten.
+                        if (highest.peekFirst() == first) highest.pollFirst();
+                        if (lowest.peekFirst() == first) lowest.pollFirst();
+                        first++;
+                    }
+                    if (end < n && times[end] == now) {
+                        int value = temperatures[end];
+                        while (!highest.isEmpty() && temperatures[highest.peekLast()] <= value) highest.pollLast();
+                        while (!lowest.isEmpty() && temperatures[lowest.peekLast()] >= value) lowest.pollLast();
+                        highest.addLast(end);
+                        lowest.addLast(end);
+                        end++;
+                    }
+                }
+                return total;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long lampSeconds(std::vector<int>& times, std::vector<int>& temperatures, int memory, int limit) {
+                int n = std::ssize(times);
+                std::deque<int> highest;  // Positions of readings that can still be an extreme
+                std::deque<int> lowest;
+                int first = 0;
+                int end = 0;
+                long long total = 0;
+                long long now = 0;
+                while (first < n) {
+                    bool lamp = !highest.empty() && temperatures[highest.front()] - temperatures[lowest.front()] > limit;
+                    long long forget = static_cast<long long>(times[first]) + memory;
+                    long long change = end < n ? std::min<long long>(forget, times[end]) : forget;
+                    if (lamp) total += change - now;
+                    now = change;
+
+                    if (forget == now) {
+                        // Two readings never share a time, so only one is forgotten.
+                        if (highest.front() == first) highest.pop_front();
+                        if (lowest.front() == first) lowest.pop_front();
+                        first++;
+                    }
+                    if (end < n && times[end] == now) {
+                        int value = temperatures[end];
+                        while (!highest.empty() && temperatures[highest.back()] <= value) highest.pop_back();
+                        while (!lowest.empty() && temperatures[lowest.back()] >= value) lowest.pop_back();
+                        highest.push_back(end);
+                        lowest.push_back(end);
+                        end++;
+                    }
+                }
+                return total;
+            }
+        };
+      typescript: |
+        export function lampSeconds(times: number[], temperatures: number[], memory: number, limit: number): bigint {
+          const n = times.length;
+          // Positions of readings that can still be an extreme. The front of each list is at its head index.
+          const highest: number[] = [];
+          const lowest: number[] = [];
+          let highestHead = 0;
+          let lowestHead = 0;
+          let first = 0;
+          let end = 0;
+          let total = 0;
+          let now = 0;
+          while (first < n) {
+            const lamp =
+              end > first && temperatures[highest[highestHead]!]! - temperatures[lowest[lowestHead]!]! > limit;
+            const forget = times[first]! + memory;
+            const change = end < n ? Math.min(forget, times[end]!) : forget;
+            if (lamp) total += change - now;
+            now = change;
+
+            if (forget === now) {
+              // Two readings never share a time, so only one is forgotten.
+              if (highest[highestHead] === first) highestHead++;
+              if (lowest[lowestHead] === first) lowestHead++;
+              first++;
+            }
+            if (end < n && times[end] === now) {
+              const value = temperatures[end]!;
+              while (highest.length > highestHead && temperatures[highest.at(-1)!]! <= value) highest.pop();
+              while (lowest.length > lowestHead && temperatures[lowest.at(-1)!]! >= value) lowest.pop();
+              highest.push(end);
+              lowest.push(end);
+              end++;
+            }
+          }
+          return BigInt(total);
+        }

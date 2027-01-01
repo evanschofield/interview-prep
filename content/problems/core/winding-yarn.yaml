@@ -1,0 +1,229 @@
+schema_version: 1
+id: core-0341
+slug: winding-yarn
+title: Winding yarn
+difficulty: easy
+topics: [bit-manipulation, math-geometry]
+patterns: [counting-bits, invariant]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  Oskar keeps balls of yarn in a basket. The weight of each ball in grams is a power of two: 1, 2, 4, 8 and so on. He doesn't like to see two balls of the same weight. As soon as the basket contains two balls of equal weight, he winds them together into one ball, which weighs twice as much. This is one winding. If the new ball has the same weight as another one in the basket, he winds these two together as well, and so on.
+
+  At the moment, the basket contains `before` grams of yarn in total, and no two balls have the same weight.
+
+  Now Oskar gets `added` new balls of 1 gram each. He puts them into the basket one after another, and does all necessary windings before he adds the next one.
+
+  Return the number of windings that he does.
+examples:
+  - test_id: three-in-the-basket
+    explanation: "The basket contains balls of 2 and 1 grams. The first new ball leads to two windings, 1 + 1 and 2 + 2. The second new ball has no partner, because only a ball of 4 grams is left."
+  - test_id: empty-basket
+    explanation: "With the second ball, he winds 1 + 1. With the fourth ball, he winds 1 + 1 and 2 + 2. The fifth ball has no partner."
+  - test_id: nothing-added
+    explanation: Without new balls, there is nothing to wind.
+constraints:
+  - "`0 <= before, added <= 1000000000000000000` (10^18)"
+signature:
+  kind: function
+  name: windings
+  params:
+    - { name: before, type: { kind: long } }
+    - { name: added, type: { kind: long } }
+  returns: { kind: long }
+tests:
+  - { id: three-in-the-basket, visibility: sample, args: [3, 2], expected: 2 }
+  - { id: empty-basket, visibility: sample, args: [0, 5], expected: 3 }
+  - { id: nothing-added, visibility: sample, args: [6, 0], expected: 0 }
+  - { id: nothing-at-all, visibility: hidden, purpose: Smallest input, args: [0, 0], expected: 0 }
+  - { id: first-ball, visibility: hidden, args: [0, 1], expected: 0 }
+  - { id: one-pair, visibility: hidden, args: [1, 1], expected: 1 }
+  - { id: no-ball-of-one-gram, visibility: hidden, purpose: "The new ball has no partner", args: [1024, 1], expected: 0 }
+  - { id: long-chain, visibility: hidden, purpose: "One new ball leads to many windings", args: [1023, 1], expected: 10 }
+  - { id: to-a-power-of-two, visibility: hidden, purpose: "All balls end up in one", args: [0, 64], expected: 63 }
+  - { id: one-more-than-a-power, visibility: hidden, args: [0, 65], expected: 63 }
+  - { id: old-balls-take-part, visibility: hidden, purpose: "Fails code that looks only at the new balls", args: [7, 9], expected: 11 }
+  - { id: large-old-ball-stays, visibility: hidden, purpose: "Fails code that treats the old yarn as single grams", args: [4096, 4], expected: 3 }
+  - { id: same-result-as-from-the-start, visibility: hidden, args: [21, 22], expected: 21 }
+  - { id: fewer-balls-than-windings, visibility: hidden, purpose: "There can be more windings than new balls", args: [2047, 2], expected: 11 }
+  - { id: at-32-bits, visibility: hidden, purpose: "The total doesn't fit in 32 bits, and neither does 1 shifted by 32", args: [4294967295, 1], expected: 32 }
+  - { id: exact-large-numbers, visibility: hidden, purpose: "Fails code that uses floating-point numbers, which can't hold every whole number of this size", args: ["9007199254740991", "9007199254740993"], expected: "9007199254741045" }
+  - { id: many-balls, visibility: hidden, purpose: "Adding the balls one by one is too slow", args: [123456789, "999999999999999999"], expected: "999999999999999980" }
+  - { id: largest-numbers, visibility: hidden, purpose: "The total is the largest possible one", args: ["1000000000000000000", "1000000000000000000"], expected: "1000000000000000000" }
+  - { id: high-bits-in-both-halves, visibility: hidden, purpose: "Fails code that counts only the bits of the lower 32 places", args: ["864691128455135232", "1000000000000"], expected: 999999999987 }
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: Every winding makes the number of balls smaller by exactly one, no matter which balls take part. So only the number of balls at the start and at the end matters, and both follow from the total weight, because there is only one way to write a number as a sum of different powers of two.
+  common_mistakes:
+    - Looking only at the new balls and forgetting that the old ones can be wound too.
+    - Treating the old yarn as if it were single grams that still have to be wound.
+    - Counting bits in only 32 places, or using floating-point numbers for values of this size.
+  hints:
+    - The basket never contains two balls of the same weight when Oskar is done with a new ball. If you know only the total weight, what can you say about the balls in the basket?
+    - You could follow the basket ball by ball. Try to estimate how long this takes for the largest allowed number of new balls.
+    - Ignore the weights for a moment and watch only how many balls there are. What does adding a ball do to this number, and what does a winding do?
+    - The weights of the balls are the places of a number system that computers use. Which property of the total weight gives the number of balls?
+    - "Start with 5 grams and add three balls. Draw the basket after each step, and write three columns: balls in the basket, balls added so far, and windings so far. Look for a relation between the columns that holds in every row."
+solutions:
+  - name: Follow the basket
+    explanation: "Add the balls one by one. A new ball meets the ball of 1 gram if there is one, the result meets the ball of 2 grams, and so on. Each of these is one winding. In the total weight, this is the run of `1` bits at the lowest places, which an addition of 1 turns into zeros."
+    time_complexity: O(a + log t)
+    space_complexity: O(1)
+    trade_offs: It follows the story exactly and is easy to trust. The final total is t. Over many new balls, each one leads to about one winding on average. But with a new balls, where a can be 10^18, even one step for each ball is far too slow.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def windings(self, before: int, added: int) -> int:
+                count = 0
+                basket = before
+                for _ in range(added):
+                    weight = 1
+                    while basket & weight:
+                        basket ^= weight  # this ball becomes part of a heavier one
+                        weight *= 2
+                        count += 1
+                    basket |= weight
+                return count
+      java: |
+        class Solution {
+            public long windings(long before, long added) {
+                long count = 0;
+                long basket = before;
+                for (long ball = 0; ball < added; ball++) {
+                    long weight = 1;
+                    while ((basket & weight) != 0) {
+                        basket ^= weight; // this ball becomes part of a heavier one
+                        weight *= 2;
+                        count++;
+                    }
+                    basket |= weight;
+                }
+                return count;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long windings(long long before, long long added) {
+                long long count = 0;
+                long long basket = before;
+                for (long long ball = 0; ball < added; ball++) {
+                    long long weight = 1;
+                    while ((basket & weight) != 0) {
+                        basket ^= weight; // this ball becomes part of a heavier one
+                        weight *= 2;
+                        count++;
+                    }
+                    basket |= weight;
+                }
+                return count;
+            }
+        };
+      typescript: |
+        export function windings(before: bigint, added: bigint): bigint {
+          let count = 0n;
+          let basket = before;
+          for (let ball = 0n; ball < added; ball++) {
+            let weight = 1n;
+            while ((basket & weight) !== 0n) {
+              basket ^= weight; // this ball becomes part of a heavier one
+              weight *= 2n;
+              count++;
+            }
+            basket |= weight;
+          }
+          return count;
+        }
+  - name: Count the windings for each weight
+    explanation: "Look at one weight w at a time, from 2 grams upward. Counted from an empty basket, a ball of w grams is made each time the total weight reaches a multiple of w. So the number of such balls that are made while the total grows from `before` to `before + added` is the difference of the two totals divided by w, both rounded down. Add this up for all weights."
+    time_complexity: O(log t)
+    space_complexity: O(1)
+    trade_offs: It needs one step for each binary digit of the final total t. It also tells how many balls of each weight are made, which counting the balls can't do.
+    code:
+      python: |
+        class Solution:
+            def windings(self, before: int, added: int) -> int:
+                old, new = before // 2, (before + added) // 2
+                count = 0
+                while new > 0:
+                    count += new - old
+                    old //= 2
+                    new //= 2
+                return count
+      java: |
+        class Solution {
+            public long windings(long before, long added) {
+                long oldCount = before / 2;
+                long newCount = (before + added) / 2;
+                long count = 0;
+                while (newCount > 0) {
+                    count += newCount - oldCount;
+                    oldCount /= 2;
+                    newCount /= 2;
+                }
+                return count;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long windings(long long before, long long added) {
+                long long oldCount = before / 2;
+                long long newCount = (before + added) / 2;
+                long long count = 0;
+                while (newCount > 0) {
+                    count += newCount - oldCount;
+                    oldCount /= 2;
+                    newCount /= 2;
+                }
+                return count;
+            }
+        };
+      typescript: |
+        export function windings(before: bigint, added: bigint): bigint {
+          let oldCount = before / 2n;
+          let newCount = (before + added) / 2n;
+          let count = 0n;
+          while (newCount > 0n) {
+            count += newCount - oldCount;
+            oldCount /= 2n;
+            newCount /= 2n;
+          }
+          return count;
+        }
+  - name: Count the balls
+    explanation: "Different powers of two can add up to a total in only one way, its binary form. So the basket contains as many balls as the total has `1` bits. It starts with the bits of `before`, gets `added` balls, and ends with the bits of `before + added`. Each winding turns two balls into one, so the number of windings is the number of balls that have disappeared."
+    time_complexity: O(log t)
+    space_complexity: O(1)
+    trade_offs: With a library function that counts bits, it is a single line. It gives only the total number of windings. TypeScript has no such function for large integers, so it counts the digits one by one. Both totals have at most log t binary digits.
+    code:
+      python: |
+        class Solution:
+            def windings(self, before: int, added: int) -> int:
+                return before.bit_count() + added - (before + added).bit_count()
+      java: |
+        class Solution {
+            public long windings(long before, long added) {
+                return Long.bitCount(before) + added - Long.bitCount(before + added);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long windings(long long before, long long added) {
+                auto balls = [](long long total) { return std::popcount(static_cast<unsigned long long>(total)); };
+                return balls(before) + added - balls(before + added);
+            }
+        };
+      typescript: |
+        function balls(total: bigint): bigint {
+          let count = 0n;
+          for (let rest = total; rest > 0n; rest >>= 1n) count += rest & 1n;
+          return count;
+        }
+
+        export function windings(before: bigint, added: bigint): bigint {
+          return balls(before) + added - balls(before + added);
+        }
