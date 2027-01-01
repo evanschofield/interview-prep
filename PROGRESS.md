@@ -11,7 +11,8 @@
   - When the bank is merged: run the importer again, update `ATTRIBUTION.md`, and add the importer's `ruff` and `pytest` to `just check` and CI.
   - Rapid fire: the last seven topics are being written: `operating-systems`, `concurrency`, `networking`, `object-oriented-design`, `testing-and-git`, `security` and `interview-skills`.
   - Core problems batch 2 (`core-0043` to `core-0048`, `core-0060` to `core-0068`): written, in review.
-  - Core problems batch 3 (`core-0080` to `core-0088`, `core-0340` to `core-0345`): being written.
+  - Core problems batch 3 (`core-0080` to `core-0088`, `core-0340` to `core-0345`): written, waiting for review.
+  - Core problems batch 4 (`core-0100` to `core-0109` on binary search, `core-0200` to `core-0205` on intervals): being written.
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
 - Merged after review: 18 core problems besides the 3 samples, 73 lessons besides the sample (5 pilot, 3 foundations, 16 data structures, 19 algorithms, 4 interview, 13 system design, 13 core computer science), 25 design prompts and 416 rapid fire questions besides the samples. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - All 26 design prompts are merged. Easy ones are still scarce (4 of 26). After the last review of batch 3, `sd-016` was redesigned and `sd-020` to `sd-026` got small fixes. The lead read `sd-016`, `sd-022` and `sd-024` in full, but no reviewer saw these last changes.
