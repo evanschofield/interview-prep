@@ -116,8 +116,8 @@ def _goal(statement: str) -> str:
     return ""
 
 
-def tutor_notes(signature: dict, statement: str, tests: list[dict], technique: Technique) -> dict:
-    """Builds the key insight, the common mistakes and the five hints."""
+def tutor_notes(signature: dict, statement: str, tests: list[dict], technique: Technique, insight: str = "") -> dict:
+    """Builds the key insight, the common mistakes and the five hints. ``insight`` replaces the one of the technique."""
     text = {k: v.replace("{x}", main_input(signature)) for k, v in techniques()[technique.main].items()}
     inputs, results = input_facts(signature, tests), result_facts(signature, tests)
     mistakes = [text["mistake"], *results, *inputs][:4]
@@ -134,7 +134,7 @@ def tutor_notes(signature: dict, statement: str, tests: list[dict], technique: T
         "What changes, and what stays the same?"
     )
     return {
-        "key_insight": text["insight"],
+        "key_insight": insight or text["insight"],
         "common_mistakes": mistakes,
         "hints": [first, text["slow"], text["property"], text["structure"], fifth],
     }
@@ -158,21 +158,41 @@ def _as_detail(mistake: str) -> str:
     return mistake
 
 
-def solution(technique: Technique, result: Result, code: str) -> dict:
-    """Builds the reference solution with its explanation."""
+def _about(technique: Technique) -> dict:
+    """The name, explanation and trade-offs of a solution."""
     text = techniques()[technique.main]
     explanation = text["explanation"]
     others = [_ALSO[x] for x in technique.also if x in _ALSO][:2]
     if others:
         explanation += f" It also uses {' and '.join(others)}."
     explanation += " This is the reference solution of the dataset, and it passes all tests of this problem."
-    where = f", where {result.where}" if result.where else ""
     memory = "The memory counts the result and other data that the function creates, but not its input."
     return {
         "name": NAMES[technique.main],
         "explanation": explanation,
+        "trade_offs": text["trade_offs"].replace("{x}", "the input") + " " + memory,
+    }
+
+
+def solution(technique: Technique, result: Result, code: str) -> dict:
+    """Builds the reference solution with its explanation."""
+    about = _about(technique)
+    where = f", where {result.where}" if result.where else ""
+    return {
+        "name": about["name"],
+        "explanation": about["explanation"],
         "time_complexity": result.time + where,
         "space_complexity": result.space,
-        "trade_offs": text["trade_offs"].replace("{x}", "the input") + " " + memory,
+        "trade_offs": about["trade_offs"],
         "code": {"python": code},
     }
+
+
+def rewrite(problem: dict, insight: str = ""):
+    """Writes the notes and the texts of the solution again, after the technique, the statement or the tests changed."""
+    main, *also = problem["patterns"]
+    technique = Technique(main, also, problem["topics"])
+    problem["tutor_notes"] = tutor_notes(
+        problem["signature"], problem["statement"], problem["tests"], technique, insight
+    )
+    problem["solutions"][0] |= _about(technique)

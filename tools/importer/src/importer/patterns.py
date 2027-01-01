@@ -47,6 +47,15 @@ NAMES = {
     "single-pass": "Single pass",
     "nested-loops": "Nested loops",
     "formula": "Direct formula",
+    # A reviewer assigns these in insights.yaml.
+    "item-by-item": "Item by item",
+    "neighbor-comparison": "Comparison of neighbors",
+    "linear-search": "Linear search",
+    "distribution-sort": "Sorting without comparisons",
+    "grouping": "Grouping by key",
+    "partition": "Partition into groups",
+    "repeated-squaring": "Repeated squaring",
+    "running-counter": "Running counter",
 }
 
 TOPICS = {

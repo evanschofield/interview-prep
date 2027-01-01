@@ -326,3 +326,76 @@ formula:
   track: the intermediate values of the calculation
   explanation: Computes the result directly with a fixed number of operations.
   trade_offs: The time doesn't depend on the size of the numbers. The formula needs an explanation, or readers can't check it.
+# The next ones are never recognized by patterns.py. A reviewer assigns them in insights.yaml.
+item-by-item:
+  insight: No item of {x} depends on another one, so each can be handled on its own.
+  mistake: Changing the order of the items, or leaving out one that should stay as it is.
+  slow: Does the result for one item need anything from the others? If not, what is all the work for a single item?
+  property: Take one item alone. What exactly has to happen to it?
+  structure: Say the rule for one item in a single sentence, with all of its cases. Then apply it to every item.
+  track: the item and what the rule makes of it
+  explanation: Applies the same rule to each item and collects the results. No item needs to know about the others.
+  trade_offs: It reads each item of {x} once, which can't be avoided.
+neighbor-comparison:
+  insight: Only items that are next to each other have to be looked at together.
+  mistake: Reading past the first or the last item, which has only one neighbor.
+  slow: Would you ever have to compare two items that are far apart? What could that tell you?
+  property: Which statement about two neighbors has to be true, and what follows if it is true everywhere?
+  structure: Think about one walk over the positions, and about the first and the last position, where a neighbor is missing.
+  track: the two neighbors that you compare and what follows from them
+  explanation: Walks over the positions and looks at each item together with its neighbor.
+  trade_offs: One pass is enough, because items that are farther apart never matter. The ends need care.
+linear-search:
+  insight: A single item can settle the answer, and then the rest doesn't matter.
+  mistake: Giving the final answer too early, before every item that could change it was seen.
+  slow: When do you know the answer for certain? Do you always have to read everything?
+  property: What does an item have to look like to settle the answer? What do you know if no item is like that?
+  structure: Think about one search that can end early, and about what the end of the input means.
+  track: the item that you look at and whether it settles the answer
+  explanation: Looks at one item after the other and stops as soon as one of them settles the answer.
+  trade_offs: It needs no preparation and can stop early. In the worst case it reads everything.
+distribution-sort:
+  insight: A value can show by itself where it belongs, so no two values have to be compared.
+  mistake: Changing the order of equal values, or forgetting the smallest and the largest possible value.
+  slow: A usual sort compares many pairs. What do you know about the possible values that makes this unnecessary?
+  property: Look at one value, or at one part of it. What does it say about the place in the sorted order?
+  structure: Think about a fixed set of places, one for each possible value or part of a value, and about reading them in order.
+  track: what is at each place
+  explanation: Puts the values into places that follow from the values themselves, and reads these places in order.
+  trade_offs: It can be faster than sorting by comparisons, but only if the range of the values or their parts is small. The places need memory.
+grouping:
+  insight: Everything that belongs to one key can be collected in one place.
+  mistake: Forgetting that the first item of a key finds nothing there yet.
+  slow: For each key you could go through {x} again. How much of that work is repeated?
+  property: What tells you to which group an item belongs, and what do you keep for each group?
+  structure: Think about a map. What is the key, and what does its value collect?
+  track: the content of each group after each item
+  explanation: Goes through the input once and adds each item to what is kept for its key.
+  trade_offs: One pass replaces a search for each key. The map needs memory for every different key.
+partition:
+  insight: Each item goes into one of a few groups, and the order inside a group never changes.
+  mistake: Changing the order inside a group, or forgetting a kind of item.
+  slow: If you moved one item at a time to its place, how many others would you have to shift?
+  property: Which question about a single item decides to which group it belongs?
+  structure: Think about one collection for each group, and about the order in which the groups form the result.
+  track: the content of each group
+  explanation: Puts each item into the collection of its group and joins the collections at the end.
+  trade_offs: It keeps the original order and needs only one look at each item, but it needs memory for the groups.
+repeated-squaring:
+  insight: A power can be built from powers whose exponents double each time, so few multiplications are enough.
+  mistake: Starting with the wrong value, so that the power 0 doesn't give the neutral element of the multiplication.
+  slow: How many multiplications would the largest exponent need if you added one factor at a time?
+  property: You know a power. Which other power can you get from it with only one multiplication?
+  structure: Think about the binary form of the exponent, and about which powers it selects.
+  track: the exponent that is left and the power that you have reached
+  explanation: Squares the base again and again, and multiplies the result by those powers that the binary form of the exponent selects.
+  trade_offs: The number of multiplications grows only with the number of digits of the exponent.
+running-counter:
+  insight: The values simply follow each other, and only the place where the next one goes changes.
+  mistake: Starting a row at the wrong place, or counting on from the wrong value.
+  slow: Could you work out each value from its row and column alone? What is simpler than that?
+  property: Look at the values in the order in which they are written. What changes from one to the next?
+  structure: Think about one value that goes on through all rows, and about the direction in which each row is filled.
+  track: the row, the place in it and the next value
+  explanation: Fills the rows one after the other and keeps the next value in a single variable.
+  trade_offs: It writes each cell once, and the result itself has that many cells.

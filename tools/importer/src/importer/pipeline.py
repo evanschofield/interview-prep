@@ -35,6 +35,7 @@ LATER = frozenset(
         "dataset",
         "starters",
         "corrections",
+        "insights",
     ]
 )
 

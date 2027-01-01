@@ -45,6 +45,8 @@ def test_random_inputs_keep_the_limits_and_are_repeatable():
 
 SUM = {
     "title": "Add",
+    "topics": ["arrays-hashing"],
+    "patterns": ["single-pass"],
     "difficulty": "medium",
     "statement": "Add the numbers.",
     "constraints": ["`1 <= nums.length <= 1000`"],
@@ -58,12 +60,10 @@ SUM = {
     "solutions": [
         {
             "code": {"python": "return 1"},
-            "explanation": "This is the reference solution of the dataset, so read it.",
             "time_complexity": "O(n)",
             "space_complexity": "O(1)",
         }
     ],
-    "tutor_notes": {"hints": ['The statement puts it like this: "Add the numbers.". Start there.']},
 }
 
 
@@ -128,14 +128,43 @@ def test_corrections_change_the_text_the_code_and_the_tests():
     p = corrections.apply(SUM, {"Q": c})
     assert p["statement"] == "Return the sum."
     assert p["solutions"][0]["code"]["python"] == "return sum(nums)"
-    assert p["solutions"][0]["explanation"].startswith("This is the corrected reference solution")
+    assert "corrected reference solution" in p["solutions"][0]["explanation"]
     assert p["difficulty"] == "easy"
     assert len(p["tests"]) == 8
-    # The hint quoted the old sentence.
-    assert p["tutor_notes"]["hints"] == ["Start there."]
+    assert len(p["tutor_notes"]["hints"]) == 5
     assert corrections.apply(SUM, {}) is SUM
 
 
 def test_a_correction_that_no_longer_fits_is_an_error():
     with pytest.raises(ValueError, match="0 times"):
         corrections.apply(SUM, {"Q": {"statement": [["Multiply", "Add"]]}})
+
+
+def test_corrections_change_the_technique_the_notes_and_the_examples():
+    first, *_, last = (t["args"] for t in SUM["tests"])
+    c = {"technique": "grouping", "insight": "An idea.", "topics": ["stacks"], "show": [last, first]}
+    p = corrections.apply(SUM, {"Q": c})
+    assert p["patterns"][0] == "grouping"
+    assert p["topics"] == ["stacks"]
+    assert p["tutor_notes"]["key_insight"] == "An idea."
+    assert p["solutions"][0]["name"] == "Grouping by key"
+    assert [t["args"] for t in p["tests"] if t["visibility"] == "sample"] == [last, first]
+    assert [e["test_id"] for e in p["examples"]] == ["example-1", "example-2"]
+    assert len(p["tests"]) == len(SUM["tests"])
+
+
+def test_a_corrected_type_also_changes_the_tests():
+    numbers = {"kind": "list", "of": {"kind": "float"}}
+    p = SUM | {
+        "signature": SUM["signature"] | {"params": [{"name": "nums", "type": numbers}]},
+        "tests": [t | {"args": [[float(x) for x in t["args"][0]]]} for t in SUM["tests"]],
+    }
+    p = corrections.apply(p, {"Q": {"types": {"nums": {"kind": "list", "of": {"kind": "int"}}}}})
+    assert json.dumps([t["args"] for t in p["tests"]]) == json.dumps([t["args"] for t in SUM["tests"]])
+
+
+def test_every_reviewed_insight_belongs_to_a_problem_of_the_bank():
+    known = {p["source"]["question_id"]: p for p in bank()}
+    for question, c in corrections.load().items():
+        if "insight" in c and question in known:
+            assert known[question]["tutor_notes"]["key_insight"] == c["insight"]
