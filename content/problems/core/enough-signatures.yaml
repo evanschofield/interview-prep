@@ -1,0 +1,298 @@
+schema_version: 1
+id: core-0085
+slug: enough-signatures
+title: Enough signatures
+difficulty: medium
+topics: [stacks, greedy]
+patterns: [expression-evaluation, sorting]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A street festival needs a permit. The rule that decides if there are enough signatures is made of parts. A part is either an office or a group of other parts:
+
+  - An office is fulfilled if it signs. Every office asks for a fee for its signature.
+  - A group is fulfilled if at least `k` of the parts directly in it are fulfilled. Each group has its own `k`.
+
+  The list `rule` describes one single part, from left to right:
+
+  - A number such as `"250"` is an office with this fee.
+  - A number followed by an opening parenthesis, such as `"2("`, starts a group with this `k`. The parts of the group follow.
+  - `")"` ends the group that was started last and has not ended yet.
+
+  Return the smallest total fee that fulfills the part that `rule` describes. If it can't be fulfilled, even with the signatures of all offices, return `-1`.
+examples:
+  - test_id: two-of-three
+    explanation: "The inner group needs both of its offices, which costs 40 + 30 = 70. The outer group needs two of the parts that cost 50, 70 and 90, so the best choice is 50 + 70."
+  - test_id: only-an-office
+    explanation: The rule is a single office.
+  - test_id: too-few-parts
+    explanation: The group needs three parts but has only two.
+constraints:
+  - "`1 <= rule.length <= 200000`"
+  - "Each fee is from `0` to `1000000000`, and each `k` is from `1` to `200000`. No number starts with an extra zero."
+  - A group can be empty.
+  - Groups can be up to 100000 levels deep.
+signature:
+  kind: function
+  name: smallestFee
+  params:
+    - { name: rule, type: { kind: list, of: { kind: string } } }
+  returns: { kind: long }
+tests:
+  - { id: two-of-three, visibility: sample, args: [["2(", "50", "2(", "40", "30", ")", "90", ")"]], expected: 120 }
+  - { id: only-an-office, visibility: sample, args: [["250"]], expected: 250 }
+  - { id: too-few-parts, visibility: sample, args: [["3(", "10", "20", ")"]], expected: -1 }
+  - { id: free-office, visibility: hidden, purpose: "Fails code that treats a fee of 0 as impossible", args: [["2(", "0", "7", "0", ")"]], expected: 0 }
+  - { id: empty-group, visibility: hidden, purpose: Smallest group, args: [["1(", ")"]], expected: -1 }
+  - { id: group-with-one-office, visibility: hidden, args: [["1(", "8", ")"]], expected: 8 }
+  - { id: cheapest-one, visibility: hidden, purpose: Fails code that takes the first k parts, args: [["1(", "8", "5", "6", ")"]], expected: 5 }
+  - { id: all-of-them, visibility: hidden, args: [["4(", "4", "3", "2", "1", ")"]], expected: 10 }
+  - { id: impossible-part-is-skipped, visibility: hidden, purpose: "Fails code that gives up when any group can't be fulfilled", args: [["2(", "2(", "1", ")", "60", "70", ")"]], expected: 130 }
+  - { id: impossible-part-is-not-cheap, visibility: hidden, purpose: "Fails code that treats -1 as a cheap fee", args: [["1(", "5(", "1", "1", ")", "3", "1(", ")", ")"]], expected: 3 }
+  - { id: impossible-parts-leave-too-few, visibility: hidden, purpose: Fails code that counts impossible parts for k, args: [["2(", "1(", ")", "3(", "1", "2", ")", "4", ")"]], expected: -1 }
+  - { id: impossible-far-inside, visibility: hidden, purpose: The outer groups need the impossible one, args: [["2(", "5", "1(", "2(", "9", ")", ")", ")"]], expected: -1 }
+  - { id: group-cheaper-than-office, visibility: hidden, args: [["1(", "100", "3(", "20", "30", "40", "50", ")", "95", ")"]], expected: 90 }
+  - { id: cheap-offices-in-an-expensive-group, visibility: hidden, purpose: Fails code that takes the cheapest offices without looking at the groups, args: [["1(", "3(", "1", "2", "500", ")", "40", ")"]], expected: 40 }
+  - { id: group-counts-as-one-part, visibility: hidden, purpose: "Fails code that counts the offices inside a group for the outer group too", args: [["3(", "2(", "1", "1", ")", "10", "20", "30", ")"]], expected: 32 }
+  - { id: nine-and-ten, visibility: hidden, purpose: "Fails code that sorts fees as text, where 10 comes before 9", args: [["2(", "10", "9", "100", "8", ")"]], expected: 17 }
+  - { id: more-than-32-bits, visibility: hidden, purpose: "The total doesn't fit in 32 bits", args: [["2(", "3(", "1000000000", "1000000000", "1000000000", ")", "2(", "999999999", "1000000000", ")", "1(", "1000000000", ")", ")"]], expected: 2999999999 }
+  - { id: k-with-several-digits, visibility: hidden, purpose: "Fails code that reads only one digit of k", args: [["12(", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1", ")"]], expected: 12 }
+  - { id: groups-side-by-side, visibility: hidden, args: [["2(", "1(", "7", "6", ")", "2(", "2", "3", "4", ")", "1(", "1(", "9", ")", ")", "2(", "1", "1(", "11", "12", ")", ")", ")"]], expected: 11 }
+  - id: large-deep-groups
+    visibility: hidden
+    purpose: Starting at the beginning of the list again for each group is too slow
+    generator:
+      name: compose
+      params:
+        seed: 8501
+        args:
+          - kind: concat
+            parts:
+              - { kind: repeat, count: 90000, value: "1(" }
+              - { kind: value, value: ["9(" ] }
+              - { kind: list, count: 19000, of: { kind: string, count: 9, alphabet: "123456789" } }
+              - { kind: repeat, count: 90001, value: ")" }
+    expected: 1003093878
+  - id: large-wide-group
+    visibility: hidden
+    purpose: Looking for the next cheapest part again and again is too slow
+    generator:
+      name: compose
+      params:
+        seed: 8502
+        args:
+          - kind: concat
+            parts:
+              - { kind: value, value: ["40000("] }
+              - { kind: list, count: 35000, of: { kind: string, count: 9, alphabet: "123456789" } }
+              - { kind: value, value: ["7("] }
+              - { kind: list, count: 10000, of: { kind: string, count: 6, alphabet: "123456789" } }
+              - { kind: value, value: [")", "10000("] }
+              - { kind: list, count: 9999, of: { kind: string, count: 6, alphabet: "123456789" } }
+              - { kind: value, value: [")"] }
+              - { kind: list, count: 45000, of: { kind: string, count: 9, alphabet: "123456789" } }
+              - { kind: value, value: [")"] }
+    expected: 13289759177841
+comparator: { kind: exact }
+limits: { time_ms: 400, memory_mb: 256 }
+tutor_notes:
+  key_insight: "From outside, a group looks just like an office: only its smallest cost matters, or the fact that it can't be fulfilled. As the groups share no offices, each one can be decided on its own as soon as it ends."
+  common_mistakes:
+    - Treating the marker for an impossible group as a very cheap fee.
+    - Giving up completely when one group is impossible, although the group around it may not need it.
+    - Counting the offices inside an inner group for the outer group.
+    - Adding fees in 32 bits.
+  hints:
+    - A group asks only for a number of fulfilled parts, and it doesn't matter if a part is an office or another group. What do you need to know about a part before you can compare it with the others?
+    - You could look for a group without inner groups, replace it by its cost, and start again from the beginning. What does this cost if the groups are very deep?
+    - Is it ever useful to pay more than necessary for an inner group? Think about what that says about the order of the decisions.
+    - Several groups can be unfinished at the same moment, and the one that ends first is the one that started last. Think about what you have to keep for each unfinished group.
+    - "Take a group that needs 2 of these parts: the fee 30, a group that needs 1 of 25 and 45, a group that needs 2 of the single fee 5, and the fee 20. Write one line for each unfinished group and add a value to the right line whenever a part is decided. What do you write for the group that can't be fulfilled?"
+solutions:
+  - name: Replace one inner group at a time
+    explanation: "Find the first closing parenthesis. The group that it ends contains no other groups, so all its parts have known costs. Add up its k smallest costs, replace the whole group by one office with this fee, and start again at the beginning. An impossible group is replaced by a marker that later groups ignore. At the end, only one part is left."
+    time_complexity: O(n^2)
+    space_complexity: O(n)
+    trade_offs: It works as you would do it on paper and needs no stack. But it searches the list from the beginning for each group and moves the rest of the list, so it is slow if there are many groups among the n items.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def smallest_fee(self, rule: list[str]) -> int:
+                parts = rule[:]
+                while len(parts) > 1:
+                    end = 0
+                    while parts[end] != ")":
+                        end += 1
+                    start = end
+                    while not parts[start].endswith("("):
+                        start -= 1
+                    needed = int(parts[start][:-1])
+                    costs = sorted(int(part) for part in parts[start + 1 : end] if part != "-1")
+                    cost = sum(costs[:needed]) if len(costs) >= needed else -1
+                    parts[start : end + 1] = [str(cost)]
+                return int(parts[0])
+      java: |
+        class Solution {
+            public long smallestFee(List<String> rule) {
+                List<String> parts = new ArrayList<>(rule);
+                while (parts.size() > 1) {
+                    int end = parts.indexOf(")");
+                    int start = end;
+                    while (!parts.get(start).endsWith("(")) start--;
+                    String group = parts.get(start);
+                    int needed = Integer.parseInt(group.substring(0, group.length() - 1));
+                    long[] costs = parts.subList(start + 1, end).stream()
+                        .mapToLong(Long::parseLong).filter(cost -> cost >= 0).sorted().toArray();
+                    long cost = costs.length >= needed ? Arrays.stream(costs, 0, needed).sum() : -1;
+                    parts.subList(start, end).clear();
+                    parts.set(start, Long.toString(cost));
+                }
+                return Long.parseLong(parts.get(0));
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long smallestFee(std::vector<std::string>& rule) {
+                std::vector<std::string> parts = rule;
+                while (parts.size() > 1) {
+                    auto end = std::ranges::find(parts, ")");
+                    auto start = end;
+                    while (start->back() != '(') start--;
+                    std::size_t needed = std::stoul(*start);
+                    std::vector<long long> costs;
+                    for (auto part = start + 1; part != end; part++) {
+                        if (*part != "-1") costs.push_back(std::stoll(*part));
+                    }
+                    std::ranges::sort(costs);
+                    long long cost = -1;
+                    if (costs.size() >= needed) cost = std::accumulate(costs.begin(), costs.begin() + needed, 0LL);
+                    *end = std::to_string(cost);
+                    parts.erase(start, end);
+                }
+                return std::stoll(parts[0]);
+            }
+        };
+      typescript: |
+        export function smallestFee(rule: string[]): bigint {
+          const parts = [...rule];
+          while (parts.length > 1) {
+            const end = parts.indexOf(")");
+            let start = end;
+            while (!parts[start]!.endsWith("(")) start--;
+            const needed = parseInt(parts[start]!, 10);
+            const costs = parts
+              .slice(start + 1, end)
+              .map(Number)
+              .filter((cost) => cost >= 0)
+              .sort((a, b) => a - b);
+            const cost = costs.length >= needed ? costs.slice(0, needed).reduce((sum, c) => sum + c, 0) : -1;
+            parts.splice(start, end - start + 1, String(cost));
+          }
+          return BigInt(parts[0]!);
+        }
+  - name: Stack of unfinished groups
+    explanation: "Go through the list once. For each unfinished group, keep its k and the costs of its parts that can be fulfilled. A fee is added to the newest unfinished group. When a group ends, sort its costs. If there are at least k of them, the sum of the k smallest is the cost of the group, which is then added to the group around it like a fee. If there are fewer, the group is impossible and adds nothing."
+    time_complexity: O(n log n)
+    space_complexity: O(n)
+    trade_offs: Each of the n items is sorted once, in the group that directly contains it. Finding the k smallest costs without sorting them completely would make it O(n) on average, but the code would be longer.
+    code:
+      python: |
+        class Solution:
+            def smallest_fee(self, rule: list[str]) -> int:
+                groups = [(1, [])]  # an outer group that holds the result
+                for item in rule:
+                    if item.endswith("("):
+                        groups.append((int(item[:-1]), []))
+                        continue
+                    if item == ")":
+                        needed, costs = groups.pop()
+                        if len(costs) < needed:
+                            continue
+                        costs.sort()
+                        cost = sum(costs[:needed])
+                    else:
+                        cost = int(item)
+                    groups[-1][1].append(cost)
+                result = groups[0][1]
+                return result[0] if result else -1
+      java: |
+        class Solution {
+            private record Group(int needed, List<Long> costs) {}
+
+            public long smallestFee(List<String> rule) {
+                Deque<Group> groups = new ArrayDeque<>();
+                groups.push(new Group(1, new ArrayList<>())); // an outer group that holds the result
+                for (String item : rule) {
+                    if (item.endsWith("(")) {
+                        int needed = Integer.parseInt(item.substring(0, item.length() - 1));
+                        groups.push(new Group(needed, new ArrayList<>()));
+                        continue;
+                    }
+                    long cost = 0;
+                    if (item.equals(")")) {
+                        Group group = groups.pop();
+                        if (group.costs().size() < group.needed()) continue;
+                        Collections.sort(group.costs());
+                        for (long part : group.costs().subList(0, group.needed())) cost += part;
+                    } else {
+                        cost = Long.parseLong(item);
+                    }
+                    groups.peek().costs().add(cost);
+                }
+                List<Long> result = groups.peek().costs();
+                return result.isEmpty() ? -1 : result.get(0);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long smallestFee(std::vector<std::string>& rule) {
+                struct Group {
+                    std::size_t needed;
+                    std::vector<long long> costs;
+                };
+                std::vector<Group> groups{{1, {}}}; // an outer group that holds the result
+                for (const auto& item : rule) {
+                    if (item.back() == '(') {
+                        groups.push_back({std::stoul(item), {}});
+                        continue;
+                    }
+                    long long cost = 0;
+                    if (item == ")") {
+                        Group group = std::move(groups.back());
+                        groups.pop_back();
+                        if (group.costs.size() < group.needed) continue;
+                        std::ranges::sort(group.costs);
+                        cost = std::accumulate(group.costs.begin(), group.costs.begin() + group.needed, 0LL);
+                    } else {
+                        cost = std::stoll(item);
+                    }
+                    groups.back().costs.push_back(cost);
+                }
+                const auto& result = groups[0].costs;
+                return result.empty() ? -1 : result[0];
+            }
+        };
+      typescript: |
+        export function smallestFee(rule: string[]): bigint {
+          const groups: { needed: number; costs: number[] }[] = [{ needed: 1, costs: [] }]; // the first one holds the result
+          for (const item of rule) {
+            if (item.endsWith("(")) {
+              groups.push({ needed: parseInt(item, 10), costs: [] });
+              continue;
+            }
+            let cost = 0;
+            if (item === ")") {
+              const { needed, costs } = groups.pop()!;
+              if (costs.length < needed) continue;
+              costs.sort((a, b) => a - b);
+              for (let i = 0; i < needed; i++) cost += costs[i]!;
+            } else {
+              cost = Number(item);
+            }
+            groups[groups.length - 1]!.costs.push(cost);
+          }
+          return BigInt(groups[0]!.costs[0] ?? -1);
+        }
