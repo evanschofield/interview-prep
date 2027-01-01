@@ -21,8 +21,8 @@ It never reads the `use_with_caution` split.
 | Known problem | 4,528 | 4,805 |
 | Technique | 2,649 | 2,156 |
 | Results | 155 | 2,001 |
-| Duplicates | 1,199 | 802 |
-| Review | 482 | 320 |
+| Duplicates | 1,200 | 801 |
+| Review | 481 | 320 |
 | Trivial | 0 | 320 |
 | Sandbox | 5 | 315 |
 | Second solution | 0 | 315 |
@@ -69,17 +69,18 @@ The table uses the first topic of each problem.
 
 | Topic | easy | medium | hard | Total |
 |---|---:|---:|---:|---:|
-| arrays-hashing | 233 | 3 | 0 | 236 |
-| math-geometry | 36 | 0 | 0 | 36 |
+| arrays-hashing | 233 | 1 | 0 | 234 |
+| math-geometry | 35 | 1 | 0 | 36 |
 | binary-search | 8 | 0 | 0 | 8 |
 | graphs | 0 | 7 | 0 | 7 |
 | bit-manipulation | 7 | 0 | 0 | 7 |
 | advanced-graphs | 0 | 4 | 0 | 4 |
 | trees | 4 | 0 | 0 | 4 |
 | two-pointers | 3 | 0 | 0 | 3 |
+| dp-1d | 2 | 1 | 0 | 3 |
 | intervals | 1 | 1 | 0 | 2 |
-| dp-1d | 1 | 1 | 0 | 2 |
 | heaps | 0 | 2 | 0 | 2 |
+| stacks | 0 | 1 | 0 | 1 |
 | dp-2d | 0 | 1 | 0 | 1 |
 | greedy | 1 | 0 | 0 | 1 |
 | sliding-window | 1 | 0 | 0 | 1 |
@@ -101,7 +102,7 @@ whose solution has at most 8 lines, and easy problems that only name a sorting m
 
 | Group | All | Without trivial exercises |
 |---|---:|---:|
-| Topic: arrays-hashing | 236 | 82 |
+| Topic: arrays-hashing | 234 | 80 |
 | Topic: math-geometry | 36 | 28 |
 | Topic: binary-search | 8 | 8 |
 | Topic: graphs | 7 | 7 |
@@ -109,9 +110,10 @@ whose solution has at most 8 lines, and easy problems that only name a sorting m
 | Topic: advanced-graphs | 4 | 4 |
 | Topic: trees | 4 | 4 |
 | Topic: two-pointers | 3 | 3 |
+| Topic: dp-1d | 3 | 3 |
 | Topic: intervals | 2 | 2 |
-| Topic: dp-1d | 2 | 2 |
 | Topic: heaps | 2 | 2 |
+| Topic: stacks | 1 | 1 |
 | Topic: dp-2d | 1 | 1 |
 | Topic: greedy | 1 | 1 |
 | Topic: sliding-window | 1 | 1 |
@@ -127,7 +129,7 @@ removed as a copy of a known problem. So about one in ten was a good short one, 
 ## Checks
 
 - **Reference solutions:** each one ran twice in new containers against all tests of its problem. Both runs had to give
-  the expected results in less than a third of the time limit. The bank files contain 2,909 tests.
+  the expected results in less than a third of the time limit. The bank files contain 2,927 tests.
 - **Other languages:** the starter code and driver of 120 problems were compiled in each language. The sample covers
   every type that a parameter or result of the bank uses. The dataset has only Python solutions, so correct solutions
   in other languages weren't tested.
@@ -156,14 +158,19 @@ removed as a copy of a known problem. So about one in ten was a good short one, 
 
 The solutions and tests of the dataset have the same source, so they can share an error. All 315 problems have a second
 solution, which an agent wrote from the statement. The importer ran each reference solution in the sandbox on random inputs
-that keep the limits, including the largest values, and compared the results. It compared 53,015 inputs, and between
-19 and 200 for each problem. A problem with fewer inputs has few different ones. A problem whose results differ is rejected.
+that keep the limits, including the largest values, and compared the results. It compared 54,153 inputs, and between
+18 and 200 for each problem. A problem with fewer inputs has few different ones. A problem whose results differ is rejected.
+
+The random inputs don't include the largest lengths. Most lists have at most 12 items more than the shortest one that is
+allowed, and one input in five has lists with up to 150 more. Only the large test of a problem has a longer input, and
+its size is limited so that the bank stays small. Where the stated limit is higher, no test shows how a solution behaves
+at that length.
 
 Both solutions can still have the same error if the statement is misread in the same way.
 
 ## Corrections
 
-The file `corrections.yaml` has each correction with its reason. 93 problems only got limits that the dataset didn't
+The file `corrections.yaml` has each correction with its reason. 116 problems only got limits that the dataset didn't
 give. The other corrections are listed here.
 
 These 7 reference solutions were changed:
@@ -181,7 +188,7 @@ These 7 reference solutions were changed:
 The errors of "Is valid string" and "Sort coordinates by distance" need inputs outside the limits that the corrections
 added, so no test shows them. The old versions of the others fail the tests of the bank.
 
-These 72 problems had another error in the statement, limits, tests or bounds:
+These 84 problems had another error in the statement, limits, tests or bounds:
 
 | ID | Title | Reason |
 |---|---|---|
@@ -195,6 +202,7 @@ These 72 problems had another error in the statement, limits, tests or bounds:
 | community-0098 | Calculate score | The bound counted the values of a generator as memory. |
 | community-0437 | Can travel | The result for a passenger who stays in a city was not stated. |
 | community-0475 | Check pangram extended | The statement did not say that case matters. |
+| community-0047 | Compute and operations | A limit was vague. |
 | community-0486 | Contains power of two | A test is outside the stated range. |
 | community-0224 | Contains special letters | The bound counted the values of a generator as memory. |
 | community-0385 | Count rectangles | The result for the largest rectangle did not fit an integer. |
@@ -205,22 +213,31 @@ These 72 problems had another error in the statement, limits, tests or bounds:
 | community-0442 | Extract and convert | A long string of digits does not fit an integer. |
 | community-0055 | Extract error messages | The statement did not say that spaces around a message are removed. |
 | community-0517 | Fast matrix exponentiation | Most results did not fit an integer. |
+| community-0065 | Filter products by rating | A constraint gave advice instead of a limit. |
 | community-0478 | Filter upvotes | The rules read a promise about the IDs as one about the list. |
 | community-0100 | Find available slots | The bounds counted the characters of a time. |
 | community-0289 | Find closest match | The range of the target came from the tests. |
 | community-0120 | Find most frequent substring | The map keeps every substring. |
 | community-0535 | Find pair with difference | The rules read a promise about the target as one about the array. |
+| community-0243 | Find trending tags | The wording was wrong or contradictory. |
 | community-0342 | Format serial number | The hyphens could not be derived. |
 | community-0199 | Generate usernames | The rule for the suffix left open which user gets which number. |
 | community-0267 | Heap sort | The statement asked for a new list, and the solution sorts in place. |
 | community-0173 | Infix to postfix | The statement did not say that spaces separate the tokens, and the examples were on well-known pages. |
+| community-0446 | Is alternating | All examples had the same result. |
+| community-0132 | Is fibonacci number | All examples had the same result. |
 | community-0109 | Is palindromic substring | The bound was too high. |
 | community-0148 | Is positive review | The result for an empty review was not stated. |
+| community-0312 | Is sorted non decreasing | All examples had the same result. |
 | community-0458 | Is string accepted | A test had a missing transition, which the constraints rule out. |
+| community-0093 | Is valid calculation | All examples had the same result. |
+| community-0273 | Is valid integer | All examples had the same result. |
 | community-0519 | Linear search with duplicates | A note spoke of empty arrays, and the array has at least one element. |
 | community-0200 | Longest activity streak | The result for a repeated day was not stated. |
 | community-0370 | Longest consecutive bits | The first sentence asked for a count and the second one for a length. |
+| community-0325 | Longest positive subarray | The wording was wrong or contradictory. |
 | community-0238 | Longest power of two subsequence | A test is above the stated range. |
+| community-0060 | Longest word length | The wording was wrong or contradictory. |
 | community-0031 | Maximum concurrent users | The order of entries with the same time was not stated. |
 | community-0009 | Most frequent ips | The statement promised three addresses, and a log can have fewer. |
 | community-0326 | Most frequent pair | The result for a product that was always bought alone was not stated. |
@@ -256,6 +273,8 @@ These 72 problems had another error in the statement, limits, tests or bounds:
 | community-0191 | Total discount | A test is above the stated range. |
 | community-0398 | Total sales | The sales had no limit. |
 | community-0529 | Totient | All divisions together are not more than the steps of the loop. |
+| community-0407 | Validate and sort scores | The constraints said that no score is invalid. |
+| community-0304 | Verify data alignment | The constraints had no limits for the numbers. |
 | community-0513 | Weighted histogram | The weights did not fit an integer. |
 
 These 8 difficulties were corrected:
@@ -270,6 +289,10 @@ These 8 difficulties were corrected:
 | community-0014 | Minimum spanning tree cost | medium | The statement names the algorithm, which is a standard one. |
 | community-0089 | Predict next value | easy | It puts five sums into a formula. |
 | community-0073 | Smooth sequence | easy | It is one pass with an average of at most three numbers. |
+
+The notes and solutions of the importer have general texts for each technique. An agent compared the key insight of every
+problem with its solution. The file `insights.yaml` has an own key insight for 262 problems, and another technique
+for 103 of them.
 
 ## Review of all statements
 
@@ -353,6 +376,10 @@ Earlier samples of 50 had more faults, so the filters were tightened and the imp
 - **Seed 3141:** 2 of 50 had a fault in the bank of 352 problems. Both had inputs that the statement ruled out.
 - **Second independent review:** 2 of 50 had a fault, and the reviewer found wrong reference solutions in other problems.
   Every problem then got a second solution, and the corrections above were made.
+- **Third independent review:** 0 of 50 had a fault, and the reviewer found no wrong reference solution. The reviewer
+  found missing limits for values, missing tests, unclear sentences and key insights that didn't fit. They were
+  corrected in the whole bank. The search also found that the large tests of "Detect cycle" and "Find leaf nodes" had
+  more nodes than allowed, and a rule now checks that.
 
 After the last sample, the whole bank was searched for the faults that it showed: the word "first" with two meanings,
 missing limits, and memory bounds that count the values of a generator.
@@ -427,11 +454,11 @@ missing limits, and memory bounds that count the values of a generator.
 | Results: the order of neighbors isn't stated | 21 |
 | Duplicates: has the same name | 627 |
 | Duplicates: gives the same results | 182 |
-| Duplicates: has the same solution | 150 |
-| Duplicates: has a similar statement | 129 |
+| Duplicates: has the same solution | 149 |
+| Duplicates: has a similar statement | 131 |
 | Duplicates: has nearly the same name | 77 |
 | Duplicates: asks for an unusual sorting method | 34 |
-| Review: copies another problem | 326 |
+| Review: copies another problem | 325 |
 | Review: is faulty | 156 |
 | Sandbox: disagrees with an example of the statement | 2 |
 | Sandbox: fails with an error | 2 |
@@ -439,7 +466,7 @@ missing limits, and memory bounds that count the values of a generator.
 
 ## Size
 
-The bank has 5.8 MB in 315 files.
+The bank has 5.7 MB in 315 files.
 
 ## License
 
@@ -461,9 +488,8 @@ bash sandbox/dev.sh down importer
 just check-content
 ```
 
-To run the bank through the same judge as the app, export it as YAML files and check them:
+To run the bank through the same judge as the app:
 
 ```bash
-cd tools/importer && uv run importer --export .cache/check/problems && cd ../..
-just check-solutions 8120 importer tools/importer/.cache/check
+just check-solutions 8120 importer -j 2 content/problems/community
 ```
