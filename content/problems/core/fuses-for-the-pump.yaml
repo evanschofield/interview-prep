@@ -92,7 +92,7 @@ tests:
           - { kind: ints, count: 200000, min: 0, max: 241663 }
     expected: 1
 comparator: { kind: exact }
-limits: { time_ms: 500, memory_mb: 256 }
+limits: { time_ms: 250, memory_mb: 256 }
 tutor_notes:
   key_insight: A test in which the pump didn't run rules out the set of fuses in the box and everything smaller. There are at most 2^18 sets, so it is enough to mark each failed set once and to pass the mark on to the sets with one fuse less.
   common_mistakes:
