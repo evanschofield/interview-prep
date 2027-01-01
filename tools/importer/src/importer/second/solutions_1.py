@@ -461,7 +461,7 @@ def _(arr):
     lambda r: [r.map(0, 26, lambda: r.text(1, 3, "Abc"), lambda: r.sample(["Sea", "Lake", "Wood"], r.randint(1, 3)))],
 )
 def _(habitats):
-    names = {h for _, v in habitats for h in v}
+    names = sorted({h for _, v in habitats for h in v})
     return {h: sorted(a for a, v in habitats if h in v) for h in names}
 
 

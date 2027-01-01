@@ -97,7 +97,7 @@ def _(lst):
     extra=[[[["u1", "1p"], ["u", "11p"]]]],
 )
 def _(records):
-    return dict(Counter(u for u, _ in {tuple(x) for x in records}))
+    return dict(Counter(u for u, _ in sorted({tuple(x) for x in records})))
 
 
 @solves(

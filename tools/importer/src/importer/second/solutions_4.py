@@ -120,7 +120,7 @@ def _(order, prices):
 
 @solves("character-frequency", lambda r: [r.text(0, 10**5, "ab1 !", PRINTABLE)])
 def _(data):
-    return {c: data.count(c) for c in set(data)}
+    return {c: data.count(c) for c in sorted(set(data))}
 
 
 @solves(
