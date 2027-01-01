@@ -311,7 +311,7 @@ A national federation joins, with more activity than a thousand small clubs toge
 
 - **"Which clubs does this email address belong to?"** Asking every shard gets slower and more fragile as shards are added. Keep a second lookup table, sharded by email.
 - **Reports over all clubs** go to a separate analytics copy.
-- **Transactions across shards** need a protocol such as two-phase commit, which can leave rows locked while the coordinator is down, or a sequence of local steps with compensations. Choose the key so that they are rare.
+- **Transactions across shards** need a protocol such as two-phase commit, which can leave rows locked while the coordinator is down, or a sequence of local steps with compensations. In two-phase commit, a participant that voted yes has promised to commit if told to, while the coordinator may already have decided either way, so it can't release its locks on its own. Choose the key so that they are rare.
 - **Unique constraints** hold inside one shard only. Even on one server, PostgreSQL requires a unique constraint on a partitioned table to include the partition key.
 - **IDs** from each shard's own counter collide. Use ranges, a shard prefix or random identifiers.
 

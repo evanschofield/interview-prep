@@ -40,7 +40,7 @@ Noor and Femi each add 80 kg at the same moment. Both see 400, and both are told
 - **Isolation:** how much concurrent transactions can see of each other.
 - **Durability:** committed changes survive a crash, within what the settings and hardware promise.
 
-`BEGIN` starts a transaction, `COMMIT` keeps it and `ROLLBACK` discards it.
+`BEGIN` starts a transaction, `COMMIT` keeps it and `ROLLBACK` discards it. In PostgreSQL, a statement that fails aborts the whole transaction: later statements are rejected and `COMMIT` rolls back, unless you first roll back to a savepoint.
 
 ### Anomalies
 
@@ -81,7 +81,7 @@ The SQL standard names four levels, and databases implement them differently. Th
 | Repeatable Read | One snapshot, taken at its first statement | The second writer gets an error | Possible |
 | Serializable | As above, and results must match some one-at-a-time order | An error | One gets an error |
 
-Asking for Read Uncommitted gives Read Committed. A **snapshot** is the set of committed data that a query sees. PostgreSQL keeps old row versions for this, called multiversion concurrency control (MVCC), so plain reads don't block writes.
+Asking for Read Uncommitted gives Read Committed. A **snapshot** is the set of committed data that a query sees. PostgreSQL keeps old row versions for this, called multiversion concurrency control (MVCC), so plain reads don't block writes. An open snapshot also holds back cleanup: a row version that it might still see can't be removed, so a forgotten transaction makes tables grow.
 
 Don't carry the table to another database. MySQL 8.4's InnoDB defaults to Repeatable Read, with its own rules. In SQLite, transactions are serializable because writes happen one at a time.
 
