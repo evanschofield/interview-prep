@@ -22,24 +22,22 @@ def _digest(file: Path) -> str:
 
 
 def download() -> list[Path]:
-    """Downloads each file once and checks its hash."""
+    """Downloads each missing file and checks the hashes of all files."""
     folder = CACHE / "raw"
     folder.mkdir(parents=True, exist_ok=True)
     files = []
     for path, expected in SHARDS.items():
         target = folder / Path(path).name
-        checked = target.with_suffix(".ok")
-        if not (target.exists() and checked.exists() and checked.read_text() == expected):
-            if not target.exists():
-                print("downloading", path, flush=True)
-                url = f"https://huggingface.co/datasets/{DATASET}/resolve/{REVISION}/{path}"
-                partial = target.with_suffix(".part")
-                urllib.request.urlretrieve(url, partial)
-                partial.replace(target)
-            if _digest(target) != expected:
-                target.unlink()
-                raise RuntimeError(f"{path} has the wrong hash. It was deleted, so run the import again.")
-            checked.write_text(expected)
+        if not target.exists():
+            print("downloading", path, flush=True)
+            url = f"https://huggingface.co/datasets/{DATASET}/resolve/{REVISION}/{path}"
+            partial = target.with_suffix(".part")
+            urllib.request.urlretrieve(url, partial)
+            partial.replace(target)
+        # The file is hashed each time, because it could have changed since the download.
+        if _digest(target) != expected:
+            target.unlink()
+            raise RuntimeError(f"{path} has the wrong hash. It was deleted, so run the import again.")
         files.append(target)
     return files
 
@@ -51,7 +49,8 @@ def rows() -> tuple[list[dict], dict[str, int]]:
     signature = json.dumps([SHARDS, SUBSETS, COLUMNS])
     if cached.exists() and counts_file.exists():
         saved = json.loads(counts_file.read_text())
-        if saved.pop("signature") == signature:
+        # The hash belongs to the rows that were read from files with the right hashes.
+        if saved.pop("signature") == signature and saved.pop("rows_hash", None) == _digest(cached):
             with cached.open(encoding="utf-8") as f:
                 return [json.loads(line) for line in f], saved
     counts = {"files": 0, "subsets": 0, "instruct": 0}
@@ -67,5 +66,5 @@ def rows() -> tuple[list[dict], dict[str, int]]:
     out.sort(key=lambda r: (r["subset"], int(r["question_id"].split("_")[-2])))
     with cached.open("w", encoding="utf-8", newline="\n") as f:
         f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in out)
-    counts_file.write_text(json.dumps(counts | {"signature": signature}))
+    counts_file.write_text(json.dumps(counts | {"signature": signature, "rows_hash": _digest(cached)}))
     return out, counts
