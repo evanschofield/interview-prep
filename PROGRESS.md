@@ -6,12 +6,12 @@
 
 - Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The design review shows the drawing.
 - The user chose the full content plan on 2026-12-31. State of the running work, none of it merged:
-  - `llm-engineer` runs the final evaluation of `small`, `8gb` and `12gb`. Don't merge its commit `07a1988` before Gemma's cases have run again.
+  - `llm-engineer` finished the evaluation of `small`, `8gb` and `12gb` with seeds 7 and 8 on the final safeguards. No tier meets every target. Next: the lead adds `quality` and `quality_note` to the model schema, `config/models.json` and the API, then merges the branch and shows the note in settings and setup.
   - `dataset-importer`: finished its third round. The bank has 315 problems (296 easy, 19 medium, no hard ones). Each has a second solution that agrees with the reference solution on random inputs, and seven wrong reference solutions are corrected. A third independent review found 0 faulty problems in a new sample of 50 and no wrong solution. The agent is making the last small fixes and runs the import again before the merge. The user decided on 2026-12-31 to keep the full set: every problem that passes stays, with the filter for trivial exercises off. The brief asks for 1,000, which this dataset can't provide in good quality.
   - When the bank is merged: run the importer again, update `ATTRIBUTION.md`, and add the importer's `ruff` and `pytest` to `just check` and CI.
   - Rapid fire: all 547 questions in 30 topics are written, reviewed and merged.
-  - Core problems batches 2 and 3: 28 of 30 merged. `core-0046` and `core-0342` are being replaced, because their solutions were too close to LeetCode 1679 and 389.
-  - Core problems batch 4 (`core-0100` to `core-0109` on binary search, `core-0200` to `core-0205` on intervals): being written.
+  - Core problems batches 2 and 3: 28 of 30 merged. The replacements `beach-cinema-screen` (`core-0046`) and `one-pump-for-the-fountain` (`core-0342`) are in review.
+  - Core problems being written: batch 4 (`core-0100` to `core-0109` on binary search, `core-0200` to `core-0205` on intervals), batch 5 (`core-0120` to `core-0128` on linked lists, `core-0160` to `core-0164` on tries) and batch 6 (`core-0142` to `core-0151` on trees, `core-0360` to `core-0366` on math and geometry).
 - Batches started before commit `f728f40` had no web search, so the lead searches for them. Later author agents search themselves.
 - Merged after review: 46 core problems besides the 3 samples, 73 lessons besides the sample (5 pilot, 3 foundations, 16 data structures, 19 algorithms, 4 interview, 13 system design, 13 core computer science), 25 design prompts and 542 rapid fire questions besides the samples. The reviews found wrong statements and failure cases, so their rules are now in the `author-lesson` and `author-question` skills.
 - All 26 design prompts are merged. Easy ones are still scarce (4 of 26). After the last review of batch 3, `sd-016` was redesigned and `sd-020` to `sd-026` got small fixes. The lead read `sd-016`, `sd-022` and `sd-024` in full, but no reviewer saw these last changes.
