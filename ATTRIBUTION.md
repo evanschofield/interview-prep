@@ -2,12 +2,12 @@
 
 ## KodCode
 
-The community problem bank will contain problems adapted from [KodCode-V1](https://huggingface.co/datasets/KodCode/KodCode-V1), revision `97d81f0695ddd7c5c02bfe16436db9a17a4a21e5`. No KodCode material is in this repository yet.
+The problems in `content/problems/community` are adapted from [KodCode-V1](https://huggingface.co/datasets/KodCode/KodCode-V1), revision `97d81f0695ddd7c5c02bfe16436db9a17a4a21e5`. `docs/reference/import-report.md` describes the selection.
 
 - **Authors:** Zhangchen Xu, Yang Liu, Yueqin Yin, Mingyuan Zhou and Radha Poovendran
 - **Paper:** *KodCode: A Diverse, Challenging, and Verifiable Synthetic Dataset for Coding*, 2025, [arXiv:2503.02951](https://arxiv.org/abs/2503.02951)
 - **License:** [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
-- **Changes:** Problems are filtered, converted to a language-neutral format, relabeled and tested again.
+- **Changes:** Problems are filtered and converted to a language-neutral format. Statements are cleaned and clarified. Tests are converted, filtered and added. Some solutions are corrected. Titles, topics, difficulty, constraints, complexity and tutor notes are new. Every solution was tested again.
 
 ## Model weights
 

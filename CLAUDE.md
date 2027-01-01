@@ -16,7 +16,7 @@ Developer tools (Go, `uv`, `just`, `golangci-lint`, `gitleaks`) are in `.tools/`
 | Command | Does |
 |---|---|
 | `just check` | Everything that CI runs, in parallel |
-| `just check-go`, `check-content`, `check-api`, `check-frontend`, `check-scripts`, `check-secrets` | One part of it |
+| `just check-go`, `check-content`, `check-api`, `check-frontend`, `check-importer`, `check-scripts`, `check-secrets` | One part of it |
 | `just generate` | Regenerates code from `api/openapi.yaml` |
 | `npm run test:e2e` in `frontend/` | Runs the browser tests |
 | `just dev-mock` | Starts the frontend at `http://127.0.0.1:5173` with mock data |
