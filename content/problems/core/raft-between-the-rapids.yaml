@@ -1,0 +1,327 @@
+schema_version: 1
+id: core-0068
+slug: raft-between-the-rapids
+title: A raft between the rapids
+difficulty: hard
+topics: [sliding-window, dp-2d]
+patterns: [monotonic-deque, dynamic-programming]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A raft goes down a river. The river is divided into rows from top to bottom, and each row has lanes that are numbered from `0` from left to right. The raft is in exactly one lane of each row, and `points[r][c]` is what the crew gets in row `r` and lane `c`. The number is negative if there are rocks.
+
+  The crew can choose any lane in the first row. Between row `r` and row `r + 1`, two things happen:
+
+  1. The current pushes the raft by `drift[r]` lanes. A positive number pushes it to the right, and a negative number to the left.
+  2. The crew paddles to correct this. It can move the raft by up to `reach` lanes to the left or to the right, or not at all.
+
+  Only the lane in which the raft arrives in the next row matters. It must exist. Between the rows, the river is wide enough, so the current may push the raft past the first or the last lane if the crew can paddle back in time.
+
+  Return the largest total of points for a ride from the first to the last row. If no ride reaches the last row, return no value (`null`, or `None` in Python).
+examples:
+  - test_id: use-the-current
+    explanation: "Start in lane 0 and get 4. The current pushes the raft to lane 2, and the crew paddles one lane to the right, where it gets 9. The current pushes it back to lane 2, and paddling one lane to the left gives another 6. The total is 19. The 7 in the first row leads nowhere: from lane 3, the raft is pushed to lane 5, and even with one lane back, there is no lane 4."
+  - test_id: pushed-out-of-the-river
+    explanation: "From lane 1, the current pushes the raft to lane 4, and from lane 0 to lane 3. The crew can paddle one lane back, but the last lane is 1."
+  - test_id: rocks-everywhere
+    explanation: "The crew can't avoid the rocks. The best ride goes from lane 1 to lane 0."
+constraints:
+  - "`1 <= rows, lanes` and `rows * lanes <= 200000`"
+  - All rows have the same number of lanes.
+  - The tests have up to 50000 rows, so a recursive solution must handle that depth.
+  - "`-1000000000 <= points[r][c] <= 1000000000`"
+  - "`drift.length = rows - 1`"
+  - "`-1000000000 <= drift[r] <= 1000000000`"
+  - "`0 <= reach <= 1000000000`"
+signature:
+  kind: function
+  name: bestRide
+  params:
+    - { name: points, type: { kind: list, of: { kind: list, of: { kind: int } } } }
+    - { name: drift, type: { kind: list, of: { kind: int } } }
+    - { name: reach, type: { kind: int } }
+  returns: { kind: nullable, of: { kind: long } }
+tests:
+  - { id: use-the-current, visibility: sample, args: [[[4, 1, 0, 7], [3, 0, 5, 9], [2, 6, 1, 3]], [2, -1], 1], expected: 19 }
+  - { id: pushed-out-of-the-river, visibility: sample, args: [[[5, 5], [5, 5]], [3], 1], expected: null }
+  - { id: rocks-everywhere, visibility: sample, args: [[[-5, -2], [-1, -4]], [0], 1], expected: -3 }
+  - { id: one-place, visibility: hidden, purpose: "Smallest river, with a negative result", args: [[[-3]], [], 0], expected: -3 }
+  - { id: one-row, visibility: hidden, purpose: "No current and no paddling, only the best lane", args: [[[2, 8, -1, 5]], [], 3], expected: 8 }
+  - { id: one-lane, visibility: hidden, purpose: "The crew has to paddle back exactly as far as the current pushes", args: [[[1], [2], [3]], [2, -2], 2], expected: 6 }
+  - { id: one-lane-too-weak, visibility: hidden, purpose: "The second push is too strong", args: [[[1], [2], [3]], [1, -2], 1], expected: null }
+  - { id: no-paddling, visibility: hidden, purpose: "With a reach of 0, only the current moves the raft", args: [[[9, 1, 1, 1], [0, 2, 8, 3], [7, 0, 5, 6]], [1, 1], 0], expected: 16 }
+  - { id: positive-drift-means-right, visibility: hidden, purpose: "Fails code that uses the drift in the wrong direction", args: [[[1, 0, 0], [0, 50, 90]], [1], 0], expected: 90 }
+  - { id: past-the-edge-and-back, visibility: hidden, purpose: "Fails code that cuts the drift at the edge of the river before the crew paddles", args: [[[0, 0, 20], [30, 0, 1]], [2], 3], expected: 30 }
+  - { id: best-lane-is-a-trap, visibility: hidden, purpose: "Fails code that always takes the best lane of the next row in reach", args: [[[0, 0, 0, 0, -50], [0, 5, 4, 0, 0], [0, 0, 0, 0, 30]], [0, 0], 2], expected: 34 }
+  - { id: unreachable-lanes-look-harmless, visibility: hidden, purpose: "Fails code that gives unreachable lanes a total of 0, although all real totals are negative", args: [[[-9, -9, -9], [-9, -9, -9], [-1, -9, -9]], [2, 0], 0], expected: -27 }
+  - { id: lost-in-the-middle, visibility: hidden, purpose: "No lane of a middle row can be reached, and later currents don't change this", args: [[[1, 2, 3], [4, 5, 6], [7, 8, 9]], [-5, 5], 2], expected: null }
+  - { id: reach-covers-the-river, visibility: hidden, purpose: "Every lane is in reach of every other one", args: [[[3, 1, 2], [9, 4, 6], [5, 8, 7]], [1, -1], 1000000000], expected: 20 }
+  - { id: strong-current-strong-crew, visibility: hidden, purpose: "Drift and reach are as large as possible, so nearly all lanes that are looked at lie outside the river", args: [[[1, 5], [2, 7], [6, 3]], [1000000000, -1000000000], 1000000000], expected: 18 }
+  - { id: old-maximum-out-of-reach, visibility: hidden, purpose: "The best lane of the row above goes out of reach, and the second best takes over", args: [[[10, 8, 6, 4, 2, 0, 0], [0, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 0, 9]], [0, 1], 1], expected: 13 }
+  - { id: total-above-32-bits, visibility: hidden, purpose: Fails code that adds the points in 32 bits, args: [[[1000000000, 0], [1000000000, 0], [1000000000, 0], [1000000000, 1]], [0, 0, 0], 0], expected: 4000000000 }
+  - { id: mixed-river, visibility: hidden, args: [[[3, -2, 7, 1, -5, 4], [-1, 6, -3, 8, 2, -6], [5, -4, 9, -2, 3, 7], [-8, 2, 4, -1, 6, 5]], [-2, 1, 3], 1], expected: 28 }
+  - id: large-wide-river
+    visibility: hidden
+    purpose: "Looking at all lanes in reach for each lane is too slow"
+    generator:
+      name: compose
+      params:
+        seed: 6801
+        args:
+          - { kind: list, count: 4, of: { kind: ints, count: 50000, min: -1000000000, max: 1000000000 } }
+          - { kind: value, value: [3000, -7000, 12000] }
+          - { kind: value, value: 22000 }
+    expected: 3999928372
+  - id: large-square-river
+    visibility: hidden
+    purpose: "Many rows with strong currents in both directions"
+    generator:
+      name: compose
+      params:
+        seed: 6802
+        args:
+          - { kind: list, count: 440, of: { kind: ints, count: 450, min: -1000, max: 1000 } }
+          - { kind: ints, count: 439, min: -120, max: 120 }
+          - { kind: value, value: 100 }
+    expected: 436162
+  - id: large-long-river
+    visibility: hidden
+    purpose: "A deep river with few lanes. Trying each lane for each other lane is fine here, but recursion goes one level deeper for each row."
+    generator:
+      name: compose
+      params:
+        seed: 6803
+        args:
+          - { kind: list, count: 50000, of: { kind: ints, count: 4, min: -1000000000, max: 1000000000 } }
+          - { kind: ints, count: 49999, min: -1, max: 1 }
+          - { kind: value, value: 1 }
+    expected: 22362701136486
+comparator: { kind: exact }
+limits: { time_ms: 200, memory_mb: 256 }
+tutor_notes:
+  key_insight: "The best total for a lane is its points plus the best total among the lanes of the row above from which it can be reached. These lanes form a block of fixed width. For the next lane to the right, the block moves by exactly one, so the best totals of a whole row are a sliding maximum. The current only moves the blocks."
+  common_mistakes:
+    - Moving the block of possible earlier lanes in the direction of the current. Seen from the lane of arrival, it lies against the current.
+    - Cutting the raft's lane at the edge after the drift, although the crew can still paddle back from outside.
+    - Giving a lane that can't be reached a total of 0, which looks better than a real negative total.
+    - Returning 0 and not "no value" when no ride exists.
+    - Choosing the best lane in each row without looking at what follows.
+    - Adding up points in 32 bits.
+  hints:
+    - The result can be negative, and it can also be missing. For which kinds of rivers does each of the two happen?
+    - You could work out the best total for every lane, row by row, and look at all lanes above from which the raft can arrive. How many are these if the crew paddles well and the river is wide?
+    - Write down for one lane from which lanes of the row above it can be reached. Do the same for the lane to its right. How do the two groups differ?
+    - Row by row, you need the largest value of a block that moves over the row above. There is a queue for exactly this job, but be careful with blocks that begin or end outside the river and with lanes that nobody can reach.
+    - "Take totals of 10, 8, 6 and 4 for the four lanes of a row, a drift of 1 and a reach of 1. For lane 2 of the next row, find all lanes of departure and the best of them. Then do the same for lane 3 and for lane 0. For which of the three is the 10 out of reach, and for which one does a part of the block lie outside the river?"
+solutions:
+  - name: Look at all lanes in reach
+    explanation: "Work out the best total for each lane, row by row. The raft arrives in lane c from every lane between c - drift - reach and c - drift + reach that exists. Take the best total of these lanes and add the points. Lanes that can't be reached have no total and are skipped."
+    time_complexity: O(r * c * min(w, c))
+    space_complexity: O(c)
+    trade_offs: "It needs only the totals of the row above. But for each of the r * c places, it looks at up to w = 2 * reach + 1 lanes, or at a whole row of c lanes if that is fewer."
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def best_ride(self, points: list[list[int]], drift: list[int], reach: int) -> int | None:
+                lanes = len(points[0])
+                totals: list[int | None] = list(points[0])
+                for push, row in zip(drift, points[1:]):
+                    following: list[int | None] = []
+                    for lane in range(lanes):
+                        best = None
+                        for origin in range(max(0, lane - push - reach), min(lanes, lane - push + reach + 1)):
+                            total = totals[origin]
+                            if total is not None and (best is None or total > best):
+                                best = total
+                        following.append(None if best is None else best + row[lane])
+                    totals = following
+                return max((total for total in totals if total is not None), default=None)
+      java: |
+        class Solution {
+            private static final long UNREACHABLE = Long.MIN_VALUE;
+
+            public Long bestRide(int[][] points, int[] drift, int reach) {
+                int lanes = points[0].length;
+                long[] totals = new long[lanes];
+                for (int lane = 0; lane < lanes; lane++) totals[lane] = points[0][lane];
+                for (int r = 1; r < points.length; r++) {
+                    long[] following = new long[lanes];
+                    for (int lane = 0; lane < lanes; lane++) {
+                        long middle = (long) lane - drift[r - 1];
+                        int from = (int) Math.max(0, middle - reach);
+                        int to = (int) Math.min(lanes - 1, middle + reach);
+                        long best = UNREACHABLE;
+                        for (int origin = from; origin <= to; origin++) best = Math.max(best, totals[origin]);
+                        following[lane] = best == UNREACHABLE ? UNREACHABLE : best + points[r][lane];
+                    }
+                    totals = following;
+                }
+                long best = Arrays.stream(totals).max().getAsLong();
+                return best == UNREACHABLE ? null : best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::optional<long long> bestRide(std::vector<std::vector<int>>& points, std::vector<int>& drift, int reach) {
+                constexpr long long unreachable = std::numeric_limits<long long>::min();
+                long long lanes = std::ssize(points[0]);
+                std::vector<long long> totals(points[0].begin(), points[0].end());
+                for (std::size_t r = 1; r < points.size(); r++) {
+                    std::vector<long long> following(lanes);
+                    for (long long lane = 0; lane < lanes; lane++) {
+                        long long from = std::max(0LL, lane - drift[r - 1] - reach);
+                        long long to = std::min(lanes - 1, lane - drift[r - 1] + reach);
+                        long long best = unreachable;
+                        for (long long origin = from; origin <= to; origin++) best = std::max(best, totals[origin]);
+                        following[lane] = best == unreachable ? unreachable : best + points[r][lane];
+                    }
+                    totals = std::move(following);
+                }
+                long long best = std::ranges::max(totals);
+                if (best == unreachable) return std::nullopt;
+                return best;
+            }
+        };
+      typescript: |
+        export function bestRide(points: number[][], drift: number[], reach: number): bigint | null {
+          const lanes = points[0]!.length;
+          let totals = [...points[0]!]; // At most 2 * 10^14, so a number is exact. -Infinity means unreachable.
+          for (let r = 1; r < points.length; r++) {
+            const following: number[] = [];
+            for (let lane = 0; lane < lanes; lane++) {
+              const from = Math.max(0, lane - drift[r - 1]! - reach);
+              const to = Math.min(lanes - 1, lane - drift[r - 1]! + reach);
+              let best = -Infinity;
+              for (let origin = from; origin <= to; origin++) best = Math.max(best, totals[origin]!);
+              following.push(best + points[r]![lane]!);
+            }
+            totals = following;
+          }
+          let best = -Infinity;
+          for (const total of totals) best = Math.max(best, total);
+          return best === -Infinity ? null : BigInt(best);
+        }
+  - name: A sliding maximum for each row
+    explanation: "Again, work out the best totals row by row. When the lane of arrival moves one to the right, the block of lanes from which it can be reached also moves one to the right. So go through the lanes of arrival from left to right and keep a double-ended queue with lanes of the row above. Their totals fall from front to back. A lane that enters the block first removes all lanes at the back that aren't better, because they leave the block earlier. Lanes that can't be reached never enter the queue. Lanes at the front that the block has passed are removed. If the queue is empty, the lane of arrival can't be reached. Otherwise, its best origin is at the front."
+    time_complexity: O(r * c)
+    space_complexity: O(c)
+    trade_offs: "The time doesn't depend on the reach. It needs care at the edges, because the first blocks of a row can begin far outside the river or already contain many lanes."
+    code:
+      python: |
+        from collections import deque
+
+
+        class Solution:
+            def best_ride(self, points: list[list[int]], drift: list[int], reach: int) -> int | None:
+                lanes = len(points[0])
+                totals: list[int | None] = list(points[0])
+                for push, row in zip(drift, points[1:]):
+                    following: list[int | None] = []
+                    candidates = deque()  # Lanes of the row above, with falling totals
+                    entering = 0
+                    for lane in range(lanes):
+                        block_end = lane - push + reach
+                        while entering < lanes and entering <= block_end:
+                            total = totals[entering]
+                            if total is not None:
+                                while candidates and totals[candidates[-1]] <= total:
+                                    candidates.pop()
+                                candidates.append(entering)
+                            entering += 1
+                        block_start = lane - push - reach
+                        while candidates and candidates[0] < block_start:
+                            candidates.popleft()
+                        following.append(totals[candidates[0]] + row[lane] if candidates else None)
+                    totals = following
+                return max((total for total in totals if total is not None), default=None)
+      java: |
+        class Solution {
+            private static final long UNREACHABLE = Long.MIN_VALUE;
+
+            public Long bestRide(int[][] points, int[] drift, int reach) {
+                int lanes = points[0].length;
+                long[] totals = new long[lanes];
+                for (int lane = 0; lane < lanes; lane++) totals[lane] = points[0][lane];
+                int[] candidates = new int[lanes]; // Lanes of the row above, with falling totals
+                for (int r = 1; r < points.length; r++) {
+                    long[] following = new long[lanes];
+                    int front = 0;
+                    int back = 0; // The queue is candidates[front] to candidates[back - 1].
+                    int entering = 0;
+                    for (int lane = 0; lane < lanes; lane++) {
+                        long middle = (long) lane - drift[r - 1];
+                        while (entering < lanes && entering <= middle + reach) {
+                            if (totals[entering] != UNREACHABLE) {
+                                while (back > front && totals[candidates[back - 1]] <= totals[entering]) back--;
+                                candidates[back++] = entering;
+                            }
+                            entering++;
+                        }
+                        while (back > front && candidates[front] < middle - reach) front++;
+                        following[lane] = back > front ? totals[candidates[front]] + points[r][lane] : UNREACHABLE;
+                    }
+                    totals = following;
+                }
+                long best = Arrays.stream(totals).max().getAsLong();
+                return best == UNREACHABLE ? null : best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::optional<long long> bestRide(std::vector<std::vector<int>>& points, std::vector<int>& drift, int reach) {
+                constexpr long long unreachable = std::numeric_limits<long long>::min();
+                long long lanes = std::ssize(points[0]);
+                std::vector<long long> totals(points[0].begin(), points[0].end());
+                for (std::size_t r = 1; r < points.size(); r++) {
+                    std::vector<long long> following(lanes, unreachable);
+                    std::deque<long long> candidates;  // Lanes of the row above, with falling totals
+                    long long entering = 0;
+                    for (long long lane = 0; lane < lanes; lane++) {
+                        long long middle = lane - drift[r - 1];
+                        while (entering < lanes && entering <= middle + reach) {
+                            if (totals[entering] != unreachable) {
+                                while (!candidates.empty() && totals[candidates.back()] <= totals[entering]) candidates.pop_back();
+                                candidates.push_back(entering);
+                            }
+                            entering++;
+                        }
+                        while (!candidates.empty() && candidates.front() < middle - reach) candidates.pop_front();
+                        if (!candidates.empty()) following[lane] = totals[candidates.front()] + points[r][lane];
+                    }
+                    totals = std::move(following);
+                }
+                long long best = std::ranges::max(totals);
+                if (best == unreachable) return std::nullopt;
+                return best;
+            }
+        };
+      typescript: |
+        export function bestRide(points: number[][], drift: number[], reach: number): bigint | null {
+          const lanes = points[0]!.length;
+          let totals = [...points[0]!]; // At most 2 * 10^14, so a number is exact. -Infinity means unreachable.
+          for (let r = 1; r < points.length; r++) {
+            const row = points[r]!;
+            const following: number[] = [];
+            const candidates: number[] = []; // Lanes of the row above, with falling totals
+            let front = 0;
+            let entering = 0;
+            for (let lane = 0; lane < lanes; lane++) {
+              const middle = lane - drift[r - 1]!;
+              for (; entering < lanes && entering <= middle + reach; entering++) {
+                const total = totals[entering]!;
+                if (total === -Infinity) continue;
+                while (candidates.length > front && totals[candidates.at(-1)!]! <= total) candidates.pop();
+                candidates.push(entering);
+              }
+              while (front < candidates.length && candidates[front]! < middle - reach) front++;
+              following.push(front < candidates.length ? totals[candidates[front]!]! + row[lane]! : -Infinity);
+            }
+            totals = following;
+          }
+          let best = -Infinity;
+          for (const total of totals) best = Math.max(best, total);
+          return best === -Infinity ? null : BigInt(best);
+        }
