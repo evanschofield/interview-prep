@@ -88,6 +88,8 @@ def _(arr):
         [[[0, [0]]], 0],
         [[], 1],
         [[[0, [1, 2]], [1, [0]], [2, [0]]], 2],
+        [[[0, [0, 1]], [1, []]], 1],
+        [[[i, [(i + 1) % 2000]] for i in range(2000)], 1000],
     ],
 )
 def _(graph, target):
@@ -108,7 +110,11 @@ def _(text):
     return f"{int(text, 16):0{4 * len(text)}b}"
 
 
-@solves("infix-to-postfix", lambda r: [r.expression()])
+@solves(
+    "infix-to-postfix",
+    lambda r: [r.expression()],
+    extra=[["2 ^ 3 ^ 2"], ["( 2 ^ 3 ) ^ 2"], ["5 * 2 ^ 3 ^ 2 - 1"], ["8 / 4 / 2 * 3"]],
+)
 def _(expression):
     tokens = expression.split()
 

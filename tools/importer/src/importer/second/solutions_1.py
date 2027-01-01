@@ -220,8 +220,14 @@ def _(n):
 
 @solves(
     "detect-cycle",
-    lambda r: [r.graph("ABCDEF", closed=False)],
-    extra=[[[["A", ["B"]]]], [[["A", ["X", "B"]], ["B", ["X"]]]]],
+    lambda r: [r.graph("ABCDEF", closed=False, largest=500)],
+    extra=[
+        [[["A", ["B"]]]],
+        [[["A", ["X", "B"]], ["B", ["X"]]]],
+        [[["A", ["B"]], ["B", ["B"]]]],
+        [[[f"n{i}", [f"n{i + 1}"]] for i in range(499)]],
+        [[[f"n{i}", [f"n{(i + 1) % 500}"]] for i in range(500)]],
+    ],
 )
 def _(graph):
     left = {k: set(v) for k, v in graph}
@@ -290,7 +296,17 @@ def _(n):
     return math.factorial(n)
 
 
-@solves("fast-matrix-exponentiation", lambda r: r.small_power())
+@solves(
+    "fast-matrix-exponentiation",
+    lambda r: r.small_power(),
+    extra=[
+        [[[3, -7], [0, 5]], 0],
+        [[[-1, 2], [3, -4]], 3],
+        [[[-2, 1], [1, -3]], 6],
+        [[[1, 1], [0, 1]], 10**4],
+        [[[0, -1, 0], [0, 0, 1], [1, 0, 0]], 9999],
+    ],
+)
 def _(mat, power):
     n = len(mat)
     out = [[int(i == j) for j in range(n)] for i in range(n)]
@@ -415,7 +431,7 @@ def _(intervals):
     return [[i, j] for (i, (a, b)), (j, (c, d)) in combinations(enumerate(intervals), 2) if not (b < c or d < a)]
 
 
-@solves("find-leaf-nodes", lambda r: [r.tree(0, 200, -100, 100)])
+@solves("find-leaf-nodes", lambda r: [r.tree(0, 200, -100, 100, largest=1000)])
 def _(root):
     out, nodes, i = [], root[:1], 1
     while nodes:
@@ -457,7 +473,7 @@ def _(lst):
 
 @solves(
     "find-missing-integer",
-    lambda r: [r.shuffle_of(list(range(r.most)) if r.large else r.ints(0, 10**6, 0, 2**31 - 1))],
+    lambda r: [r.shuffle_of(list(range(r.most)) if r.large else r.ints(0, 10**6, 0, 10**9))],
     extra=[[[*range(1, 60), 0]]],
     big=20000,
 )

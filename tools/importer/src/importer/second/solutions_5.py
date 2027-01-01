@@ -21,6 +21,7 @@ def _(courses):
 @solves(
     "check-pangram-extended",
     lambda r: [r.text(1, 10**4, "abcd", PRINTABLE), r.text(1, r.choice([3, 10]), "abc", "ab !")],
+    extra=[["ABC", "abc"], ["aBc", "abB"]],
 )
 def _(s, characters):
     return all(c in s for c in characters)

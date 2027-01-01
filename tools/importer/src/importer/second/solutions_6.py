@@ -62,7 +62,7 @@ def _(s):
     return "00" not in s and "11" not in s
 
 
-@solves("is-arithmetic-sequence", lambda r: [r.arithmetic()])
+@solves("is-arithmetic-sequence", lambda r: [r.arithmetic()], extra=[[[-(10**9), 0, 10**9]], [[10**9, -(10**9)]]])
 def _(nums):
     return len({b - a for a, b in pairwise(nums)}) == 1
 

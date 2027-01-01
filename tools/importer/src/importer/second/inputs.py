@@ -6,9 +6,11 @@ from itertools import pairwise
 
 from .shared import LOWER, UPPER, hull
 
-# Small numbers collide often, so they find most errors. "wide" and "edges" use the limits of the statement.
-MODES = ("dense", "dense", "wide", "edges")
+# Small numbers collide often, so they find most errors. "wide" and "edges" use the limits of the statement, and "long"
+# has longer lists of small numbers.
+MODES = ("dense", "dense", "wide", "edges", "long")
 SMALL = 12
+LONG = 150
 _NAMES = ["Ada", "Bo", "cat", "Dune", "elm", "Fig", "gum", "Hue"]
 
 
@@ -21,6 +23,7 @@ class Inputs(random.Random):
     def __init__(self, seed: str, mode: str, most: int = 0):
         super().__init__(seed)
         self.mode, self.most = mode, most
+        self._lengths = 0
 
     @property
     def large(self) -> bool:
@@ -37,11 +40,15 @@ class Inputs(random.Random):
             return max(low, min(high, self.most))
         if self.mode == "edges" and self.random() < 0.4:
             return low
+        # Lists inside a list stay short most of the time, or the input would be too large.
+        if self.mode == "long" and (not self._lengths or self.random() < 0.2):
+            self._lengths += 1
+            return self.randint(low, min(high, low + LONG))
         return self.randint(low, min(high, low + SMALL))
 
     def v(self, low: int, high: int) -> int:
         """Returns one number."""
-        if self.mode == "dense":
+        if self.mode in ("dense", "long"):
             start = max(low, min(high - SMALL // 2, -SMALL // 4))
             return self.randint(start, min(high, start + SMALL))
         if self.mode == "edges":
@@ -148,9 +155,9 @@ class Inputs(random.Random):
         """Returns points with integer coordinates."""
         return self.many(n_low, n_high, lambda: [self.v(low, high), self.v(low, high)])
 
-    def tree(self, n_low: int, n_high: int, low: int, high: int, *, unique: bool = False) -> list:
+    def tree(self, n_low: int, n_high: int, low: int, high: int, *, unique: bool = False, largest: int = 5000) -> list:
         """Returns a binary tree in level order. A large one is complete, because code may be recursive."""
-        count = self.n(n_low, 5000 if self.large else n_high)
+        count = self.n(n_low, largest if self.large else n_high)
         values = self.sample(range(count), count) if unique else [self.v(low, high) for _ in range(count)]
         out, open_nodes = values[:1], min(count, 1)
         values = values[1:]
@@ -167,21 +174,26 @@ class Inputs(random.Random):
             out.pop()
         return out
 
-    def graph(self, nodes: Iterable, *, closed: bool) -> list[list]:
+    def graph(self, nodes: Iterable, *, closed: bool, largest: int = 10**4) -> list[list]:
         """Returns a directed graph as lists of neighbors. Unless it is ``closed``, some nodes appear only as neighbors.
+
+        A graph that isn't ``closed`` can have edges from a node to itself.
 
         A large graph has no cycle and short paths, so code has to look at every node and may be recursive.
         """
         nodes = list(nodes)
         if self.large:
-            names = [f"n{i}" if isinstance(nodes[0], str) else i for i in range(self.most // 4)]
+            names = [f"n{i}" if isinstance(nodes[0], str) else i for i in range(min(largest, self.most // 4))]
             layer = len(names) // 20
             return [
                 [x, self.sample(names[(i // layer + 1) * layer :][:layer], 3) if i // layer < 19 else []]
                 for i, x in enumerate(names)
             ]
         chance = self.choice([0.1, 0.2, 0.4])
-        out = [[a, [b for b in nodes if a != b and self.random() < chance]] for a in nodes]
+        out = [
+            [a, [b for b in nodes if (a != b or not closed) and self.random() < chance / (1 + 3 * (a == b))]]
+            for a in nodes
+        ]
         return self.shuffle_of(out if closed else [e for e in out if self.random() < 0.7])
 
     def simple_edges(self, first: int, last: int, low: int, high: int) -> list[list[int]]:
@@ -460,9 +472,11 @@ class Inputs(random.Random):
         """Returns two sparse matrices and their sizes."""
         n, m, p = (30, 30, 30) if self.large else [self.randint(1, 5) for _ in range(3)]
 
+        largest = self.choice([3, 3, 4000])
+
         def cells(rows, columns):
             chosen = [(i, j) for i in range(rows) for j in range(columns) if self.random() < 0.3]
-            return [[i, j, self.randint(-3, 3) or 1] for i, j in self.shuffle_of(chosen)]
+            return [[i, j, self.randint(-largest, largest) or 1] for i, j in self.shuffle_of(chosen)]
 
         return [cells(n, m), cells(m, p), n, m, p]
 
