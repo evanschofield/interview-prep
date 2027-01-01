@@ -1,0 +1,259 @@
+schema_version: 1
+id: core-0081
+slug: layers-on-the-mountain
+title: Layers on the mountain
+difficulty: easy
+topics: [stacks, arrays-hashing]
+patterns: [stack-simulation, frequency-count]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A hiker wears several layers of clothing over each other and changes them during the day. The list `changes` contains the changes in order. The hiker starts without any of these layers.
+
+  - A name such as `"fleece"` means that the hiker puts on a layer of this kind, over everything worn at that moment. The hiker can wear several layers of the same kind.
+  - A name with a minus sign in front, such as `"-fleece"`, means that the hiker wants to be rid of the layer of this kind that was put on last and is still worn. To get to it, the hiker first takes off every layer over it. All of these layers go into the backpack and are not put on again.
+  - If the hiker doesn't wear a layer of the kind after the minus sign, nothing happens.
+
+  Return the kinds of the layers that the hiker wears after all changes, from the innermost to the outermost.
+examples:
+  - test_id: rain-stops
+    explanation: To take off the fleece, the hiker first takes off the raincoat. The vest is put on later, over the shirt.
+  - test_id: not-worn
+    explanation: The hiker doesn't wear a scarf, so nothing happens.
+  - test_id: same-kind-twice
+    explanation: The hiker takes off the outer shirt and the vest over it. The inner shirt stays on.
+constraints:
+  - "`0 <= changes.length <= 200000`"
+  - Each kind has 1 to 12 lowercase letters.
+signature:
+  kind: function
+  name: layersWorn
+  params:
+    - { name: changes, type: { kind: list, of: { kind: string } } }
+  returns: { kind: list, of: { kind: string } }
+tests:
+  - { id: rain-stops, visibility: sample, args: [[shirt, fleece, raincoat, "-fleece", vest]], expected: [shirt, vest] }
+  - { id: not-worn, visibility: sample, args: [[shirt, fleece, "-scarf"]], expected: [shirt, fleece] }
+  - { id: same-kind-twice, visibility: sample, args: [[shirt, shirt, vest, "-shirt"]], expected: [shirt] }
+  - { id: no-changes, visibility: hidden, purpose: Smallest input, args: [[]], expected: [] }
+  - { id: remove-from-nothing, visibility: hidden, purpose: Fails code that takes a layer off although none is worn, args: [["-shirt"]], expected: [] }
+  - { id: remove-the-only-layer, visibility: hidden, args: [[shirt, "-shirt"]], expected: [] }
+  - { id: remove-the-outermost, visibility: hidden, args: [[shirt, vest, fleece, "-fleece"]], expected: [shirt, vest] }
+  - { id: remove-the-innermost, visibility: hidden, purpose: Everything must come off, args: [[shirt, vest, fleece, raincoat, "-shirt"]], expected: [] }
+  - { id: gone-with-another-layer, visibility: hidden, purpose: "Fails code that doesn't notice that the vest already came off together with the shirt", args: [[scarf, shirt, vest, "-shirt", fleece, "-vest"]], expected: [scarf, fleece] }
+  - { id: put-on-again, visibility: hidden, purpose: Fails code that doesn't allow a layer that was taken off before, args: [[shirt, fleece, "-shirt", fleece, shirt]], expected: [fleece, shirt] }
+  - { id: three-of-a-kind, visibility: hidden, purpose: "Fails code that remembers only whether a kind is worn, not how often", args: [[shirt, shirt, vest, shirt, "-shirt", "-shirt", raincoat, "-shirt", cap]], expected: [cap] }
+  - { id: not-worn-anymore-but-one-below, visibility: hidden, purpose: Fails code that marks a kind as not worn when one of two layers comes off, args: [[vest, shirt, vest, "-shirt", scarf, "-vest"]], expected: [] }
+  - { id: several-missing, visibility: hidden, purpose: Fails code that takes off layers while it looks for a kind that is not there, args: [[shirt, vest, "-cap", fleece, "-scarf", "-raincoat"]], expected: [shirt, vest, fleece] }
+  - { id: only-the-newest-goes, visibility: hidden, purpose: "Fails code that goes down to the first layer of a kind, or removes all layers of it", args: [[vest, shirt, cap, vest, scarf, "-vest"]], expected: [vest, shirt, cap] }
+  - { id: layers-over-it-come-off-too, visibility: hidden, purpose: "Fails code that removes only the named layer, or puts the outer ones on again", args: [[shirt, vest, fleece, raincoat, "-vest", cap]], expected: [shirt, cap] }
+  - { id: similar-names, visibility: hidden, purpose: Fails code that compares only parts of names, args: [[coat, raincoat, "-coat", raincoat, "-coat"]], expected: [raincoat] }
+  - { id: long-day, visibility: hidden, args: [[shirt, vest, "-vest", vest, fleece, cap, "-fleece", raincoat, "-cap", cap, scarf, cap, "-cap", "-cap", gloves]], expected: [shirt, vest, raincoat, gloves] }
+  - id: large-missing-kind
+    visibility: hidden
+    purpose: Searching all layers for a kind that is not worn is too slow
+    generator:
+      name: compose
+      params:
+        seed: 8101
+        args:
+          - kind: concat
+            parts:
+              - { kind: value, value: [shirt] }
+              - { kind: repeat, count: 99997, value: vest }
+              - { kind: repeat, count: 100000, value: "-scarf" }
+              - { kind: value, value: ["-shirt", cap] }
+    expected: [cap]
+  - id: large-random
+    visibility: hidden
+    purpose: Many kinds come off by accident together with others
+    generator:
+      name: compose
+      params:
+        seed: 8102
+        args:
+          - kind: concat
+            parts:
+              - { kind: value, value: [gloves] }
+              - { kind: list, count: 90000, of: { kind: string, count: 2, alphabet: abcdefgh } }
+              - { kind: list, count: 40000, of: { kind: concat, parts: [{ kind: value, value: "-" }, { kind: string, count: 2, alphabet: abcdefgh }] } }
+              - { kind: list, count: 60000, of: { kind: string, count: 2, alphabet: efghijkl } }
+              - { kind: list, count: 935, of: { kind: concat, parts: [{ kind: value, value: "-" }, { kind: string, count: 2, alphabet: efghijkl }] } }
+    expected: [gloves, jl, ge, ie]
+comparator: { kind: exact }
+limits: { time_ms: 400, memory_mb: 256 }
+tutor_notes:
+  key_insight: Every layer goes on once and comes off at most once, so taking layers off is cheap in total. The expensive part is a search that finds nothing, and it can be avoided by knowing how many layers of each kind are worn.
+  common_mistakes:
+    - Forgetting that layers over the named one come off too, and that they are then no longer worn.
+    - Remembering only whether a kind is worn, although the hiker can wear several layers of the same kind.
+    - Putting the outer layers on again after the named one is off.
+  hints:
+    - The hiker can only reach the outermost layer directly. What does it mean for the raincoat if the hiker wants to be rid of the shirt under it?
+    - You could look through all worn layers, from the outside to the inside, for each minus sign. For which of these searches is the work wasted, and how many of them can there be?
+    - How often can one single layer be taken off during the whole day? Use this to judge which part of the work is a problem and which is not.
+    - Layers come off in the opposite order of putting them on, which suggests one structure. A second one could tell you in one step whether a search would succeed.
+    - "Take the changes cap, vest, cap, scarf, -cap, -vest, -cap by hand. Write the worn layers in a column, and next to it a small table that says how many of each kind are worn. After each minus sign, check that the table still agrees with the column."
+solutions:
+  - name: Search the worn layers from the outside
+    explanation: "Keep the worn layers in a list. For a minus sign, look through the list from the outermost layer to the innermost one. If the kind is found, cut the list off at that position. If it isn't found, the list stays as it is."
+    time_complexity: O(n^2)
+    space_complexity: O(n)
+    trade_offs: It needs only one list. A successful search is cheap in total, because every layer that it passes comes off. A search for a kind that is not worn passes all layers and changes nothing, and there can be about n/2 of these for n changes.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def layers_worn(self, changes: list[str]) -> list[str]:
+                worn = []
+                for change in changes:
+                    if not change.startswith("-"):
+                        worn.append(change)
+                        continue
+                    kind = change[1:]
+                    for i in range(len(worn) - 1, -1, -1):
+                        if worn[i] == kind:
+                            del worn[i:]
+                            break
+                return worn
+      java: |
+        class Solution {
+            public List<String> layersWorn(List<String> changes) {
+                List<String> worn = new ArrayList<>();
+                for (String change : changes) {
+                    if (!change.startsWith("-")) {
+                        worn.add(change);
+                        continue;
+                    }
+                    int found = worn.lastIndexOf(change.substring(1));
+                    if (found >= 0) worn.subList(found, worn.size()).clear();
+                }
+                return worn;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<std::string> layersWorn(std::vector<std::string>& changes) {
+                std::vector<std::string> worn;
+                for (const auto& change : changes) {
+                    if (change[0] != '-') {
+                        worn.push_back(change);
+                        continue;
+                    }
+                    std::string kind = change.substr(1);
+                    for (int i = std::ssize(worn) - 1; i >= 0; i--) {
+                        if (worn[i] == kind) {
+                            worn.resize(i);
+                            break;
+                        }
+                    }
+                }
+                return worn;
+            }
+        };
+      typescript: |
+        export function layersWorn(changes: string[]): string[] {
+          const worn: string[] = [];
+          for (const change of changes) {
+            if (!change.startsWith("-")) {
+              worn.push(change);
+              continue;
+            }
+            const found = worn.lastIndexOf(change.slice(1));
+            if (found >= 0) worn.length = found;
+          }
+          return worn;
+        }
+  - name: Stack with a count for each kind
+    explanation: "Keep the worn layers on a stack, and a table with the number of worn layers of each kind. For a minus sign, look at the table first. If the count is zero, do nothing. Otherwise the kind is somewhere on the stack, so take layers off, and lower their counts, until a layer of this kind has come off."
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: One minus sign can take many layers off, but over all n changes each layer comes off at most once. It needs a table in addition to the stack, and both must be updated together.
+    code:
+      python: |
+        from collections import Counter
+
+
+        class Solution:
+            def layers_worn(self, changes: list[str]) -> list[str]:
+                worn = []
+                count = Counter()
+                for change in changes:
+                    if not change.startswith("-"):
+                        worn.append(change)
+                        count[change] += 1
+                    elif count[change[1:]] > 0:
+                        kind = change[1:]
+                        while True:
+                            layer = worn.pop()
+                            count[layer] -= 1
+                            if layer == kind:
+                                break
+                return worn
+      java: |
+        class Solution {
+            public List<String> layersWorn(List<String> changes) {
+                List<String> worn = new ArrayList<>();
+                Map<String, Integer> count = new HashMap<>();
+                for (String change : changes) {
+                    if (!change.startsWith("-")) {
+                        worn.add(change);
+                        count.merge(change, 1, Integer::sum);
+                        continue;
+                    }
+                    String kind = change.substring(1);
+                    if (count.getOrDefault(kind, 0) == 0) continue;
+                    String layer;
+                    do {
+                        layer = worn.remove(worn.size() - 1);
+                        count.merge(layer, -1, Integer::sum);
+                    } while (!layer.equals(kind));
+                }
+                return worn;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<std::string> layersWorn(std::vector<std::string>& changes) {
+                std::vector<std::string> worn;
+                std::unordered_map<std::string, int> count;
+                for (const auto& change : changes) {
+                    if (change[0] != '-') {
+                        worn.push_back(change);
+                        count[change]++;
+                        continue;
+                    }
+                    std::string kind = change.substr(1);
+                    if (count[kind] == 0) continue;
+                    bool found = false;
+                    while (!found) {
+                        found = worn.back() == kind;
+                        count[worn.back()]--;
+                        worn.pop_back();
+                    }
+                }
+                return worn;
+            }
+        };
+      typescript: |
+        export function layersWorn(changes: string[]): string[] {
+          const worn: string[] = [];
+          const count = new Map<string, number>();
+          for (const change of changes) {
+            if (!change.startsWith("-")) {
+              worn.push(change);
+              count.set(change, (count.get(change) ?? 0) + 1);
+              continue;
+            }
+            const kind = change.slice(1);
+            if (!count.get(kind)) continue;
+            let layer: string;
+            do {
+              layer = worn.pop()!;
+              count.set(layer, count.get(layer)! - 1);
+            } while (layer !== kind);
+          }
+          return worn;
+        }
