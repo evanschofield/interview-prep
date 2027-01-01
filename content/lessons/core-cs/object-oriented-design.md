@@ -60,9 +60,9 @@ A class earns its cost when it has state with a rule, a lifecycle (open, then se
 
 ### The terms interviewers expect
 
-- **Encapsulation:** outside code can't break the state, because it can reach it only through methods.
-- **Polymorphism:** one call works on different types, each with its own behavior.
-- **Composition** builds an object from parts that it holds. **Inheritance** says that a subtype can stand in for its parent. Prefer composition when you only want to reuse code.
+- **Encapsulation:** outside code can't break the state, because it can reach it only through methods. TypeScript's `private` is checked only at compile time, while a `#` field is also private at run time.
+- **Polymorphism:** one call works on different types, each with its own behavior. In C++, only a `virtual` function is chosen by the object's real type, and a non-virtual call follows the type of the pointer or reference.
+- **Composition** builds an object from parts that it holds. **Inheritance** says that a subtype can stand in for its parent. Prefer composition when you only want to reuse code. A built-in class's other methods may skip the method that you override, as Python's `dict.update` skips your `__setitem__`.
 - **SOLID** is five guidelines. Single responsibility: one reason to change. Open-closed: add behavior without editing tested code. Liskov substitution: a subtype keeps its parent's promises, so a `SealedFiring` subclass whose `add` always fails would break it. Interface segregation: don't force callers to depend on methods they don't use. Dependency inversion: depend on an interface that your code defines, not on a concrete detail. Use them to explain a choice, not as a checklist.
 
 ## Code
@@ -394,7 +394,7 @@ The design cost is indirection. Each interface adds a name to learn and a jump t
 
 - **Naming classes before knowing the rules**, which gives a `KilnManager` that does everything.
 - **Records with public setters and the rules elsewhere.** Then every caller must remember to check.
-- **Returning the internal list**, so that a caller can append past capacity.
+- **Returning the internal list**, so that a caller can append past capacity. A read-only view, such as Python's `types.MappingProxyType`, blocks writes through it but still shows the owner's later changes, unlike a copy.
 - **A class hierarchy for data differences.** A hot kiln and a cool kiln differ in numbers, not in behavior.
 - **Silence.** State each assumption as you make it.
 

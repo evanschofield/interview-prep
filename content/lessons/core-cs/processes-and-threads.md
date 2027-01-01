@@ -101,7 +101,7 @@ By default, a fault such as an invalid memory access ends the whole process, wit
 
 - **Java:** a `Thread` is normally a **platform thread** backed by one operating system thread. A **virtual thread** (Java 21 and later) is scheduled by the JVM, which parks it during most blocking calls so that its operating system thread can run others. It adds scale for waiting work, not speed for computing.
 - **C++:** `std::thread` and `std::jthread` are operating system threads in the common implementations. The standard library has no processes, so you call the operating system.
-- **Python:** threads are operating system threads, but the default CPython build runs Python bytecode in only one of them at a time per interpreter. For parallel computing, use `multiprocessing` or `concurrent.interpreters`. On Linux, Python 3.14 starts `multiprocessing` workers with `forkserver` by default rather than `fork`, and falls back to `spawn` in some cases.
+- **Python:** threads are operating system threads, but the default CPython build runs Python bytecode in only one of them at a time per interpreter. For parallel computing, use `multiprocessing` or `concurrent.interpreters`. On Linux, Python 3.14 starts `multiprocessing` workers with `forkserver` by default rather than `fork`, and falls back to `spawn` in some cases. Both import your script again and skip its `if __name__ == "__main__":` block, so a global changed there keeps its first value in the workers.
 - **TypeScript on Node:** your code runs on one thread. **Workers** are threads with separate JavaScript heaps that exchange copies of messages, and share only a `SharedArrayBuffer`.
 
 ## Code

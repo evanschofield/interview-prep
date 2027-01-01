@@ -52,7 +52,7 @@ sender                               receiver
 | Internet | Delivery between machines, identified by **IP addresses** | IPv4, IPv6 |
 | Link | Delivery across one hop | Ethernet, Wi-Fi |
 
-Each layer wraps the data of the one above with its own header. A **socket** is your program's handle for one end of the transport layer. A TCP connection is identified by the two addresses and the two ports, so one server port can hold many connections.
+Each layer wraps the data of the one above with its own header. A **socket** is your program's handle for one end of the transport layer. A TCP connection is identified by the two addresses and the two ports, so one server port can hold many connections. A server that listens only on `127.0.0.1` accepts connections from its own machine and no other.
 
 ### Finding the address
 
