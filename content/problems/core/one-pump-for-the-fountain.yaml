@@ -92,7 +92,7 @@ tutor_notes:
     - For one chosen moment, you could start in the evening and take back all later signals. What would you do again and again if you repeated this for each moment of the day?
     - Imagine that the same signal is sent twice, one directly after the other. What is different afterward, and what does this tell you about taking a signal back?
     - One bit operation switches exactly the chosen bits of a number. Combine it with a way to count the bits that are 1, and think about which end of the list is the right place to begin.
-    - "Use four jets, the signals 0110 and 1010, and the evening 0011. Write the evening at the bottom of a column. Above it, write which jets were running before the last signal, jet by jet, and then go one signal further back. How many jets are running in each of the three rows?"
+    - "Use four jets, the signals 0001 and 1100, and the evening 0011. Write the evening at the bottom of a column. Above it, write which jets were running before the last signal, jet by jet, and then go one signal further back. How many jets are running in each of the three rows?"
 solutions:
   - name: Go back from the evening for each moment
     explanation: "For each moment between two signals, and also for the morning and the evening, start with the jets that run in the evening. Take back all signals that were sent after this moment. Switching the same jets again undoes a signal, so this is an exclusive or. Count the jets, and keep the largest number."

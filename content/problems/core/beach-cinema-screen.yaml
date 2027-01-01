@@ -43,6 +43,7 @@ tests:
   - { id: single-post, visibility: sample, args: [[5], [4], 3], expected: 0 }
   - { id: no-posts, visibility: hidden, purpose: "There is nothing to hang the screen on", args: [[], [], 3], expected: 0 }
   - { id: other-post-is-the-limit, visibility: hidden, purpose: "Fails code that adds the whole rod to the lower post and ignores that the other post is now lower", args: [[0, 10], [3, 4], 5], expected: 40 }
+  - { id: larger-next-screen-is-a-trap, visibility: hidden, purpose: "Fails code that always moves the end that gives the larger next screen", args: [[2, 3, 4, 7], [1, 1, 7, 1], 2], expected: 9 }
   - { id: equal-heights, visibility: hidden, purpose: "Fails code that lengthens both posts, because the rod changes nothing here", args: [[0, 10], [4, 4], 5], expected: 40 }
   - { id: rod-on-a-post-inside-mirrored, visibility: hidden, purpose: "Fails code that drops the post with the lower original height at the right end", args: [[2, 4, 6, 12], [2, 5, 2, 1], 4], expected: 40 }
   - { id: rod-on-the-left-post, visibility: hidden, purpose: "Fails code that only tries the rod on the right post", args: [[0, 6], [2, 9], 4], expected: 36 }
@@ -82,7 +83,7 @@ tests:
 comparator: { kind: exact }
 limits: { time_ms: 250, memory_mb: 256 }
 tutor_notes:
-  key_insight: "With the rod still undecided, neither end can safely be dropped, because a low post may become high enough for a better partner farther inside. Decide first whether the left or the right post of the pair gets the rod. Then every post has one fixed height for each role, and the end that is lower in its role has already met its best partner. The answer is the better of the two cases."
+  key_insight: "With the rod still undecided, the lower end can't always be dropped safely, because a low post may become high enough for a better partner farther inside. Decide first whether the left or the right post of the pair gets the rod. Then every post has one fixed height for each role, and the end that is lower in its role has already met its best partner. The answer is the better of the two cases."
   common_mistakes:
     - Dropping the end with the lower original height, although the rod could make exactly that post part of the best pair.
     - Fixing the role of the rod, but still comparing the original heights to decide which end to drop.
