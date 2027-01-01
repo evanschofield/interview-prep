@@ -822,12 +822,15 @@ type Link struct {
 
 // ModelTier defines model for ModelTier.
 type ModelTier struct {
-	DownloadedBytes int64          `json:"downloaded_bytes"`
-	Id              string         `json:"id"`
-	License         string         `json:"license"`
-	ModelName       string         `json:"model_name"`
-	SizeBytes       int64          `json:"size_bytes"`
-	State           ModelTierState `json:"state"`
+	DownloadedBytes int64  `json:"downloaded_bytes"`
+	Id              string `json:"id"`
+	License         string `json:"license"`
+	ModelName       string `json:"model_name"`
+
+	// QualityNote What to expect from this model
+	QualityNote string         `json:"quality_note"`
+	SizeBytes   int64          `json:"size_bytes"`
+	State       ModelTierState `json:"state"`
 }
 
 // ModelTierState defines model for ModelTier.State.

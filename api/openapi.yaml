@@ -827,10 +827,11 @@ components:
     ModelTier:
       type: object
       additionalProperties: false
-      required: [id, model_name, size_bytes, license, state, downloaded_bytes]
+      required: [id, model_name, quality_note, size_bytes, license, state, downloaded_bytes]
       properties:
         id: { type: string }
         model_name: { type: string }
+        quality_note: { type: string, description: What to expect from this model }
         size_bytes: { type: integer, format: int64 }
         license: { type: string }
         state: { type: string, enum: [not_downloaded, downloading, paused, verifying, ready, failed] }
