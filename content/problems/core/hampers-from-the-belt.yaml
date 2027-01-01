@@ -1,0 +1,282 @@
+schema_version: 1
+id: core-0064
+slug: hampers-from-the-belt
+title: Hampers from the belt
+difficulty: medium
+topics: [sliding-window, arrays-hashing]
+patterns: [variable-size-window, counting-windows]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  Local products pass a packing station on a belt. Product `i` has the kind `kinds[i]` and weighs `weights[i]` grams. The kinds are numbered from `1` to `kindCount`.
+
+  A worker fills a gift hamper by choosing a first and a last product and taking both and everything between them. Products can't be left out or moved.
+
+  A hamper is good if it contains at least one product of every kind from `1` to `kindCount` and weighs at most `maxWeight` grams in total.
+
+  Return the number of good hampers that the worker could choose. Two hampers are different if they have a different first or a different last product, even if their contents look the same.
+examples:
+  - test_id: complete-and-light
+    explanation: "Products 0 to 2, 1 to 3 and 2 to 4 have both kinds and weigh 6, 7 and 7 grams. Products 1 to 2 and 3 to 4 also have both kinds, and weigh 5 grams each. Products 0 to 3 have both kinds too, but weigh 8 grams."
+  - test_id: kind-that-never-comes
+    explanation: No product of kind 3 passes, so no hamper is good.
+  - test_id: single-kind
+    explanation: "With one kind, each product alone is a good hamper if it is light enough. The first two together weigh exactly 5 grams."
+constraints:
+  - "`1 <= kinds.length = weights.length <= 100000`"
+  - "`1 <= kindCount <= 100000`"
+  - "`1 <= kinds[i] <= kindCount`"
+  - "`1 <= weights[i] <= 1000000000`"
+  - "`1 <= maxWeight <= 2000000000`"
+signature:
+  kind: function
+  name: goodHampers
+  params:
+    - { name: kinds, type: { kind: list, of: { kind: int } } }
+    - { name: weights, type: { kind: list, of: { kind: int } } }
+    - { name: kindCount, type: { kind: int } }
+    - { name: maxWeight, type: { kind: int } }
+  returns: { kind: long }
+tests:
+  - { id: complete-and-light, visibility: sample, args: [[1, 1, 2, 2, 1], [1, 3, 2, 2, 3], 2, 7], expected: 5 }
+  - { id: kind-that-never-comes, visibility: sample, args: [[1, 2, 1], [1, 1, 1], 3, 100], expected: 0 }
+  - { id: single-kind, visibility: sample, args: [[1, 1, 1], [2, 3, 6], 1, 5], expected: 3 }
+  - { id: one-product, visibility: hidden, purpose: "Smallest input, and the weight limit is included", args: [[1], [8], 1, 8], expected: 1 }
+  - { id: one-product-too-heavy, visibility: hidden, args: [[1], [9], 1, 8], expected: 0 }
+  - { id: weight-never-matters, visibility: hidden, purpose: Every complete hamper counts, args: [[1, 2, 3, 1, 2, 3], [1, 1, 1, 1, 1, 1], 3, 1000], expected: 10 }
+  - { id: complete-but-too-heavy, visibility: hidden, purpose: Complete hampers exist but all are too heavy, args: [[1, 1, 2, 3], [4, 4, 5, 6], 3, 14], expected: 0 }
+  - { id: light-start-passes-complete-start, visibility: hidden, purpose: "Fails code that subtracts the two borders without a check, and gets a negative number for some ends", args: [[1, 2, 2, 2, 2, 1], [5, 1, 5, 5, 5, 1], 2, 7], expected: 2 }
+  - { id: one-window-is-not-enough, visibility: hidden, purpose: "Fails code that shrinks one window until it is light and then counts it only once", args: [[1, 2, 3, 3, 3, 2, 1], [1, 1, 1, 1, 1, 1, 1], 3, 6], expected: 8 }
+  - { id: heavy-product-divides-the-belt, visibility: hidden, purpose: "No good hamper contains the heavy product, so both windows must pass it", args: [[1, 2, 1, 2, 1, 2], [1, 1, 50, 1, 1, 1], 2, 10], expected: 4 }
+  - { id: last-needed-kind-is-old, visibility: hidden, purpose: "Kind 1 comes only once, so the possible starts don't move", args: [[2, 1, 2, 2, 2, 2], [1, 1, 1, 1, 1, 1], 2, 5], expected: 8 }
+  - { id: same-product-repeated, visibility: hidden, purpose: "Hampers with the same contents at other positions are different", args: [[1, 1, 1, 1, 1], [2, 2, 2, 2, 2], 1, 4], expected: 9 }
+  - { id: more-kinds-than-products, visibility: hidden, purpose: Two products can't contain five kinds, args: [[1, 5], [1, 1], 5, 10], expected: 0 }
+  - { id: weights-above-32-bits, visibility: hidden, purpose: "Fails code that adds the next weight in 32 bits before it checks the limit", args: [[1, 2, 1, 2], [1000000000, 1000000000, 1000000000, 1], 2, 2000000000], expected: 3 }
+  - { id: mixed-belt, visibility: hidden, args: [[3, 1, 2, 2, 3, 1, 1, 2, 3, 3, 1], [4, 2, 7, 1, 3, 6, 2, 2, 5, 1, 3], 3, 16], expected: 13 }
+  - { id: long-way-to-the-second-kind, visibility: hidden, args: [[2, 2, 2, 2, 1, 1, 1], [1, 2, 3, 4, 5, 6, 7], 2, 15], expected: 5 }
+  - id: large-long-hampers
+    visibility: hidden
+    purpose: "Trying each first product is too slow, and the result needs 64 bits"
+    generator:
+      name: compose
+      params:
+        seed: 6401
+        args:
+          - { kind: ints, count: 100000, min: 1, max: 1000 }
+          - { kind: ints, count: 100000, min: 1, max: 60000 }
+          - { kind: value, value: 1000 }
+          - { kind: value, value: 2000000000 }
+    expected: 3732832310
+  - id: large-many-kinds
+    visibility: hidden
+    purpose: "Checking all kinds after each step is too slow"
+    generator:
+      name: compose
+      params:
+        seed: 6402
+        args:
+          - { kind: ints, count: 100000, min: 1, max: 5000 }
+          - { kind: ints, count: 100000, min: 10000, max: 60000 }
+          - { kind: value, value: 5000 }
+          - { kind: value, value: 1800000000 }
+    expected: 263018838
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: "Fix the last product. The hamper is light enough if it starts late enough, and it is complete if it starts early enough. So the good starts form one block between two borders, and both borders only move forward when the last product does."
+  common_mistakes:
+    - Using one window for both rules, although a lighter hamper needs a later start and completeness needs an earlier one.
+    - Subtracting the borders even if the light starts begin after the last complete one, which adds a negative number.
+    - Counting each end once instead of counting all of its good starts.
+    - Adding the next weight in 32 bits before comparing it with the limit.
+    - Checking all kinds again after each product to see if the hamper is complete.
+  hints:
+    - A good hamper follows two rules. What happens to each of the two if you add one more product at the beginning?
+    - You could try every first product and extend the hamper until it is too heavy. When all products are light, how many hampers do you look at one by one?
+    - Choose the last product and look at all possible first ones from left to right. Where on this line are the hampers that are light enough, and where are the complete ones?
+    - The two rules need two separate borders. Each can be managed like the left side of its own window, with its own running information.
+    - "Take the kinds 1, 2, 2, 1 with the weights 3, 1, 1, 2 and a limit of 5, and let the last product be the last one on the belt. Go through all four starts. Mark those that are light enough and those that are complete. Which starts have both marks, and how could you count them without looking at each one?"
+solutions:
+  - name: Extend a hamper from each first product
+    explanation: "For each first product, add the following ones one by one. Keep the weight and the number of different kinds. Stop when the hamper is too heavy, because it can only get heavier. While it is light enough, every hamper with all kinds counts."
+    time_complexity: O(n * h)
+    space_complexity: O(k)
+    trade_offs: "It looks at each hamper that is light enough. If those have up to h products, that is up to n * h steps. It needs one mark for each of the k kinds."
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def good_hampers(self, kinds: list[int], weights: list[int], kind_count: int, max_weight: int) -> int:
+                good = 0
+                for first in range(len(kinds)):
+                    seen = set()
+                    weight = 0
+                    for last in range(first, len(kinds)):
+                        weight += weights[last]
+                        if weight > max_weight:
+                            break
+                        seen.add(kinds[last])
+                        if len(seen) == kind_count:
+                            good += 1
+                return good
+      java: |
+        class Solution {
+            public long goodHampers(int[] kinds, int[] weights, int kindCount, int maxWeight) {
+                long good = 0;
+                int[] seenFrom = new int[kindCount + 1]; // the latest first product, counted from 1, that saw this kind
+                for (int first = 0; first < kinds.length; first++) {
+                    int different = 0;
+                    long weight = 0;
+                    for (int last = first; last < kinds.length; last++) {
+                        weight += weights[last];
+                        if (weight > maxWeight) break;
+                        if (seenFrom[kinds[last]] != first + 1) {
+                            seenFrom[kinds[last]] = first + 1;
+                            different++;
+                        }
+                        if (different == kindCount) good++;
+                    }
+                }
+                return good;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long goodHampers(std::vector<int>& kinds, std::vector<int>& weights, int kindCount, int maxWeight) {
+                int n = std::ssize(kinds);
+                long long good = 0;
+                std::vector<int> seenFrom(kindCount + 1, -1);  // the latest first product that saw this kind
+                for (int first = 0; first < n; first++) {
+                    int different = 0;
+                    long long weight = 0;
+                    for (int last = first; last < n; last++) {
+                        weight += weights[last];
+                        if (weight > maxWeight) break;
+                        if (seenFrom[kinds[last]] != first) {
+                            seenFrom[kinds[last]] = first;
+                            different++;
+                        }
+                        if (different == kindCount) good++;
+                    }
+                }
+                return good;
+            }
+        };
+      typescript: |
+        export function goodHampers(kinds: number[], weights: number[], kindCount: number, maxWeight: number): bigint {
+          let good = 0;
+          const seenFrom = new Array<number>(kindCount + 1).fill(-1); // the latest first product that saw this kind
+          for (let first = 0; first < kinds.length; first++) {
+            let different = 0;
+            let weight = 0;
+            for (let last = first; last < kinds.length; last++) {
+              weight += weights[last]!;
+              if (weight > maxWeight) break;
+              if (seenFrom[kinds[last]!] !== first) {
+                seenFrom[kinds[last]!] = first;
+                different++;
+              }
+              if (different === kindCount) good++;
+            }
+          }
+          return BigInt(good);
+        }
+  - name: Two borders for each last product
+    explanation: "Move the last product forward. The first border is the earliest start that is light enough, as in a normal window with a limit. The second border is the number of starts that give a complete hamper. It moves forward as long as the hamper without its first product would still be complete, or in other words, while all kinds are still there. All starts from the first border up to, but not including, the second one are good. If the first border is not before the second one, there are none."
+    time_complexity: O(n + k)
+    space_complexity: O(k)
+    trade_offs: "Both borders pass each product at most once. It needs two sets of running information, but no hamper is looked at on its own."
+    code:
+      python: |
+        class Solution:
+            def good_hampers(self, kinds: list[int], weights: list[int], kind_count: int, max_weight: int) -> int:
+                good = 0
+                weight = light = 0  # Hampers that start at `light` or later are light enough
+                count = [0] * (kind_count + 1)
+                missing = kind_count
+                complete = 0  # Hampers that start before `complete` have all kinds
+                for last, kind in enumerate(kinds):
+                    weight += weights[last]
+                    while weight > max_weight:
+                        weight -= weights[light]
+                        light += 1
+
+                    if count[kind] == 0:
+                        missing -= 1
+                    count[kind] += 1
+                    while missing == 0:
+                        dropped = kinds[complete]
+                        count[dropped] -= 1
+                        if count[dropped] == 0:
+                            missing += 1
+                        complete += 1
+
+                    if light < complete:
+                        good += complete - light
+                return good
+      java: |
+        class Solution {
+            public long goodHampers(int[] kinds, int[] weights, int kindCount, int maxWeight) {
+                long good = 0;
+                long weight = 0;
+                int light = 0; // Hampers that start at light or later are light enough.
+                int[] count = new int[kindCount + 1];
+                int missing = kindCount;
+                int complete = 0; // Hampers that start before complete have all kinds.
+                for (int last = 0; last < kinds.length; last++) {
+                    weight += weights[last];
+                    while (weight > maxWeight) weight -= weights[light++];
+
+                    if (count[kinds[last]]++ == 0) missing--;
+                    while (missing == 0) {
+                        if (--count[kinds[complete++]] == 0) missing++;
+                    }
+                    good += Math.max(0, complete - light);
+                }
+                return good;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long goodHampers(std::vector<int>& kinds, std::vector<int>& weights, int kindCount, int maxWeight) {
+                long long good = 0;
+                long long weight = 0;
+                int light = 0;  // Hampers that start at light or later are light enough.
+                std::vector<int> count(kindCount + 1, 0);
+                int missing = kindCount;
+                int complete = 0;  // Hampers that start before complete have all kinds.
+                for (std::size_t last = 0; last < kinds.size(); last++) {
+                    weight += weights[last];
+                    while (weight > maxWeight) weight -= weights[light++];
+
+                    if (count[kinds[last]]++ == 0) missing--;
+                    while (missing == 0) {
+                        if (--count[kinds[complete++]] == 0) missing++;
+                    }
+                    good += std::max(0, complete - light);
+                }
+                return good;
+            }
+        };
+      typescript: |
+        export function goodHampers(kinds: number[], weights: number[], kindCount: number, maxWeight: number): bigint {
+          let good = 0; // At most about 5 * 10^9, so a number is exact.
+          let weight = 0;
+          let light = 0; // Hampers that start at light or later are light enough.
+          const count = new Array<number>(kindCount + 1).fill(0);
+          let missing = kindCount;
+          let complete = 0; // Hampers that start before complete have all kinds.
+          kinds.forEach((kind, last) => {
+            weight += weights[last]!;
+            while (weight > maxWeight) weight -= weights[light++]!;
+
+            if (count[kind]!++ === 0) missing--;
+            while (missing === 0) {
+              if (--count[kinds[complete++]!]! === 0) missing++;
+            }
+            good += Math.max(0, complete - light);
+          });
+          return BigInt(good);
+        }
