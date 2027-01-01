@@ -70,6 +70,10 @@ Use `content/rapid-fire/hash-tables.yaml` as the model and `schemas/rapid-fire.s
 - Compare with the lesson's `self_check` and example data. Renamed letters are still a copy. Then search all topic files for the same idea.
 - The linked lesson must cover the idea.
 - Don't use a dash as a colon, above all near numbers.
+- Don't ask "about how many" when two options are close together.
+- When a wrong option is another strategy, show by argument or simulation that it fails under the stated numbers.
+- In SQL, use literals that match the column type.
+- Open the official documentation for claims about a product or standard, and name the version.
 
 ## Validate
 
