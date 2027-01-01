@@ -1,0 +1,365 @@
+schema_version: 1
+id: core-0080
+slug: cut-the-tape
+title: Cut the tape
+difficulty: easy
+topics: [stacks]
+patterns: [matching-pairs]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  You have moved to a new home. Everything is still packed in boxes that are closed with tape, and a box can contain other boxes.
+
+  The list `packing` describes what was packed, in order:
+
+  - `"["` starts a new box. Everything up to the matching `"]"` is inside it.
+  - `"]"` ends the box that was started last and has not ended yet.
+  - Any other item is the name of a thing. It lies directly in the box that was started last and has not ended yet, or on the floor if there is no such box.
+
+  Tonight you need every thing whose name is in the list `wanted`. If a name occurs several times in `packing`, you need all of these things. To reach a thing, you must open every box around it. A box stays open once you have opened it.
+
+  Return the number of boxes that you must open.
+examples:
+  - test_id: shared-outer-box
+    explanation: The lamp and the soap are in different inner boxes, but both of these are in the same outer box. You open those three boxes. The box with the vase stays closed.
+  - test_id: on-the-floor
+    explanation: The kettle isn't in a box.
+  - test_id: two-with-the-same-name
+    explanation: You need both cups. One is in the first box, and the other one is two boxes deep.
+constraints:
+  - "`1 <= packing.length <= 200000`"
+  - "`1 <= wanted.length <= 1000`"
+  - Each name has 1 to 12 lowercase letters. The names in `wanted` are different, and each of them occurs at least once in `packing`.
+  - Every `"["` in `packing` has a matching `"]"`, and every `"]"` has a matching `"["`.
+  - Boxes can be up to 100000 levels deep.
+signature:
+  kind: function
+  name: boxesToOpen
+  params:
+    - { name: packing, type: { kind: list, of: { kind: string } } }
+    - { name: wanted, type: { kind: list, of: { kind: string } } }
+  returns: { kind: int }
+tests:
+  - { id: shared-outer-box, visibility: sample, args: [["[", "[", lamp, "]", "[", vase, "]", "[", soap, "]", "]"], [lamp, soap]], expected: 3 }
+  - { id: on-the-floor, visibility: sample, args: [[kettle, "[", plate, "]"], [kettle]], expected: 0 }
+  - { id: two-with-the-same-name, visibility: sample, args: [["[", cup, "]", "[", "[", cup, "]", "]"], [cup]], expected: 3 }
+  - { id: only-one-thing, visibility: hidden, purpose: Smallest input, args: [[soap], [soap]], expected: 0 }
+  - { id: one-box, visibility: hidden, args: [["[", soap, "]"], [soap]], expected: 1 }
+  - { id: two-in-one-box, visibility: hidden, purpose: Fails code that counts a box once for each thing in it, args: [["[", soap, lamp, "]"], [lamp, soap]], expected: 1 }
+  - { id: thing-after-an-inner-box, visibility: hidden, purpose: "The lamp comes after an inner box, but it isn't in it", args: [["[", "[", vase, "]", lamp, "]"], [lamp]], expected: 1 }
+  - { id: thing-before-an-inner-box, visibility: hidden, purpose: "Fails code that opens a box because the box around it is open", args: [["[", lamp, "[", vase, "]", "]"], [lamp]], expected: 1 }
+  - { id: four-levels-deep, visibility: hidden, purpose: Fails code that opens only the innermost box, args: [["[", "[", "[", "[", lamp, "]", "]", "]", "]"], [lamp]], expected: 4 }
+  - { id: deep-then-shallow, visibility: hidden, purpose: "Fails code that adds the depths, or that takes only the greatest depth", args: [["[", "[", "[", lamp, "]", "]", soap, "[", cup, "]", "]"], [lamp, soap, cup]], expected: 4 }
+  - { id: empty-boxes, visibility: hidden, purpose: A box can be empty, args: [["[", "]", "[", "[", "]", "]", soap, "[", "[", "]", soap, "]"], [soap]], expected: 1 }
+  - { id: opened-box-ends-before-the-next, visibility: hidden, purpose: Fails code that thinks that boxes at the same depth are the same box, args: [["[", lamp, "]", "[", lamp, "]", "[", lamp, "]"], [lamp]], expected: 3 }
+  - { id: back-to-an-open-box, visibility: hidden, purpose: "The outer box is already open when the second lamp is found, and again for the third", args: [["[", "[", lamp, "]", "[", lamp, "[", vase, "]", "]", lamp, "]"], [lamp]], expected: 3 }
+  - { id: wanted-in-a-nested-second-half, visibility: hidden, purpose: Fails code that forgets the outer boxes after an inner box without wanted things has ended, args: [["[", "[", "[", vase, "]", "[", "[", soap, "]", "]", "]", vase, "]"], [soap]], expected: 4 }
+  - { id: similar-names, visibility: hidden, purpose: Fails code that compares only parts of names, args: [["[", cup, "]", "[", cupboard, "]", "[", teacup, "]"], [cup]], expected: 1 }
+  - { id: everything-is-wanted, visibility: hidden, args: [["[", "[", vase, "]", "[", "[", lamp, "]", soap, "]", "]", "[", cup, "]"], [cup, lamp, soap, vase]], expected: 5 }
+  - id: large-many-lamps-in-a-deep-box
+    visibility: hidden
+    purpose: Looking for the boxes around each wanted thing separately is too slow
+    generator:
+      name: compose
+      params:
+        seed: 8001
+        args:
+          - kind: concat
+            parts:
+              - { kind: repeat, count: 60000, value: "[" }
+              - { kind: repeat, count: 80000, value: lamp }
+              - { kind: repeat, count: 60000, value: "]" }
+          - { kind: value, value: [lamp] }
+    expected: 60000
+  - id: large-deep-without-wanted
+    visibility: hidden
+    purpose: Only the second of two deep piles of boxes contains something wanted
+    generator:
+      name: compose
+      params:
+        seed: 8002
+        args:
+          - kind: concat
+            parts:
+              - { kind: repeat, count: 40000, value: "[" }
+              - { kind: value, value: [vase] }
+              - { kind: repeat, count: 40000, value: "]" }
+              - { kind: repeat, count: 50000, value: "[" }
+              - { kind: value, value: [soap] }
+              - { kind: repeat, count: 20000, value: "]" }
+              - { kind: value, value: [lamp] }
+              - { kind: repeat, count: 30000, value: "]" }
+          - { kind: value, value: [lamp, soap] }
+    expected: 50000
+comparator: { kind: exact }
+limits: { time_ms: 300, memory_mb: 256 }
+tutor_notes:
+  key_insight: A box must be opened exactly when something wanted lies in it at any depth. When a box ends, this is known for good, and the only box that still needs the news is the one directly around it.
+  common_mistakes:
+    - Counting a box again for each wanted thing that it contains.
+    - Opening only the innermost box around a thing and forgetting the boxes around that box.
+    - Treating two boxes at the same depth as the same box.
+    - Opening every box inside an opened box, although nothing wanted is in it.
+  hints:
+    - You are counting boxes, not things. Which boxes must be open before you can hold one thing in your hand, and what happens if a second thing lies in some of the same boxes?
+    - You could start at each wanted thing and look for all boxes around it. How often would you visit the same outer box if thousands of wanted things lie deep inside it?
+    - Instead of asking which boxes are around a thing, ask for one box if it needs to be opened. At which point of the list do you know the answer for certain?
+    - The box that ends next is always the one that started last. A structure that gives back the newest item first fits this, and it can hold a small note for each box.
+    - "Take a box with a vase, then an inner box with a lamp, then a spoon, and you want the lamp. Go through the list with your finger. Write down which boxes have not ended yet, and next to each one whether you have already seen something wanted in it. What do you do with this note when the inner box ends?"
+solutions:
+  - name: Look for the boxes around each wanted thing
+    explanation: "For each wanted thing, walk back to the start of the list. A box that ends on the way doesn't contain the thing, so skip everything up to its start by counting the boxes that ended. Each start that is left over belongs to a box around the thing. Collect the positions of these starts in a set, so that each box counts once."
+    time_complexity: O(n^2)
+    space_complexity: O(n)
+    trade_offs: It answers the question directly for one thing. With many wanted things among the n items, it walks over the same part of the list again and again.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def boxes_to_open(self, packing: list[str], wanted: list[str]) -> int:
+                needed = set(wanted)
+                opened = set()
+                for i, item in enumerate(packing):
+                    if item not in needed:
+                        continue
+                    ended = 0
+                    for j in range(i - 1, -1, -1):
+                        if packing[j] == "]":
+                            ended += 1
+                        elif packing[j] == "[":
+                            if ended > 0:
+                                ended -= 1
+                            else:
+                                opened.add(j)
+                return len(opened)
+      java: |
+        class Solution {
+            public int boxesToOpen(List<String> packing, List<String> wanted) {
+                Set<String> needed = new HashSet<>(wanted);
+                Set<Integer> opened = new HashSet<>();
+                for (int i = 0; i < packing.size(); i++) {
+                    if (!needed.contains(packing.get(i))) continue;
+                    int ended = 0;
+                    for (int j = i - 1; j >= 0; j--) {
+                        if (packing.get(j).equals("]")) {
+                            ended++;
+                        } else if (packing.get(j).equals("[")) {
+                            if (ended > 0) ended--;
+                            else opened.add(j);
+                        }
+                    }
+                }
+                return opened.size();
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int boxesToOpen(std::vector<std::string>& packing, std::vector<std::string>& wanted) {
+                std::unordered_set<std::string> needed(wanted.begin(), wanted.end());
+                std::unordered_set<int> opened;
+                for (int i = 0; i < std::ssize(packing); i++) {
+                    if (!needed.contains(packing[i])) continue;
+                    int ended = 0;
+                    for (int j = i - 1; j >= 0; j--) {
+                        if (packing[j] == "]") {
+                            ended++;
+                        } else if (packing[j] == "[") {
+                            if (ended > 0) ended--;
+                            else opened.insert(j);
+                        }
+                    }
+                }
+                return std::ssize(opened);
+            }
+        };
+      typescript: |
+        export function boxesToOpen(packing: string[], wanted: string[]): number {
+          const needed = new Set(wanted);
+          const opened = new Set<number>();
+          packing.forEach((item, i) => {
+            if (!needed.has(item)) return;
+            let ended = 0;
+            for (let j = i - 1; j >= 0; j--) {
+              if (packing[j] === "]") {
+                ended++;
+              } else if (packing[j] === "[") {
+                if (ended > 0) ended--;
+                else opened.add(j);
+              }
+            }
+          });
+          return opened.size;
+        }
+  - name: Keep a note for each unfinished box
+    explanation: "Go through the list once and keep a stack with one flag for each box that has not ended. The flag says if something wanted was seen in the box. A wanted thing sets the flag of the newest box. When a box ends, take its flag from the stack. If it is set, count the box, and set the flag of the box around it, because that one must be opened too."
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: It handles each of the n items once. The stack grows with the depth of the boxes. It can easily be extended, for example to return which boxes to open.
+    code:
+      python: |
+        class Solution:
+            def boxes_to_open(self, packing: list[str], wanted: list[str]) -> int:
+                needed = set(wanted)
+                has_wanted = []  # one flag for each box that has not ended
+                count = 0
+                for item in packing:
+                    if item == "[":
+                        has_wanted.append(False)
+                    elif item == "]":
+                        if has_wanted.pop():
+                            count += 1
+                            if has_wanted:
+                                has_wanted[-1] = True
+                    elif item in needed and has_wanted:
+                        has_wanted[-1] = True
+                return count
+      java: |
+        class Solution {
+            public int boxesToOpen(List<String> packing, List<String> wanted) {
+                Set<String> needed = new HashSet<>(wanted);
+                boolean[] hasWanted = new boolean[packing.size()]; // one flag for each box that has not ended
+                int depth = 0;
+                int count = 0;
+                for (String item : packing) {
+                    if (item.equals("[")) {
+                        hasWanted[depth++] = false;
+                    } else if (item.equals("]")) {
+                        depth--;
+                        if (hasWanted[depth]) {
+                            count++;
+                            if (depth > 0) hasWanted[depth - 1] = true;
+                        }
+                    } else if (depth > 0 && needed.contains(item)) {
+                        hasWanted[depth - 1] = true;
+                    }
+                }
+                return count;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int boxesToOpen(std::vector<std::string>& packing, std::vector<std::string>& wanted) {
+                std::unordered_set<std::string> needed(wanted.begin(), wanted.end());
+                std::vector<char> hasWanted; // one flag for each box that has not ended
+                int count = 0;
+                for (const auto& item : packing) {
+                    if (item == "[") {
+                        hasWanted.push_back(false);
+                    } else if (item == "]") {
+                        bool open = hasWanted.back();
+                        hasWanted.pop_back();
+                        if (open) {
+                            count++;
+                            if (!hasWanted.empty()) hasWanted.back() = true;
+                        }
+                    } else if (!hasWanted.empty() && needed.contains(item)) {
+                        hasWanted.back() = true;
+                    }
+                }
+                return count;
+            }
+        };
+      typescript: |
+        export function boxesToOpen(packing: string[], wanted: string[]): number {
+          const needed = new Set(wanted);
+          const hasWanted: boolean[] = []; // one flag for each box that has not ended
+          let count = 0;
+          for (const item of packing) {
+            if (item === "[") {
+              hasWanted.push(false);
+            } else if (item === "]") {
+              if (hasWanted.pop()) {
+                count++;
+                if (hasWanted.length > 0) hasWanted[hasWanted.length - 1] = true;
+              }
+            } else if (hasWanted.length > 0 && needed.has(item)) {
+              hasWanted[hasWanted.length - 1] = true;
+            }
+          }
+          return count;
+        }
+  - name: Count the levels that are already open
+    explanation: "Among the boxes that have not ended, the ones you have already opened are always the outermost ones. So two numbers replace the stack: the current depth, and how many of these levels are open. A wanted thing opens all levels down to the current depth, so add the difference. When a box ends, the depth falls by one, and the number of open levels can't be larger than the depth."
+    time_complexity: O(n)
+    space_complexity: O(w)
+    trade_offs: Apart from the set of the w wanted names, it needs only three numbers. It gives the number of boxes but doesn't remember which ones they are.
+    code:
+      python: |
+        class Solution:
+            def boxes_to_open(self, packing: list[str], wanted: list[str]) -> int:
+                needed = set(wanted)
+                depth = open_levels = count = 0
+                for item in packing:
+                    if item == "[":
+                        depth += 1
+                    elif item == "]":
+                        depth -= 1
+                        open_levels = min(open_levels, depth)
+                    elif item in needed:
+                        count += depth - open_levels
+                        open_levels = depth
+                return count
+      java: |
+        class Solution {
+            public int boxesToOpen(List<String> packing, List<String> wanted) {
+                Set<String> needed = new HashSet<>(wanted);
+                int depth = 0;
+                int openLevels = 0;
+                int count = 0;
+                for (String item : packing) {
+                    if (item.equals("[")) {
+                        depth++;
+                    } else if (item.equals("]")) {
+                        depth--;
+                        openLevels = Math.min(openLevels, depth);
+                    } else if (needed.contains(item)) {
+                        count += depth - openLevels;
+                        openLevels = depth;
+                    }
+                }
+                return count;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int boxesToOpen(std::vector<std::string>& packing, std::vector<std::string>& wanted) {
+                std::unordered_set<std::string> needed(wanted.begin(), wanted.end());
+                int depth = 0;
+                int openLevels = 0;
+                int count = 0;
+                for (const auto& item : packing) {
+                    if (item == "[") {
+                        depth++;
+                    } else if (item == "]") {
+                        depth--;
+                        openLevels = std::min(openLevels, depth);
+                    } else if (needed.contains(item)) {
+                        count += depth - openLevels;
+                        openLevels = depth;
+                    }
+                }
+                return count;
+            }
+        };
+      typescript: |
+        export function boxesToOpen(packing: string[], wanted: string[]): number {
+          const needed = new Set(wanted);
+          let depth = 0;
+          let openLevels = 0;
+          let count = 0;
+          for (const item of packing) {
+            if (item === "[") {
+              depth++;
+            } else if (item === "]") {
+              depth--;
+              openLevels = Math.min(openLevels, depth);
+            } else if (needed.has(item)) {
+              count += depth - openLevels;
+              openLevels = depth;
+            }
+          }
+          return count;
+        }
