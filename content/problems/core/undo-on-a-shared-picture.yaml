@@ -1,0 +1,431 @@
+schema_version: 1
+id: core-0083
+slug: undo-on-a-shared-picture
+title: Undo on a shared picture
+difficulty: medium
+topics: [stacks, linked-lists]
+patterns: [undo, stack-simulation]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  Some children paint one picture together, each on their own tablet. The children have numbers from `1` upward. The picture is empty at first. The list `events` contains everything that happens, in order:
+
+  - A positive number `c`: child `c` paints a new stroke.
+  - A negative number `-c`: child `c` presses undo. This removes the newest stroke of child `c` that is still in the picture. If there is none, nothing happens.
+  - The number `0`: the teacher presses undo. This removes the newest stroke that is still in the picture, no matter who painted it. If the picture is empty, nothing happens.
+
+  A removed stroke never comes back.
+
+  Return the strokes that are in the picture at the end. Describe each stroke by the index in `events` at which it was painted, and return the indexes in ascending order.
+examples:
+  - test_id: child-goes-back
+    explanation: Child 1 removes the stroke from index 2. The stroke of child 2 stays, although it is newer than the one from index 0.
+  - test_id: teacher-and-child
+    explanation: The teacher removes the stroke from index 2. After that, the newest stroke of child 1 is the one from index 0, so child 1 removes that one.
+  - test_id: nothing-left-to-undo
+    explanation: Child 3 has no stroke in the picture, so its undo changes nothing.
+constraints:
+  - "`0 <= events.length <= 200000`"
+  - "`-1000000000 <= events[i] <= 1000000000`"
+signature:
+  kind: function
+  name: remainingStrokes
+  params:
+    - { name: events, type: { kind: list, of: { kind: int } } }
+  returns: { kind: list, of: { kind: int } }
+tests:
+  - { id: child-goes-back, visibility: sample, args: [[1, 2, 1, 2, -1]], expected: [0, 1, 3] }
+  - { id: teacher-and-child, visibility: sample, args: [[1, 2, 1, 0, -1]], expected: [1] }
+  - { id: nothing-left-to-undo, visibility: sample, args: [[4, -3, 4]], expected: [0, 2] }
+  - { id: no-events, visibility: hidden, purpose: Smallest input, args: [[]], expected: [] }
+  - { id: undo-on-empty-picture, visibility: hidden, purpose: Fails code that takes a stroke from an empty picture, args: [[0, -1, 0, 1]], expected: [3] }
+  - { id: more-undos-than-strokes, visibility: hidden, args: [[2, 2, -2, -2, -2, 2]], expected: [5] }
+  - { id: teacher-skips-removed-strokes, visibility: hidden, purpose: "Fails code in which the teacher removes a stroke that a child has already removed", args: [[1, 2, 2, -2, -2, 0]], expected: [] }
+  - { id: teacher-skips-several, visibility: hidden, purpose: Fails code that skips at most one removed stroke, args: [[3, 1, 2, 2, 2, -2, -2, -2, 0, 5]], expected: [0, 9] }
+  - { id: gap-in-the-middle, visibility: hidden, purpose: "The removed strokes are not the newest ones, and the teacher meets them later", args: [[1, 2, 2, 3, -2, -2, 0, 0, 7]], expected: [8] }
+  - { id: child-after-teacher, visibility: hidden, purpose: Fails code in which a child removes a stroke that the teacher has already removed, args: [[5, 5, 5, 0, 0, -5, 6]], expected: [6] }
+  - { id: teacher-only, visibility: hidden, args: [[1, 2, 3, 4, 0, 0, 5]], expected: [0, 1, 6] }
+  - { id: teacher-undo-is-not-a-stroke, visibility: hidden, purpose: Fails code that treats an undo as something that can be undone, args: [[1, 2, 3, -3, 0, 0]], expected: [] }
+  - { id: same-child-again, visibility: hidden, purpose: Fails code that keeps an old list of strokes after an undo, args: [[1, 1, -1, 1, 0, 1, -1, -1]], expected: [] }
+  - { id: large-child-numbers, visibility: hidden, purpose: "Fails code with one list for each possible number, or with 0 as a child", args: [[1000000000, 7, 1000000000, -1000000000, 0, 999999999]], expected: [0, 5] }
+  - { id: many-children, visibility: hidden, args: [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, -9, -2, 0, -10, 0]], expected: [0, 2, 3, 4, 5, 6, 7] }
+  - { id: children-take-turns, visibility: hidden, args: [[1, 2, 1, 2, 1, 2, -1, -2, 0, -1, 1, 0, 0]], expected: [0] }
+  - id: large-other-strokes-on-top
+    visibility: hidden
+    purpose: Searching the picture for the newest stroke of a child is too slow
+    generator:
+      name: compose
+      params:
+        seed: 8301
+        args:
+          - kind: concat
+            parts:
+              - { kind: repeat, count: 40000, value: 1 }
+              - { kind: repeat, count: 60000, value: 2 }
+              - { kind: repeat, count: 39997, value: -1 }
+              - { kind: repeat, count: 59996, value: 0 }
+    expected: [0, 1, 2, 40000, 40001, 40002, 40003]
+  - id: large-child-without-strokes
+    visibility: hidden
+    purpose: Searching the picture for a stroke that doesn't exist is too slow
+    generator:
+      name: compose
+      params:
+        seed: 8302
+        args:
+          - kind: concat
+            parts:
+              - { kind: repeat, count: 45000, value: 8 }
+              - { kind: repeat, count: 109999, value: -9 }
+              - { kind: repeat, count: 44997, value: 0 }
+    expected: [0, 1, 2]
+  - id: large-random
+    visibility: hidden
+    purpose: Many undos of both kinds in random order
+    generator:
+      name: compose
+      params:
+        seed: 8303
+        args:
+          - { kind: ints, count: 200000, min: -6, max: 6 }
+    expected: [197527, 199398, 199409, 199633, 199639, 199663, 199715, 199829, 199869, 199881, 199882, 199893, 199897, 199909, 199913, 199914, 199915, 199919, 199942, 199961, 199978, 199984, 199986, 199993, 199994, 199995, 199996, 199999]
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: The newest stroke in the whole picture is also the newest stroke of the child who painted it. So a teacher's undo always removes the newest item of both groups, the whole picture and the strokes of this child. A child's undo can take a stroke out of the middle of the picture, and it is enough to note this and to skip the stroke later.
+  common_mistakes:
+    - Letting the teacher remove a stroke that a child has already removed, so that the undo has no effect.
+    - Forgetting that a stroke removed by the teacher is gone for the child too.
+    - Skipping only one removed stroke when several of them are the newest ones.
+  hints:
+    - There are two kinds of undo, and they work on the same strokes. After one kind has removed a stroke, what must the other kind know?
+    - You could keep one list with all strokes and look through it from the end. How long does this take when a child who painted early presses undo many times, and other children have painted a lot since?
+    - Compare the newest stroke of the picture with the strokes of its painter. What is its place among them?
+    - Each undo wants the newest item of some group. Think about which groups there are, and which structure gives you the newest item of a group in one step.
+    - "Use the events 1, 2, 1, 2, -1, 0, 0. Write all strokes in one row, and the strokes of each child in a separate row below. For the undo of child 1, cross the stroke out in both rows. What does the teacher find at the end of the top row in the first undo, and what in the second one?"
+solutions:
+  - name: Search the picture from the end
+    explanation: "Keep the strokes that are in the picture in one list, in the order of painting. A teacher's undo removes the last one. For a child's undo, look through the list from the end until you find a stroke of this child, and remove it."
+    time_complexity: O(n^2)
+    space_complexity: O(n)
+    trade_offs: It needs only one list, which is the answer at the end. If many of the n events are undos of a child whose strokes lie far back, each of them passes all newer strokes.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def remaining_strokes(self, events: list[int]) -> list[int]:
+                picture = []
+                for i, event in enumerate(events):
+                    if event > 0:
+                        picture.append(i)
+                    elif event == 0:
+                        if picture:
+                            picture.pop()
+                    else:
+                        for j in range(len(picture) - 1, -1, -1):
+                            if events[picture[j]] == -event:
+                                del picture[j]
+                                break
+                return picture
+      java: |
+        class Solution {
+            public int[] remainingStrokes(int[] events) {
+                int[] picture = new int[events.length];
+                int size = 0;
+                for (int i = 0; i < events.length; i++) {
+                    if (events[i] > 0) {
+                        picture[size++] = i;
+                    } else if (events[i] == 0) {
+                        if (size > 0) size--;
+                    } else {
+                        int j = size - 1;
+                        while (j >= 0 && events[picture[j]] != -events[i]) j--;
+                        if (j >= 0) {
+                            size--;
+                            for (; j < size; j++) picture[j] = picture[j + 1];
+                        }
+                    }
+                }
+                return Arrays.copyOf(picture, size);
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> remainingStrokes(std::vector<int>& events) {
+                std::vector<int> picture;
+                for (int i = 0; i < std::ssize(events); i++) {
+                    if (events[i] > 0) {
+                        picture.push_back(i);
+                    } else if (events[i] == 0) {
+                        if (!picture.empty()) picture.pop_back();
+                    } else {
+                        int j = std::ssize(picture) - 1;
+                        while (j >= 0 && events[picture[j]] != -events[i]) j--;
+                        if (j >= 0) picture.erase(picture.begin() + j);
+                    }
+                }
+                return picture;
+            }
+        };
+      typescript: |
+        export function remainingStrokes(events: number[]): number[] {
+          const picture: number[] = [];
+          events.forEach((event, i) => {
+            if (event > 0) {
+              picture.push(i);
+            } else if (event === 0) {
+              picture.pop();
+            } else {
+              let j = picture.length - 1;
+              while (j >= 0 && events[picture[j]!] !== -event) j--;
+              if (j >= 0) picture.splice(j, 1);
+            }
+          });
+          return picture;
+        }
+  - name: One stack for each child and one for the picture
+    explanation: "Each child has a stack of their own strokes, and one more stack holds all strokes. A child's undo takes the top of the child's stack and marks the stroke as removed, but leaves it on the common stack. Before a teacher's undo, take marked strokes off the common stack until the top is a stroke that is still in the picture. This stroke is also the top of its painter's stack, so take it off both stacks. At the end, the strokes on the common stack without a mark are the answer."
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: Each stroke goes onto two stacks and comes off each of them at most once. Removed strokes stay on the common stack for a while, which costs memory but no search.
+    code:
+      python: |
+        from collections import defaultdict
+
+
+        class Solution:
+            def remaining_strokes(self, events: list[int]) -> list[int]:
+                picture = []
+                own = defaultdict(list)
+                removed = [False] * len(events)
+                for i, event in enumerate(events):
+                    if event > 0:
+                        picture.append(i)
+                        own[event].append(i)
+                    elif event < 0:
+                        if own[-event]:
+                            removed[own[-event].pop()] = True
+                    else:
+                        while picture and removed[picture[-1]]:
+                            picture.pop()
+                        if picture:
+                            own[events[picture.pop()]].pop()
+                return [i for i in picture if not removed[i]]
+      java: |
+        class Solution {
+            public int[] remainingStrokes(int[] events) {
+                Deque<Integer> picture = new ArrayDeque<>();
+                Map<Integer, Deque<Integer>> own = new HashMap<>();
+                boolean[] removed = new boolean[events.length];
+                for (int i = 0; i < events.length; i++) {
+                    int event = events[i];
+                    if (event > 0) {
+                        picture.push(i);
+                        own.computeIfAbsent(event, child -> new ArrayDeque<>()).push(i);
+                    } else if (event < 0) {
+                        Deque<Integer> strokes = own.get(-event);
+                        if (strokes != null && !strokes.isEmpty()) removed[strokes.pop()] = true;
+                    } else {
+                        while (!picture.isEmpty() && removed[picture.peek()]) picture.pop();
+                        if (!picture.isEmpty()) own.get(events[picture.pop()]).pop();
+                    }
+                }
+                return picture.stream().filter(i -> !removed[i]).mapToInt(i -> i).sorted().toArray();
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> remainingStrokes(std::vector<int>& events) {
+                std::vector<int> picture;
+                std::unordered_map<int, std::vector<int>> own;
+                std::vector<char> removed(events.size(), false);
+                for (int i = 0; i < std::ssize(events); i++) {
+                    int event = events[i];
+                    if (event > 0) {
+                        picture.push_back(i);
+                        own[event].push_back(i);
+                    } else if (event < 0) {
+                        auto& strokes = own[-event];
+                        if (!strokes.empty()) {
+                            removed[strokes.back()] = true;
+                            strokes.pop_back();
+                        }
+                    } else {
+                        while (!picture.empty() && removed[picture.back()]) picture.pop_back();
+                        if (!picture.empty()) {
+                            own[events[picture.back()]].pop_back();
+                            picture.pop_back();
+                        }
+                    }
+                }
+                std::erase_if(picture, [&](int i) { return removed[i]; });
+                return picture;
+            }
+        };
+      typescript: |
+        export function remainingStrokes(events: number[]): number[] {
+          const picture: number[] = [];
+          const own = new Map<number, number[]>();
+          const removed = new Array<boolean>(events.length).fill(false);
+          events.forEach((event, i) => {
+            if (event > 0) {
+              picture.push(i);
+              if (!own.has(event)) own.set(event, []);
+              own.get(event)!.push(i);
+            } else if (event < 0) {
+              const stroke = own.get(-event)?.pop();
+              if (stroke !== undefined) removed[stroke] = true;
+            } else {
+              while (picture.length > 0 && removed[picture[picture.length - 1]!]) picture.pop();
+              const stroke = picture.pop();
+              if (stroke !== undefined) own.get(events[stroke]!)!.pop();
+            }
+          });
+          return picture.filter((i) => !removed[i]);
+        }
+  - name: Linked list of the strokes in the picture
+    explanation: "Connect the strokes in the picture in a doubly linked list, in the order of painting. In addition, store for each stroke the stroke that its painter made before it and that was still in the picture, and store the newest stroke of each child in a table. Every undo then finds its stroke directly, takes it out of the list, and makes the stored earlier stroke the newest one of the child."
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: Removed strokes disappear at once and don't have to be skipped later. It needs three links for each of the n strokes, which are easier to get wrong than stacks.
+    code:
+      python: |
+        class Solution:
+            def remaining_strokes(self, events: list[int]) -> list[int]:
+                n = len(events)
+                # Item n stands for both ends of the list.
+                before = [n] * (n + 1)
+                after = [n] * (n + 1)
+                earlier = [n] * n
+                newest = {}
+                for i, event in enumerate(events):
+                    if event > 0:
+                        last = before[n]
+                        before[i], after[i] = last, n
+                        after[last] = before[n] = i
+                        earlier[i] = newest.get(event, n)
+                        newest[event] = i
+                        continue
+                    stroke = newest.get(-event, n) if event < 0 else before[n]
+                    if stroke == n:
+                        continue
+                    after[before[stroke]] = after[stroke]
+                    before[after[stroke]] = before[stroke]
+                    newest[events[stroke]] = earlier[stroke]
+
+                result = []
+                stroke = after[n]
+                while stroke != n:
+                    result.append(stroke)
+                    stroke = after[stroke]
+                return result
+      java: |
+        class Solution {
+            public int[] remainingStrokes(int[] events) {
+                int n = events.length;
+                // Item n stands for both ends of the list.
+                int[] before = new int[n + 1];
+                int[] after = new int[n + 1];
+                int[] earlier = new int[n];
+                before[n] = n;
+                after[n] = n;
+                Map<Integer, Integer> newest = new HashMap<>();
+                int size = 0;
+                for (int i = 0; i < n; i++) {
+                    int event = events[i];
+                    if (event > 0) {
+                        int last = before[n];
+                        before[i] = last;
+                        after[i] = n;
+                        after[last] = i;
+                        before[n] = i;
+                        earlier[i] = newest.getOrDefault(event, n);
+                        newest.put(event, i);
+                        size++;
+                        continue;
+                    }
+                    int stroke = event < 0 ? newest.getOrDefault(-event, n) : before[n];
+                    if (stroke == n) continue;
+                    after[before[stroke]] = after[stroke];
+                    before[after[stroke]] = before[stroke];
+                    newest.put(events[stroke], earlier[stroke]);
+                    size--;
+                }
+
+                int[] result = new int[size];
+                int stroke = after[n];
+                for (int i = 0; i < size; i++) {
+                    result[i] = stroke;
+                    stroke = after[stroke];
+                }
+                return result;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<int> remainingStrokes(std::vector<int>& events) {
+                int n = std::ssize(events);
+                // Item n stands for both ends of the list.
+                std::vector<int> before(n + 1, n);
+                std::vector<int> after(n + 1, n);
+                std::vector<int> earlier(n, n);
+                std::unordered_map<int, int> newest;
+                for (int i = 0; i < n; i++) {
+                    int event = events[i];
+                    if (event > 0) {
+                        int last = before[n];
+                        before[i] = last;
+                        after[last] = i;
+                        before[n] = i;
+                        auto [entry, isNew] = newest.try_emplace(event, i);
+                        if (!isNew) earlier[i] = std::exchange(entry->second, i);
+                        continue;
+                    }
+                    int stroke = before[n];
+                    if (event < 0) {
+                        auto entry = newest.find(-event);
+                        stroke = entry == newest.end() ? n : entry->second;
+                    }
+                    if (stroke == n) continue;
+                    after[before[stroke]] = after[stroke];
+                    before[after[stroke]] = before[stroke];
+                    newest[events[stroke]] = earlier[stroke];
+                }
+
+                std::vector<int> result;
+                for (int stroke = after[n]; stroke != n; stroke = after[stroke]) result.push_back(stroke);
+                return result;
+            }
+        };
+      typescript: |
+        export function remainingStrokes(events: number[]): number[] {
+          const n = events.length;
+          // Item n stands for both ends of the list.
+          const before = new Array<number>(n + 1).fill(n);
+          const after = new Array<number>(n + 1).fill(n);
+          const earlier = new Array<number>(n).fill(n);
+          const newest = new Map<number, number>();
+          events.forEach((event, i) => {
+            if (event > 0) {
+              const last = before[n]!;
+              before[i] = last;
+              after[last] = i;
+              before[n] = i;
+              earlier[i] = newest.get(event) ?? n;
+              newest.set(event, i);
+              return;
+            }
+            const stroke = event < 0 ? (newest.get(-event) ?? n) : before[n]!;
+            if (stroke === n) return;
+            after[before[stroke]!] = after[stroke]!;
+            before[after[stroke]!] = before[stroke]!;
+            newest.set(events[stroke]!, earlier[stroke]!);
+          });
+
+          const result: number[] = [];
+          for (let stroke = after[n]!; stroke !== n; stroke = after[stroke]!) result.push(stroke);
+          return result;
+        }
