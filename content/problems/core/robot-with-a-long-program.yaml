@@ -1,0 +1,434 @@
+schema_version: 1
+id: core-0086
+slug: robot-with-a-long-program
+title: Robot with a long program
+difficulty: medium
+topics: [stacks, math-geometry]
+patterns: [expression-evaluation, matching-pairs, repeated-application]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A small robot draws lines on the floor of a sports hall. It starts at the point `[0, 0]` and looks north. The string `program` controls it:
+
+  - `F` moves the robot one meter forward.
+  - `L` turns it by 90 degrees to the left, and `R` by 90 degrees to the right. It stays at the same point.
+  - A block in parentheses is repeated. The number directly in front of the opening parenthesis says how often the block runs in total. For example, `3(FL)` does the same as `FLFLFL`. Without a number, the block runs once.
+
+  Blocks can contain other blocks. The robot keeps its direction between two rounds of a block, and also after it.
+
+  The point `[x, y]` is `x` meters to the east and `y` meters to the north of the start. Points to the west or south have negative numbers.
+
+  Return the point `[x, y]` at which the robot is after the whole program.
+examples:
+  - test_id: corner-by-corner
+    explanation: Each round moves the robot two meters and turns it to the right. The robot goes 2 meters north, 2 east and 2 south.
+  - test_id: block-in-a-block
+    explanation: The inner block runs twice in each of the two rounds. The program does the same as `FFRFFR`, and the robot goes 2 meters north and 2 meters east.
+  - test_id: block-without-a-number
+    explanation: "The program does the same as `LFF`, so the robot goes 2 meters to the west."
+constraints:
+  - "`0 <= program.length <= 100000`"
+  - The program contains only `F`, `L`, `R`, parentheses that match, and numbers directly in front of an opening parenthesis.
+  - Each number is from `1` to `1000000000` and doesn't start with a zero.
+  - A block can be empty. Blocks can be up to 50000 levels deep.
+  - The robot moves at most 1000000000000000 (10^15) meters forward in total. There is no such limit for the turns.
+signature:
+  kind: function
+  name: finalPoint
+  params:
+    - { name: program, type: { kind: string } }
+  returns: { kind: list, of: { kind: long } }
+tests:
+  - { id: corner-by-corner, visibility: sample, args: ["3(FFR)"], expected: [2, 0] }
+  - { id: block-in-a-block, visibility: sample, args: ["2(2(F)R)"], expected: [2, 2] }
+  - { id: block-without-a-number, visibility: sample, args: ["L(FF)"], expected: [-2, 0] }
+  - { id: empty-program, visibility: hidden, purpose: Smallest input, args: [""], expected: [0, 0] }
+  - { id: no-blocks, visibility: hidden, args: ["FFRFLFFRRF"], expected: [1, 3] }
+  - { id: empty-block, visibility: hidden, purpose: A block can be empty, args: ["F5()R()F"], expected: [1, 1] }
+  - { id: direction-after-a-block, visibility: hidden, purpose: Fails code that forgets the direction after a block, args: ["5(L)F"], expected: [-1, 0] }
+  - { id: direction-before-a-block, visibility: hidden, purpose: Fails code in which a block always starts to the north, args: ["R4(F)L2(F)"], expected: [4, 2] }
+  - { id: turn-in-each-round, visibility: hidden, purpose: Fails code that multiplies the way of one round although the robot turns, args: ["6(FFFL)"], expected: [-3, 3] }
+  - { id: turn-around-in-each-round, visibility: hidden, purpose: "After two rounds, the robot is back", args: ["7(FFRFR)"], expected: [1, 2] }
+  - { id: four-turns-cancel, visibility: hidden, purpose: "The turns of one round add up to a full circle, so every round goes in the same direction", args: ["5(FLFLFLFFFL)"], expected: [10, 0] }
+  - { id: number-with-several-digits, visibility: hidden, purpose: Fails code that reads only one digit, args: ["10(F)R12(F)"], expected: [12, 10] }
+  - { id: three-levels, visibility: hidden, purpose: "Fails code that handles only one level, or gives the inner number to the wrong block", args: ["2(F3(L2(FF)R)R)F"], expected: [-11, 12] }
+  - { id: blocks-side-by-side, visibility: hidden, purpose: "Fails code that keeps the number of an earlier block", args: ["3(F)(R)2(F(L)F)(FF)"], expected: [-2, 5] }
+  - { id: many-turns, visibility: hidden, purpose: "The number of turns is far above 64 bits, but only the direction matters", args: ["1000000000(1000000000(999999999(R)))3(1000000000(999999999(3(L))))F"], expected: [0, 1] }
+  - { id: far-away, visibility: hidden, purpose: "Doing every step is too slow, and the numbers don't fit in 32 bits", args: ["RR1000000(1000000(999(F)))L7(F)"], expected: [7, -999000000000000] }
+  - { id: long-way-with-turns, visibility: hidden, purpose: "The rounds of the inner block go far, but four rounds of the outer block cancel each other", args: ["1000001(1000000(400(F))R)"], expected: [0, 400000000] }
+  - { id: straight-inside-turning, visibility: hidden, purpose: "Fails code that ignores the remaining rounds after full circles", args: ["999999999(3(FFL)R1000(F))"], expected: [-2, -1000] }
+  - id: large-deep-blocks
+    visibility: hidden
+    purpose: Blocks are 40000 levels deep
+    generator:
+      name: compose
+      params:
+        seed: 8601
+        args:
+          - kind: concat
+            parts:
+              - { kind: value, value: "FR3" }
+              - { kind: string, count: 40000, alphabet: "(" }
+              - { kind: value, value: "100000(FLF)R" }
+              - { kind: string, count: 9000, alphabet: "FLR" }
+              - { kind: string, count: 40000, alphabet: ")" }
+              - { kind: string, count: 9000, alphabet: "FLR" }
+    expected: [148, -88]
+  - id: large-long-blocks
+    visibility: hidden
+    purpose: "Long blocks run very often"
+    generator:
+      name: compose
+      params:
+        seed: 8602
+        args:
+          - kind: concat
+            parts:
+              - { kind: value, value: "1000(" }
+              - { kind: string, count: 30000, alphabet: "FLR" }
+              - { kind: value, value: "30001(" }
+              - { kind: string, count: 30000, alphabet: "FFLR" }
+              - { kind: value, value: "L)10002(" }
+              - { kind: string, count: 30000, alphabet: "FLRF" }
+              - { kind: value, value: "))" }
+    expected: [-281000, 548000]
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: Whatever a block contains, its effect is only a movement relative to the direction at its start, and a turn. Repeating it is then simple. Without a turn, the movement is multiplied. With a turn, four rounds always lead back to the same point and direction.
+  common_mistakes:
+    - Multiplying the movement of one round by the number of rounds, although the robot turns in each round.
+    - Forgetting that a block starts in the direction that the robot has at that moment.
+    - Losing the direction at the end of a block.
+    - Counting all turns in a number that overflows, although only their remainder matters.
+    - Keeping the number of an earlier block for a block that has no number.
+  hints:
+    - The same block can run in different directions. What stays the same about its effect in each run?
+    - You could do every single command. How long would that take for a program of 30 characters in which three blocks with large numbers are inside each other?
+    - Think of a block that ends with the robot looking in another direction than at its start. Draw the way of several rounds. When does the robot come back to a point where it was at the end of an earlier round?
+    - When an inner block ends, you have to continue with what you knew about the block around it. Choose a structure that gives this back, and decide which facts describe a half-finished block.
+    - "Take the block FFRF and note its movement and its turn. Draw five rounds of it and mark the point after each round. Then do the same for FRFL and compare how the marks lie."
+solutions:
+  - name: Do every command
+    explanation: "Go through the program and move the robot command by command. For each open block, keep on a stack where it starts and how many rounds are left. At a closing parenthesis, jump back to the start of the block if rounds are left, and otherwise go on."
+    time_complexity: O(s)
+    space_complexity: O(n)
+    trade_offs: It needs no geometry. The time depends on the number s of commands that the robot does, which can be far above 10^15 for a short program of n characters.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def final_point(self, program: str) -> list[int]:
+                x, y, dx, dy = 0, 0, 0, 1
+                blocks = []  # position after the parenthesis, rounds that are left
+                number = i = 0
+                while i < len(program):
+                    c = program[i]
+                    i += 1
+                    if c == "F":
+                        x, y = x + dx, y + dy
+                    elif c == "L":
+                        dx, dy = -dy, dx
+                    elif c == "R":
+                        dx, dy = dy, -dx
+                    elif c == "(":
+                        blocks.append([i, max(number, 1)])
+                        number = 0
+                    elif c == ")":
+                        blocks[-1][1] -= 1
+                        if blocks[-1][1] > 0:
+                            i = blocks[-1][0]
+                        else:
+                            blocks.pop()
+                    else:
+                        number = number * 10 + int(c)
+                return [x, y]
+      java: |
+        class Solution {
+            public long[] finalPoint(String program) {
+                long x = 0;
+                long y = 0;
+                int dx = 0;
+                int dy = 1;
+                int[] start = new int[program.length()]; // position after the parenthesis of each open block
+                int[] left = new int[program.length()]; // rounds that are left
+                int depth = 0;
+                int number = 0;
+                for (int i = 0; i < program.length(); i++) {
+                    char c = program.charAt(i);
+                    int oldDx = dx;
+                    switch (c) {
+                        case 'F' -> {
+                            x += dx;
+                            y += dy;
+                        }
+                        case 'L' -> {
+                            dx = -dy;
+                            dy = oldDx;
+                        }
+                        case 'R' -> {
+                            dx = dy;
+                            dy = -oldDx;
+                        }
+                        case '(' -> {
+                            start[depth] = i;
+                            left[depth++] = Math.max(number, 1);
+                            number = 0;
+                        }
+                        case ')' -> {
+                            if (--left[depth - 1] > 0) i = start[depth - 1];
+                            else depth--;
+                        }
+                        default -> number = number * 10 + (c - '0');
+                    }
+                }
+                return new long[] {x, y};
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            std::vector<long long> finalPoint(std::string& program) {
+                long long x = 0;
+                long long y = 0;
+                int dx = 0;
+                int dy = 1;
+                std::vector<std::pair<int, int>> blocks; // position of the parenthesis, rounds that are left
+                int number = 0;
+                for (int i = 0; i < std::ssize(program); i++) {
+                    char c = program[i];
+                    if (c == 'F') {
+                        x += dx;
+                        y += dy;
+                    } else if (c == 'L') {
+                        dy = std::exchange(dx, -dy);
+                    } else if (c == 'R') {
+                        dy = -std::exchange(dx, dy);
+                    } else if (c == '(') {
+                        blocks.emplace_back(i, std::max(number, 1));
+                        number = 0;
+                    } else if (c == ')') {
+                        if (--blocks.back().second > 0) i = blocks.back().first;
+                        else blocks.pop_back();
+                    } else {
+                        number = number * 10 + (c - '0');
+                    }
+                }
+                return {x, y};
+            }
+        };
+      typescript: |
+        export function finalPoint(program: string): bigint[] {
+          let [x, y, dx, dy] = [0, 0, 0, 1];
+          const blocks: { start: number; left: number }[] = [];
+          let number = 0;
+          for (let i = 0; i < program.length; i++) {
+            const c = program[i]!;
+            if (c === "F") {
+              x += dx;
+              y += dy;
+            } else if (c === "L") {
+              [dx, dy] = [-dy, dx];
+            } else if (c === "R") {
+              [dx, dy] = [dy, -dx];
+            } else if (c === "(") {
+              blocks.push({ start: i, left: Math.max(number, 1) });
+              number = 0;
+            } else if (c === ")") {
+              const block = blocks[blocks.length - 1]!;
+              block.left--;
+              if (block.left > 0) i = block.start;
+              else blocks.pop();
+            } else {
+              number = number * 10 + Number(c);
+            }
+          }
+          return [BigInt(x), BigInt(y)];
+        }
+  - name: Describe each block by its movement and turn
+    explanation: "Describe a piece of the program by three numbers: how far it moves the robot to the right and forward, seen from the direction at its start, and how often it turns to the right, from 0 to 3. At an opening parenthesis, put the numbers of the unfinished piece on a stack and start a new one. At a closing one, work out the effect of all rounds. If a round doesn't turn the robot, multiply its movement by the number of rounds. If it does, four rounds lead back to the start, so only the remainder of the number divided by 4 counts, and at most three rounds are added one by one. Then attach the result to the piece from the stack, turned into its current direction."
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: The n characters are read once, no matter how large the numbers are. It uses a special property of turns by 90 degrees. For other angles, the movements of the rounds would have to be combined in another way.
+    code:
+      python: |
+        class Solution:
+            def final_point(self, program: str) -> list[int]:
+                def attach(piece, other):
+                    """Return the effect of doing `piece` first and then `other`."""
+                    x, y, turns = piece
+                    right, forward, more = other
+                    for _ in range(turns):
+                        right, forward = forward, -right
+                    return x + right, y + forward, (turns + more) % 4
+
+                piece = (0, 0, 0)
+                outer = []
+                number = 0
+                for c in program:
+                    if c == "F":
+                        piece = attach(piece, (0, 1, 0))
+                    elif c == "L":
+                        piece = attach(piece, (0, 0, 3))
+                    elif c == "R":
+                        piece = attach(piece, (0, 0, 1))
+                    elif c == "(":
+                        outer.append((piece, max(number, 1)))
+                        piece = (0, 0, 0)
+                        number = 0
+                    elif c == ")":
+                        before, rounds = outer.pop()
+                        x, y, turns = piece
+                        if turns == 0:
+                            piece = attach(before, (x * rounds, y * rounds, 0))
+                        else:
+                            for _ in range(rounds % 4):
+                                before = attach(before, piece)
+                            piece = before
+                    else:
+                        number = number * 10 + int(c)
+                return [piece[0], piece[1]]
+      java: |
+        class Solution {
+            /** The movement to the right and forward, and the number of turns to the right. */
+            private record Piece(long right, long forward, int turns) {
+                /** The effect of doing this piece first and then the other one. */
+                Piece then(Piece other) {
+                    long r = other.right;
+                    long f = other.forward;
+                    for (int i = 0; i < turns; i++) {
+                        long old = r;
+                        r = f;
+                        f = -old;
+                    }
+                    return new Piece(right + r, forward + f, (turns + other.turns) % 4);
+                }
+            }
+
+            public long[] finalPoint(String program) {
+                Piece piece = new Piece(0, 0, 0);
+                Deque<Piece> outer = new ArrayDeque<>();
+                Deque<Integer> rounds = new ArrayDeque<>();
+                int number = 0;
+                for (char c : program.toCharArray()) {
+                    switch (c) {
+                        case 'F' -> piece = piece.then(new Piece(0, 1, 0));
+                        case 'L' -> piece = piece.then(new Piece(0, 0, 3));
+                        case 'R' -> piece = piece.then(new Piece(0, 0, 1));
+                        case '(' -> {
+                            outer.push(piece);
+                            rounds.push(Math.max(number, 1));
+                            piece = new Piece(0, 0, 0);
+                            number = 0;
+                        }
+                        case ')' -> {
+                            Piece before = outer.pop();
+                            int count = rounds.pop();
+                            if (piece.turns == 0) {
+                                piece = before.then(new Piece(piece.right * count, piece.forward * count, 0));
+                            } else {
+                                for (int i = 0; i < count % 4; i++) before = before.then(piece);
+                                piece = before;
+                            }
+                        }
+                        default -> number = number * 10 + (c - '0');
+                    }
+                }
+                return new long[] {piece.right, piece.forward};
+            }
+        }
+      cpp: |
+        // The movement to the right and forward, and the number of turns to the right.
+        struct Piece {
+            long long right = 0;
+            long long forward = 0;
+            int turns = 0;
+
+            // The effect of doing this piece first and then the other one.
+            Piece then(Piece other) const {
+                for (int i = 0; i < turns; i++) {
+                    long long old = other.right;
+                    other.right = other.forward;
+                    other.forward = -old;
+                }
+                return {right + other.right, forward + other.forward, (turns + other.turns) % 4};
+            }
+        };
+
+        class Solution {
+        public:
+            std::vector<long long> finalPoint(std::string& program) {
+                Piece piece;
+                std::vector<std::pair<Piece, int>> outer;
+                int number = 0;
+                for (char c : program) {
+                    if (c == 'F') {
+                        piece = piece.then({0, 1, 0});
+                    } else if (c == 'L') {
+                        piece = piece.then({0, 0, 3});
+                    } else if (c == 'R') {
+                        piece = piece.then({0, 0, 1});
+                    } else if (c == '(') {
+                        outer.emplace_back(piece, std::max(number, 1));
+                        piece = Piece{};
+                        number = 0;
+                    } else if (c == ')') {
+                        auto [before, rounds] = outer.back();
+                        outer.pop_back();
+                        if (piece.turns == 0) {
+                            piece = before.then({piece.right * rounds, piece.forward * rounds, 0});
+                        } else {
+                            for (int i = 0; i < rounds % 4; i++) before = before.then(piece);
+                            piece = before;
+                        }
+                    } else {
+                        number = number * 10 + (c - '0');
+                    }
+                }
+                return {piece.right, piece.forward};
+            }
+        };
+      typescript: |
+        /** The movement to the right and forward, and the number of turns to the right. */
+        type Piece = { right: number; forward: number; turns: number };
+
+        /** The effect of doing `first` and then `second`. */
+        function join(first: Piece, second: Piece): Piece {
+          let { right, forward } = second;
+          for (let i = 0; i < first.turns; i++) [right, forward] = [forward, -right];
+          return {
+            right: first.right + right,
+            forward: first.forward + forward,
+            turns: (first.turns + second.turns) % 4,
+          };
+        }
+
+        export function finalPoint(program: string): bigint[] {
+          let piece: Piece = { right: 0, forward: 0, turns: 0 };
+          const outer: { before: Piece; rounds: number }[] = [];
+          let number = 0;
+          for (const c of program) {
+            if (c === "F") {
+              piece = join(piece, { right: 0, forward: 1, turns: 0 });
+            } else if (c === "L") {
+              piece = join(piece, { right: 0, forward: 0, turns: 3 });
+            } else if (c === "R") {
+              piece = join(piece, { right: 0, forward: 0, turns: 1 });
+            } else if (c === "(") {
+              outer.push({ before: piece, rounds: Math.max(number, 1) });
+              piece = { right: 0, forward: 0, turns: 0 };
+              number = 0;
+            } else if (c === ")") {
+              let { before, rounds } = outer.pop()!;
+              if (piece.turns === 0) {
+                piece = join(before, { right: piece.right * rounds, forward: piece.forward * rounds, turns: 0 });
+              } else {
+                for (let i = 0; i < rounds % 4; i++) before = join(before, piece);
+                piece = before;
+              }
+            } else {
+              number = number * 10 + Number(c);
+            }
+          }
+          return [BigInt(piece.right), BigInt(piece.forward)];
+        }
