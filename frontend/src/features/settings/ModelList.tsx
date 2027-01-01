@@ -141,7 +141,7 @@ export function ModelList({ ownServer }: { ownServer: boolean }) {
       <p className="max-w-prose text-text-secondary">
         {ownServer
           ? "The tutor uses your own server, so it doesn't need these."
-          : "A larger model answers better and needs more memory. Only the download uses the internet."}
+          : "A larger model needs more memory. The notes come from our own tests. Only the download uses the internet."}
       </p>
       <QueryView query={models} loading="Loading the models" error="Can't load the models">
         {({ hardware, recommended_tier, tiers }) => (
