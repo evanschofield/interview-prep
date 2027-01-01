@@ -1,0 +1,272 @@
+schema_version: 1
+id: core-0046
+slug: crews-for-double-kayaks
+title: Crews for the double kayaks
+difficulty: medium
+topics: [two-pointers, greedy]
+patterns: [opposite-ends, exchange-argument]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A tour company sends guests out in double kayaks. Each double kayak takes exactly two people. With too little weight on board, the kayak drifts in the wind. With too much, it lies too deep in the water. So the weights of its two people together must be at least `lightest` and at most `heaviest`.
+
+  You are given the list `weights` with the weight of each guest. Nobody can be in more than one kayak, and guests without a partner stay on the beach.
+
+  There are more than enough kayaks. Return the largest number of double kayaks that can go out at the same time.
+examples:
+  - test_id: choose-the-right-partners
+    explanation: "Two kayaks can go out, for example with 50 + 90 and 60 + 80. If 80 and 90 shared a kayak, their 170 would be too much. If 50 and 60 shared one, their 110 would be too little."
+  - test_id: close-weights-do-not-fit
+    explanation: "Without the guest of 95, two people weigh at most 45 + 48 = 93, which is too little. So every kayak needs this guest, and only one can go out."
+  - test_id: someone-is-too-heavy
+    explanation: "Even with the lightest guest, 120 is too much, so this guest stays on the beach. The other two fit together."
+constraints:
+  - "`1 <= weights.length <= 200000`"
+  - "`1 <= weights[i] <= 1000000000`"
+  - "`1 <= lightest <= heaviest <= 2000000000`"
+signature:
+  kind: function
+  name: doubleKayaks
+  params:
+    - { name: weights, type: { kind: list, of: { kind: int } } }
+    - { name: lightest, type: { kind: int } }
+    - { name: heaviest, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: choose-the-right-partners, visibility: sample, args: [[80, 50, 90, 60], 130, 150], expected: 2 }
+  - { id: close-weights-do-not-fit, visibility: sample, args: [[45, 95, 48, 40], 120, 140], expected: 1 }
+  - { id: someone-is-too-heavy, visibility: sample, args: [[120, 35, 70], 100, 150], expected: 1 }
+  - { id: one-guest, visibility: hidden, purpose: "One person can't fill a double kayak, not even with twice their weight", args: [[75], 100, 200], expected: 0 }
+  - { id: two-guests-lower-limit, visibility: hidden, purpose: The lower limit itself is allowed, args: [[50, 70], 120, 130], expected: 1 }
+  - { id: two-guests-upper-limit, visibility: hidden, purpose: The upper limit itself is allowed, args: [[50, 70], 100, 120], expected: 1 }
+  - { id: just-too-light, visibility: hidden, args: [[50, 69], 120, 130], expected: 0 }
+  - { id: just-too-heavy, visibility: hidden, args: [[50, 71], 100, 120], expected: 0 }
+  - { id: everyone-equal, visibility: hidden, purpose: "An odd number of equal guests leaves one on the beach", args: [[60, 60, 60, 60, 60], 120, 120], expected: 2 }
+  - { id: smallest-partner-is-a-trap, visibility: hidden, purpose: "Fails code that gives the lightest guest the lightest partner that fits", args: [[10, 20, 30, 40], 40, 50], expected: 2 }
+  - { id: heaviest-with-heaviest-partner-is-a-trap, visibility: hidden, purpose: "Fails code that gives the heaviest guest the heaviest partner that fits", args: [[30, 40, 60, 70], 95, 110], expected: 2 }
+  - { id: neighbors-are-a-trap, visibility: hidden, purpose: Fails code that pairs neighbors in sorted order, args: [[1, 2, 3, 4, 5, 6, 7, 8], 9, 9], expected: 4 }
+  - { id: halves-are-a-trap, visibility: hidden, purpose: "Fails code that matches the lighter half with the heavier half in the same order", args: [[1, 5, 6, 10], 11, 11], expected: 2 }
+  - { id: several-too-light, visibility: hidden, purpose: "Fails code that stops at the first light guest without a partner", args: [[2, 3, 4, 30, 32, 35], 60, 70], expected: 1 }
+  - { id: several-too-heavy, visibility: hidden, purpose: "Fails code that stops at the first heavy guest without a partner", args: [[90, 95, 99, 20, 25, 30], 40, 56], expected: 1 }
+  - { id: light-and-heavy-left-over, visibility: hidden, purpose: "Guests without a partner are at both ends, with couples between them", args: [[1, 100, 48, 53, 2, 130, 50, 51], 99, 102], expected: 3 }
+  - { id: wide-range, visibility: hidden, args: [[7, 3, 9, 1, 5, 4, 8], 1, 100], expected: 3 }
+  - { id: nine-and-ten, visibility: hidden, purpose: Fails code that sorts numbers as text, args: [[9, 10, 100, 101, 1], 105, 110], expected: 2 }
+  - id: large-random
+    visibility: hidden
+    purpose: Searching the whole list for each partner is too slow
+    generator:
+      name: compose
+      params:
+        seed: 4601
+        args:
+          - { kind: ints, count: 200000, min: 1, max: 1000000000 }
+          - { kind: value, value: 999990000 }
+          - { kind: value, value: 1000010000 }
+    expected: 79941
+  - id: large-many-too-heavy
+    visibility: hidden
+    purpose: Most guests have no partner at all
+    generator:
+      name: compose
+      params:
+        seed: 4602
+        args:
+          - kind: concat
+            parts:
+              - { kind: ints, count: 100000, min: 700000000, max: 1000000000 }
+              - { kind: ints, count: 60000, min: 1, max: 100000000 }
+              - { kind: ints, count: 40000, min: 300000000, max: 400000000 }
+          - { kind: value, value: 650000000 }
+          - { kind: value, value: 690000000 }
+    expected: 17885
+comparator: { kind: exact }
+limits: { time_ms: 300, memory_mb: 256 }
+tutor_notes:
+  key_insight: "Compare the lightest guest with the heaviest one. If they are too heavy together, the heaviest guest fits with nobody. If they are too light together, the lightest guest fits with nobody. And if they fit, putting them together never costs a kayak, because their partners in any other plan can swap and still fit each other."
+  common_mistakes:
+    - Giving a guest the first partner that fits, without a reason why this can't take the partner away from someone else.
+    - Treating a crew that is too light like one that is too heavy and always moving the same end.
+    - Pairing people of similar weight, which wastes those from the middle.
+    - Pairing someone with themselves when both ends meet.
+    - Stopping at the first guest who has no partner, although others can still form crews.
+  hints:
+    - The number of kayaks counts, not who sits with whom. Notice that there are two limits, and think about which guests can never go out at all.
+    - For each guest, you could search all others for a partner. How often would the same unsuitable people be checked, and can a careless choice make the total smaller?
+    - After sorting, look at one guest at the very edge of the group. When can you be certain that this person fits with nobody who is left?
+    - Work with the lightest and the heaviest remaining guest at the same time. Three things can happen when you add their weights. Find a safe decision for each of them, and a reason why it is safe.
+    - "Take 30, 40, 60 and 70 with limits of 95 and 110. First put 70 with 40, which is allowed, and see if the other two can go. Then put 70 with 30 instead and look again. In which plan does the guest of 60 get a partner, and why did 70 not need the heavier one?"
+solutions:
+  - name: Search a partner for each guest
+    explanation: "Sort the guests and go through them from light to heavy. For each one without a partner, look through the others from heavy to light and take the first one who is free and fits. This is the heaviest partner possible. It is safe to take them: a guest who is even heavier can't go with the current one, and so not with any later and heavier one either."
+    time_complexity: O(n^2)
+    space_complexity: O(n)
+    trade_offs: The choice is right, but each search starts at the heavy end again and passes everyone who is too heavy or taken.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def double_kayaks(self, weights: list[int], lightest: int, heaviest: int) -> int:
+                guests = sorted(weights)
+                taken = [False] * len(guests)
+                kayaks = 0
+                for i, weight in enumerate(guests):
+                    if taken[i]:
+                        continue
+                    for j in range(len(guests) - 1, i, -1):
+                        if not taken[j] and lightest <= weight + guests[j] <= heaviest:
+                            taken[j] = True
+                            kayaks += 1
+                            break
+                return kayaks
+      java: |
+        class Solution {
+            public int doubleKayaks(int[] weights, int lightest, int heaviest) {
+                int[] guests = weights.clone();
+                Arrays.sort(guests);
+                boolean[] taken = new boolean[guests.length];
+                int kayaks = 0;
+                for (int i = 0; i < guests.length; i++) {
+                    if (taken[i]) continue;
+                    for (int j = guests.length - 1; j > i; j--) {
+                        int total = guests[i] + guests[j];
+                        if (!taken[j] && lightest <= total && total <= heaviest) {
+                            taken[j] = true;
+                            kayaks++;
+                            break;
+                        }
+                    }
+                }
+                return kayaks;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int doubleKayaks(std::vector<int>& weights, int lightest, int heaviest) {
+                std::vector<int> guests = weights;
+                std::ranges::sort(guests);
+                int n = std::ssize(guests);
+                std::vector<char> taken(n, 0);
+                int kayaks = 0;
+                for (int i = 0; i < n; i++) {
+                    if (taken[i]) continue;
+                    for (int j = n - 1; j > i; j--) {
+                        int total = guests[i] + guests[j];
+                        if (!taken[j] && lightest <= total && total <= heaviest) {
+                            taken[j] = 1;
+                            kayaks++;
+                            break;
+                        }
+                    }
+                }
+                return kayaks;
+            }
+        };
+      typescript: |
+        export function doubleKayaks(weights: number[], lightest: number, heaviest: number): number {
+          const guests = [...weights].sort((a, b) => a - b);
+          const taken = new Array<boolean>(guests.length).fill(false);
+          let kayaks = 0;
+          for (let i = 0; i < guests.length; i++) {
+            if (taken[i]) continue;
+            for (let j = guests.length - 1; j > i; j--) {
+              const total = guests[i]! + guests[j]!;
+              if (!taken[j] && lightest <= total && total <= heaviest) {
+                taken[j] = true;
+                kayaks++;
+                break;
+              }
+            }
+          }
+          return kayaks;
+        }
+  - name: Decide about the lightest and the heaviest guest
+    explanation: "Sort the guests and look at both ends. If the two are too heavy together, the heaviest guest is too heavy for everyone who is left, so this guest stays. If they are too light together, the lightest guest is too light for everyone, and stays. If they fit, let them go together. This loses nothing. Suppose a plan puts the lightest guest a with x, and the heaviest guest z with b. Then b + x is at least a + x, which is not too light, and at most b + z, which is not too heavy. So a + z and b + x is an equally good plan. If only one of a and z has a partner in the plan, put a and z together instead, and that partner stays."
+    time_complexity: O(n log n)
+    space_complexity: O(n)
+    trade_offs: "Sorting is the slowest part, and every guest is then decided once. The space is for the sorted copy. Sorting the given list itself would save it, but changes the input."
+    code:
+      python: |
+        class Solution:
+            def double_kayaks(self, weights: list[int], lightest: int, heaviest: int) -> int:
+                guests = sorted(weights)
+                low, high = 0, len(guests) - 1
+                kayaks = 0
+                while low < high:
+                    total = guests[low] + guests[high]
+                    if total > heaviest:
+                        high -= 1
+                    elif total < lightest:
+                        low += 1
+                    else:
+                        kayaks += 1
+                        low += 1
+                        high -= 1
+                return kayaks
+      java: |
+        class Solution {
+            public int doubleKayaks(int[] weights, int lightest, int heaviest) {
+                int[] guests = weights.clone();
+                Arrays.sort(guests);
+                int low = 0;
+                int high = guests.length - 1;
+                int kayaks = 0;
+                while (low < high) {
+                    int total = guests[low] + guests[high]; // At most 2000000000, which fits.
+                    if (total > heaviest) {
+                        high--;
+                    } else if (total < lightest) {
+                        low++;
+                    } else {
+                        kayaks++;
+                        low++;
+                        high--;
+                    }
+                }
+                return kayaks;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int doubleKayaks(std::vector<int>& weights, int lightest, int heaviest) {
+                std::vector<int> guests = weights;
+                std::ranges::sort(guests);
+                int low = 0;
+                int high = static_cast<int>(guests.size()) - 1;
+                int kayaks = 0;
+                while (low < high) {
+                    int total = guests[low] + guests[high];  // At most 2000000000, which fits.
+                    if (total > heaviest) {
+                        high--;
+                    } else if (total < lightest) {
+                        low++;
+                    } else {
+                        kayaks++;
+                        low++;
+                        high--;
+                    }
+                }
+                return kayaks;
+            }
+        };
+      typescript: |
+        export function doubleKayaks(weights: number[], lightest: number, heaviest: number): number {
+          const guests = [...weights].sort((a, b) => a - b);
+          let low = 0;
+          let high = guests.length - 1;
+          let kayaks = 0;
+          while (low < high) {
+            const total = guests[low]! + guests[high]!;
+            if (total > heaviest) {
+              high--;
+            } else if (total < lightest) {
+              low++;
+            } else {
+              kayaks++;
+              low++;
+              high--;
+            }
+          }
+          return kayaks;
+        }
