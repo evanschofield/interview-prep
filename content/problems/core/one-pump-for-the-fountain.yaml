@@ -1,0 +1,271 @@
+schema_version: 1
+id: core-0342
+slug: one-pump-for-the-fountain
+title: One pump for the fountain
+difficulty: easy
+topics: [bit-manipulation]
+patterns: [exclusive-or, working-backward, counting-bits]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A fountain has 30 water jets, numbered from `0` to `29`. They are controlled by radio signals. Each signal contains a set of jets and switches all of them at the same moment: jets of this set that are running stop, and jets of this set that are not running start. All other jets stay as they are.
+
+  A set of jets is written as one number. Bit `j` of the number is `1` if jet `j` belongs to the set. Bit `0` is the lowest bit. For example, `5` is `101` in binary and stands for the jets 0 and 2.
+
+  The list `signals` contains the sets of all signals of one day, in the order in which they were sent. Nobody wrote down which jets were already running in the morning, before the first signal. But in the evening, after the last signal, exactly the jets in the set `evening` are running.
+
+  To choose a new pump, the city wants to know how many jets it must feed at once. Return the largest number of jets that were running at the same time on this day. The time before the first signal and the time after the last signal belong to the day too.
+examples:
+  - test_id: between-two-signals
+    explanation: "Jet 2 runs in the evening. The last signal switched the jets 0 and 1, so the jets 0, 1 and 2 were running before it. The first signal switched the jets 1 and 2, so only jet 0 was running in the morning. The largest number is 3."
+  - test_id: busy-morning
+    explanation: "The only signal stopped the jets 0, 1 and 2, which were all running in the morning."
+  - test_id: day-without-signals
+    explanation: The jets 0 and 2 were running all day.
+constraints:
+  - "`0 <= signals.length <= 200000`"
+  - "`1 <= signals[i] <= 1073741823`, which is 2^30 - 1"
+  - "`0 <= evening <= 1073741823`"
+signature:
+  kind: function
+  name: mostJets
+  params:
+    - { name: signals, type: { kind: list, of: { kind: int } } }
+    - { name: evening, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: between-two-signals, visibility: sample, args: [[6, 3], 4], expected: 3 }
+  - { id: busy-morning, visibility: sample, args: [[7], 0], expected: 3 }
+  - { id: day-without-signals, visibility: sample, args: [[], 5], expected: 2 }
+  - { id: nothing-ever-runs, visibility: hidden, purpose: Smallest input, args: [[], 0], expected: 0 }
+  - { id: morning-was-not-dry, visibility: hidden, purpose: Fails code that assumes that no jet was running in the morning, args: [[1, 2], 28], expected: 5 }
+  - { id: evening-is-not-the-morning, visibility: hidden, purpose: Fails code that starts with the evening and applies the signals from first to last, args: [[8, 7], 7], expected: 3 }
+  - { id: signals-also-stop-jets, visibility: hidden, purpose: "Fails code in which a signal can only start jets", args: [[3, 3, 12, 12], 0], expected: 2 }
+  - { id: going-back-also-starts-jets, visibility: hidden, purpose: "Fails code that goes back by only removing the jets of a signal, although some of them were running before it", args: [[1, 14], 1], expected: 4 }
+  - { id: only-the-morning-is-busy, visibility: hidden, purpose: Fails code that forgets the time before the first signal, args: [[30, 1, 1], 1], expected: 5 }
+  - { id: only-the-evening-is-busy, visibility: hidden, purpose: Fails code that forgets the time after the last signal, args: [[1, 31], 31], expected: 5 }
+  - { id: largest-number-has-few-jets, visibility: hidden, purpose: "Fails code that counts the jets of the set with the largest number", args: [[39], 32], expected: 3 }
+  - { id: large-signal-but-fewer-jets, visibility: hidden, purpose: Fails code that returns the size of the largest signal, args: [[48, 63], 56], expected: 5 }
+  - { id: same-signal-again, visibility: hidden, purpose: "The same set twice in a row changes nothing in the end, but the time between counts", args: [[960, 960], 15], expected: 8 }
+  - { id: highest-jet, visibility: hidden, purpose: "Fails code that ignores jet 29", args: [[536870912], 3], expected: 3 }
+  - { id: lowest-jet, visibility: hidden, purpose: "Fails code that ignores jet 0", args: [[1], 6], expected: 3 }
+  - { id: all-thirty-jets, visibility: hidden, args: [[1073741823, 1073741823], 0], expected: 30 }
+  - { id: long-day, visibility: hidden, args: [[9, 10, 99, 512, 77, 1000, 3, 64], 300], expected: 7 }
+  - id: large-many-signals
+    visibility: hidden
+    purpose: Going back from the evening again for each moment of the day is too slow
+    generator:
+      name: compose
+      params:
+        seed: 34211
+        args:
+          - { kind: ints, count: 200000, min: 1, max: 1073741823 }
+          - { kind: value, value: 715827882 }
+    expected: 26
+  - id: large-two-groups-of-jets
+    visibility: hidden
+    purpose: "The low jets change often, and the high ones change once in the middle of the day"
+    generator:
+      name: compose
+      params:
+        seed: 34212
+        args:
+          - kind: concat
+            parts:
+              - { kind: ints, count: 99999, min: 1, max: 4095 }
+              - { kind: value, value: [1073709056] }
+              - { kind: ints, count: 100000, min: 1, max: 255 }
+          - { kind: value, value: 1610 }
+    expected: 27
+comparator: { kind: exact }
+limits: { time_ms: 150, memory_mb: 256 }
+tutor_notes:
+  key_insight: Sending the same signal a second time undoes it. So a signal leads back from the state after it to the state before it, and the evening alone is enough to know every earlier state of the day.
+  common_mistakes:
+    - Assuming that no jet was running in the morning.
+    - Starting with the jets of the evening but applying the signals from the first to the last.
+    - Treating a signal as if it could only start jets, or, when going back, only stop them.
+    - Forgetting the time before the first signal or the time after the last one.
+    - Comparing the sets as numbers, although a larger number can stand for fewer jets.
+  hints:
+    - The list tells you what changed, but not what was running. For which moment of the day do you know the running jets for certain?
+    - For one chosen moment, you could start in the evening and take back all later signals. What would you do again and again if you repeated this for each moment of the day?
+    - Imagine that the same signal is sent twice, one directly after the other. What is different afterward, and what does this tell you about taking a signal back?
+    - One bit operation switches exactly the chosen bits of a number. Combine it with a way to count the bits that are 1, and think about which end of the list is the right place to begin.
+    - "Use four jets, the signals 0110 and 1010, and the evening 0011. Write the evening at the bottom of a column. Above it, write which jets were running before the last signal, jet by jet, and then go one signal further back. How many jets are running in each of the three rows?"
+solutions:
+  - name: Go back from the evening for each moment
+    explanation: "For each moment between two signals, and also for the morning and the evening, start with the jets that run in the evening. Take back all signals that were sent after this moment. Switching the same jets again undoes a signal, so this is an exclusive or. Count the jets, and keep the largest number."
+    time_complexity: O(n^2)
+    space_complexity: O(1)
+    trade_offs: Every moment is worked out on its own, so a mistake at one moment can't spread to the others. But the n signals are taken back again for each of the n + 1 moments.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def most_jets(self, signals: list[int], evening: int) -> int:
+                most = 0
+                for moment in range(len(signals) + 1):
+                    running = evening
+                    for later in range(moment, len(signals)):
+                        running ^= signals[later]
+                    most = max(most, running.bit_count())
+                return most
+      java: |
+        class Solution {
+            public int mostJets(int[] signals, int evening) {
+                int most = 0;
+                for (int moment = 0; moment <= signals.length; moment++) {
+                    int running = evening;
+                    for (int later = moment; later < signals.length; later++) running ^= signals[later];
+                    most = Math.max(most, Integer.bitCount(running));
+                }
+                return most;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int mostJets(std::vector<int>& signals, int evening) {
+                int most = 0;
+                for (std::size_t moment = 0; moment <= signals.size(); moment++) {
+                    unsigned running = evening;
+                    for (std::size_t later = moment; later < signals.size(); later++) running ^= signals[later];
+                    most = std::max(most, std::popcount(running));
+                }
+                return most;
+            }
+        };
+      typescript: |
+        function countJets(jets: number): number {
+          let count = 0;
+          for (let rest = jets; rest !== 0; rest &= rest - 1) count++;
+          return count;
+        }
+
+        export function mostJets(signals: number[], evening: number): number {
+          let most = 0;
+          for (let moment = 0; moment <= signals.length; moment++) {
+            let running = evening;
+            for (let later = moment; later < signals.length; later++) running ^= signals[later]!;
+            most = Math.max(most, countJets(running));
+          }
+          return most;
+        }
+  - name: Walk back through the day once
+    explanation: "Start with the jets that run in the evening and count them. Then go through the signals from the last to the first. An exclusive or with the signal gives the jets that were running before it, because switching the same jets twice changes nothing. Count the jets after each step. The last step gives the morning."
+    time_complexity: O(n)
+    space_complexity: O(1)
+    trade_offs: It takes back each of the n signals once. It needs the whole list before it can start, because it begins at the end.
+    code:
+      python: |
+        class Solution:
+            def most_jets(self, signals: list[int], evening: int) -> int:
+                running = evening
+                most = running.bit_count()
+                for signal in reversed(signals):
+                    running ^= signal
+                    most = max(most, running.bit_count())
+                return most
+      java: |
+        class Solution {
+            public int mostJets(int[] signals, int evening) {
+                int running = evening;
+                int most = Integer.bitCount(running);
+                for (int i = signals.length - 1; i >= 0; i--) {
+                    running ^= signals[i];
+                    most = Math.max(most, Integer.bitCount(running));
+                }
+                return most;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int mostJets(std::vector<int>& signals, int evening) {
+                unsigned running = evening;
+                int most = std::popcount(running);
+                for (int i = std::ssize(signals) - 1; i >= 0; i--) {
+                    running ^= signals[i];
+                    most = std::max(most, std::popcount(running));
+                }
+                return most;
+            }
+        };
+      typescript: |
+        function countJets(jets: number): number {
+          let count = 0;
+          for (let rest = jets; rest !== 0; rest &= rest - 1) count++;
+          return count;
+        }
+
+        export function mostJets(signals: number[], evening: number): number {
+          let running = evening;
+          let most = countJets(running);
+          for (let i = signals.length - 1; i >= 0; i--) {
+            running ^= signals[i]!;
+            most = Math.max(most, countJets(running));
+          }
+          return most;
+        }
+  - name: Find the morning first
+    explanation: "An exclusive or of the evening with all signals, in any order, gives the jets that were running in the morning. From there, play the day forward: apply the signals from the first to the last and count the running jets after each one."
+    time_complexity: O(n)
+    space_complexity: O(1)
+    trade_offs: It goes through the n signals twice instead of once. In return, it follows the day in its natural order, which helps if the question is about the first moment at which something happened.
+    code:
+      python: |
+        class Solution:
+            def most_jets(self, signals: list[int], evening: int) -> int:
+                running = evening
+                for signal in signals:
+                    running ^= signal
+                most = running.bit_count()
+                for signal in signals:
+                    running ^= signal
+                    most = max(most, running.bit_count())
+                return most
+      java: |
+        class Solution {
+            public int mostJets(int[] signals, int evening) {
+                int running = evening;
+                for (int signal : signals) running ^= signal;
+                int most = Integer.bitCount(running);
+                for (int signal : signals) {
+                    running ^= signal;
+                    most = Math.max(most, Integer.bitCount(running));
+                }
+                return most;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int mostJets(std::vector<int>& signals, int evening) {
+                unsigned running = evening;
+                for (int signal : signals) running ^= signal;
+                int most = std::popcount(running);
+                for (int signal : signals) {
+                    running ^= signal;
+                    most = std::max(most, std::popcount(running));
+                }
+                return most;
+            }
+        };
+      typescript: |
+        function countJets(jets: number): number {
+          let count = 0;
+          for (let rest = jets; rest !== 0; rest &= rest - 1) count++;
+          return count;
+        }
+
+        export function mostJets(signals: number[], evening: number): number {
+          let running = evening;
+          for (const signal of signals) running ^= signal;
+          let most = countJets(running);
+          for (const signal of signals) {
+            running ^= signal;
+            most = Math.max(most, countJets(running));
+          }
+          return most;
+        }
