@@ -1,0 +1,261 @@
+schema_version: 1
+id: core-0046
+slug: beach-cinema-screen
+title: The screen of the beach cinema
+difficulty: medium
+topics: [two-pointers, greedy]
+patterns: [opposite-ends]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A row of posts stands along a beach. Post `i` is `positions[i]` meters from the pier and `heights[i]` meters high. The posts are listed in ascending order of their distance from the pier.
+
+  For an open-air cinema, a rectangular screen is hung between two of the posts. It reaches from one post to the other and from the ground to the top of the lower of the two. Posts between them are not in the way, whatever their height, because the screen hangs in front of them.
+
+  There is also a single metal rod. It can be put on top of one post, which makes that post `rod` meters higher. The rod can't be divided, so it never lengthens more than one post.
+
+  Return the largest possible area of the screen in square meters, or `0` if there are fewer than two posts.
+examples:
+  - test_id: rod-on-a-post-inside
+    explanation: "Put the rod on the post at 2 meters, which is then 5 meters high. Together with the post at 10 meters, which is also 5 meters high, it holds a screen of 8 × 5 = 40. The two outer posts are farther apart, but one of them stays 2 meters high, so they can't hold more than 10 × 2 = 20."
+  - test_id: two-posts
+    explanation: "With the rod, the left post is 3 meters high. The screen is 4 meters wide and 3 meters high."
+  - test_id: single-post
+    explanation: One post can't hold a screen.
+constraints:
+  - "`0 <= positions.length <= 200000`"
+  - "`heights.length == positions.length`"
+  - "`0 <= positions[i] <= 1000000`"
+  - Two posts never have the same position.
+  - "`1 <= heights[i] <= 1000000000`"
+  - "`1 <= rod <= 1000000000`"
+signature:
+  kind: function
+  name: largestScreen
+  params:
+    - { name: positions, type: { kind: list, of: { kind: int } } }
+    - { name: heights, type: { kind: list, of: { kind: int } } }
+    - { name: rod, type: { kind: int } }
+  returns: { kind: long }
+tests:
+  - { id: rod-on-a-post-inside, visibility: sample, args: [[2, 8, 10, 12], [1, 2, 5, 2], 4], expected: 40 }
+  - { id: two-posts, visibility: sample, args: [[3, 7], [2, 6], 1], expected: 12 }
+  - { id: single-post, visibility: sample, args: [[5], [4], 3], expected: 0 }
+  - { id: no-posts, visibility: hidden, purpose: "There is nothing to hang the screen on", args: [[], [], 3], expected: 0 }
+  - { id: other-post-is-the-limit, visibility: hidden, purpose: "Fails code that adds the whole rod to the lower post and ignores that the other post is now lower", args: [[0, 10], [3, 4], 5], expected: 40 }
+  - { id: equal-heights, visibility: hidden, purpose: "Fails code that lengthens both posts, because the rod changes nothing here", args: [[0, 10], [4, 4], 5], expected: 40 }
+  - { id: rod-on-a-post-inside-mirrored, visibility: hidden, purpose: "Fails code that drops the post with the lower original height at the right end", args: [[2, 4, 6, 12], [2, 5, 2, 1], 4], expected: 40 }
+  - { id: rod-on-the-left-post, visibility: hidden, purpose: "Fails code that only tries the rod on the right post", args: [[0, 6], [2, 9], 4], expected: 36 }
+  - { id: rod-on-the-right-post, visibility: hidden, purpose: "Fails code that only tries the rod on the left post", args: [[0, 6], [9, 2], 4], expected: 36 }
+  - { id: high-post-between, visibility: hidden, purpose: "A higher post between the two chosen ones is not in the way", args: [[0, 5, 10], [3, 20, 3], 2], expected: 30 }
+  - { id: uneven-gaps, visibility: hidden, purpose: "Fails code that counts posts and not meters", args: [[0, 1, 2, 3, 30], [9, 1, 1, 9, 4], 2], expected: 180 }
+  - { id: rod-changes-the-best-pair, visibility: hidden, purpose: "Fails code that finds the best pair without the rod and lengthens one of its posts afterward", args: [[0, 10, 20], [5, 5, 1], 4], expected: 100 }
+  - { id: lowest-post-stays-low, visibility: hidden, purpose: "Fails code that always puts the rod on the lowest post", args: [[0, 1, 10], [4, 1, 9], 3], expected: 70 }
+  - { id: very-long-rod, visibility: hidden, purpose: "The lengthened post is never the limit", args: [[1, 4, 6, 9], [2, 7, 3, 1], 1000], expected: 35 }
+  - { id: ties-after-lengthening, visibility: hidden, purpose: "Both ends are equally high with the rod", args: [[0, 3, 7, 9], [4, 6, 6, 4], 2], expected: 42 }
+  - { id: many-posts, visibility: hidden, args: [[1, 4, 5, 9, 13, 14, 20, 26, 27, 33], [3, 8, 2, 11, 6, 15, 9, 10, 4, 1], 5], expected: 220 }
+  - { id: area-above-32-bits, visibility: hidden, purpose: "Fails code that multiplies in 32 bits", args: [[0, 999999], [999999999, 1000000000], 1000000000], expected: 999999000000000 }
+  - id: large-row
+    visibility: hidden
+    purpose: Trying every pair of posts is too slow
+    generator:
+      name: compose
+      params:
+        seed: 4601
+        args:
+          - { kind: ints, count: 200000, min: 0, max: 1000000, order: ascending, distinct: true }
+          - { kind: ints, count: 200000, min: 1, max: 1000000000 }
+          - { kind: value, value: 1000 }
+    expected: 993825964093064
+  - id: large-row-long-rod
+    visibility: hidden
+    purpose: The rod is longer than most posts
+    generator:
+      name: compose
+      params:
+        seed: 4602
+        args:
+          - { kind: ints, count: 200000, min: 0, max: 1000000, order: ascending, distinct: true }
+          - { kind: ints, count: 200000, min: 1, max: 1000000 }
+          - { kind: value, value: 900000 }
+    expected: 998237733570
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: "With the rod still undecided, neither end can safely be dropped, because a low post may become high enough for a better partner farther inside. Decide first whether the left or the right post of the pair gets the rod. Then every post has one fixed height for each role, and the end that is lower in its role has already met its best partner. The answer is the better of the two cases."
+  common_mistakes:
+    - Dropping the end with the lower original height, although the rod could make exactly that post part of the best pair.
+    - Fixing the role of the rod, but still comparing the original heights to decide which end to drop.
+    - Trying the rod only on the left post of a pair, or only on the right one.
+    - Adding the whole rod to the lower post without checking whether the other post is now the lower one.
+    - Finding the best pair without the rod and lengthening one of its posts afterward.
+    - Choosing one post for the rod in advance, such as the lowest or the highest of the row.
+    - Using the number of posts between the ends as the width, although the gaps differ.
+    - Multiplying width and height in 32 bits.
+  hints:
+    - Take two particular posts. Which one should get the rod, and what limits the height of the screen after that?
+    - You could work out the area for each pair. Without a rod, which pairs could you skip after looking at the two outermost posts, and why?
+    - The reason for skipping pairs needs a fixed height for each post. What could you decide about the rod in advance, so that the heights no longer depend on the partner?
+    - "Suppose you know that the rod goes on the left post of the pair, whichever pair that is. Look at the two ends again with that in mind. Which of them can't do better with any other partner?"
+    - "Take posts at 1, 8 and 10 meters with heights 1, 9 and 2, and a rod of 3. The outer pair gives 9 × 2 = 18. By the original heights, the post at 1 would be dropped now. Work out its screen with the post at 8 when it has the rod. Which of the two outer posts was really the limit?"
+solutions:
+  - name: Try every pair
+    explanation: "For two given posts, the rod belongs on the lower one, because lengthening the higher one doesn't raise the screen. The screen is then as high as the lengthened post or the other one, whichever is lower. Multiply by the distance and keep the largest area."
+    time_complexity: O(n^2)
+    space_complexity: O(1)
+    trade_offs: "It follows the statement directly and needs no argument about skipped pairs. With 200,000 posts there are about 20 billion pairs, which is far too many."
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def largest_screen(self, positions: list[int], heights: list[int], rod: int) -> int:
+                best = 0
+                for i in range(len(positions)):
+                    for j in range(i + 1, len(positions)):
+                        low = min(heights[i], heights[j])
+                        high = max(heights[i], heights[j])
+                        width = positions[j] - positions[i]
+                        best = max(best, width * min(low + rod, high))
+                return best
+      java: |
+        class Solution {
+            public long largestScreen(int[] positions, int[] heights, int rod) {
+                long best = 0;
+                for (int i = 0; i < positions.length; i++) {
+                    for (int j = i + 1; j < positions.length; j++) {
+                        int low = Math.min(heights[i], heights[j]);
+                        int high = Math.max(heights[i], heights[j]);
+                        long width = positions[j] - positions[i];
+                        best = Math.max(best, width * Math.min(low + rod, high));
+                    }
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long largestScreen(std::vector<int>& positions, std::vector<int>& heights, int rod) {
+                long long best = 0;
+                int n = std::ssize(positions);
+                for (int i = 0; i < n; i++) {
+                    for (int j = i + 1; j < n; j++) {
+                        int low = std::min(heights[i], heights[j]);
+                        int high = std::max(heights[i], heights[j]);
+                        long long width = positions[j] - positions[i];
+                        best = std::max(best, width * std::min(low + rod, high));
+                    }
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function largestScreen(positions: number[], heights: number[], rod: number): bigint {
+          let best = 0;
+          for (let i = 0; i < positions.length; i++) {
+            for (let j = i + 1; j < positions.length; j++) {
+              const low = Math.min(heights[i]!, heights[j]!);
+              const high = Math.max(heights[i]!, heights[j]!);
+              const width = positions[j]! - positions[i]!;
+              best = Math.max(best, width * Math.min(low + rod, high));
+            }
+          }
+          return BigInt(best);
+        }
+  - name: Two rounds from both ends
+    explanation: "In the first round, the rod always goes on the left post of the pair, and in the second round on the right one. Each round starts with the two outermost posts. Compare their heights, including the rod for the end that has it in this round. The screen can't be higher than the lower end, and every other remaining partner of that end is closer. So this end has just had its largest screen and can be dropped. If both are equally high, this is true of both, and either can go. Continue until the ends meet. Every pair is covered by both rounds, and one of them puts the rod on its lower post, so the larger result is the answer."
+    time_complexity: O(n)
+    space_complexity: O(1)
+    trade_offs: "Each round looks at every post at most once. A single round with the better rod position for each pair looks simpler but is wrong, because the height of a post would then depend on its partner, and the reason for dropping an end is lost."
+    code:
+      python: |
+        class Solution:
+            def largest_screen(self, positions: list[int], heights: list[int], rod: int) -> int:
+                def best_with(left_rod: int, right_rod: int) -> int:
+                    best = 0
+                    i, j = 0, len(positions) - 1
+                    while i < j:
+                        left = heights[i] + left_rod
+                        right = heights[j] + right_rod
+                        width = positions[j] - positions[i]
+                        if left <= right:
+                            best = max(best, width * left)
+                            i += 1
+                        else:
+                            best = max(best, width * right)
+                            j -= 1
+                    return best
+
+                return max(best_with(rod, 0), best_with(0, rod))
+      java: |
+        class Solution {
+            public long largestScreen(int[] positions, int[] heights, int rod) {
+                return Math.max(bestWith(positions, heights, rod, 0), bestWith(positions, heights, 0, rod));
+            }
+
+            private long bestWith(int[] positions, int[] heights, int leftRod, int rightRod) {
+                long best = 0;
+                int i = 0;
+                int j = positions.length - 1;
+                while (i < j) {
+                    int left = heights[i] + leftRod;
+                    int right = heights[j] + rightRod;
+                    long width = positions[j] - positions[i];
+                    best = Math.max(best, width * Math.min(left, right));
+                    if (left <= right) {
+                        i++;
+                    } else {
+                        j--;
+                    }
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long largestScreen(std::vector<int>& positions, std::vector<int>& heights, int rod) {
+                return std::max(bestWith(positions, heights, rod, 0), bestWith(positions, heights, 0, rod));
+            }
+
+        private:
+            long long bestWith(const std::vector<int>& positions, const std::vector<int>& heights,
+                               int leftRod, int rightRod) {
+                long long best = 0;
+                int i = 0;
+                int j = static_cast<int>(positions.size()) - 1;
+                while (i < j) {
+                    int left = heights[i] + leftRod;
+                    int right = heights[j] + rightRod;
+                    long long width = positions[j] - positions[i];
+                    best = std::max(best, width * std::min(left, right));
+                    if (left <= right) {
+                        i++;
+                    } else {
+                        j--;
+                    }
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function largestScreen(positions: number[], heights: number[], rod: number): bigint {
+          const bestWith = (leftRod: number, rightRod: number): number => {
+            let best = 0;
+            let i = 0;
+            let j = positions.length - 1;
+            while (i < j) {
+              const left = heights[i]! + leftRod;
+              const right = heights[j]! + rightRod;
+              const width = positions[j]! - positions[i]!;
+              best = Math.max(best, width * Math.min(left, right));
+              if (left <= right) {
+                i++;
+              } else {
+                j--;
+              }
+            }
+            return best;
+          };
+          return BigInt(Math.max(bestWith(rod, 0), bestWith(0, rod)));
+        }
