@@ -14,10 +14,10 @@ questions:
   - id: rf-0841
     format: multiple_choice
     difficulty: medium
-    prompt: A client asks for `LIMIT 20 OFFSET 100000` from a large table, sorted by an indexed column. About how many index entries does the database have to step through?
-    answer: "100,020"
-    distractors: ["20", "17", "100,000"]
-    explanation: An index can't jump to the n-th entry, so the database reads and discards the first 100,000 and then returns 20. A cursor that holds the last sort key starts at the right place.
+    prompt: A client asks for `LIMIT 20 OFFSET 50000` from a large table, sorted by an indexed column. About how many index entries does the database have to step through?
+    answer: "50,000"
+    distractors: ["20", "16", "2,500"]
+    explanation: An index can't jump to the n-th entry, so the database reads and discards the first 50,000 entries and then returns the next 20. A cursor that holds the last sort key starts at the right place.
     lesson: api-design
   - id: rf-0842
     format: multiple_choice
@@ -42,11 +42,15 @@ questions:
     explanation: The order exists, but no key says so, so the retry creates it again. Insert the key and the order in one transaction, with a unique constraint on the key. After both commits, a retry finds the key.
     lesson: api-design
   - id: rf-0844
-    format: true_false
-    difficulty: easy
-    prompt: A server deletes idempotency keys after 24 hours. A phone that was offline for two days retries a booking with its original key, and this can create a second booking. Give a reason.
-    answer: "true"
-    explanation: The server no longer has the key, so the retry looks new. Keep keys longer than any client can retry, or reject old requests by a time stored in them.
+    format: multiple_choice
+    difficulty: medium
+    prompt: Old mobile apps read `price` as a number of euros and can't all be updated for a year. New apps need each price as an amount with a currency. All prices stay in euros during that year. Which change keeps both kinds of app working?
+    answer: Add a new object field and keep sending `price` as before
+    distractors:
+      - Turn `price` into an object and announce it in the changelog
+      - Rename `price` to `amount` and add a `currency` field beside it
+      - Send `price` as text such as `"12.50 EUR"` to every client
+    explanation: Old apps depend on the name and the type of `price`, so changing either breaks them. A new field is ignored by clients that don't know it. Remove the old one only when nobody reads it.
     lesson: api-design
   - id: rf-0845
     format: multiple_choice
@@ -73,13 +77,13 @@ questions:
   - id: rf-0847
     format: multiple_choice
     difficulty: medium
-    prompt: A client saves a document with `PUT` and `If-Match`. The server applies the change and gives the document a new entity tag, but the reply is lost. The client sends the same request again. What does it get, if the server checks the tag as usual?
+    prompt: A client saves a document with `PUT` and `If-Match`. The server applies the change and gives the document a new entity tag, but the reply is lost. The client sends the same request again. What does it get, if the server only compares the tags?
     answer: "`412`, although its own change was saved"
     distractors:
       - "`200`, because `PUT` is idempotent"
       - "`409`, because the first request still runs"
       - "`428`, because the condition is now missing"
-    explanation: The retry carries the old tag, which no longer matches. Idempotent means that the effect isn't applied twice, not that the replies match. Read the document again before telling the user about a conflict.
+    explanation: The retry carries the old tag, which no longer matches. Idempotent means that the effect isn't applied twice, not that the replies match. A server that can tell that the change was already made may report success. Otherwise, read the document again.
     lesson: http
   - id: rf-0848
     format: true_false
@@ -100,13 +104,16 @@ questions:
     explanation: A client that handles each status may crash or act wrongly on an unknown one. The other changes leave what old clients send and understand as before. Say in advance that the list can grow.
     lesson: api-design
   - id: rf-0850
-    format: multiple_choice
+    format: which_structure
     difficulty: medium
-    prompt: A leaky bucket limiter queues requests and releases one every 100 ms, the first at once. The queue is empty and has room for all, when 25 requests arrive together. When is the last one released?
-    answer: After 2.4 s
-    distractors: [After 0.1 s, After 2.5 s, At once]
-    explanation: The first leaves at 0 s and each later one 100 ms after the one before, so the 25th waits 24 intervals. A token bucket with 25 tokens would let them all through at once, which is the difference between the two.
-    lesson: rate-limiting
+    prompt: Staff browse a closed archive of 3,000 records that never changes, sorted by an indexed ID. The screen has numbered page buttons, and staff jump between pages in any order. Which way of paging meets this with the least extra work?
+    answer: "`LIMIT` and `OFFSET` computed from the page number"
+    distractors:
+      - A cursor holding the sort key of the last record seen
+      - A stored table of the first record ID on every page
+      - A database cursor held open for each staff member
+    explanation: An offset can go to any page directly, and its two weaknesses don't matter here, since 3,000 rows are cheap to step over and nothing shifts between requests. A last-seen cursor only leads to the next page.
+    lesson: api-design
   - id: rf-0851
     format: which_structure
     difficulty: easy

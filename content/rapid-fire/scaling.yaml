@@ -107,11 +107,15 @@ questions:
     explanation: One thread runs on one core at a time, so a single report takes about as long as before. More cores help only when the work is split, for example by running several reports at once, which raises throughput and not the speed of one.
     lesson: scaling
   - id: rf-0692
-    format: flashcard
+    format: multiple_choice
     difficulty: medium
-    prompt: Why do many sharded systems split their keys into far more logical shards than they have database servers, for example 1,024 logical shards on 8 servers?
-    answer: A key's logical shard never changes. To add a server you move some whole logical shards and update the small table that maps shards to servers.
-    explanation: With a hash taken directly modulo the number of servers, adding one changes the result for most keys. The extra level separates which shard a key belongs to from where that shard runs. It doesn't help with one key that is too busy.
+    prompt: A photo service hashes user IDs into 600 logical shards, spread evenly over 5 database servers. A sixth server is added. What has to move so that all six hold the same number of logical shards?
+    answer: 100 whole logical shards, 20 from each old server
+    distractors:
+      - 500 whole logical shards, as all are dealt out afresh
+      - 120 whole logical shards, all taken from one server
+      - Users from all 600 shards, as their hashes now change
+    explanation: Each server goes from 120 logical shards to 100, so 100 move to the new one. A user's logical shard depends on the hash and the number 600, neither of which changed. Only the table that maps shards to servers is updated.
     lesson: sharding
   - id: rf-0693
     format: multiple_choice
@@ -131,10 +135,10 @@ questions:
     prompt: Forty balancers each send every new request to the server with the lowest load, using load figures that are refreshed once a second. Servers then take turns being swamped. Which change fixes this while still steering requests away from busy servers?
     answer: Pick two servers at random and use the less loaded one
     distractors:
-      - Sort by the same figures and take turns from the top
+      - Always pick the second least loaded server by those figures
       - Always pick the least loaded, with a fixed tie-break
       - Pick one server at random and ignore the load figures
-    explanation: Between refreshes all 40 balancers see the same winner and pile onto it. Two random choices spread requests while still avoiding the busiest server. Plain random choice spreads them too, but it no longer steers away from busy servers.
+    explanation: Between refreshes all 40 balancers see the same winner and pile onto it. Two random choices spread requests while still avoiding the busiest server. The second least loaded is just as much the same server for everyone. Plain random choice spreads them too, but it no longer steers away from busy servers.
     lesson: load-balancing
   - id: rf-0695
     format: true_false

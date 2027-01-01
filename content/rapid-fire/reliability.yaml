@@ -98,13 +98,13 @@ questions:
   - id: rf-0890
     format: multiple_choice
     difficulty: medium
-    prompt: A nightly job sends invoices. Its alert fires when the job logs an error. One night the scheduler never starts it, and nobody is told. Which alert would catch this?
-    answer: No successful run has been recorded by the expected time
+    prompt: A weekly script renews a 90-day TLS certificate once under 30 days are left. Its only alert fires when the script logs an error. A server rebuild drops the scheduled task. Which alert would give warning before the certificate expires?
+    answer: The certificate that is served has under 20 days left
     distractors:
-      - The job has logged more than one error in the last hour
-      - The server that runs the job is above 80% CPU
-      - The job has taken longer than usual to finish
-    explanation: A job that doesn't run logs no errors and takes no time. Alert on the absence of the expected success, from something that doesn't depend on the job or its scheduler.
+      - The renewal script has logged errors on two runs in a row
+      - The last renewal run took much longer than its usual time
+      - The server's CPU stays high while the renewal script runs
+    explanation: A script that never runs logs nothing. Check the result that you need, from outside the machine that should produce it. With a threshold below 30 days, the alert stays quiet while renewal works.
     lesson: observability
   - id: rf-0891
     format: multiple_choice

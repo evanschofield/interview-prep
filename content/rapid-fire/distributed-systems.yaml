@@ -148,10 +148,10 @@ questions:
   - id: rf-0815
     format: multiple_choice
     difficulty: medium
-    prompt: A user reads a stranger's new comment. She refreshes, a different replica answers, and the comment is gone, although nobody deleted it. Which guarantee was broken?
+    prompt: An airline app tells a traveler that her gate is now B12. She refreshes, a different replica answers, and the app shows the earlier gate B7, although nobody changed it back. Which guarantee was broken?
     answer: Monotonic reads
     distractors: [Read your writes, Eventual consistency, Durability]
-    explanation: Having seen a value, the same client later saw an older state. Read your writes is about the client's own writes. Eventual consistency allows this, and the comment isn't lost, only missing on one replica.
+    explanation: Having seen a value, the same client later saw an older one. Read your writes covers only a client's own writes, and she changed nothing. Eventual consistency allows this, and B12 isn't lost, only missing on one replica.
     lesson: consistency-and-cap
   - id: rf-0816
     format: flashcard

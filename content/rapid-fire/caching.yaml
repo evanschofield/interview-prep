@@ -60,13 +60,13 @@ questions:
   - id: rf-0725
     format: multiple_choice
     difficulty: medium
-    prompt: A site publishes a page that links to a new image, and uploads the image a minute later. Afterward the origin serves the image correctly, yet some visitors still get "not found" from the delivery network. What is the likely cause?
-    answer: An edge cached the "not found" answer and still serves it
+    prompt: During a rolling release, a new page asks for `app.7d2.js`. The request reaches a server that isn't updated yet and gets "not found". A minute later every server has the file, yet some visitors still get "not found" from the delivery network. What is the likely cause?
+    answer: An edge stored the "not found" answer and still serves it
     distractors:
-      - The origin keeps refusing a path that it has refused before
-      - A delivery network learns of new files only once a day
-      - The image's cache key exists only after a purge of the page
-    explanation: A delivery network can store error answers for a while. A visitor who asked before the upload left that answer at the edge. Upload first and publish the link afterward, or purge the image path.
+      - Edges pick up new files from the origin only in timed batches
+      - The updated servers keep refusing a path that they once refused
+      - A new file name can't be fetched until the old one is purged
+    explanation: A delivery network can store error answers for a while, so one early miss is served to others. Put new files on all servers, or in shared storage, before any page links to them.
     lesson: content-delivery-networks
   - id: rf-0726
     format: flashcard
@@ -115,9 +115,9 @@ questions:
   - id: rf-0730
     format: true_false
     difficulty: medium
-    prompt: An LRU cache with room for 100 entries is read in a loop over the same 101 keys, always in the same order. After the first round, about 99% of the reads are hits. Give a reason.
+    prompt: A report reads the same 500 product rows in the same order, pass after pass, through an LRU cache that nothing else uses. Raising the cache from 400 rows to 450 makes some of these reads hit from the second pass on. Give a reason.
     answer: "false"
-    explanation: Every read asks for the key that was used longest ago, which is exactly the one that the previous miss just evicted. So every read misses. A policy that keeps any fixed set of 100 keys would do far better on this pattern.
+    explanation: Between two reads of one row, 499 other rows are read. That is more than 450, so each row is evicted before its next turn, just as with 400. Only room for all 500 changes the result, and then every later read hits.
     lesson: lru-cache
   - id: rf-0731
     format: multiple_choice

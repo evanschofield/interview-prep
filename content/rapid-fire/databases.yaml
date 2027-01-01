@@ -3,13 +3,13 @@ questions:
   - id: rf-0760
     format: multiple_choice
     difficulty: hard
-    prompt: A large PostgreSQL 18 table has one B-tree index on `(account_id, created_at)`. For which condition and order can PostgreSQL read just the matching index entries, already in the requested order, with no sort step?
-    answer: "`WHERE account_id = 5 ORDER BY created_at`"
+    prompt: A large PostgreSQL 18 table has one B-tree index on the integer columns `(account_id, created_ms)`. The planner may still choose another plan, for example when few rows match. For which condition and order can this index supply just the matching entries, already sorted as asked?
+    answer: "`WHERE account_id = 5 ORDER BY created_ms`"
     distractors:
-      - "`WHERE account_id IN (5, 9) ORDER BY created_at`"
-      - "`WHERE account_id > 5 ORDER BY created_at`"
-      - "`WHERE created_at > 100 ORDER BY created_at`"
-    explanation: With one value of `account_id`, its entries lie together, sorted by date. With two or more values, the dates are sorted only within each account, so the rows must be sorted again. A condition on the date alone doesn't give date order either.
+      - "`WHERE account_id IN (5, 9) ORDER BY created_ms`"
+      - "`WHERE account_id > 5 ORDER BY created_ms`"
+      - "`WHERE created_ms > 100 ORDER BY created_ms`"
+    explanation: With one value of `account_id`, its entries lie together, sorted by `created_ms`. With two or more values, the times are sorted only within each account, so the rows must be sorted again. A condition on `created_ms` alone doesn't give that order either.
     lesson: database-indexes
   - id: rf-0761
     format: multiple_choice
@@ -82,13 +82,10 @@ questions:
   - id: rf-0768
     format: multiple_choice
     difficulty: medium
-    prompt: A MySQL InnoDB table uses a random 36-character string as its primary key and has several secondary indexes. Why do those indexes grow larger than with a 4-byte integer key?
-    answer: Each entry stores the row's primary key
-    distractors:
-      - Each entry stores a copy of the whole row
-      - Each entry stores a file offset of the row
-      - Each index keeps its own copy of the table
-    explanation: An InnoDB secondary index points to a row by its primary key, which is then looked up in the table's own tree. So a long key is repeated in every index entry. Random keys also scatter inserts across the tree.
+    prompt: A MySQL InnoDB table has 50 million rows and 4 secondary indexes, none on a primary key column. Its primary key changes from `BINARY(16)` to an 8-byte `BIGINT`. About how much less key data do the secondary indexes hold in total, ignoring overhead?
+    answer: 1.6 GB
+    distractors: [400 MB, 3.2 GB, None]
+    explanation: Every secondary index entry holds the row's primary key, which is how InnoDB finds the row. Each entry shrinks by 8 bytes, and 50 million rows × 4 indexes × 8 bytes is 1.6 GB. The figure 400 MB counts only one index.
     lesson: database-indexes
   - id: rf-0769
     format: true_false
@@ -131,7 +128,7 @@ questions:
     answer: Reads from a global secondary index are eventually consistent
     distractors:
       - A successful write is kept only in memory until the next read
-      - A global secondary index is rebuilt once a day from the table
+      - A global secondary index is updated only when the item is next read
       - A query on an index returns only items older than one minute
     explanation: The index is updated after the table, usually very quickly, and you can't ask it for a strongly consistent read. If the next step must see the item, read the table by its primary key.
     lesson: choosing-a-database
