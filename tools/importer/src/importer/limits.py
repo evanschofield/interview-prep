@@ -236,11 +236,28 @@ def _keeps_relations(sentence: str, sizes: dict[str, int]) -> bool:
     return not (m and m[1] in sizes and m[2] in sizes and sizes[m[1]] != sizes[m[2]])
 
 
+_NODES = re.compile(
+    r"\b(?:at most|up to|(?:no|not) more than|(?:not |never )exceeds?) " + _N + r" nodes\b|"
+    r"\bnumber of nodes\b.*\b(?:at most|up to|(?:no|not) more than|(?:not |never )exceeds?) " + _N,
+    re.I,
+)
+
+
+def _keeps_nodes(sentence: str, args: list, types: list[dict]) -> bool:
+    """Whether the trees, linked lists and graphs have at most as many nodes as the sentence says."""
+    found = _NODES.search(sentence)
+    if not found:
+        return True
+    most = _number(found[1] or found[2])
+    shapes = [a for a, t in zip(args, types, strict=True) if t["kind"] in ("binary_tree", "linked_list", "map")]
+    return all(sum(x is not None for x in shape or []) <= most for shape in shapes)
+
+
 def allowed(args: list, types: list[dict], shown: list[str], text: list[str]) -> bool:
     """Whether a test keeps every promise about its input."""
     sizes = {n: len(a) for n, a in zip(shown, args, strict=True) if isinstance(a, (str, list))}
     for sentence in text:
-        if not _keeps_relations(sentence, sizes):
+        if not _keeps_relations(sentence, sizes) or not _keeps_nodes(sentence, args, types):
             return False
         for i in _targets(sentence, shown, types):
             if breaks(sentence, args[i], types[i]["kind"]):

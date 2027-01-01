@@ -71,3 +71,13 @@ def test_a_number_can_be_named_by_its_words():
     sentence = "The total number of work hours available in a day will be between 1 and 10^4."
     assert not limits.allowed([[1], 0], kinds, names, [sentence])
     assert limits.allowed([[1], 5], kinds, names, [sentence])
+
+
+@pytest.mark.parametrize(
+    "sentence", ["The tree can have up to 2 nodes.", "The number of nodes in the tree is at most `2`."]
+)
+def test_trees_and_graphs_keep_the_number_of_nodes(sentence):
+    tree, graph = {"kind": "binary_tree"}, {"kind": "map", "key": STRING, "value": WORDS}
+    assert limits.allowed([[1, None, 2]], [tree], ["root"], [sentence])
+    assert not limits.allowed([[1, 2, 3]], [tree], ["root"], [sentence])
+    assert not limits.allowed([[["a", []], ["b", []], ["c", []]]], [graph], ["graph"], [sentence])
