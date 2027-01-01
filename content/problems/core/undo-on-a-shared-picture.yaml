@@ -90,7 +90,7 @@ tests:
           - { kind: ints, count: 200000, min: -6, max: 6 }
     expected: [197527, 199398, 199409, 199633, 199639, 199663, 199715, 199829, 199869, 199881, 199882, 199893, 199897, 199909, 199913, 199914, 199915, 199919, 199942, 199961, 199978, 199984, 199986, 199993, 199994, 199995, 199996, 199999]
 comparator: { kind: exact }
-limits: { time_ms: 250, memory_mb: 256 }
+limits: { time_ms: 150, memory_mb: 256 }
 tutor_notes:
   key_insight: The newest stroke in the whole picture is also the newest stroke of the child who painted it. So a teacher's undo always removes the newest item of both groups, the whole picture and the strokes of this child. A child's undo can take a stroke out of the middle of the picture, and it is enough to note this and to skip the stroke later.
   common_mistakes:
