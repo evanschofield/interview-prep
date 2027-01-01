@@ -1,0 +1,340 @@
+schema_version: 1
+id: core-0088
+slug: bell-in-the-flood-museum
+title: The bell in the flood museum
+difficulty: hard
+topics: [stacks, binary-search]
+patterns: [monotonic-stack, binary-lifting]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A museum shows short films about the river of the town. The list `levels` contains the water level of the river in centimeters, one value for each day.
+
+  Each item of `films` is a pair `[first, last]`. The film shows the days from `first` to `last` one after another, including both. A bell rings during the film:
+
+  - It rings on the first day of the film.
+  - After that, it rings on each day on which the level is at least `rise` centimeters higher than on the day on which the bell rang last in this film.
+
+  Every film is shown once. Return how often the bell rings in all films together.
+examples:
+  - test_id: two-films
+    explanation: "The first film shows all days. The bell rings at the levels 10, 14 and 19. The level 12 is only 2 higher than 10, and 16 is only 2 higher than 14. In the second film, it rings at 12 and 16."
+  - test_id: water-falls
+    explanation: The level after the first day is never higher than on the first day, so the bell rings only once.
+  - test_id: slow-rise
+    explanation: "The level rises by only 1 each day, but the bell compares it with the last ring. It rings at 1, 4 and 7."
+constraints:
+  - "`1 <= levels.length <= 100000`"
+  - "`0 <= levels[i] <= 1000000000`"
+  - "`1 <= rise <= 1000000000`"
+  - "`0 <= films.length <= 100000`"
+  - "`0 <= first <= last < levels.length` for each film"
+signature:
+  kind: function
+  name: bellRings
+  params:
+    - { name: levels, type: { kind: list, of: { kind: int } } }
+    - { name: rise, type: { kind: int } }
+    - { name: films, type: { kind: list, of: { kind: list, of: { kind: int } } } }
+  returns: { kind: long }
+tests:
+  - { id: two-films, visibility: sample, args: [[10, 12, 14, 9, 16, 19], 4, [[0, 5], [1, 4]]], expected: 5 }
+  - { id: water-falls, visibility: sample, args: [[8, 6, 8, 3], 1, [[0, 3]]], expected: 1 }
+  - { id: slow-rise, visibility: sample, args: [[1, 2, 3, 4, 5, 6, 7, 8], 3, [[0, 7]]], expected: 3 }
+  - { id: no-films, visibility: hidden, purpose: Smallest input, args: [[5], 1, []], expected: 0 }
+  - { id: one-day, visibility: hidden, args: [[0], 1000000000, [[0, 0]]], expected: 1 }
+  - { id: one-day-films, visibility: hidden, purpose: The bell rings once in a film with one day, args: [[1, 5, 9], 1, [[0, 0], [1, 1], [2, 2], [1, 1]]], expected: 4 }
+  - { id: exactly-the-rise, visibility: hidden, purpose: "Fails code that rings only if the level is more than `rise` higher", args: [[3, 8, 12, 17], 5, [[0, 3]]], expected: 3 }
+  - { id: ring-on-the-last-day, visibility: hidden, purpose: Fails code that ignores the last day of a film, args: [[1, 2, 9], 4, [[0, 2], [1, 2]]], expected: 4 }
+  - { id: ring-after-the-film, visibility: hidden, purpose: Fails code that counts a ring after the last day, args: [[1, 2, 9, 20], 4, [[0, 1], [0, 2]]], expected: 3 }
+  - { id: falls-do-not-count, visibility: hidden, purpose: "Fails code that compares with the lowest level or with the day before, instead of the last ring", args: [[10, 2, 9, 13, 1, 14, 15], 5, [[0, 6]]], expected: 2 }
+  - { id: record-too-small, visibility: hidden, purpose: "Fails code that counts new highest levels without looking at `rise`", args: [[10, 11, 12, 13, 20], 5, [[0, 4]]], expected: 2 }
+  - { id: next-higher-day-is-not-enough, visibility: hidden, purpose: "The next higher day of the first day isn't high enough, and a day after it is", args: [[5, 6, 4, 8, 7, 11], 3, [[0, 5], [1, 5], [2, 5], [4, 5]]], expected: 10 }
+  - { id: films-with-different-starts, visibility: hidden, purpose: "Fails code that uses the rings of one film for all other films", args: [[0, 3, 5, 8, 10, 13], 5, [[0, 5], [1, 5], [2, 5], [3, 5], [4, 5]]], expected: 11 }
+  - { id: same-film-again, visibility: hidden, purpose: Each film in the list counts, args: [[1, 4, 9], 3, [[0, 2], [0, 2], [0, 2]]], expected: 9 }
+  - { id: equal-levels, visibility: hidden, args: [[7, 7, 7, 8, 8, 8, 7], 1, [[0, 6], [3, 6], [2, 5]]], expected: 5 }
+  - { id: huge-numbers, visibility: hidden, purpose: "The level plus the rise is close to the largest 32-bit number", args: [[999999999, 0, 1000000000, 1000000000], 1000000000, [[0, 3], [1, 3]]], expected: 3 }
+  - { id: seven-rings, visibility: hidden, purpose: "The number of rings after the first one has several binary digits", args: [[1, 2, 3, 4, 5, 6, 7, 6, 8], 1, [[0, 8], [0, 7], [0, 6], [0, 5], [0, 4], [2, 8]]], expected: 39 }
+  - id: large-long-films
+    visibility: hidden
+    purpose: "The bell rings on many days of long films, so going from day to day or from ring to ring is too slow, and the total doesn't fit in 32 bits"
+    generator:
+      name: compose
+      params:
+        seed: 8801
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 1000000000, order: ascending, distinct: true }
+          - { kind: value, value: 2000 }
+          - { kind: list, count: 100000, of: { kind: concat, parts: [{ kind: ints, count: 1, min: 0, max: 2000 }, { kind: ints, count: 1, min: 97000, max: 99999 }] } }
+    expected: 8121957486
+  - id: large-random-levels
+    visibility: hidden
+    purpose: The bell rings rarely in long films
+    generator:
+      name: compose
+      params:
+        seed: 8802
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 1000000000 }
+          - { kind: value, value: 100000 }
+          - { kind: intervals, count: 100000, min: 0, max: 30000, max_length: 69999 }
+    expected: 954863
+  - id: large-waves
+    visibility: hidden
+    purpose: The level rises slowly in several long waves
+    generator:
+      name: compose
+      params:
+        seed: 8803
+        args:
+          - kind: concat
+            parts:
+              - { kind: ints, count: 30000, min: 0, max: 40000, order: ascending }
+              - { kind: ints, count: 20000, min: 0, max: 40000, order: descending }
+              - { kind: ints, count: 40000, min: 20000, max: 90000, order: ascending }
+              - { kind: ints, count: 10000, min: 0, max: 200000, order: ascending }
+          - { kind: value, value: 3 }
+          - { kind: intervals, count: 100000, min: 0, max: 60000, max_length: 39999 }
+    expected: 467800372
+comparator: { kind: exact }
+limits: { time_ms: 500, memory_mb: 256 }
+tutor_notes:
+  key_insight: "After the bell has rung on a certain day, the next ring depends only on this day and not on the film. So there is one fixed next day for each day, which can be found among the days that are higher than everything between. As these steps are the same for all films, many of them can be combined into larger steps in advance."
+  common_mistakes:
+    - Comparing the level with the day before or with the highest level so far, although the last ring counts.
+    - Assuming that the next higher day is the day of the next ring, although it may be less than the rise higher.
+    - Following the rings one by one for each film, which is slow if the bell rings on most days.
+    - Forgetting the ring on the first day, or counting a ring after the last day of the film.
+    - Adding up the rings of all films in 32 bits.
+  hints:
+    - Read again with which day the bell compares the level. If you know that it rang on day 7, does it matter for the rest of the film on which day the film started?
+    - You could watch every film day by day. How many days are that for many long films, and which part of the work is done again for each film?
+    - "Two questions can be answered before you look at any film: which day follows after a ring on a given day, and where are you after a larger number of rings? For the first one, think about which later days can never be an answer because an earlier day is at least as high."
+    - "Going from the last day to the first, a stack in which the levels are sorted allows a binary search for the first question. For the second one, a table with steps of 1, 2, 4, 8 and more rings helps."
+    - "Take the levels 4, 6, 5, 9, 7, 13 and the rise 3. Write under each day the day of the next ring, if there is one. Then write under each day where you are after two rings, using only the first row. Which of the two rows do you use for a film from the first to the last day?"
+solutions:
+  - name: Watch every film
+    explanation: "For each film, go through its days and remember the level at the last ring. Whenever the level is at least `rise` higher, count a ring and remember the new level."
+    time_complexity: O(q * n)
+    space_complexity: O(1)
+    trade_offs: It does exactly what the statement says and needs no preparation. For q long films over n days, it reads the same days again and again.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def bell_rings(self, levels: list[int], rise: int, films: list[list[int]]) -> int:
+                rings = 0
+                for first, last in films:
+                    rings += 1
+                    last_ring = levels[first]
+                    for day in range(first + 1, last + 1):
+                        if levels[day] - last_ring >= rise:
+                            rings += 1
+                            last_ring = levels[day]
+                return rings
+      java: |
+        class Solution {
+            public long bellRings(int[] levels, int rise, int[][] films) {
+                long rings = 0;
+                for (int[] film : films) {
+                    rings++;
+                    int lastRing = levels[film[0]];
+                    for (int day = film[0] + 1; day <= film[1]; day++) {
+                        if (levels[day] - lastRing >= rise) {
+                            rings++;
+                            lastRing = levels[day];
+                        }
+                    }
+                }
+                return rings;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long bellRings(std::vector<int>& levels, int rise, std::vector<std::vector<int>>& films) {
+                long long rings = 0;
+                for (const auto& film : films) {
+                    rings++;
+                    int lastRing = levels[film[0]];
+                    for (int day = film[0] + 1; day <= film[1]; day++) {
+                        if (levels[day] - lastRing >= rise) {
+                            rings++;
+                            lastRing = levels[day];
+                        }
+                    }
+                }
+                return rings;
+            }
+        };
+      typescript: |
+        export function bellRings(levels: number[], rise: number, films: number[][]): bigint {
+          let rings = 0;
+          for (const [first, last] of films) {
+            rings++;
+            let lastRing = levels[first!]!;
+            for (let day = first! + 1; day <= last!; day++) {
+              if (levels[day]! - lastRing >= rise) {
+                rings++;
+                lastRing = levels[day]!;
+              }
+            }
+          }
+          return BigInt(rings);
+        }
+  - name: Next ring from a stack, then steps of doubled length
+    explanation: "First, find for each day the day of the next ring. Go from the last day to the first and keep a stack of the later days that are higher than all days between. Their levels grow from the top to the bottom. The next ring is on the day nearest to the top whose level is high enough, and a binary search finds it. Then remove the days that are not higher than the current one and put the current day on the stack. Second, build a table: the day after 2 rings follows from two steps of 1, the day after 4 rings from two steps of 2, and so on. For each film, start on the first day and try the steps from the largest to the smallest. Take a step if it doesn't lead past the last day, and add its number of rings."
+    time_complexity: O((n + q) log n)
+    space_complexity: O(n log n)
+    trade_offs: Both parts take a logarithmic number of steps for each of the n days and q films, no matter how often the bell rings. The table needs about 17 numbers for each day. It could be avoided by sorting the films and answering them in a suitable order, but this is harder to write.
+    code:
+      python: |
+        class Solution:
+            def bell_rings(self, levels: list[int], rise: int, films: list[list[int]]) -> int:
+                n = len(levels)
+                following = [n] * (n + 1)  # n means that the bell doesn't ring again
+                higher = []  # days whose levels fall from the bottom to the top
+                for day in range(n - 1, -1, -1):
+                    low, high = 0, len(higher)
+                    while low < high:
+                        middle = (low + high) // 2
+                        if levels[higher[middle]] >= levels[day] + rise:
+                            low = middle + 1
+                        else:
+                            high = middle
+                    if low > 0:
+                        following[day] = higher[low - 1]
+                    while higher and levels[higher[-1]] <= levels[day]:
+                        higher.pop()
+                    higher.append(day)
+
+                steps = [following]
+                while 2 ** len(steps) < n:
+                    half = steps[-1]
+                    steps.append([half[day] for day in half])
+
+                rings = len(films)
+                sizes = [(2**k, steps[k]) for k in range(len(steps) - 1, -1, -1)]
+                for day, last in films:
+                    for size, step in sizes:
+                        if step[day] <= last:
+                            day = step[day]
+                            rings += size
+                return rings
+      java: |
+        class Solution {
+            public long bellRings(int[] levels, int rise, int[][] films) {
+                int n = levels.length;
+                int[] following = new int[n + 1];
+                following[n] = n; // n means that the bell doesn't ring again
+                int[] higher = new int[n]; // days whose levels fall from the bottom to the top
+                int size = 0;
+                for (int day = n - 1; day >= 0; day--) {
+                    int low = 0;
+                    int high = size;
+                    while (low < high) {
+                        int middle = (low + high) / 2;
+                        if (levels[higher[middle]] - levels[day] >= rise) low = middle + 1;
+                        else high = middle;
+                    }
+                    following[day] = low > 0 ? higher[low - 1] : n;
+                    while (size > 0 && levels[higher[size - 1]] <= levels[day]) size--;
+                    higher[size++] = day;
+                }
+
+                List<int[]> steps = new ArrayList<>();
+                steps.add(following);
+                while (1 << steps.size() < n) {
+                    int[] half = steps.getLast();
+                    int[] step = new int[n + 1];
+                    for (int day = 0; day <= n; day++) step[day] = half[half[day]];
+                    steps.add(step);
+                }
+
+                long rings = films.length;
+                for (int[] film : films) {
+                    int day = film[0];
+                    for (int k = steps.size() - 1; k >= 0; k--) {
+                        int target = steps.get(k)[day];
+                        if (target <= film[1]) {
+                            day = target;
+                            rings += 1 << k;
+                        }
+                    }
+                }
+                return rings;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long bellRings(std::vector<int>& levels, int rise, std::vector<std::vector<int>>& films) {
+                int n = std::ssize(levels);
+                std::vector<int> following(n + 1, n); // n means that the bell doesn't ring again
+                std::vector<int> higher; // days whose levels fall from the bottom to the top
+                for (int day = n - 1; day >= 0; day--) {
+                    auto tooLow = std::ranges::partition_point(
+                        higher, [&](int later) { return levels[later] - levels[day] >= rise; });
+                    if (tooLow != higher.begin()) following[day] = *std::prev(tooLow);
+                    while (!higher.empty() && levels[higher.back()] <= levels[day]) higher.pop_back();
+                    higher.push_back(day);
+                }
+
+                std::vector<std::vector<int>> steps{following};
+                while ((1 << steps.size()) < n) {
+                    const auto& half = steps.back();
+                    std::vector<int> step(n + 1);
+                    for (int day = 0; day <= n; day++) step[day] = half[half[day]];
+                    steps.push_back(std::move(step));
+                }
+
+                long long rings = std::ssize(films);
+                for (const auto& film : films) {
+                    int day = film[0];
+                    for (int k = std::ssize(steps) - 1; k >= 0; k--) {
+                        if (steps[k][day] <= film[1]) {
+                            day = steps[k][day];
+                            rings += 1 << k;
+                        }
+                    }
+                }
+                return rings;
+            }
+        };
+      typescript: |
+        export function bellRings(levels: number[], rise: number, films: number[][]): bigint {
+          const n = levels.length;
+          const following = new Int32Array(n + 1).fill(n); // n means that the bell doesn't ring again
+          const higher: number[] = []; // days whose levels fall from the bottom to the top
+          for (let day = n - 1; day >= 0; day--) {
+            let low = 0;
+            let high = higher.length;
+            while (low < high) {
+              const middle = (low + high) >> 1;
+              if (levels[higher[middle]!]! >= levels[day]! + rise) low = middle + 1;
+              else high = middle;
+            }
+            if (low > 0) following[day] = higher[low - 1]!;
+            while (higher.length > 0 && levels[higher[higher.length - 1]!]! <= levels[day]!) higher.pop();
+            higher.push(day);
+          }
+
+          const steps = [following];
+          while (2 ** steps.length < n) {
+            const half = steps[steps.length - 1]!;
+            steps.push(half.map((day) => half[day]!));
+          }
+
+          let rings = films.length;
+          for (const [first, last] of films) {
+            let day = first!;
+            for (let k = steps.length - 1; k >= 0; k--) {
+              const target = steps[k]![day]!;
+              if (target <= last!) {
+                day = target;
+                rings += 2 ** k;
+              }
+            }
+          }
+          return BigInt(rings);
+        }

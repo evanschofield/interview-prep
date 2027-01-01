@@ -1,0 +1,251 @@
+schema_version: 1
+id: core-0345
+slug: fuses-for-the-pump
+title: Fuses for the pump
+difficulty: medium
+topics: [bit-manipulation, dp-1d]
+patterns: [subsets-as-bits, subset-propagation]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  An old ship has a box with `count` fuses and a water pump. The pump needs some of the fuses, but the plan is lost. The pump runs exactly when all fuses that it needs are in the box. Other fuses make no difference. It is also possible that the pump needs none of the fuses and always runs.
+
+  The engineer has made tests. In each test, some fuses were in the box and all others were taken out. A set of fuses is written as one number, in which bit `f` stands for fuse `f`. Bit `0` is the lowest bit. For example, `5` is `101` in binary and stands for the fuses 0 and 2.
+
+  - Each number in `worked` is the set of fuses that were in the box in a test in which the pump ran.
+  - Each number in `failed` is the set of fuses that were in the box in a test in which the pump didn't run.
+
+  Return how many different sets of needed fuses agree with the results of all tests. If the results contradict each other, this number is `0`.
+examples:
+  - test_id: three-fuses
+    explanation: "The pump ran with the fuses 0 and 1, so it can't need fuse 2. It didn't run with only fuse 0, so it needs more than that. The sets {1} and {0, 1} are possible."
+  - test_id: no-tests
+    explanation: Each of the four sets of two fuses is possible, including the empty one.
+  - test_id: contradiction
+    explanation: "The pump ran with only fuse 0, so it needs at most this fuse. But then it must also run with the fuses 0 and 1."
+constraints:
+  - "`1 <= count <= 18`"
+  - "`0 <= worked.length, failed.length <= 200000`"
+  - "`0 <= worked[i], failed[i] < 2^count`"
+  - The same set can occur several times.
+signature:
+  kind: function
+  name: possibleNeeds
+  params:
+    - { name: count, type: { kind: int } }
+    - { name: worked, type: { kind: list, of: { kind: int } } }
+    - { name: failed, type: { kind: list, of: { kind: int } } }
+  returns: { kind: int }
+tests:
+  - { id: three-fuses, visibility: sample, args: [3, [3], [1]], expected: 2 }
+  - { id: no-tests, visibility: sample, args: [2, [], []], expected: 4 }
+  - { id: contradiction, visibility: sample, args: [2, [1], [3]], expected: 0 }
+  - { id: one-fuse, visibility: hidden, purpose: Smallest box, args: [1, [], [0]], expected: 1 }
+  - { id: runs-without-fuses, visibility: hidden, purpose: "The pump needs nothing, and the empty set counts", args: [4, [0], []], expected: 1 }
+  - { id: fails-with-all-fuses, visibility: hidden, purpose: "No set of needed fuses can explain a pump that doesn't run with all fuses", args: [3, [], [7]], expected: 0 }
+  - { id: fails-with-none, visibility: hidden, purpose: "Only the empty set is ruled out", args: [3, [], [0]], expected: 7 }
+  - { id: several-that-worked, visibility: hidden, purpose: "Fails code that combines the working tests instead of keeping only the common fuses", args: [4, [7, 11, 14], []], expected: 2 }
+  - { id: overlapping-failures, visibility: hidden, purpose: "Fails code that subtracts the sets that each failed test rules out, because some are ruled out twice", args: [4, [], [3, 6, 12]], expected: 8 }
+  - { id: smaller-sets-fail-too, visibility: hidden, purpose: "Fails code that rules out only the exact set of a failed test", args: [3, [], [6]], expected: 4 }
+  - { id: same-test-again, visibility: hidden, purpose: "Repeated tests change nothing", args: [3, [5, 5], [1, 1, 1]], expected: 2 }
+  - { id: fuse-outside-the-possible-ones, visibility: hidden, purpose: "The failed tests contain fuses that the pump can't need", args: [5, [7], [25, 26, 28]], expected: 4 }
+  - { id: each-pair-fails, visibility: hidden, purpose: "All single fuses and all pairs are ruled out", args: [4, [], [3, 5, 9, 6, 10, 12]], expected: 5 }
+  - { id: only-all-fuses, visibility: hidden, purpose: "Only the full set is left", args: [4, [], [7, 11, 13, 14]], expected: 1 }
+  - { id: contradiction-from-two-tests, visibility: hidden, purpose: "Each working test alone agrees with the failed one, but both together don't", args: [3, [3, 6], [2]], expected: 0 }
+  - { id: same-set-worked-and-failed, visibility: hidden, purpose: Direct contradiction, args: [5, [21], [21]], expected: 0 }
+  - { id: eighteen-fuses, visibility: hidden, purpose: "The largest box without any tests", args: [18, [], []], expected: 262144 }
+  - { id: highest-fuse, visibility: hidden, purpose: "Fails code that forgets the last fuse", args: [18, [262143, 131075], [131072, 3]], expected: 3 }
+  - id: large-many-failures
+    visibility: hidden
+    purpose: "Comparing every possible set with every failed test is too slow"
+    generator:
+      name: compose
+      params:
+        seed: 34501
+        args:
+          - { kind: value, value: 18 }
+          - { kind: value, value: [262143] }
+          - { kind: ints, count: 130000, min: 0, max: 131071, distinct: true }
+    expected: 131072
+  - id: large-small-failures
+    visibility: hidden
+    purpose: "Most sets stay possible, and the failed tests are all different"
+    generator:
+      name: compose
+      params:
+        seed: 34502
+        args:
+          - { kind: value, value: 18 }
+          - { kind: value, value: [] }
+          - { kind: ints, count: 60000, min: 0, max: 65535, distinct: true }
+    expected: 196608
+  - id: large-both-kinds
+    visibility: hidden
+    purpose: "Many tests of both kinds"
+    generator:
+      name: compose
+      params:
+        seed: 34503
+        args:
+          - { kind: value, value: 18 }
+          - { kind: ints, count: 200000, min: 245760, max: 262143 }
+          - { kind: ints, count: 200000, min: 0, max: 241663 }
+    expected: 1
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: A test in which the pump didn't run rules out the set of fuses in the box and everything smaller. There are at most 2^18 sets, so it is enough to mark each failed set once and to pass the mark on to the sets with one fuse less.
+  common_mistakes:
+    - Ruling out only the exact set of a failed test and forgetting its smaller sets.
+    - Adding up how many sets each failed test rules out, although the same set can be ruled out several times.
+    - Keeping all fuses that appeared in some working test, instead of those that were present in all of them.
+    - Forgetting the empty set of needed fuses.
+  hints:
+    - The tests describe what was in the box, but you count what the pump needs. What does a working test say about a fuse that was not in the box?
+    - You could go through all sets of fuses and compare each one with all tests. How many comparisons are that for 18 fuses and 200000 tests?
+    - If a set of needed fuses is impossible because of a failed test, what do you know about the same set with one fuse less?
+    - Every set is a number below 2^count, so one list can hold a mark for each of them. Think about an order of work in which each mark has to travel only to direct neighbors.
+    - "Take three fuses and a failed test with the fuses 1 and 2. Write all eight sets as binary numbers, from 111 down to 000. Mark the failed one. Then draw an arrow from each set to the sets with exactly one fuse less, and see which sets can be reached from the marked one."
+solutions:
+  - name: Compare every set with every test
+    explanation: "The needed fuses must be present in every working test, so first find the fuses that all of these have in common. Then go through all sets of fuses. Skip a set that contains any other fuse. Otherwise, compare it with the failed tests. If all its fuses were in the box in a failed test, the pump should have run, so the set is impossible. Count the sets that are left."
+    time_complexity: O(w + 2^c * f)
+    space_complexity: O(1)
+    trade_offs: It needs no extra memory. The w working tests are handled once, but a possible set is compared with all f failed tests. With c = 18 fuses, this can be more than ten billion comparisons.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def possible_needs(self, count: int, worked: list[int], failed: list[int]) -> int:
+                common = (1 << count) - 1
+                for present in worked:
+                    common &= present
+                possible = 0
+                for needed in range(1 << count):
+                    if needed & ~common == 0 and all(needed & ~present for present in failed):
+                        possible += 1
+                return possible
+      java: |
+        class Solution {
+            public int possibleNeeds(int count, int[] worked, int[] failed) {
+                int common = (1 << count) - 1;
+                for (int present : worked) common &= present;
+                int possible = 0;
+                for (int needed = 0; needed < 1 << count; needed++) {
+                    boolean agrees = (needed & ~common) == 0;
+                    for (int i = 0; i < failed.length && agrees; i++) {
+                        agrees = (needed & ~failed[i]) != 0;
+                    }
+                    if (agrees) possible++;
+                }
+                return possible;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int possibleNeeds(int count, std::vector<int>& worked, std::vector<int>& failed) {
+                int common = (1 << count) - 1;
+                for (int present : worked) common &= present;
+                int possible = 0;
+                for (int needed = 0; needed < 1 << count; needed++) {
+                    bool agrees = (needed & ~common) == 0;
+                    for (std::size_t i = 0; i < failed.size() && agrees; i++) {
+                        agrees = (needed & ~failed[i]) != 0;
+                    }
+                    possible += agrees;
+                }
+                return possible;
+            }
+        };
+      typescript: |
+        export function possibleNeeds(count: number, worked: number[], failed: number[]): number {
+          let common = (1 << count) - 1;
+          for (const present of worked) common &= present;
+          let possible = 0;
+          for (let needed = 0; needed < 1 << count; needed++) {
+            if ((needed & ~common) === 0 && failed.every((present) => (needed & ~present) !== 0)) possible++;
+          }
+          return possible;
+        }
+  - name: Pass the marks on to smaller sets
+    explanation: "Keep one mark for each of the 2^c sets and mark the sets of the failed tests. Then go through the sets from the largest number to the smallest. If a set is marked, mark all sets that have exactly one fuse less. Removing a fuse makes the number smaller, so a set has received all its marks before its turn comes. In this way, a mark reaches every smaller set. At the end, count the sets that have no mark and contain only fuses that were present in all working tests."
+    time_complexity: O(w + f + c * 2^c)
+    space_complexity: O(2^c)
+    trade_offs: The w + f tests are read only once, so their number hardly matters. It needs a mark for each of the 2^c sets, which is fine for c = 18 fuses but not for 30.
+    code:
+      python: |
+        class Solution:
+            def possible_needs(self, count: int, worked: list[int], failed: list[int]) -> int:
+                common = (1 << count) - 1
+                for present in worked:
+                    common &= present
+                impossible = bytearray(1 << count)
+                for present in failed:
+                    impossible[present] = 1
+
+                possible = 0
+                fuses = [1 << f for f in range(count)]
+                for needed in range((1 << count) - 1, -1, -1):
+                    if impossible[needed]:
+                        for fuse in fuses:
+                            impossible[needed & ~fuse] = 1
+                    elif needed & ~common == 0:
+                        possible += 1
+                return possible
+      java: |
+        class Solution {
+            public int possibleNeeds(int count, int[] worked, int[] failed) {
+                int common = (1 << count) - 1;
+                for (int present : worked) common &= present;
+                boolean[] impossible = new boolean[1 << count];
+                for (int present : failed) impossible[present] = true;
+
+                int possible = 0;
+                for (int needed = (1 << count) - 1; needed >= 0; needed--) {
+                    if (impossible[needed]) {
+                        for (int fuse = 0; fuse < count; fuse++) impossible[needed & ~(1 << fuse)] = true;
+                    } else if ((needed & ~common) == 0) {
+                        possible++;
+                    }
+                }
+                return possible;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int possibleNeeds(int count, std::vector<int>& worked, std::vector<int>& failed) {
+                int common = (1 << count) - 1;
+                for (int present : worked) common &= present;
+                std::vector<char> impossible(1 << count, false);
+                for (int present : failed) impossible[present] = true;
+
+                int possible = 0;
+                for (int needed = (1 << count) - 1; needed >= 0; needed--) {
+                    if (impossible[needed]) {
+                        for (int fuse = 0; fuse < count; fuse++) impossible[needed & ~(1 << fuse)] = true;
+                    } else if ((needed & ~common) == 0) {
+                        possible++;
+                    }
+                }
+                return possible;
+            }
+        };
+      typescript: |
+        export function possibleNeeds(count: number, worked: number[], failed: number[]): number {
+          let common = (1 << count) - 1;
+          for (const present of worked) common &= present;
+          const impossible = new Uint8Array(1 << count);
+          for (const present of failed) impossible[present] = 1;
+
+          let possible = 0;
+          for (let needed = (1 << count) - 1; needed >= 0; needed--) {
+            if (impossible[needed]) {
+              for (let fuse = 0; fuse < count; fuse++) impossible[needed & ~(1 << fuse)] = 1;
+            } else if ((needed & ~common) === 0) {
+              possible++;
+            }
+          }
+          return possible;
+        }

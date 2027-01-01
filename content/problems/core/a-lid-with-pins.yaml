@@ -1,0 +1,183 @@
+schema_version: 1
+id: core-0343
+slug: a-lid-with-pins
+title: A lid with pins
+difficulty: easy
+topics: [bit-manipulation]
+patterns: [bit-mask, rotation]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A round box has `size` positions on its rim, like the hours on a clock. They are numbered clockwise from `0` to `size - 1`, and after the last position comes position `0` again. Some positions of the rim have a hole. The lid has the same positions, and some of them have a pin on the lower side.
+
+  The lid closes only if each pin goes into a hole. Holes without a pin are no problem.
+
+  Pins and holes are written as numbers. Bit `p` of `pins` is `1` if the lid has a pin above position `p` at the moment. Bit `p` of `holes` is `1` if the rim has a hole at position `p`. Bit `0` is the lowest bit. For example, `6` is `110` in binary and stands for the positions 1 and 2.
+
+  You can turn the lid clockwise. One step moves each pin to the next position, so a pin above position `p` is above position `p + 1` afterward, and a pin above position `size - 1` is above position `0`.
+
+  Return the smallest number of steps after which the lid closes. If it never closes, return `-1`.
+examples:
+  - test_id: two-steps
+    explanation: "The pins are above the positions 0 and 1, and the holes are at 0, 2 and 3. After one step, the pins are above 1 and 2, and position 1 has no hole. After two steps, they are above 2 and 3."
+  - test_id: over-the-end
+    explanation: "The pins start above the positions 3 and 4. After two steps, they are above 0 and 1, where the holes are."
+  - test_id: wrong-distance
+    explanation: The pins are next to each other, but the holes are not.
+constraints:
+  - "`1 <= size <= 30`"
+  - "`0 <= pins, holes < 2^size`"
+signature:
+  kind: function
+  name: stepsToClose
+  params:
+    - { name: size, type: { kind: int } }
+    - { name: pins, type: { kind: int } }
+    - { name: holes, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: two-steps, visibility: sample, args: [5, 3, 13], expected: 2 }
+  - { id: over-the-end, visibility: sample, args: [5, 24, 3], expected: 2 }
+  - { id: wrong-distance, visibility: sample, args: [6, 3, 21], expected: -1 }
+  - { id: one-position, visibility: hidden, purpose: Smallest box, args: [1, 1, 1], expected: 0 }
+  - { id: one-position-without-hole, visibility: hidden, args: [1, 1, 0], expected: -1 }
+  - { id: no-pins, visibility: hidden, purpose: "A lid without pins always closes, even if there are no holes", args: [7, 0, 0], expected: 0 }
+  - { id: no-holes, visibility: hidden, args: [7, 4, 0], expected: -1 }
+  - { id: closes-at-once, visibility: hidden, purpose: Fails code that turns the lid before it looks, args: [4, 5, 5], expected: 0 }
+  - { id: more-holes-than-pins, visibility: hidden, purpose: Fails code that needs the same number of pins and holes, args: [8, 9, 220], expected: 3 }
+  - { id: more-pins-than-holes, visibility: hidden, purpose: "Fails code that checks if each hole has a pin, and not the other way around", args: [6, 7, 24], expected: -1 }
+  - { id: clockwise-only, visibility: hidden, purpose: Fails code that turns the lid in the other direction, args: [8, 4, 2], expected: 7 }
+  - { id: one-pin-crosses-the-end, visibility: hidden, purpose: "Fails code that loses a pin when it moves past the last position", args: [6, 34, 33], expected: -1 }
+  - { id: both-sides-of-the-end, visibility: hidden, purpose: "The pins end up on both sides of position 0", args: [6, 7, 35], expected: 5 }
+  - { id: last-possible-step, visibility: hidden, purpose: Fails code that stops one step too early, args: [10, 1, 512], expected: 9 }
+  - { id: smallest-of-several, visibility: hidden, purpose: Fails code that returns the last fitting step, args: [9, 1, 292], expected: 2 }
+  - { id: thirty-positions, visibility: hidden, purpose: "Fails code that keeps pins above positions that don't exist when the numbers get long", args: [30, 805306369, 7], expected: 2 }
+  - { id: thirty-positions-full, visibility: hidden, purpose: "Every step fails because one hole is missing", args: [30, 1073741823, 1073741822], expected: -1 }
+  - { id: thirty-positions-last-step, visibility: hidden, args: [30, 715827883, 894784853], expected: 29 }
+  - { id: size-is-not-a-power-of-two, visibility: hidden, purpose: "Fails code that always turns around 32 positions", args: [11, 1041, 1164], expected: 3 }
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: All pins move together, so there are only as many different situations as positions. Turning the lid is a shift of the whole number in which the part that falls out at the top comes back at the bottom, and the lid closes when no pin is left at a place without a hole.
+  common_mistakes:
+    - Losing the pins that move past the last position instead of bringing them back at position 0.
+    - Keeping bits above the last position, so that a pin seems to be at a place that doesn't exist.
+    - Checking that every hole has a pin, although only the pins need a partner.
+    - Trying the turns before looking at the lid as it is.
+    - Turning in the wrong direction, because the lowest bit stands on the right in binary.
+  hints:
+    - Read again which of the two parts may have something left over. Is a hole without a pin a problem? And a pin without a hole?
+    - You could write the positions of all pins in a list and add the same number to each of them. What must happen to a position that gets too large, and how many different turns are worth trying?
+    - Write the pins as a row of binary digits and move the lid by one step. What happens to most of the digits, and which one is different?
+    - "Numbers can do this for all pins at once: one operation moves the digits, and others separate the digits that left the allowed range. A combination of `and` and `not` can then tell if something has no partner."
+    - "Take 5 positions, pins 11010 and holes 01111. Write the pins after one, two and three steps below each other, always with exactly 5 digits. Compare each row with the holes and mark the pins that have no hole below them."
+solutions:
+  - name: Move a list of positions
+    explanation: "Write down the positions of all pins. For each number of steps from 0 to size - 1, add the steps to each position, and take the remainder after division by `size`, so that positions past the end start at 0 again. If there is a hole at every position, this is the answer."
+    time_complexity: O(n^2)
+    space_complexity: O(n)
+    trade_offs: It is easy to read, and it would also work for boxes with more positions than an integer has bits. For a box with n positions, it handles up to n pins for each of the n turns.
+    code:
+      python: |
+        class Solution:
+            def steps_to_close(self, size: int, pins: int, holes: int) -> int:
+                has_hole = [holes >> p & 1 == 1 for p in range(size)]
+                pin_positions = [p for p in range(size) if pins >> p & 1]
+                for steps in range(size):
+                    if all(has_hole[(p + steps) % size] for p in pin_positions):
+                        return steps
+                return -1
+      java: |
+        class Solution {
+            public int stepsToClose(int size, int pins, int holes) {
+                List<Integer> pinPositions = new ArrayList<>();
+                for (int p = 0; p < size; p++) {
+                    if ((pins >> p & 1) == 1) pinPositions.add(p);
+                }
+                for (int steps = 0; steps < size; steps++) {
+                    boolean closes = true;
+                    for (int p : pinPositions) {
+                        if ((holes >> (p + steps) % size & 1) == 0) closes = false;
+                    }
+                    if (closes) return steps;
+                }
+                return -1;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int stepsToClose(int size, int pins, int holes) {
+                std::vector<int> pinPositions;
+                for (int p = 0; p < size; p++) {
+                    if ((pins >> p & 1) == 1) pinPositions.push_back(p);
+                }
+                for (int steps = 0; steps < size; steps++) {
+                    bool closes = std::ranges::all_of(
+                        pinPositions, [&](int p) { return (holes >> (p + steps) % size & 1) == 1; });
+                    if (closes) return steps;
+                }
+                return -1;
+            }
+        };
+      typescript: |
+        export function stepsToClose(size: number, pins: number, holes: number): number {
+          const pinPositions: number[] = [];
+          for (let p = 0; p < size; p++) {
+            if ((pins >> p) & 1) pinPositions.push(p);
+          }
+          for (let steps = 0; steps < size; steps++) {
+            if (pinPositions.every((p) => (holes >> ((p + steps) % size)) & 1)) return steps;
+          }
+          return -1;
+        }
+  - name: Turn the whole number
+    explanation: "Keep the pins in one number. The lid closes if `pins & ~holes` is zero, because this expression keeps only the pins without a hole. For one step, shift the number to the left by one. The bit that was at position size - 1 is now too high, so cut it off with a mask and add it again at position 0. Try this up to size times."
+    time_complexity: O(n)
+    space_complexity: O(1)
+    trade_offs: Each of the n turns costs only a few operations, no matter how many pins there are. It needs care with the mask, and the positions must fit into one integer.
+    code:
+      python: |
+        class Solution:
+            def steps_to_close(self, size: int, pins: int, holes: int) -> int:
+                every_position = (1 << size) - 1
+                for steps in range(size):
+                    if pins & ~holes == 0:
+                        return steps
+                    pins = (pins << 1) & every_position | pins >> (size - 1)
+                return -1
+      java: |
+        class Solution {
+            public int stepsToClose(int size, int pins, int holes) {
+                int everyPosition = (1 << size) - 1;
+                for (int steps = 0; steps < size; steps++) {
+                    if ((pins & ~holes) == 0) return steps;
+                    pins = (pins << 1) & everyPosition | pins >> (size - 1);
+                }
+                return -1;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int stepsToClose(int size, int pins, int holes) {
+                unsigned turned = pins;
+                unsigned withoutHole = ~static_cast<unsigned>(holes);
+                unsigned everyPosition = (1u << size) - 1;
+                for (int steps = 0; steps < size; steps++) {
+                    if ((turned & withoutHole) == 0) return steps;
+                    turned = ((turned << 1) & everyPosition) | (turned >> (size - 1));
+                }
+                return -1;
+            }
+        };
+      typescript: |
+        export function stepsToClose(size: number, pins: number, holes: number): number {
+          const everyPosition = (1 << size) - 1;
+          let turned = pins;
+          for (let steps = 0; steps < size; steps++) {
+            if ((turned & ~holes) === 0) return steps;
+            turned = ((turned << 1) & everyPosition) | (turned >> (size - 1));
+          }
+          return -1;
+        }

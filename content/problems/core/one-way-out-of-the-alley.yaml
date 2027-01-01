@@ -1,0 +1,258 @@
+schema_version: 1
+id: core-0087
+slug: one-way-out-of-the-alley
+title: One way out of the alley
+difficulty: medium
+topics: [stacks, intervals]
+patterns: [stack-simulation]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  Delivery vans park in a narrow alley behind a theater. The alley has only one open end, and vans can't pass each other. So every arriving van parks behind the vans that are already there, and a van can leave only if no van that arrived later is still in the alley.
+
+  Each item of `vans` is a pair `[arrival, planned]`: the second at which the van arrives, and the second at which its driver wants to leave. The vans are listed in the order in which they arrive.
+
+  A van leaves at the first moment at which both of this is true: its planned time has come, and no van stands behind it. Several vans can leave one after another in the same second, because driving takes no time. If vans can leave in the same second in which another van arrives, they leave first.
+
+  A driver waits from the planned time until the van leaves. Return the total waiting time of all drivers in seconds.
+examples:
+  - test_id: blocked-by-the-last-van
+    explanation: "Van 0 wants to leave at 10, but van 1 stands behind it until 15. So van 0 leaves at 15 and its driver waits for 5 seconds."
+  - test_id: late-arrival-blocks-a-waiting-van
+    explanation: "Van 0 wants to leave at 10, but van 1 stays until 14. At second 12, while van 0 is still waiting, van 2 arrives and stays until 20. Van 1 waits from 14 to 20, and van 0 from 10 to 20."
+  - test_id: leaves-before-the-next-arrives
+    explanation: Van 0 leaves in the same second in which van 1 arrives. It leaves first, so nobody waits.
+constraints:
+  - "`0 <= vans.length <= 200000`"
+  - "`0 <= arrival <= planned <= 2000000000` for each van"
+  - The arrival times are in ascending order. Several vans can arrive in the same second.
+signature:
+  kind: function
+  name: totalWaiting
+  params:
+    - { name: vans, type: { kind: list, of: { kind: list, of: { kind: int } } } }
+  returns: { kind: long }
+tests:
+  - { id: blocked-by-the-last-van, visibility: sample, args: [[[0, 10], [5, 15]]], expected: 5 }
+  - { id: late-arrival-blocks-a-waiting-van, visibility: sample, args: [[[0, 10], [5, 14], [12, 20]]], expected: 16 }
+  - { id: leaves-before-the-next-arrives, visibility: sample, args: [[[3, 8], [8, 30]]], expected: 0 }
+  - { id: no-vans, visibility: hidden, purpose: Smallest input, args: [[]], expected: 0 }
+  - { id: one-van, visibility: hidden, args: [[[4, 4]]], expected: 0 }
+  - { id: leaves-at-once, visibility: hidden, purpose: "The second van leaves in the second in which it arrives, and before the third one comes", args: [[[1, 9], [5, 5], [5, 6]]], expected: 0 }
+  - { id: last-van-leaves-first, visibility: hidden, purpose: Nobody waits if the vans leave in the opposite order, args: [[[0, 40], [1, 30], [2, 20], [3, 10]]], expected: 0 }
+  - { id: everybody-waits-for-the-last, visibility: hidden, args: [[[0, 10], [1, 20], [2, 30], [3, 40]]], expected: 60 }
+  - { id: next-van-comes-after-leaving, visibility: hidden, purpose: Fails code in which a van waits for vans that arrive after it has left, args: [[[0, 5], [6, 50], [51, 90]]], expected: 0 }
+  - { id: one-second-too-early, visibility: hidden, purpose: Fails code that lets a van leave although another one has just arrived, args: [[[0, 5], [4, 50]]], expected: 45 }
+  - { id: short-stop-behind, visibility: hidden, purpose: "The van behind leaves long before the planned time, so it blocks nobody", args: [[[0, 100], [10, 20], [30, 40], [50, 60]]], expected: 0 }
+  - { id: chain-of-late-arrivals, visibility: hidden, purpose: "Fails code that uses the planned times of the vans behind, because these vans can be blocked too", args: [[[0, 10], [9, 20], [19, 30], [29, 40]]], expected: 60 }
+  - { id: chain-breaks, visibility: hidden, purpose: "Vans that wait together leave in the same second, just before the next one arrives", args: [[[0, 10], [9, 20], [20, 30], [25, 26]]], expected: 10 }
+  - { id: only-the-nearest-matters-first, visibility: hidden, purpose: "Fails code that looks only at the van directly behind", args: [[[0, 10], [1, 5], [6, 25], [7, 12]]], expected: 15 }
+  - { id: blocked-in-two-groups, visibility: hidden, args: [[[0, 100], [10, 30], [20, 50], [60, 70], [65, 90], [80, 120]]], expected: 120 }
+  - { id: same-arrival, visibility: hidden, purpose: "Vans that arrive in the same second park in the order of the list", args: [[[7, 9], [7, 8], [7, 12], [7, 7]]], expected: 7 }
+  - { id: more-than-32-bits, visibility: hidden, purpose: "The total waiting time doesn't fit in 32 bits", args: [[[0, 1], [0, 2], [0, 3], [1, 2000000000]]], expected: 5999999994 }
+  - id: large-long-stops
+    visibility: hidden
+    purpose: Checking all later vans for each van is too slow
+    generator:
+      name: compose
+      params:
+        seed: 8701
+        args:
+          - { kind: intervals, count: 200000, min: 0, max: 1000000000, max_length: 1000000000, order: ascending }
+    expected: 199755561804860
+  - id: large-short-stops
+    visibility: hidden
+    purpose: The alley gets empty from time to time
+    generator:
+      name: compose
+      params:
+        seed: 8702
+        args:
+          - { kind: intervals, count: 200000, min: 0, max: 1900000000, max_length: 30000, order: ascending }
+    expected: 4333833274
+  - id: large-crowded-seconds
+    visibility: hidden
+    purpose: Many vans arrive in the same second
+    generator:
+      name: compose
+      params:
+        seed: 8703
+        args:
+          - { kind: intervals, count: 200000, min: 0, max: 50000, max_length: 9, order: ascending }
+    expected: 4835938843
+comparator: { kind: exact }
+limits: { time_ms: 400, memory_mb: 256 }
+tutor_notes:
+  key_insight: Only the van at the open end can leave, and it was the last to arrive. When it leaves is certain as soon as no other van arrives before that moment. The next van can then leave at once if its planned time is over, and otherwise at its planned time.
+  common_mistakes:
+    - Using the planned time of the van behind instead of the time when it really leaves, although that van can be blocked too.
+    - Letting a van wait for vans that arrive after it has left.
+    - Looking only at the van directly behind. It can leave early, and then another van can arrive and block the way.
+    - Letting the new van enter first when another one can leave in the same second.
+    - Forgetting the vans that are still in the alley after the last arrival.
+  hints:
+    - A van needs two things before it can leave. Which vans can still change its real leaving time after its planned time has passed?
+    - If you knew the real leaving time of all later vans, you could go through them to find out which ones block a certain van. How much work is this when most vans stay for a long time?
+    - Between two arrivals, no new van can block anybody. What can you say for certain about the van at the open end if it is ready before the next arrival?
+    - The van that came last is the first one to leave. Use a structure with the same order, and ask yourself what the van that has just left tells the one in front of it.
+    - "Take the vans [0, 6], [2, 9], [4, 5] and [8, 11]. Draw a time axis, mark the arrivals, and write down before each arrival which vans have left and when. Pay attention to the van that is ready at 6."
+solutions:
+  - name: Check the later vans for each van
+    explanation: "Work out the real leaving times from the last van to the first. A van would leave at its planned time. Go through the later vans in order. If one arrives before the current leaving time, it blocks the van at least until its own real leaving time, which is already known. Stop at the first van that arrives too late to block it."
+    time_complexity: O(n^2)
+    space_complexity: O(n)
+    trade_offs: It works van by van and doesn't need to imagine the alley. If vans stay for a long time, each of the n vans checks most of the later ones.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def total_waiting(self, vans: list[list[int]]) -> int:
+                n = len(vans)
+                leaves = [0] * n
+                total = 0
+                for i in range(n - 1, -1, -1):
+                    leave = vans[i][1]
+                    for j in range(i + 1, n):
+                        if vans[j][0] >= leave:
+                            break
+                        leave = max(leave, leaves[j])
+                    leaves[i] = leave
+                    total += leave - vans[i][1]
+                return total
+      java: |
+        class Solution {
+            public long totalWaiting(int[][] vans) {
+                int n = vans.length;
+                int[] leaves = new int[n];
+                long total = 0;
+                for (int i = n - 1; i >= 0; i--) {
+                    int leave = vans[i][1];
+                    for (int j = i + 1; j < n && vans[j][0] < leave; j++) {
+                        leave = Math.max(leave, leaves[j]);
+                    }
+                    leaves[i] = leave;
+                    total += leave - vans[i][1];
+                }
+                return total;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long totalWaiting(std::vector<std::vector<int>>& vans) {
+                int n = std::ssize(vans);
+                std::vector<int> leaves(n);
+                long long total = 0;
+                for (int i = n - 1; i >= 0; i--) {
+                    int leave = vans[i][1];
+                    for (int j = i + 1; j < n && vans[j][0] < leave; j++) {
+                        leave = std::max(leave, leaves[j]);
+                    }
+                    leaves[i] = leave;
+                    total += leave - vans[i][1];
+                }
+                return total;
+            }
+        };
+      typescript: |
+        export function totalWaiting(vans: number[][]): bigint {
+          const n = vans.length;
+          const leaves = new Array<number>(n).fill(0);
+          let total = 0;
+          for (let i = n - 1; i >= 0; i--) {
+            const planned = vans[i]![1]!;
+            let leave = planned;
+            for (let j = i + 1; j < n && vans[j]![0]! < leave; j++) {
+              leave = Math.max(leave, leaves[j]!);
+            }
+            leaves[i] = leave;
+            total += leave - planned;
+          }
+          return BigInt(total);
+        }
+  - name: Let the vans leave from a stack
+    explanation: "Keep the planned times of the vans in the alley on a stack, with the last van on top. Also remember when the last van left. The top van can leave at its planned time or when the van behind it left, whichever is later. Before each arrival, let vans leave from the top while this moment is not after the arrival. Then put the new van on the stack. After the last arrival, let all vans leave in the same way. A leaving time from before the top van arrived does no harm, because the planned time is not earlier than the arrival."
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: Each of the n vans enters and leaves the stack once. It handles the vans in the order of time, so it would also work if the arrivals became known one by one.
+    code:
+      python: |
+        class Solution:
+            def total_waiting(self, vans: list[list[int]]) -> int:
+                alley = []  # planned times, the van at the open end last
+                last_leave = 0
+                total = 0
+
+                def let_leave(until: float) -> None:
+                    nonlocal last_leave, total
+                    while alley and max(alley[-1], last_leave) <= until:
+                        planned = alley.pop()
+                        last_leave = max(planned, last_leave)
+                        total += last_leave - planned
+
+                for arrival, planned in vans:
+                    let_leave(arrival)
+                    alley.append(planned)
+                let_leave(float("inf"))
+                return total
+      java: |
+        class Solution {
+            public long totalWaiting(int[][] vans) {
+                int[] alley = new int[vans.length]; // planned times, the van at the open end last
+                int size = 0;
+                int lastLeave = 0;
+                long total = 0;
+                for (int i = 0; i <= vans.length; i++) {
+                    // After the last arrival, all vans can leave.
+                    int until = i < vans.length ? vans[i][0] : Integer.MAX_VALUE;
+                    while (size > 0 && Math.max(alley[size - 1], lastLeave) <= until) {
+                        int planned = alley[--size];
+                        lastLeave = Math.max(planned, lastLeave);
+                        total += lastLeave - planned;
+                    }
+                    if (i < vans.length) alley[size++] = vans[i][1];
+                }
+                return total;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            long long totalWaiting(std::vector<std::vector<int>>& vans) {
+                std::vector<int> alley; // planned times, the van at the open end last
+                int lastLeave = 0;
+                long long total = 0;
+                auto letLeave = [&](int until) {
+                    while (!alley.empty() && std::max(alley.back(), lastLeave) <= until) {
+                        lastLeave = std::max(alley.back(), lastLeave);
+                        total += lastLeave - alley.back();
+                        alley.pop_back();
+                    }
+                };
+                for (const auto& van : vans) {
+                    letLeave(van[0]);
+                    alley.push_back(van[1]);
+                }
+                letLeave(std::numeric_limits<int>::max());
+                return total;
+            }
+        };
+      typescript: |
+        export function totalWaiting(vans: number[][]): bigint {
+          const alley: number[] = []; // planned times, the van at the open end last
+          let lastLeave = 0;
+          let total = 0;
+          const letLeave = (until: number): void => {
+            while (alley.length > 0 && Math.max(alley[alley.length - 1]!, lastLeave) <= until) {
+              const planned = alley.pop()!;
+              lastLeave = Math.max(planned, lastLeave);
+              total += lastLeave - planned;
+            }
+          };
+          for (const [arrival, planned] of vans) {
+            letLeave(arrival!);
+            alley.push(planned!);
+          }
+          letLeave(Infinity);
+          return BigInt(total);
+        }
