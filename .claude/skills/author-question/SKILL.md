@@ -59,7 +59,7 @@ Never claim exactly-once delivery over a network.
 Use `content/rapid-fire/hash-tables.yaml` as the model and `schemas/rapid-fire.schema.json` as the definition.
 
 - One answer is right, and an expert wouldn't dispute it. Name the assumption it depends on: average or worst case, the variant, or the implementation and version.
-- Wrong options are the same kind of thing as the right one, plausible, and wrong for a clear reason. The right option isn't the only one that repeats the key idea of the prompt, and isn't regularly the longest.
+- Wrong options are the same kind of thing as the right one, plausible, and wrong for a clear reason. The right option isn't the only one that repeats the key idea of the prompt, and isn't regularly the longest or the shortest.
 - The explanation teaches why, including the step that people miss.
 - Mix true and false answers. A `true_false` prompt asks for a reason.
 - Check language-specific claims in the documentation or source code.
@@ -73,6 +73,9 @@ Use `content/rapid-fire/hash-tables.yaml` as the model and `schemas/rapid-fire.s
 - Don't ask "about how many" when two options are close together.
 - When a wrong option is another strategy, show by argument or simulation that it fails under the stated numbers.
 - In SQL, use literals that match the column type.
+- If the explanation relies on a condition, the prompt states it.
+- Security advice is at least as strict as the lesson.
+- In interview questions, at least one wrong option is honest and reasonable, but weaker for the stated goal.
 - Open the official documentation for claims about a product or standard, and name the version.
 
 ## Validate
