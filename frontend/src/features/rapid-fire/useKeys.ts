@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 /**
  * Runs single keys such as `1` anywhere on the page, for a page that is used without a mouse. It ignores keys that belong
@@ -6,10 +6,11 @@ import { useEffect, useRef } from "react";
  */
 export function useKeys(handlers: Partial<Record<string, () => void>>): void {
   const latest = useRef(handlers);
-  useEffect(() => {
+  // Layout effects run before the page is painted. With a normal effect, a key pressed right after that would be lost.
+  useLayoutEffect(() => {
     latest.current = handlers;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat) return;
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;

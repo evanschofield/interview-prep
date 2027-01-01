@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 
@@ -30,10 +30,11 @@ export function Shortcut({ keys }: { keys: string }) {
  */
 export function useShortcut(shortcut: string, handler: () => void, enabled = true): void {
   const latest = useRef(handler);
-  useEffect(() => {
+  // Layout effects run before the page is painted. With a normal effect, a key pressed right after that would be lost.
+  useLayoutEffect(() => {
     latest.current = handler;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return;
     const parts = shortcut.split("+");
     const key = parts.at(-1)?.toLowerCase();

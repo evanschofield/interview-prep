@@ -139,6 +139,21 @@ for (const [width, height] of [...SIZES, PHONE]) {
   });
 }
 
+test("a key works as soon as the question is on screen", async ({ page }) => {
+  await open(page);
+  // An observer runs right after the page has changed, before anything that React does later.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.body.innerText.includes("What does this print?")) return;
+      observer.disconnect();
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true }));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByText("Your answer, right")).toBeVisible();
+});
+
 test("a whole session works with the keyboard alone", async ({ page, log }) => {
   const sent = await open(page);
   // From the address bar into the page.

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "../../design/Button";
 import { cx } from "../../design/cx";
@@ -58,7 +58,7 @@ export function Question({
   const graded = typeof reveal?.correct === "boolean";
   const revealed = reveal !== undefined;
   // Focus goes to what comes next, so the whole session works with one hand on the keyboard.
-  useEffect(() => {
+  useLayoutEffect(() => {
     (graded ? next : revealed ? grade : heading).current?.focus();
   }, [graded, revealed]);
 
