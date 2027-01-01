@@ -7,7 +7,8 @@
 - Merged: the study pages (Learn, system design, rapid fire, home, progress and settings). The design review shows the drawing.
 - The user chose the full content plan on 2026-12-31. State of the running work, none of it merged:
   - `llm-engineer` runs the final evaluation of `small`, `8gb` and `12gb`. Don't merge its commit `07a1988` before Gemma's cases have run again.
-  - `dataset-importer`: the second independent sample of the bank (345 problems) had 2 faulty ones in 50, which is the limit. The reviewer also found five wrong reference solutions, so the bank isn't merged. The agent is comparing every solution with a second one and fixing the other findings. The user decided on 2026-12-31 to keep the full set: every problem that passes stays, with the filter for trivial exercises off. The brief asks for 1,000, which this dataset can't provide in good quality.
+  - `dataset-importer`: finished its third round. The bank has 315 problems (296 easy, 19 medium, no hard ones). Each has a second solution that agrees with the reference solution on random inputs, and seven wrong reference solutions are corrected. A third independent review is running, because the same agent wrote the second solutions. The user decided on 2026-12-31 to keep the full set: every problem that passes stays, with the filter for trivial exercises off. The brief asks for 1,000, which this dataset can't provide in good quality.
+  - When the bank is merged: run the importer again, update `ATTRIBUTION.md`, and add the importer's `ruff` and `pytest` to `just check` and CI.
   - Rapid fire: the last seven topics are being written: `operating-systems`, `concurrency`, `networking`, `object-oriented-design`, `testing-and-git`, `security` and `interview-skills`.
   - Core problems batch 2 (`core-0043` to `core-0048`, `core-0060` to `core-0068`): written, in review.
   - Core problems batch 3 (`core-0080` to `core-0088`, `core-0340` to `core-0345`): being written.
