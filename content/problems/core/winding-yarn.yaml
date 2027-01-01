@@ -140,7 +140,7 @@ solutions:
     explanation: "Look at one weight w at a time, from 2 grams upward. Counted from an empty basket, a ball of w grams is made each time the total weight reaches a multiple of w. So the number of such balls that are made while the total grows from `before` to `before + added` is the difference of the two totals divided by w, both rounded down. Add this up for all weights."
     time_complexity: O(log t)
     space_complexity: O(1)
-    trade_offs: It needs one step for each binary digit of the final total t. It also tells how many balls of each weight are made, which the other solution can't do.
+    trade_offs: It needs one step for each binary digit of the final total t. It also tells how many balls of each weight are made, which counting the balls can't do.
     code:
       python: |
         class Solution:

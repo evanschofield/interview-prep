@@ -91,6 +91,18 @@ tests:
           - { kind: ints, count: 200000, min: 245760, max: 262143 }
           - { kind: ints, count: 200000, min: 0, max: 241663 }
     expected: 1
+  - id: large-nearly-full-sets
+    visibility: hidden
+    purpose: "Walking over all smaller sets of each failed test is too slow when the sets are large"
+    generator:
+      name: compose
+      params:
+        seed: 34504
+        args:
+          - { kind: value, value: 18 }
+          - { kind: value, value: [] }
+          - { kind: ints, count: 200000, min: 262080, max: 262142 }
+    expected: 4096
 comparator: { kind: exact }
 limits: { time_ms: 250, memory_mb: 256 }
 tutor_notes:

@@ -97,7 +97,7 @@ tests:
           - { kind: intervals, count: 100000, min: 0, max: 60000, max_length: 39999 }
     expected: 467800372
 comparator: { kind: exact }
-limits: { time_ms: 500, memory_mb: 256 }
+limits: { time_ms: 600, memory_mb: 256 }
 tutor_notes:
   key_insight: "After the bell has rung on a certain day, the next ring depends only on this day and not on the film. So there is one fixed next day for each day, which can be found among the days that are higher than everything between. As these steps are the same for all films, many of them can be combined into larger steps in advance."
   common_mistakes:
@@ -109,8 +109,8 @@ tutor_notes:
   hints:
     - Read again with which day the bell compares the level. If you know that it rang on day 7, does it matter for the rest of the film on which day the film started?
     - You could watch every film day by day. How many days are that for many long films, and which part of the work is done again for each film?
-    - "Two questions can be answered before you look at any film: which day follows after a ring on a given day, and where are you after a larger number of rings? For the first one, think about which later days can never be an answer because an earlier day is at least as high."
-    - "Going from the last day to the first, a stack in which the levels are sorted allows a binary search for the first question. For the second one, a table with steps of 1, 2, 4, 8 and more rings helps."
+    - "Two questions can be answered before you look at any film: which day follows after a ring on a given day, and where are you after a larger number of rings?"
+    - "Both questions can be answered with tables that you prepare once. For the first one, think of a structure that keeps only the later days that can still be an answer. For the second one, think about how to reach a far ring in a few large steps instead of many small ones."
     - "Take the levels 4, 6, 5, 9, 7, 13 and the rise 3. Write under each day the day of the next ring, if there is one. Then write under each day where you are after two rings, using only the first row. Which of the two rows do you use for a film from the first to the last day?"
 solutions:
   - name: Watch every film

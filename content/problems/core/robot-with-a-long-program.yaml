@@ -54,6 +54,7 @@ tests:
   - { id: three-levels, visibility: hidden, purpose: "Fails code that handles only one level, or gives the inner number to the wrong block", args: ["2(F3(L2(FF)R)R)F"], expected: [-11, 12] }
   - { id: blocks-side-by-side, visibility: hidden, purpose: "Fails code that keeps the number of an earlier block", args: ["3(F)(R)2(F(L)F)(FF)"], expected: [-2, 5] }
   - { id: many-turns, visibility: hidden, purpose: "The number of turns is far above 64 bits, but only the direction matters", args: ["1000000000(1000000000(999999999(R)))3(1000000000(999999999(3(L))))F"], expected: [0, 1] }
+  - { id: turns-that-leave-a-remainder, visibility: hidden, purpose: "Fails code that counts all turns in a number that gets too large", args: ["999999999(999999999(999999999(R)))F"], expected: [-1, 0] }
   - { id: far-away, visibility: hidden, purpose: "Doing every step is too slow, and the numbers don't fit in 32 bits", args: ["RR1000000(1000000(999(F)))L7(F)"], expected: [7, -999000000000000] }
   - { id: long-way-with-turns, visibility: hidden, purpose: "The rounds of the inner block go far, but four rounds of the outer block cancel each other", args: ["1000001(1000000(400(F))R)"], expected: [0, 400000000] }
   - { id: straight-inside-turning, visibility: hidden, purpose: "Fails code that ignores the remaining rounds after full circles", args: ["999999999(3(FFL)R1000(F))"], expected: [-2, -1000] }

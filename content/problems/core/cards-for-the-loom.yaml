@@ -42,7 +42,7 @@ tests:
   - { id: first-of-equals, visibility: hidden, purpose: Fails code that returns the last of several equally good cards, args: [[8, 1, 2, 4], 15], expected: 0 }
   - { id: same-number-of-holes, visibility: hidden, purpose: "Fails code that compares only how many holes the cards have", args: [[14, 7, 3], 11], expected: 2 }
   - { id: larger-number-is-worse, visibility: hidden, purpose: Fails code that takes the largest number that is not above the pattern, args: [[16, 7, 24], 31], expected: 1 }
-  - { id: smaller-but-wrong-hole, visibility: hidden, purpose: Fails code that accepts every card with a smaller number than the pattern, args: [[7, 8, 6], 24], expected: 1 }
+  - { id: smaller-but-wrong-hole, visibility: hidden, purpose: Fails code that accepts every card with a smaller number than the pattern, args: [[17, 0], 24], expected: 1 }
   - { id: shared-hole-is-not-enough, visibility: hidden, purpose: Fails code that accepts a card as soon as it shares a hole with the pattern, args: [[22, 2], 18], expected: 1 }
   - { id: most-similar-but-impossible, visibility: hidden, purpose: "Fails code that counts all differences, also those at places where a hole must be closed", args: [[1023, 1], 511], expected: 1 }
   - { id: difference-of-the-numbers, visibility: hidden, purpose: "Fails code that takes the smallest difference between the numbers", args: [[56, 47], 63], expected: 1 }
