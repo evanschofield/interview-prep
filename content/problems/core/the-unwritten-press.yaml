@@ -1,0 +1,187 @@
+schema_version: 1
+id: core-0342
+slug: the-unwritten-press
+title: The unwritten press
+difficulty: easy
+topics: [bit-manipulation, arrays-hashing]
+patterns: [exclusive-or, bit-mask]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A theater has up to 30 lamps and many switches. Each switch is connected to one or more lamps. Pressing it changes all of these lamps: the ones that are on go off, and the ones that are off go on.
+
+  A set of lamps is written as one number, in which bit `b` stands for lamp `b`. Bit `0` is the lowest bit. For example, `5` is `101` in binary and stands for the lamps 0 and 2. The number `switches[i]` is the set of lamps that are connected to switch `i`. No two switches are connected to the same set.
+
+  At the start of the evening, all lamps are off. The list `pressed` contains the indexes of the switches that were pressed, in order, as somebody wrote them down. At the end, exactly the lamps in the set `lit` are on.
+
+  The stage manager believes that exactly one press is missing in the list. Return the index of the switch that was pressed without being written down. If one missing press can't explain the lamps, return `-1`.
+examples:
+  - test_id: one-press-is-missing
+    explanation: "The written presses change lamps 0 and 1, then 1 and 2. This leaves lamps 0 and 2 on. At the end, lamps 0 and 1 are on, so somebody also changed lamps 1 and 2, which is switch 1."
+  - test_id: list-is-complete
+    explanation: "The written presses already explain the lamps. Any further press would change at least one lamp, so one missing press can't explain them."
+  - test_id: no-such-switch
+    explanation: "Lamp 1 must have been changed once more, but no switch is connected to lamp 1 alone."
+constraints:
+  - "`1 <= switches.length <= 100000`"
+  - "`1 <= switches[i] <= 1073741823`, which is 2^30 - 1, and all values are different"
+  - "`0 <= pressed.length <= 100000`"
+  - "`0 <= pressed[i] < switches.length`"
+  - "`0 <= lit <= 1073741823`"
+signature:
+  kind: function
+  name: missingPress
+  params:
+    - { name: switches, type: { kind: list, of: { kind: int } } }
+    - { name: pressed, type: { kind: list, of: { kind: int } } }
+    - { name: lit, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: one-press-is-missing, visibility: sample, args: [[3, 6, 4], [0, 1], 3], expected: 1 }
+  - { id: list-is-complete, visibility: sample, args: [[3, 6, 4], [0, 2], 7], expected: -1 }
+  - { id: no-such-switch, visibility: sample, args: [[3, 1], [1, 0], 0], expected: -1 }
+  - { id: nothing-written, visibility: hidden, purpose: Smallest list of presses, args: [[1, 2, 3], [], 2], expected: 1 }
+  - { id: nothing-written-and-dark, visibility: hidden, args: [[9], [], 0], expected: -1 }
+  - { id: pressed-twice, visibility: hidden, purpose: "Two presses of the same switch cancel each other, also with others between them", args: [[5, 2, 8], [0, 1, 0], 10], expected: 2 }
+  - { id: pressed-three-times, visibility: hidden, purpose: Fails code that counts each switch only once, args: [[5, 2, 8], [0, 0, 0, 1], 15], expected: 2 }
+  - { id: written-switch-pressed-again, visibility: hidden, purpose: "Fails code that returns only switches that are not in the list", args: [[6, 1], [0, 1], 1], expected: 0 }
+  - { id: lamps-go-off, visibility: hidden, purpose: "Fails code that treats a press as switching lamps on only", args: [[7, 3, 4], [0], 4], expected: 1 }
+  - { id: lamps-go-on-and-off, visibility: hidden, purpose: "The missing switch turns one lamp on and another one off", args: [[12, 10, 6], [0], 10], expected: 2 }
+  - { id: lit-is-not-the-answer, visibility: hidden, purpose: "Fails code that looks for a switch with the lamps that are on at the end", args: [[5, 4, 1], [2], 5], expected: 1 }
+  - { id: difference-is-not-enough, visibility: hidden, purpose: "Fails code that subtracts the numbers instead of comparing the lamps", args: [[1, 2, 3], [0], 2], expected: 2 }
+  - { id: two-presses-are-missing, visibility: hidden, purpose: "Two more presses would explain the lamps, but one doesn't", args: [[1, 2, 4], [2], 7], expected: -1 }
+  - { id: part-of-the-lamps-fits, visibility: hidden, purpose: "Fails code that accepts a switch that shares only some lamps", args: [[7, 2, 16], [1], 16], expected: -1 }
+  - { id: highest-lamp, visibility: hidden, purpose: Lamp 29 counts too, args: [[536870912, 536870913, 1073741823], [0, 2], 1], expected: -1 }
+  - { id: all-lamps, visibility: hidden, purpose: "The missing switch changes all 30 lamps", args: [[536870912, 1, 1073741823], [1, 0], 536870910], expected: 2 }
+  - { id: sum-would-overflow, visibility: hidden, purpose: "Fails code that adds the numbers, which also doesn't fit in 32 bits", args: [[1073741823, 1073741822, 1073741821], [0, 1, 0, 1, 0], 3], expected: -1 }
+  - id: large-many-switches
+    visibility: hidden
+    purpose: Trying every switch and going through all presses each time is too slow
+    generator:
+      name: compose
+      params:
+        seed: 34201
+        args:
+          - { kind: ints, count: 100000, min: 1, max: 1073741823, distinct: true }
+          - { kind: ints, count: 100000, min: 0, max: 99999 }
+          - { kind: value, value: 604828031 }
+    expected: 98765
+  - id: large-answer-near-the-end
+    visibility: hidden
+    purpose: "The numbers of the switches lie close together, and the fitting one is near the end"
+    generator:
+      name: compose
+      params:
+        seed: 34202
+        args:
+          - { kind: ints, count: 100000, min: 1, max: 100000, distinct: true }
+          - { kind: ints, count: 99999, min: 0, max: 99999 }
+          - { kind: value, value: 73744 }
+    expected: 99990
+comparator: { kind: exact }
+limits: { time_ms: 250, memory_mb: 256 }
+tutor_notes:
+  key_insight: For each lamp, it only matters whether the number of presses that changed it is even or odd. So the order of the presses is not important, and the lamps that differ between the written presses and the real end are exactly the lamps of the missing switch.
+  common_mistakes:
+    - Treating a press as if it could only turn lamps on.
+    - Looking for a switch that is connected to the lamps that are on at the end, without taking the written presses into account.
+    - Ruling out switches that are already in the list, although one of them may have been pressed again.
+    - Returning a switch although the list already explains the lamps.
+  hints:
+    - The missing press could be anywhere in the evening. Does it make a difference for the lamps at the end whether it was the first or the last one?
+    - You could add each switch to the list in turn and play the whole evening again. Which part of this work is the same each time?
+    - Look at a single lamp and the presses that change it. What do you need to know about these presses to tell if the lamp is on at the end?
+    - There is a bit operation that changes exactly the chosen bits of a number, and that undoes itself when it is used twice. Think about what it gives you for two states of the same lamps.
+    - "Take four lamps and the presses 0110 and 1100. Write down the lamps after both presses. At the end, the lamps 0001 are on. Mark each lamp where your result and the real end differ, and describe what the missing switch must do with the marked lamps, and with the others."
+solutions:
+  - name: Try every switch
+    explanation: "For each switch, assume that it was the one that was not written down. Start with its lamps, play all written presses, and compare the result with the lamps that are really on."
+    time_complexity: O(s * p)
+    space_complexity: O(1)
+    trade_offs: It tests the assumption directly. For each of the s switches, it plays all p written presses again, although only the first step is different.
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def missing_press(self, switches: list[int], pressed: list[int], lit: int) -> int:
+                for i, lamps in enumerate(switches):
+                    for press in pressed:
+                        lamps ^= switches[press]
+                    if lamps == lit:
+                        return i
+                return -1
+      java: |
+        class Solution {
+            public int missingPress(int[] switches, int[] pressed, int lit) {
+                for (int i = 0; i < switches.length; i++) {
+                    int lamps = switches[i];
+                    for (int press : pressed) lamps ^= switches[press];
+                    if (lamps == lit) return i;
+                }
+                return -1;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int missingPress(std::vector<int>& switches, std::vector<int>& pressed, int lit) {
+                for (int i = 0; i < std::ssize(switches); i++) {
+                    int lamps = switches[i];
+                    for (int press : pressed) lamps ^= switches[press];
+                    if (lamps == lit) return i;
+                }
+                return -1;
+            }
+        };
+      typescript: |
+        export function missingPress(switches: number[], pressed: number[], lit: number): number {
+          for (let i = 0; i < switches.length; i++) {
+            let lamps = switches[i]!;
+            for (const press of pressed) lamps ^= switches[press]!;
+            if (lamps === lit) return i;
+          }
+          return -1;
+        }
+  - name: Find the lamps that differ
+    explanation: "A press is an exclusive or with the set of the switch. Exclusive or doesn't depend on the order, and two equal values cancel each other. Start with the lamps that are on at the end and apply all written presses to them. What is left is the set of lamps that differ, and this must be the set of the missing switch. Look for it in the list. If nothing differs, the result is 0, which no switch has, so the answer is -1."
+    time_complexity: O(s + p)
+    space_complexity: O(1)
+    trade_offs: It goes through the p presses and the s switches once each. If the same switches were used for many evenings, a table from the lamp sets to the indexes would save the second part.
+    code:
+      python: |
+        class Solution:
+            def missing_press(self, switches: list[int], pressed: list[int], lit: int) -> int:
+                different = lit
+                for press in pressed:
+                    different ^= switches[press]
+                for i, lamps in enumerate(switches):
+                    if lamps == different:
+                        return i
+                return -1
+      java: |
+        class Solution {
+            public int missingPress(int[] switches, int[] pressed, int lit) {
+                int different = lit;
+                for (int press : pressed) different ^= switches[press];
+                for (int i = 0; i < switches.length; i++) {
+                    if (switches[i] == different) return i;
+                }
+                return -1;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int missingPress(std::vector<int>& switches, std::vector<int>& pressed, int lit) {
+                int different = lit;
+                for (int press : pressed) different ^= switches[press];
+                auto found = std::ranges::find(switches, different);
+                return found == switches.end() ? -1 : found - switches.begin();
+            }
+        };
+      typescript: |
+        export function missingPress(switches: number[], pressed: number[], lit: number): number {
+          let different = lit;
+          for (const press of pressed) different ^= switches[press]!;
+          return switches.indexOf(different);
+        }
