@@ -1,0 +1,490 @@
+schema_version: 1
+id: core-0067
+slug: bird-on-the-hive-scale
+title: A bird on the hive scale
+difficulty: hard
+topics: [sliding-window]
+patterns: [monotonic-deque, variable-size-window]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A beehive stands on a scale that records its weight in grams every hour. `weights[i]` is the reading of hour `i`.
+
+  The beekeeper looks for a long quiet period. A period is a number of readings that directly follow each other. It is quiet if its largest and its smallest reading differ by at most `limit` grams.
+
+  Sometimes a reading is wrong. A bird may sit on the hive, or snow may slide off the roof. So the beekeeper may ignore one reading of the period, no matter where in the period it is. The period then counts as quiet if the readings that are left differ by at most `limit`. A period in which no reading is left after ignoring one also counts as quiet.
+
+  The ignored reading still belongs to the period and counts for its length.
+
+  Return the number of readings in the longest quiet period.
+examples:
+  - test_id: one-bird
+    explanation: "Without the 95, the readings of hours 1 to 5 are 50, 52, 51 and 49, which differ by at most 3. The whole period, with the 95, has five readings. If hour 0 or hour 6 also belonged to it, two readings would have to be ignored."
+  - test_id: too-low-instead
+    explanation: "The wrong reading can also be too small. Without the 5, all readings lie between 30 and 33."
+  - test_id: only-one-can-be-ignored
+    explanation: "Any three readings that follow each other are 10, 50 and 90 in some order. Whichever one is ignored, the other two differ by at least 40. Two readings are always quiet, because one of them can be ignored."
+constraints:
+  - "`1 <= weights.length <= 100000`"
+  - "`0 <= weights[i] <= 1000000000`"
+  - "`0 <= limit <= 1000000000`"
+signature:
+  kind: function
+  name: longestQuietPeriod
+  params:
+    - { name: weights, type: { kind: list, of: { kind: int } } }
+    - { name: limit, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: one-bird, visibility: sample, args: [[70, 50, 52, 95, 51, 49, 80], 3], expected: 5 }
+  - { id: too-low-instead, visibility: sample, args: [[30, 33, 5, 31, 32], 3], expected: 5 }
+  - { id: only-one-can-be-ignored, visibility: sample, args: [[10, 50, 90, 10, 50], 20], expected: 2 }
+  - { id: one-reading, visibility: hidden, purpose: Smallest input, args: [[42], 0], expected: 1 }
+  - { id: two-readings, visibility: hidden, purpose: "Two readings are always quiet", args: [[0, 1000000000], 0], expected: 2 }
+  - { id: nothing-wrong, visibility: hidden, purpose: The whole list is quiet without ignoring any reading, args: [[7, 9, 8, 7, 9], 2], expected: 5 }
+  - { id: limit-zero-with-equal-readings, visibility: hidden, purpose: "Fails code that treats equal highest readings as one, so that ignoring one seems to remove both", args: [[5, 5, 8, 8, 5, 5], 0], expected: 3 }
+  - { id: ignore-the-highest-or-the-lowest, visibility: hidden, purpose: "Fails code that always ignores the reading that is further from the first one", args: [[20, 24, 28, 12, 25, 22], 9], expected: 6 }
+  - { id: one-high-and-one-low, visibility: hidden, purpose: "Fails code that ignores one highest and one lowest reading", args: [[50, 51, 90, 52, 10, 51, 50, 52], 5], expected: 5 }
+  - { id: second-highest-came-before-the-highest, visibility: hidden, purpose: "Fails code that takes the second candidate behind the highest reading, although a larger one stands before it", args: [[10, 30, 40, 12, 11, 10], 5], expected: 4 }
+  - { id: wrong-reading-leaves-the-period, visibility: hidden, purpose: "After the first bird has left the period, another one can be ignored", args: [[60, 10, 11, 12, 10, 60, 11, 12, 10, 11], 2], expected: 9 }
+  - { id: ignored-at-the-end, visibility: hidden, purpose: "The ignored reading is the last one of the period", args: [[4, 4, 5, 4, 99, 98, 97], 1], expected: 5 }
+  - { id: ignored-at-the-start, visibility: hidden, purpose: "The ignored reading is the first one of the period", args: [[97, 98, 99, 4, 4, 5, 4], 1], expected: 5 }
+  - { id: slow-rise, visibility: hidden, purpose: "Each reading is a new highest one, and the lowest one must be ignored", args: [[1, 2, 3, 4, 5, 6, 7, 8, 9], 3], expected: 5 }
+  - { id: slow-fall, visibility: hidden, purpose: "Each reading is a new lowest one, and the highest one must be ignored", args: [[9, 8, 7, 6, 5, 4, 3, 2, 1], 3], expected: 5 }
+  - { id: two-steps, visibility: hidden, purpose: "The period can take one reading of the next step, but not two", args: [[10, 10, 10, 20, 20, 20, 20, 30], 5], expected: 5 }
+  - { id: repeated-pattern, visibility: hidden, args: [[14, 3, 9, 11, 7, 15, 8, 10, 2, 9, 12, 8, 7, 11, 1, 10], 5], expected: 8 }
+  - { id: extreme-readings, visibility: hidden, args: [[1000000000, 0, 1000000000, 1000000000, 0, 0], 999999999], expected: 4 }
+  - id: large-long-periods
+    visibility: hidden
+    purpose: "Starting again at each hour is too slow, because many periods are very long"
+    generator:
+      name: compose
+      params:
+        seed: 6701
+        args:
+          - kind: concat
+            parts:
+              - { kind: ints, count: 48000, min: 300000000, max: 700000000 }
+              - { kind: value, value: [1000000000] }
+              - { kind: ints, count: 50000, min: 310000000, max: 720000000 }
+              - { kind: value, value: [0, 5] }
+              - { kind: ints, count: 1997, min: 300000000, max: 700000000 }
+          - { kind: value, value: 419990000 }
+    expected: 98001
+  - id: large-random
+    visibility: hidden
+    purpose: "Many changes of the two highest and the two lowest readings"
+    generator:
+      name: compose
+      params:
+        seed: 6702
+        args:
+          - { kind: ints, count: 100000, min: 0, max: 1000000000 }
+          - { kind: value, value: 996000000 }
+    expected: 2798
+comparator: { kind: exact }
+limits: { time_ms: 350, memory_mb: 256 }
+tutor_notes:
+  key_insight: "Only the highest or the lowest reading is worth ignoring, so the two highest and the two lowest readings decide if a period is quiet. A reading can be among the two highest of a growing and shrinking window only until two later readings are at least as high. So it is enough to separate the readings that no later one has beaten from those that exactly one has beaten."
+  common_mistakes:
+    - Keeping only candidates for the highest reading, so that the second highest is unknown when it came before the highest.
+    - Ignoring one reading at the top and another one at the bottom.
+    - Treating two equal highest readings as one, although one of them stays when the other is ignored.
+    - Restarting the period at the wrong reading and losing a longer period that begins inside the old one.
+    - Counting the length without the ignored reading.
+  hints:
+    - The period keeps its full length, even if one reading is ignored. Which readings are the only ones that are worth ignoring?
+    - You could begin at each hour and extend the period, with the two highest and the two lowest readings so far. Why does this help little if there are many long periods?
+    - If a period is quiet, what about a shorter one inside it? And how many later readings that are at least as high does it take before a reading can never be one of the two highest again?
+    - One double-ended queue gives you the highest reading of a window. Think about what happens to a reading that is pushed out of it for the first time, and where it could go.
+    - "Take the readings 6, 8, 5, 7. After each new reading, sort all readings so far into three groups: beaten by no later reading, beaten by exactly one, and beaten by at least two. Find the two highest readings of 6, 8, 5 in the groups. Then add the 7, and see which reading changes its group. Is the second highest reading always in the same group as the highest?"
+solutions:
+  - name: Extend a period from each hour
+    explanation: "Begin at each hour and add one reading after another. Keep the two highest and the two lowest readings of the period. If ignoring the highest one leaves a difference that is too large, and ignoring the lowest one does so too, the period can't grow any further."
+    time_complexity: O(n * p)
+    space_complexity: O(1)
+    trade_offs: "Four numbers are enough, because readings only join. But if quiet periods have up to p readings, it takes up to n * p steps."
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def longest_quiet_period(self, weights: list[int], limit: int) -> int:
+                n = len(weights)
+                longest = min(n, 2)
+                for start in range(n - 2):
+                    high, second_high = max(weights[start], weights[start + 1]), min(weights[start], weights[start + 1])
+                    low, second_low = second_high, high
+                    end = start + 2
+                    while end < n:
+                        weight = weights[end]
+                        if weight > high:
+                            high, second_high = weight, high
+                        elif weight > second_high:
+                            second_high = weight
+                        if weight < low:
+                            low, second_low = weight, low
+                        elif weight < second_low:
+                            second_low = weight
+                        if second_high - low > limit and high - second_low > limit:
+                            break
+                        end += 1
+                    longest = max(longest, end - start)
+                return longest
+      java: |
+        class Solution {
+            public int longestQuietPeriod(int[] weights, int limit) {
+                int n = weights.length;
+                int longest = Math.min(n, 2);
+                for (int start = 0; start + 2 < n; start++) {
+                    int high = Math.max(weights[start], weights[start + 1]);
+                    int low = Math.min(weights[start], weights[start + 1]);
+                    int secondHigh = low;
+                    int secondLow = high;
+                    int end = start + 2;
+                    for (; end < n; end++) {
+                        int weight = weights[end];
+                        if (weight > high) {
+                            secondHigh = high;
+                            high = weight;
+                        } else if (weight > secondHigh) {
+                            secondHigh = weight;
+                        }
+                        if (weight < low) {
+                            secondLow = low;
+                            low = weight;
+                        } else if (weight < secondLow) {
+                            secondLow = weight;
+                        }
+                        if (secondHigh - low > limit && high - secondLow > limit) break;
+                    }
+                    longest = Math.max(longest, end - start);
+                }
+                return longest;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int longestQuietPeriod(std::vector<int>& weights, int limit) {
+                int n = std::ssize(weights);
+                int longest = std::min(n, 2);
+                for (int start = 0; start + 2 < n; start++) {
+                    int high = std::max(weights[start], weights[start + 1]);
+                    int low = std::min(weights[start], weights[start + 1]);
+                    int secondHigh = low;
+                    int secondLow = high;
+                    int end = start + 2;
+                    for (; end < n; end++) {
+                        int weight = weights[end];
+                        if (weight > high) {
+                            secondHigh = high;
+                            high = weight;
+                        } else if (weight > secondHigh) {
+                            secondHigh = weight;
+                        }
+                        if (weight < low) {
+                            secondLow = low;
+                            low = weight;
+                        } else if (weight < secondLow) {
+                            secondLow = weight;
+                        }
+                        if (secondHigh - low > limit && high - secondLow > limit) break;
+                    }
+                    longest = std::max(longest, end - start);
+                }
+                return longest;
+            }
+        };
+      typescript: |
+        export function longestQuietPeriod(weights: number[], limit: number): number {
+          const n = weights.length;
+          let longest = Math.min(n, 2);
+          for (let start = 0; start + 2 < n; start++) {
+            let high = Math.max(weights[start]!, weights[start + 1]!);
+            let low = Math.min(weights[start]!, weights[start + 1]!);
+            let secondHigh = low;
+            let secondLow = high;
+            let end = start + 2;
+            for (; end < n; end++) {
+              const weight = weights[end]!;
+              if (weight > high) {
+                secondHigh = high;
+                high = weight;
+              } else if (weight > secondHigh) {
+                secondHigh = weight;
+              }
+              if (weight < low) {
+                secondLow = low;
+                low = weight;
+              } else if (weight < secondLow) {
+                secondLow = weight;
+              }
+              if (secondHigh - low > limit && high - secondLow > limit) break;
+            }
+            longest = Math.max(longest, end - start);
+          }
+          return longest;
+        }
+  - name: Two queues for each extreme
+    explanation: "Move a window over the readings. It grows at the end, and it shrinks at the start while it isn't quiet. This is safe, because every part of a quiet period is quiet. For the highest readings, keep two double-ended queues. The first one contains the readings that no later one in the window has reached, and the second one those that exactly one later reading has reached. Both fall from front to back. A new reading first removes from the second queue what it reaches there, because that is now reached twice and can't be among the two highest anymore. Then it moves what it reaches in the first queue to the second one. The highest reading is the front of the first queue. The second highest is either next in that queue or at the front of the second one. For the lowest readings, do the same with all signs turned around."
+    time_complexity: O(n)
+    space_complexity: O(n)
+    trade_offs: "Each reading moves through at most two queues per extreme, so the time is linear. Two priority queues that skip old readings, or a sorted multiset, are easier to invent and take O(n log n)."
+    code:
+      python: |
+        from collections import deque
+
+
+        class TwoLargest:
+            """The two largest values of a window over `values`."""
+
+            def __init__(self, values: list[int]) -> None:
+                self.values = values
+                self.unbeaten = deque()  # Positions, reached by no later value
+                self.beaten_once = deque()
+
+            def add(self, i: int) -> None:
+                values, unbeaten, beaten_once = self.values, self.unbeaten, self.beaten_once
+                value = values[i]
+                while beaten_once and values[beaten_once[-1]] <= value:
+                    beaten_once.pop()
+                moved = []
+                while unbeaten and values[unbeaten[-1]] <= value:
+                    moved.append(unbeaten.pop())
+                beaten_once.extend(reversed(moved))
+                unbeaten.append(i)
+
+            def drop(self, i: int) -> None:
+                if self.unbeaten[0] == i:
+                    self.unbeaten.popleft()
+                elif self.beaten_once and self.beaten_once[0] == i:
+                    self.beaten_once.popleft()
+
+            def largest(self) -> int:
+                return self.values[self.unbeaten[0]]
+
+            def second(self) -> int:
+                """Needs a window of at least two values."""
+                if len(self.unbeaten) == 1:
+                    return self.values[self.beaten_once[0]]
+                if not self.beaten_once:
+                    return self.values[self.unbeaten[1]]
+                return max(self.values[self.unbeaten[1]], self.values[self.beaten_once[0]])
+
+
+        class Solution:
+            def longest_quiet_period(self, weights: list[int], limit: int) -> int:
+                high = TwoLargest(weights)
+                low = TwoLargest([-weight for weight in weights])
+                longest = start = 0
+                for end in range(len(weights)):
+                    high.add(end)
+                    low.add(end)
+                    # The lowest reading is -low.largest(), so adding gives a difference.
+                    while (
+                        end - start >= 2
+                        and high.second() + low.largest() > limit
+                        and high.largest() + low.second() > limit
+                    ):
+                        high.drop(start)
+                        low.drop(start)
+                        start += 1
+                    longest = max(longest, end - start + 1)
+                return longest
+      java: |
+        class Solution {
+            public int longestQuietPeriod(int[] weights, int limit) {
+                int[] negative = new int[weights.length];
+                for (int i = 0; i < weights.length; i++) negative[i] = -weights[i];
+                TwoLargest high = new TwoLargest(weights);
+                TwoLargest low = new TwoLargest(negative);
+                int longest = 0;
+                int start = 0;
+                for (int end = 0; end < weights.length; end++) {
+                    high.add(end);
+                    low.add(end);
+                    // The lowest reading is -low.largest(), so adding gives a difference.
+                    while (end - start >= 2
+                        && high.second() + low.largest() > limit
+                        && high.largest() + low.second() > limit) {
+                        high.drop(start);
+                        low.drop(start);
+                        start++;
+                    }
+                    longest = Math.max(longest, end - start + 1);
+                }
+                return longest;
+            }
+
+            /** The two largest values of a window. Both queues hold positions, from front to end - 1. */
+            private static class TwoLargest {
+                private final int[] values;
+                private final int[] unbeaten; // reached by no later value
+                private final int[] beatenOnce;
+                private int unbeatenFront = 0;
+                private int unbeatenEnd = 0;
+                private int beatenFront = 0;
+                private int beatenEnd = 0;
+
+                TwoLargest(int[] values) {
+                    this.values = values;
+                    unbeaten = new int[values.length];
+                    beatenOnce = new int[values.length];
+                }
+
+                void add(int i) {
+                    while (beatenEnd > beatenFront && values[beatenOnce[beatenEnd - 1]] <= values[i]) beatenEnd--;
+                    int keep = unbeatenEnd;
+                    while (keep > unbeatenFront && values[unbeaten[keep - 1]] <= values[i]) keep--;
+                    for (int k = keep; k < unbeatenEnd; k++) beatenOnce[beatenEnd++] = unbeaten[k];
+                    unbeatenEnd = keep;
+                    unbeaten[unbeatenEnd++] = i;
+                }
+
+                void drop(int i) {
+                    if (unbeaten[unbeatenFront] == i) {
+                        unbeatenFront++;
+                    } else if (beatenEnd > beatenFront && beatenOnce[beatenFront] == i) {
+                        beatenFront++;
+                    }
+                }
+
+                int largest() {
+                    return values[unbeaten[unbeatenFront]];
+                }
+
+                /** Needs a window of at least two values. */
+                int second() {
+                    int second = Integer.MIN_VALUE;
+                    if (unbeatenEnd - unbeatenFront > 1) second = values[unbeaten[unbeatenFront + 1]];
+                    if (beatenEnd > beatenFront) second = Math.max(second, values[beatenOnce[beatenFront]]);
+                    return second;
+                }
+            }
+        }
+      cpp: |
+        // The two largest values of a window over values. Both queues hold positions.
+        class TwoLargest {
+        public:
+            explicit TwoLargest(std::vector<int> values) : values_(std::move(values)) {}
+
+            void add(int i) {
+                while (!beatenOnce_.empty() && values_[beatenOnce_.back()] <= values_[i]) beatenOnce_.pop_back();
+                auto keep = unbeaten_.end();
+                while (keep != unbeaten_.begin() && values_[*(keep - 1)] <= values_[i]) --keep;
+                beatenOnce_.insert(beatenOnce_.end(), keep, unbeaten_.end());
+                unbeaten_.erase(keep, unbeaten_.end());
+                unbeaten_.push_back(i);
+            }
+
+            void drop(int i) {
+                if (unbeaten_.front() == i) unbeaten_.pop_front();
+                else if (!beatenOnce_.empty() && beatenOnce_.front() == i) beatenOnce_.pop_front();
+            }
+
+            int largest() const { return values_[unbeaten_.front()]; }
+
+            // Needs a window of at least two values.
+            int second() const {
+                int second = std::numeric_limits<int>::min();
+                if (unbeaten_.size() > 1) second = values_[unbeaten_[1]];
+                if (!beatenOnce_.empty()) second = std::max(second, values_[beatenOnce_.front()]);
+                return second;
+            }
+
+        private:
+            std::vector<int> values_;
+            std::deque<int> unbeaten_;  // reached by no later value
+            std::deque<int> beatenOnce_;
+        };
+
+        class Solution {
+        public:
+            int longestQuietPeriod(std::vector<int>& weights, int limit) {
+                std::vector<int> negative;
+                for (int weight : weights) negative.push_back(-weight);
+                TwoLargest high(weights);
+                TwoLargest low(negative);
+                int longest = 0;
+                int start = 0;
+                for (int end = 0; end < std::ssize(weights); end++) {
+                    high.add(end);
+                    low.add(end);
+                    // The lowest reading is -low.largest(), so adding gives a difference.
+                    while (end - start >= 2 && high.second() + low.largest() > limit &&
+                           high.largest() + low.second() > limit) {
+                        high.drop(start);
+                        low.drop(start);
+                        start++;
+                    }
+                    longest = std::max(longest, end - start + 1);
+                }
+                return longest;
+            }
+        };
+      typescript: |
+        /** The two largest values of a window. Both queues hold positions and start at their front index. */
+        class TwoLargest {
+          private readonly unbeaten: number[] = []; // reached by no later value
+          private readonly beatenOnce: number[] = [];
+          private unbeatenFront = 0;
+          private beatenFront = 0;
+          private readonly values: number[];
+
+          constructor(values: number[]) {
+            this.values = values;
+          }
+
+          add(i: number): void {
+            const { values, unbeaten, beatenOnce } = this;
+            const value = values[i]!;
+            while (beatenOnce.length > this.beatenFront && values[beatenOnce.at(-1)!]! <= value) beatenOnce.pop();
+            let keep = unbeaten.length;
+            while (keep > this.unbeatenFront && values[unbeaten[keep - 1]!]! <= value) keep--;
+            for (let k = keep; k < unbeaten.length; k++) beatenOnce.push(unbeaten[k]!);
+            unbeaten.length = keep;
+            unbeaten.push(i);
+          }
+
+          drop(i: number): void {
+            if (this.unbeaten[this.unbeatenFront] === i) this.unbeatenFront++;
+            else if (this.beatenOnce[this.beatenFront] === i) this.beatenFront++;
+          }
+
+          largest(): number {
+            return this.values[this.unbeaten[this.unbeatenFront]!]!;
+          }
+
+          /** Needs a window of at least two values. */
+          second(): number {
+            const next = this.unbeaten[this.unbeatenFront + 1];
+            const beaten = this.beatenOnce[this.beatenFront];
+            return Math.max(
+              next === undefined ? -Infinity : this.values[next]!,
+              beaten === undefined ? -Infinity : this.values[beaten]!,
+            );
+          }
+        }
+
+        export function longestQuietPeriod(weights: number[], limit: number): number {
+          const high = new TwoLargest(weights);
+          const low = new TwoLargest(weights.map((weight) => -weight));
+          let longest = 0;
+          let start = 0;
+          for (let end = 0; end < weights.length; end++) {
+            high.add(end);
+            low.add(end);
+            // The lowest reading is -low.largest(), so adding gives a difference.
+            while (
+              end - start >= 2 &&
+              high.second() + low.largest() > limit &&
+              high.largest() + low.second() > limit
+            ) {
+              high.drop(start);
+              low.drop(start);
+              start++;
+            }
+            longest = Math.max(longest, end - start + 1);
+          }
+          return longest;
+        }
