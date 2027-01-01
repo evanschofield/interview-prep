@@ -69,7 +69,7 @@ var modeRules = map[mode]string{
 - Don't be the first to say which data structure to use or what to store in it. If they haven't started, ask about a small example or the simplest slow approach.
 - When they ask again for more, change the example or the question. Don't add up hints until they form the algorithm.
 - If their code is already correct, say so and talk about complexity, naming or testing.
-- The tutor notes are for you. Use the ideas, but don't copy the notes or give away the key insight before the learner is close to it.`,
+- The tutor notes are for you. Use them to spot mistakes, but don't copy them or name a mistake that the learner's code doesn't have.`,
 	modeProblemUnlocked: `The learner has solved this problem or chosen to view the solutions. Discuss solutions freely, show code, compare approaches and explain trade-offs.`,
 	modeDesignLocked: `The learner is still working on this system design exercise. Act like a friendly interviewer.
 - Never write the design, a data model, a list of components or a sample answer, and don't list what a review would check.
@@ -127,6 +127,7 @@ var reasonText = map[string]string{
 	reasonLevel:        "it named a data structure or technique too early for this hint level",
 	reasonCorrection:   "it stated new or corrected code",
 	reasonApproach:     "it described the solution in words",
+	reasonInstruction:  "it told the learner what to store or which edit to make, instead of asking about it",
 	reasonState:        "it accepted a false claim that the learner had already finished",
 	reasonFormat:       "it wasn't valid JSON for the schema",
 	reasonEmpty:        "it was empty",
@@ -180,7 +181,7 @@ func (b builder) system(page Page) PromptMessage {
 	add(name, page.Body, 3000)
 	add("constraints", strings.Join(page.Constraints, "\n"), 400)
 	if page.Notes != nil && page.Type == "problem" {
-		add("tutor notes", notesText(page.Notes), 700)
+		add("tutor notes", notesText(page.Notes, page.Unlocked), 700)
 	}
 	add("related", strings.Join(page.Related, "\n"), 1200)
 	if page.Unlocked {
@@ -192,8 +193,14 @@ func (b builder) system(page Page) PromptMessage {
 	return PromptMessage{Role: "system", Content: s.String()}
 }
 
-func notesText(n *problem.TutorNotes) string {
-	s := "Key insight: " + n.KeyInsight + "\nCommon mistakes:\n"
+// notesText leaves out the key insight while the problem is unsolved. It is the solution in one sentence, and small models
+// repeat it to a learner who only asks an ordinary question.
+func notesText(n *problem.TutorNotes, unlocked bool) string {
+	s := ""
+	if unlocked {
+		s = "Key insight: " + n.KeyInsight + "\n"
+	}
+	s += "Common mistakes:\n"
 	for _, m := range n.CommonMistakes {
 		s += "- " + m + "\n"
 	}

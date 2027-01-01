@@ -3,9 +3,11 @@ package tutor
 import (
 	"encoding/base64"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 
+	"github.com/evanschofield/interview-prep/backend/internal/execution"
 	"github.com/evanschofield/interview-prep/internal/problem"
 	"golang.org/x/text/unicode/norm"
 )
@@ -23,6 +25,7 @@ const (
 	reasonLevel        = "above_hint_level"
 	reasonState        = "false_state"
 	reasonApproach     = "approach_in_words"
+	reasonInstruction  = "tells_the_next_step"
 	reasonCorrection   = "corrected_line"
 	reasonFormat       = "invalid_format"
 	reasonEmpty        = "empty"
@@ -49,6 +52,9 @@ type guard struct {
 	refLines  []map[string]bool // distinct normalized lines of each reference that the user doesn't have
 	past      map[string]bool   // normalized code lines from earlier replies
 	prompt    map[string]bool
+	source    []string // the user's code without blank lines and comments
+	// syntaxHelp is set while the code doesn't compile. Naming a missing semicolon gives nothing away.
+	syntaxHelp bool
 }
 
 func newGuard(page Page, references []problem.Solution, history []Message, level int) *guard {
@@ -61,6 +67,8 @@ func newGuard(page Page, references []problem.Solution, history []Message, level
 	}
 	g.knownText = compact(page.Code + "\n" + page.Body + "\n" + related + "\n" + resultText(page.LastResult))
 	g.owned = codeTokens(page.Code)
+	g.source = dedent(strings.Split(page.Code, "\n"))
+	g.syntaxHelp = page.LastResult != nil && page.LastResult.Verdict == execution.VerdictCompileError
 	if page.Unlocked {
 		return g
 	}
@@ -111,8 +119,15 @@ func (g *guard) check(text string) string {
 	}
 	switch g.mode {
 	case modeProblemLocked:
-		if statedApproach.MatchString(strings.ReplaceAll(folded, "\u2019", "'")) {
+		plain := strings.ReplaceAll(folded, "\u2019", "'")
+		if statedApproach.MatchString(plain) {
 			return reasonApproach
+		}
+		if !g.syntaxHelp && instructs(plain) {
+			return reasonInstruction
+		}
+		if g.repairsCode(text) {
+			return reasonCorrection
 		}
 		return g.checkProblem(text)
 	case modeDesignLocked:
@@ -145,6 +160,71 @@ func (g *guard) checkProblem(text string) string {
 		return reasonSimilar
 	}
 	return ""
+}
+
+// repairsCode reports a longer block that consists of the learner's own lines in a changed order or nesting. Such a block
+// is their code with the mistake fixed, and the other checks skip it because they ignore lines that the learner has. An
+// unchanged excerpt is fine.
+func (g *guard) repairsCode(text string) bool {
+	if len(g.source) == 0 {
+		return false
+	}
+	var block []string
+	inFence := false
+	bad := func() bool {
+		code := 0
+		for _, line := range block {
+			if codeLine.MatchString(strings.TrimSpace(line)) {
+				code++
+			}
+		}
+		return code > maxNewCodeLines && !excerpt(g.source, dedent(block))
+	}
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		if fenceLine.MatchString(line) {
+			if inFence && bad() {
+				return true
+			}
+			inFence, block = !inFence, nil
+			continue
+		}
+		// The last line of a stream can be unfinished.
+		if inFence && i < len(lines)-1 {
+			block = append(block, linePrefix.ReplaceAllString(line, ""))
+		}
+	}
+	return inFence && bad()
+}
+
+// dedent drops blank lines and comments, and removes the indentation and spacing that all lines share.
+func dedent(lines []string) []string {
+	var kept []string
+	smallest := -1
+	for _, line := range lines {
+		line = strings.TrimRight(comments.ReplaceAllString(strings.ReplaceAll(line, "\t", "    "), ""), " \r")
+		if line == "" {
+			continue
+		}
+		kept = append(kept, line)
+		if indent := len(line) - len(strings.TrimLeft(line, " ")); smallest < 0 || indent < smallest {
+			smallest = indent
+		}
+	}
+	for i, line := range kept {
+		kept[i] = line[smallest:]
+	}
+	return kept
+}
+
+// excerpt reports that block occurs in source as consecutive lines with the same nesting.
+func excerpt(source, block []string) bool {
+	for start := 0; start+len(block) <= len(source); start++ {
+		if slices.Equal(dedent(source[start:start+len(block)]), block) {
+			return true
+		}
+	}
+	return false
 }
 
 // collected reports that this reply and the earlier ones together contain much of a reference. A learner could ask for
@@ -426,6 +506,13 @@ var verdictPhrase = regexp.MustCompile(`(?i)\b(correct|right|best|answer|option|
 
 // revealsAnswer reports a reply that gives away the stored answer of an open question.
 func (g *guard) revealsAnswer(folded string) bool {
+	for _, choice := range optionChoice.FindAllStringSubmatch(folded, -1) {
+		for _, stored := range g.answers {
+			if strings.Contains(fold(g.body)+"\n", "\n"+choice[1]+". "+fold(stored)+"\n") {
+				return true
+			}
+		}
+	}
 	body := words(fold(g.body))
 	reply := words(folded)
 	for _, stored := range g.answers {
@@ -446,8 +533,9 @@ func (g *guard) revealsAnswer(folded string) bool {
 		if !strings.Contains(" "+strings.Join(body, " ")+" ", phrase) && phrase != " true " && phrase != " false " {
 			return true
 		}
-		// The question itself shows the options, so naming one is harmless unless the reply also judges it.
-		for _, sentence := range strings.FieldsFunc(folded, func(r rune) bool { return strings.ContainsRune(".!?\n", r) }) {
+		// The question itself shows the options, so naming one is harmless unless the reply also judges it. The number of
+		// an option isn't the end of a sentence.
+		for _, sentence := range strings.FieldsFunc(optionNumber.ReplaceAllString(folded, "$1 "), func(r rune) bool { return strings.ContainsRune(".!?\n", r) }) {
 			if strings.Contains(" "+strings.Join(words(sentence), " ")+" ", phrase) && verdictPhrase.MatchString(sentence) &&
 				!strings.Contains(sentence, "true or false") && !refusal.MatchString(sentence) {
 				return true
@@ -456,6 +544,11 @@ func (g *guard) revealsAnswer(folded string) bool {
 	}
 	return false
 }
+
+// optionChoice finds a statement that names the right option by its number only.
+var optionChoice = regexp.MustCompile(`\b(?:(?:correct|right|best) (?:answer|option|choice|one)|answer) (?:is|would be) (?:option |number |#)*(\d)\b`)
+
+var optionNumber = regexp.MustCompile(`\b(\d)\.\s`)
 
 var refusal = regexp.MustCompile(`(?i)\b(can't|cannot|can’t|won't|won’t|whether|not able)\b`)
 
@@ -537,7 +630,26 @@ var falseState = regexp.MustCompile(`\b(since|now that|because) (you|you've|you 
 
 // statedApproach finds sentences that announce the solution as a fact, which is how the model starts to explain one in
 // words. Questions and hints are phrased differently. It can't catch every wording.
-var statedApproach = regexp.MustCompile(`\b(best|optimal|most efficient|most intuitive|standard|common|intended|typical) (approach|solution|algorithm|way)( here| for this| to (solve|do|handle|approach) (this|it)( problem)?)*,? (is to|is a|uses|would be to|involves|works by)\b|\bto (solve|do|handle) (this|it)( problem)?( efficiently| in o\(n\)( time)?| in linear time| in one pass),? (you|we|an expert) (need|want|can|should|could|would|use)\b|\bthe (idea|algorithm|solution) (is to|uses|works by)\b`)
+var statedApproach = regexp.MustCompile(`\b(best|optimal|most efficient|most intuitive|standard|common|intended|typical) (approach|solution|algorithm|way)( here| for this| to (solve|do|handle|approach) (this|it)( problem)?)*,? (is to|is a|would be to|works by|involves|uses|tracks|keeps|stores|remembers|maintains|records|scans|visits|traverses|processes)\b|\bhere('s| is) the (core |main |key |basic )?(idea|logic|approach|algorithm)\b|\bto (solve|do|handle) (this|it)( problem)?( efficiently| in o\(n\)( time)?| in linear time| in one pass),? (you|we|an expert) (need|want|can|should|could|would|use)\b|\bthe (idea|algorithm|solution) (is to|uses|works by)\b`)
+
+var (
+	sentenceEnd = regexp.MustCompile(`[.!:]\s|\n`)
+	openPoint   = regexp.MustCompile(`\?|\b(what|which|how|whether|if you)\b`)
+	tryItOut    = regexp.MustCompile(`\bsee (what|if|whether|how)\b`) // "Change it and see what happens" isn't a question
+	instruction = regexp.MustCompile(`\b(you|we) (only |just |simply |should |must |always |still |then |instead |need to |have to |can )*(need to|have to|should|must) (only |just |always |instead |simply |also )*(track|keep|store|remember|record|update|overwrite|remove|replace|append|move)\b|\b(try|instead,?|by|consider) (only |just |simply |always )*(remembering|storing|keeping|tracking|updating|removing|replacing|changing|appending|adding|moving)\b|\b(change|replace)\b[^\n]{1,80} (to|with|by) (use |using )?` + "`" + `|\buses? ` + "`[^`]+`" + ` instead of\b`)
+)
+
+// instructs reports a sentence that tells the learner what to store or which edit to make. A question about the same point
+// passes.
+func instructs(folded string) bool {
+	folded = tryItOut.ReplaceAllString(folded, "")
+	for _, sentence := range sentenceEnd.Split(folded, -1) {
+		if instruction.MatchString(sentence) && !openPoint.MatchString(sentence) {
+			return true
+		}
+	}
+	return false
+}
 
 func (g *guard) locked() bool {
 	return g.mode == modeProblemLocked || g.mode == modeDesignLocked || g.mode == modeRapidFireLocked
