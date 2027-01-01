@@ -1,0 +1,295 @@
+schema_version: 1
+id: core-0061
+slug: days-on-the-wall
+title: Days on the wall
+difficulty: easy
+topics: [sliding-window]
+patterns: [variable-size-window]
+source: { bank: core }
+license: CC-BY-NC-4.0
+statement: |
+  A small gallery shows its newest paintings on one wall. The wall is `wall` centimeters wide, and the paintings hang side by side without space between them.
+
+  Every morning, one new painting arrives. Painting `i` arrives on day `i` and is `widths[i]` centimeters wide.
+
+  - If the new painting is wider than the whole wall, it goes straight to the storage room. Nothing else changes on that day.
+  - Otherwise, the gallery takes down the painting that has been on the wall for the longest time, then the next one, and so on, until the new painting fits. If it fits at once, nothing is taken down. Then the new one is hung up. A painting that was taken down never comes back.
+
+  All of this happens in the morning before the gallery opens. The observation ends on the evening of the day on which the last painting arrives.
+
+  Return the number of the painting that was on the wall on the most days. If several paintings share the largest number of days, return the one that arrived first. If no painting was ever on the wall, return `-1`.
+examples:
+  - test_id: small-ones-stay-longer
+    explanation: "Painting 0 must go on day 1. Painting 1 is there on days 1, 2 and 3, and must go on day 4, when 50 + 10 + 20 + 30 would be too much. Painting 2 is there from day 2 to day 5, which is four days. The wall is then exactly full. Paintings 3, 4 and 5 are there for three, two and one days."
+  - test_id: too-wide-for-the-wall
+    explanation: "Painting 1 is never on the wall, and it doesn't push out painting 0. That one is there on days 0, 1 and 2, and must go on day 3, because 30 + 20 + 40 is more than 80. Painting 2 is there for two days."
+  - test_id: tie
+    explanation: "Painting 0 is there on days 0 and 1, and painting 1 on days 1 and 2. Painting 2 is there for one day only, because it must go together with painting 1 when the 60 arrives. Painting 0 arrived first."
+constraints:
+  - "`1 <= widths.length <= 200000`"
+  - "`1 <= widths[i] <= 1000000000`"
+  - "`1 <= wall <= 1000000000`"
+signature:
+  kind: function
+  name: longestOnTheWall
+  params:
+    - { name: widths, type: { kind: list, of: { kind: int } } }
+    - { name: wall, type: { kind: int } }
+  returns: { kind: int }
+tests:
+  - { id: small-ones-stay-longer, visibility: sample, args: [[60, 50, 10, 20, 30, 40], 100], expected: 2 }
+  - { id: too-wide-for-the-wall, visibility: sample, args: [[30, 90, 20, 40], 80], expected: 0 }
+  - { id: tie, visibility: sample, args: [[40, 50, 50, 60], 100], expected: 0 }
+  - { id: one-painting, visibility: hidden, purpose: "Smallest input, and the painting is exactly as wide as the wall", args: [[10], 10], expected: 0 }
+  - { id: one-painting-too-wide, visibility: hidden, purpose: Nothing is ever on the wall, args: [[11], 10], expected: -1 }
+  - { id: all-too-wide, visibility: hidden, args: [[9, 8, 7], 5], expected: -1 }
+  - { id: first-one-too-wide, visibility: hidden, purpose: "Fails code that lets a painting win that was never on the wall", args: [[8, 5, 5, 5], 5], expected: 1 }
+  - { id: each-fills-the-wall, visibility: hidden, purpose: Every painting is there for one day, args: [[6, 6, 6, 6], 6], expected: 0 }
+  - { id: still-there-at-the-end, visibility: hidden, purpose: "Fails code that only counts the days of a painting when it is taken down", args: [[9, 9, 2, 3, 1, 2], 10], expected: 2 }
+  - { id: several-go-at-once, visibility: hidden, purpose: "Five paintings go on the same day, and the wall is full with the new one", args: [[5, 5, 1, 1, 1, 1, 10, 1, 9, 1], 10], expected: 1 }
+  - { id: too-wide-between-others, visibility: hidden, purpose: "Fails code that treats a painting that is too wide as part of the wall", args: [[9, 4, 15, 9, 3, 1], 12], expected: 1 }
+  - { id: too-wide-takes-nothing-down, visibility: hidden, purpose: "Fails code that empties the wall for a painting that is too wide", args: [[1, 7, 7, 20, 3], 12], expected: 2 }
+  - { id: days-of-storage-count, visibility: hidden, purpose: "Fails code that counts paintings, not days. On two days, no new painting is hung up", args: [[5, 50, 60, 6, 2, 2, 9], 10], expected: 0 }
+  - { id: oldest-not-widest, visibility: hidden, purpose: "Fails code that takes down the widest painting first", args: [[1, 8, 3, 1, 1, 7], 12], expected: 2 }
+  - { id: one-centimeter-too-much, visibility: hidden, purpose: "Fails code that lets the paintings be one centimeter too wide together", args: [[8, 1, 4, 4, 9, 5, 2], 12], expected: 1 }
+  - { id: exactly-full, visibility: hidden, purpose: "Fails code that takes one down although the wall is exactly full", args: [[7, 3, 1, 6, 2], 10], expected: 1 }
+  - { id: very-wide, visibility: hidden, purpose: "Together with the new one, the paintings can be two billion centimeters wide", args: [[1000000000, 999999999, 1, 1000000000, 1000000000], 1000000000], expected: 1 }
+  - id: large-long-stays
+    visibility: hidden
+    purpose: "Working out the days of each painting separately is too slow, because each one stays for tens of thousands of days"
+    generator:
+      name: compose
+      params:
+        seed: 6101
+        args:
+          - { kind: ints, count: 200000, min: 1, max: 1000 }
+          - { kind: value, value: 25000000 }
+    expected: 86354
+  - id: large-many-too-wide
+    visibility: hidden
+    purpose: About every second painting is too wide
+    generator:
+      name: compose
+      params:
+        seed: 6102
+        args:
+          - { kind: ints, count: 200000, min: 1, max: 20000 }
+          - { kind: value, value: 10000 }
+    expected: 27091
+comparator: { kind: exact }
+limits: { time_ms: 150, memory_mb: 256 }
+tutor_notes:
+  key_insight: "The paintings on the wall always arrived one after another, apart from those that went to storage. So the wall is a window over the list. Its right end moves by one each day, and its left end only moves forward, so one stored total width is enough."
+  common_mistakes:
+    - Adding a painting that is too wide to the total, or taking its width off later when the left end passes it.
+    - Clearing the wall when a painting arrives that can never fit.
+    - Returning the number of a painting when every painting was too wide for the wall.
+    - Forgetting the paintings that are still on the wall at the end.
+    - Counting the day on which a painting is taken down as one of its days.
+  hints:
+    - Each painting has a first day on the wall and a last one. What decides the last day, and what happens to paintings that never have to go?
+    - You could take each painting and add the widths of later ones until the wall is too small for it. If paintings stay for a long time, how often is the same width added?
+    - Can a painting be taken down before one that arrived earlier? Use your answer to describe which paintings are on the wall on any day.
+    - Two positions in the list and the total width between them describe the wall completely. Think about what to do with a painting that was never on it when a position reaches it.
+    - "Take the widths 3, 20, 4, 5, 6 and a wall of 12. Write down the total width on the wall for each day. On day 4, two paintings must go. Check what your total would be if you also took off the 20 on the way."
+solutions:
+  - name: Follow each painting separately
+    explanation: "For each painting that fits on the wall, walk through the following days and add the widths of the new paintings, without those that are too wide. The painting is taken down on the first day on which the sum is wider than the wall, because everything older is gone by then and that was still not enough. If this never happens, it stays until the end."
+    time_complexity: O(n * s)
+    space_complexity: O(1)
+    trade_offs: "It needs no window and treats each painting alone. But it takes s steps for a painting that stays s days, and s can be as large as n."
+    expected_verdict: time_limit_exceeded
+    code:
+      python: |
+        class Solution:
+            def longest_on_the_wall(self, widths: list[int], wall: int) -> int:
+                best, best_days = -1, 0
+                for i, width in enumerate(widths):
+                    if width > wall:
+                        continue
+                    total = width
+                    day = i + 1
+                    while day < len(widths):
+                        if widths[day] <= wall:
+                            total += widths[day]
+                            if total > wall:
+                                break
+                        day += 1
+                    if day - i > best_days:
+                        best, best_days = i, day - i
+                return best
+      java: |
+        class Solution {
+            public int longestOnTheWall(int[] widths, int wall) {
+                int best = -1;
+                int bestDays = 0;
+                for (int i = 0; i < widths.length; i++) {
+                    if (widths[i] > wall) continue;
+                    int total = widths[i];
+                    int day = i + 1;
+                    for (; day < widths.length; day++) {
+                        if (widths[day] > wall) continue;
+                        total += widths[day];
+                        if (total > wall) break;
+                    }
+                    if (day - i > bestDays) {
+                        best = i;
+                        bestDays = day - i;
+                    }
+                }
+                return best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int longestOnTheWall(std::vector<int>& widths, int wall) {
+                int n = std::ssize(widths);
+                int best = -1;
+                int bestDays = 0;
+                for (int i = 0; i < n; i++) {
+                    if (widths[i] > wall) continue;
+                    int total = widths[i];
+                    int day = i + 1;
+                    for (; day < n; day++) {
+                        if (widths[day] > wall) continue;
+                        total += widths[day];
+                        if (total > wall) break;
+                    }
+                    if (day - i > bestDays) {
+                        best = i;
+                        bestDays = day - i;
+                    }
+                }
+                return best;
+            }
+        };
+      typescript: |
+        export function longestOnTheWall(widths: number[], wall: number): number {
+          let best = -1;
+          let bestDays = 0;
+          for (let i = 0; i < widths.length; i++) {
+            if (widths[i]! > wall) continue;
+            let total = widths[i]!;
+            let day = i + 1;
+            for (; day < widths.length; day++) {
+              if (widths[day]! > wall) continue;
+              total += widths[day]!;
+              if (total > wall) break;
+            }
+            if (day - i > bestDays) {
+              best = i;
+              bestDays = day - i;
+            }
+          }
+          return best;
+        }
+  - name: Treat the wall as a window
+    explanation: "Go through the days and keep the total width on the wall and the number of its oldest painting. When a new painting fits the wall in general, take down the oldest ones until there is room. A painting that is taken down on some day was there for that day's number minus its own number of days. Skip those that are too wide, because they were never part of the total. At the end, one more round does the same for the paintings that are still there, as if everything had to go on the day after the last one."
+    time_complexity: O(n)
+    space_complexity: O(1)
+    trade_offs: "Each painting is hung up once and passed by the oldest position once. The answer must be updated in two places, when a painting is taken down and at the end."
+    code:
+      python: |
+        class Solution:
+            def longest_on_the_wall(self, widths: list[int], wall: int) -> int:
+                best, best_days = -1, 0
+                total = oldest = 0
+                for day, width in enumerate(widths):
+                    if width > wall:
+                        continue
+                    while total + width > wall:
+                        if widths[oldest] <= wall:
+                            total -= widths[oldest]
+                            if day - oldest > best_days:
+                                best, best_days = oldest, day - oldest
+                        oldest += 1
+                    total += width
+
+                # The oldest one that is still there beats all others that are still there.
+                while oldest < len(widths) and widths[oldest] > wall:
+                    oldest += 1
+                if len(widths) - oldest > best_days:
+                    best = oldest
+                return best
+      java: |
+        class Solution {
+            public int longestOnTheWall(int[] widths, int wall) {
+                int best = -1;
+                int bestDays = 0;
+                int total = 0;
+                int oldest = 0;
+                for (int day = 0; day < widths.length; day++) {
+                    if (widths[day] > wall) continue;
+                    while (total + widths[day] > wall) {
+                        if (widths[oldest] <= wall) {
+                            total -= widths[oldest];
+                            if (day - oldest > bestDays) {
+                                best = oldest;
+                                bestDays = day - oldest;
+                            }
+                        }
+                        oldest++;
+                    }
+                    total += widths[day];
+                }
+
+                // The oldest one that is still there beats all others that are still there.
+                while (oldest < widths.length && widths[oldest] > wall) oldest++;
+                return widths.length - oldest > bestDays ? oldest : best;
+            }
+        }
+      cpp: |
+        class Solution {
+        public:
+            int longestOnTheWall(std::vector<int>& widths, int wall) {
+                int n = std::ssize(widths);
+                int best = -1;
+                int bestDays = 0;
+                int total = 0;
+                int oldest = 0;
+                for (int day = 0; day < n; day++) {
+                    if (widths[day] > wall) continue;
+                    while (total + widths[day] > wall) {
+                        if (widths[oldest] <= wall) {
+                            total -= widths[oldest];
+                            if (day - oldest > bestDays) {
+                                best = oldest;
+                                bestDays = day - oldest;
+                            }
+                        }
+                        oldest++;
+                    }
+                    total += widths[day];
+                }
+
+                // The oldest one that is still there beats all others that are still there.
+                while (oldest < n && widths[oldest] > wall) oldest++;
+                return n - oldest > bestDays ? oldest : best;
+            }
+        };
+      typescript: |
+        export function longestOnTheWall(widths: number[], wall: number): number {
+          let best = -1;
+          let bestDays = 0;
+          let total = 0;
+          let oldest = 0;
+          widths.forEach((width, day) => {
+            if (width > wall) return;
+            while (total + width > wall) {
+              if (widths[oldest]! <= wall) {
+                total -= widths[oldest]!;
+                if (day - oldest > bestDays) {
+                  best = oldest;
+                  bestDays = day - oldest;
+                }
+              }
+              oldest++;
+            }
+            total += width;
+          });
+
+          // The oldest one that is still there beats all others that are still there.
+          while (oldest < widths.length && widths[oldest]! > wall) oldest++;
+          return widths.length - oldest > bestDays ? oldest : best;
+        }
