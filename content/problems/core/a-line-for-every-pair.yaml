@@ -45,6 +45,7 @@ tests:
   - { id: neighbors-only-is-a-trap, visibility: hidden, purpose: "Fails code that only pays for lines between neighbors", args: [[0, 1, 2, 3, 4, 5], 5], expected: 3 }
   - { id: lines-to-one-house-is-a-trap, visibility: hidden, purpose: "Fails code that only pays for lines to one central house", args: [[0, 2, 4, 6, 8, 10], 20], expected: 4 }
   - { id: cheapest-pair-is-a-trap, visibility: hidden, purpose: "Fails code that starts with the closest pair and grows from there", args: [[0, 1, 50, 53, 56, 59], 30], expected: 4 }
+  - { id: leaving-house-has-no-line-to-itself, visibility: hidden, purpose: "Fails code that includes the leaving house in the sum of the others", args: [[1, 4, 5], 0], expected: 1 }
   - { id: best-group-at-the-end, visibility: hidden, args: [[90, 0, 91, 30, 92, 60, 93], 10], expected: 4 }
   - { id: best-group-at-the-start, visibility: hidden, args: [[90, 0, 1, 30, 3, 60, 2], 10], expected: 4 }
   - { id: several-leave-at-once, visibility: hidden, purpose: "Several houses must be dropped after one step far away", args: [[1, 2, 3, 4, 5, 100, 101, 102], 25], expected: 5 }
@@ -95,7 +96,7 @@ tutor_notes:
     - "Connect houses at 2, 5 and 6, which takes 3 + 1 + 4 = 8 meters. Now add a house at 10. Work out its three lines one by one, and then again from the number 3 and the sum 13 only. Do the same for removing the house at 2 afterward."
 solutions:
   - name: Grow a group from each house
-    explanation: "Sort the houses. Take each one as the leftmost house of a group and add the next ones to the right. Keep the sum of the distances to the leftmost house, which gives the length of all lines to a new house at once. Stop when the wire isn't enough. It is safe to add neighbors only: in the total length of all lines, houses in the right half of the group count positively and those in the left half negatively. Moving every house toward the middle one, onto the closest free neighbor, never makes the total larger."
+    explanation: "Sort the houses. Take each one as the leftmost house of a group and add the next ones to the right. Keep the sum of the distances to the leftmost house, which gives the length of all lines to a new house at once. Stop when the wire isn't enough. Neighbors on the road are enough: suppose that a group skips a house between two of its members, and look at the two members next to the gap. If the right one is in the right half of the group, replace it with the skipped house. It has at least as many lines to the left as to the right, so the total doesn't grow. Otherwise, the left one is in the left half, and the same works for it. Repeat this until there is no gap."
     time_complexity: O(n log n + n * g)
     space_complexity: O(n)
     trade_offs: "Each new house costs constant time, but every group starts from the beginning. With groups of up to g houses, that is up to n * g steps."
@@ -186,7 +187,7 @@ solutions:
           return best;
         }
   - name: Slide a window along the road
-    explanation: "Sort the houses and keep a group of neighbors, the sum of their positions and the wire that they need. A new house at the right end is at least as far along the road as all others, so its lines need its position times their number, minus their sum. If this is too much wire, take houses away at the left end. The lines of a leaving house need the sum of the others minus its position times their number. A group that is too expensive stays too expensive with more houses, so the left end never has to move back."
+    explanation: "Sort the houses and keep a group of neighbors, the sum of their positions and the wire that they need. A new house at the right end is at least as far along the road as all others, so its lines need its position times their number, minus their sum. If this is too much wire, take houses away at the left end. The lines of a leaving house need the sum of the others minus its position times their number. A group that is too expensive stays too expensive with more houses, so the left end never has to move back. Neighbors on the road are enough: suppose that a group skips a house between two of its members, and look at the two members next to the gap. If the right one is in the right half of the group, replace it with the skipped house. It has at least as many lines to the left as to the right, so the total doesn't grow. Otherwise, the left one is in the left half, and the same works for it. Repeat this until there is no gap."
     time_complexity: O(n log n)
     space_complexity: O(n)
     trade_offs: "After sorting, each house joins and leaves once. Without the sum of positions, each step would have to measure all lines of a house."

@@ -97,7 +97,7 @@ tutor_notes:
     - You could begin at each hour and extend the period, with the two highest and the two lowest readings so far. Why does this help little if there are many long periods?
     - If a period is quiet, what about a shorter one inside it? And how many later readings that are at least as high does it take before a reading can never be one of the two highest again?
     - One double-ended queue gives you the highest reading of a window. Think about what happens to a reading that is pushed out of it for the first time, and where it could go.
-    - "Take the readings 6, 8, 5, 7. After each new reading, sort all readings so far into three groups: beaten by no later reading, beaten by exactly one, and beaten by at least two. Find the two highest readings of 6, 8, 5 in the groups. Then add the 7, and see which reading changes its group. Is the second highest reading always in the same group as the highest?"
+    - "Take the readings 6, 8, 5, 7. After each new reading, sort all readings so far into three groups: beaten by no later reading, beaten by exactly one, and beaten by at least two. Find the two highest readings of 6, 8, 5 in the groups. Then add the 7, and see which readings change their group. Is the second highest reading always in the same group as the highest?"
 solutions:
   - name: Extend a period from each hour
     explanation: "Begin at each hour and add one reading after another. Keep the two highest and the two lowest readings of the period. If ignoring the highest one leaves a difference that is too large, and ignoring the lowest one does so too, the period can't grow any further."

@@ -52,6 +52,7 @@ tests:
   - { id: rest-longer-than-the-recording, visibility: hidden, args: [[1, 2, 3, 2, 1, 4, 3], 100, 2], expected: 6 }
   - { id: best-part-in-the-middle, visibility: hidden, args: [[1, 1, 1, 2, 3, 4, 2, 5, 3, 6, 6, 6], 4, 1], expected: 6 }
   - { id: alternating-songs, visibility: hidden, args: [[9, 10, 9, 10, 9, 10, 9, 10], 2, 3], expected: 5 }
+  - { id: next-play-after-the-end, visibility: hidden, purpose: "Fails code that checks the distance to the next play of a leaving song, but not that this play is in the part", args: [[2, 1, 1, 2], 5, 0], expected: 2 }
   - { id: large-song-numbers, visibility: hidden, purpose: Fails code that uses the song numbers as positions in an array, args: [[1000000000, 5, 1000000000, 999999999, 5], 2, 0], expected: 4 }
   - id: large-long-parts
     visibility: hidden

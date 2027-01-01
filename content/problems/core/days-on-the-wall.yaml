@@ -185,7 +185,7 @@ solutions:
           return best;
         }
   - name: Treat the wall as a window
-    explanation: "Go through the days and keep the total width on the wall and the number of its oldest painting. When a new painting fits the wall in general, take down the oldest ones until there is room. A painting that is taken down on some day was there for that day's number minus its own number of days. Skip those that are too wide, because they were never part of the total. At the end, one more round does the same for the paintings that are still there, as if everything had to go on the day after the last one."
+    explanation: "Go through the days and keep the total width on the wall and the number of its oldest painting. When a new painting fits the wall in general, take down the oldest ones until there is room. A painting that is taken down on some day was there for that day's number minus its own number of days. Skip those that are too wide, because they were never part of the total. At the end, look at the oldest painting that is still there, as if it had to go on the day after the last one. It was there longer than all others that are left."
     time_complexity: O(n)
     space_complexity: O(1)
     trade_offs: "Each painting is hung up once and passed by the oldest position once. The answer must be updated in two places, when a painting is taken down and at the end."

@@ -87,7 +87,7 @@ tutor_notes:
     - You could take each place, work out who belongs on the left, and count the people who stand on the wrong side. How much of this work is the same for two neighboring places?
     - Suppose that all visitors know their position in the order of heights. How can you tell from it if a person stands on the wrong side of a given rope?
     - Move the rope from left to right and keep one running count. For the ranks, think about what kind of sorting treats people of equal height fairly.
-    - "Take the row 5, 2, 5, 1 and give everyone a rank from 0 to 3. Give the two 5s their ranks in both possible orders, and count the wrong people for a rope after the third visitor each time. One order needs a swap that the other one doesn't. Which order is the right one?"
+    - "Take the row 5, 2, 1, 5 and give everyone a rank from 0 to 3. Give the two 5s their ranks in both possible orders, and count the wrong people for a rope after the third visitor each time. One order needs a swap that the other one doesn't. Which order is the right one?"
 solutions:
   - name: Count both sides for every place
     explanation: "For a rope after r people, let v be the r-th smallest height. Everyone on the left who is taller than v must leave, and everyone on the right who is shorter than v must come over. People of height v can stand on either side. One swap can fix one person from each group, and a person of height v fills in where the groups differ in size. So the number of swaps is the larger of the two counts."

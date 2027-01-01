@@ -87,7 +87,7 @@ tutor_notes:
     - You could count both halves again after every fold. For a long diary, how many entries would you read that did not change their half since the last fold?
     - Compare the fold after 4 days with the fold after 6 days, and mark the entries whose half is different or new. How many are there, and does this number grow with the diary?
     - One marker at the end and one in the middle are enough if they move at different speeds. Keep, for each route, how much more often it occurs in one half than in the other, and one total next to it.
-    - "Write down the diary 1, 1, 2, 1 with a line after the first day, and then with a line after the second day. For each route, note first half minus second half both times. Watch how the difference for route 1 reacts when its second day crosses the line, compared with when a new day of route 1 is added."
+    - "Write down the first two days of a diary as 1 | 1, and then all four as 1, 1 | 2, 1. For each route, note first half minus second half both times. Watch how the difference for route 1 reacts when its second day crosses the line, compared with when a new day of route 1 is added."
 solutions:
   - name: Count both halves for every fold
     explanation: "For each fold, count the routes of the first half, and take away one for each entry of the second half. Every route that the first half still has too often stands for that many entries that the second half is missing. Because the halves are equally long, the second half has exactly as many entries too many, and those are the ones to replace."

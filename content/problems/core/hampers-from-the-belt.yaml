@@ -183,7 +183,7 @@ solutions:
           return BigInt(good);
         }
   - name: Two borders for each last product
-    explanation: "Move the last product forward. The first border is the earliest start that is light enough, as in a normal window with a limit. The second border is the number of starts that give a complete hamper. It moves forward as long as the hamper without its first product would still be complete, or in other words, while all kinds are still there. All starts from the first border up to, but not including, the second one are good. If the first border is not before the second one, there are none."
+    explanation: "Move the last product forward. The first border is the earliest start that is light enough, as in a normal window with a limit. The second border is the number of starts that give a complete hamper. It moves forward as long as the hamper that starts at it is complete, so it stops at the first start that isn't. All starts from the first border up to, but not including, the second one are good. If the first border is not before the second one, there are none."
     time_complexity: O(n + k)
     space_complexity: O(k)
     trade_offs: "Both borders pass each product at most once. It needs two sets of running information, but no hamper is looked at on its own."
