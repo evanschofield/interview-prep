@@ -1,0 +1,241 @@
+topic: operating-systems
+questions:
+  - id: rf-0920
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      In a C program on Linux, thread A opens a file and hands the descriptor number to thread B. Thread A then calls `close` on it, and nothing else is opened. What does a later `read` on that number in thread B return?
+    answer: An error, because the descriptor is no longer open
+    distractors:
+      - The file's data, because B got its own copy of the descriptor
+      - The file's data, until every thread has closed the number
+      - Zero bytes, as if B had reached the end of the file
+    explanation: Threads of a process share one table of open files, so a `close` by any of them closes the descriptor for all. The `read` fails with `EBADF`. Passing the number to B copied an integer, not the open file.
+    lesson: processes-and-threads
+  - id: rf-0921
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      A Linux process has two POSIX threads. Thread A calls `chdir("/srv/b")`. Afterward, thread B, which never changed directory itself, opens the relative path `report.txt`. Where is the file looked up?
+    answer: In `/srv/b`, since the process has one current directory
+    distractors:
+      - In the directory that B had when it was created
+      - In the directory where the program's executable file is stored
+      - Nowhere, since B's relative paths fail after another thread moves
+    explanation: The current directory belongs to the process, so all its threads see the change. This is why a threaded server shouldn't call `chdir` to handle one request. Build full paths instead.
+    lesson: processes-and-threads
+  - id: rf-0922
+    format: multiple_choice
+    difficulty: easy
+    prompt: A thread is blocked while it waits for data from disk, and all cores are busy with other threads. The data arrives. Which state does the thread enter?
+    answer: Ready, until the scheduler picks it
+    distractors:
+      - Running, at once, on the core it used before
+      - Blocked, until a core has no other work
+      - Finished, since its request has been served
+    explanation: The end of a wait only makes the thread able to run. Getting a core is a separate decision of the scheduler, which may or may not preempt another thread right away. A blocked thread never becomes running without being chosen.
+    lesson: processes-and-threads
+  - id: rf-0923
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      A Linux process has 1,000 private memory pages that it has written. It calls `fork`. Then the child writes to 3 of those pages, one of them ten times, and the parent writes to 2 other pages. Nothing calls `exec`, the system doesn't use huge pages, and both processes are still alive.
+
+      How many of the 1,000 data pages have been copied?
+    answer: "5"
+    distractors: ["3", "12", "1,000"]
+    explanation: With copy-on-write, a page is copied at the first write while it is shared. The child's 3 pages and the parent's 2 pages give 5. Later writes to the same page cost no more copies, and a write by the parent counts too.
+    lesson: processes-and-threads
+  - id: rf-0924
+    format: multiple_choice
+    difficulty: medium
+    prompt: A Linux process with 4 GiB of written data calls `fork`, and the child at once calls `exec` to run a tiny program. Neither process writes much in between. What does `fork` mainly have to copy?
+    answer: The page tables that describe the memory
+    distractors:
+      - All 4 GiB, before `fork` returns to the parent
+      - All 4 GiB, at the moment the child calls `exec`
+      - The heap and stacks, while globals stay shared
+    explanation: Parent and child share the data pages until one writes. `exec` throws the child's mapping away, so most pages are never copied. The page tables still grow with the mapped memory, so `fork` of a large process isn't free.
+    lesson: processes-and-threads
+  - id: rf-0925
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      In a C program on Linux, a logging thread holds a mutex from `pthread_mutex_lock` while another thread calls `fork`. No fork handlers are registered. The child then tries to lock the same mutex.
+
+      What happens in the child?
+    answer: It blocks forever, since nothing there will unlock it
+    distractors:
+      - It waits until the parent's logging thread unlocks it
+      - It gets the lock at once, since `fork` resets every mutex
+      - It crashes, since the mutex address is not mapped there
+    explanation: The child is a copy of the memory, including the locked mutex, but it has only the thread that called `fork`. The parent unlocking changes only the parent's copy. Until it calls `exec`, such a child should use only async-signal-safe functions.
+    lesson: processes-and-threads
+  - id: rf-0926
+    format: true_false
+    difficulty: medium
+    prompt: On Linux, sending `SIGKILL` to a zombie process leaves its entry in the process table. Give a reason.
+    answer: "true"
+    explanation: A zombie has already ended, so there is nothing left to kill. Its entry stays until the parent collects the exit status with a `wait` call. If the parent exits, another process adopts the zombie and collects it.
+    lesson: processes-and-threads
+  - id: rf-0927
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      What does this C++20 program do when run?
+
+      ```cpp
+      int main() {
+          try {
+              std::thread t([] { throw std::runtime_error("bad"); });
+              t.join();
+          } catch (...) {
+              std::cout << "caught";
+          }
+      }
+      ```
+    answer: It ends through `std::terminate`
+    distractors:
+      - It prints `caught` and exits normally
+      - It exits normally and prints nothing
+      - It prints `caught`, and then `terminate` runs
+    explanation: An exception doesn't travel from one thread's stack to another. Nothing on the new thread's stack catches it, so the program calls `std::terminate`. To pass an error back, catch it inside the thread and send it, for example through a `std::promise`.
+    lesson: processes-and-threads
+  - id: rf-0928
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      This script runs on Linux with Python 3.14, without choosing a start method. What does the last line print?
+
+      ```python
+      import multiprocessing as mp
+
+      mode = "slow"
+
+      def show(_):
+          return mode
+
+      if __name__ == "__main__":
+          mode = "fast"
+          with mp.Pool(2) as pool:
+              print(pool.map(show, range(2)), mode)
+      ```
+    answer: "`['slow', 'slow'] fast`"
+    distractors:
+      - "`['fast', 'fast'] fast`"
+      - "`['slow', 'slow'] slow`"
+      - "`['fast', 'fast'] slow`"
+    explanation: Python 3.14 uses `forkserver` by default on Linux. A worker imports the script afresh and skips the guarded block, so it sees the module's first value. With `fork`, a child would start with a copy of the parent's memory. Pass settings as arguments.
+    lesson: processes-and-threads
+  - id: rf-0929
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      A C program on Linux calls `fork`. The child changes a local variable `x`, and both processes print `&x` and `x`. The two addresses are equal, but the values differ. Why?
+    answer: Each process maps that virtual address separately
+    distractors:
+      - The child's write is still waiting in a processor cache
+      - The two processes take turns using the same physical bytes
+      - The child prints a stale address from before its write
+    explanation: An address in a program is virtual. After the child writes, copy-on-write gives it its own physical page, mapped at the same virtual address. Equal pointers in different processes needn't mean the same memory.
+    lesson: memory
+  - id: rf-0930
+    format: true_false
+    difficulty: medium
+    prompt: |-
+      On a typical Linux system with glibc, calling `malloc` for 1 GiB, and never reading or writing the block, raises the process's memory in physical RAM by about 1 GiB. Give a reason.
+    answer: "false"
+    explanation: A large `malloc` reserves virtual address space. Physical frames are assigned when pages are first touched, through page faults. So virtual size can be far above resident memory, and writing through the block later is what makes it grow.
+    lesson: memory
+  - id: rf-0931
+    format: multiple_choice
+    difficulty: medium
+    prompt: The programs on a server need much more memory than it has RAM. The disk is busy swapping all the time, and the processor is mostly idle. An operator wants more work done per hour. Which action helps?
+    answer: Running fewer of the programs at the same time
+    distractors:
+      - Starting more programs, to use the idle processor
+      - Giving each program a higher scheduling priority
+      - Adding processor cores, to finish the swapping sooner
+    explanation: The server is thrashing, so pages are evicted and needed again before much work happens. The idle processor is waiting for the disk, not short of work. Lowering memory demand, or adding RAM, lets each program keep the pages it uses.
+    lesson: memory
+  - id: rf-0932
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      An array of 4,096 four-byte integers starts at the beginning of a cache line, and lines are 64 bytes. Loop A reads indexes 0 to 255. Loop B reads indexes 0, 16, 32 and so on, up to 4,080, which is also 256 reads.
+
+      How many different cache lines do A and B read from?
+    answer: 16 and 256
+    distractors: [16 and 16, 256 and 256, 4 and 64]
+    explanation: A line holds 16 such integers. A reads 256 neighbors, which fill 256 / 16 = 16 lines. B jumps exactly 64 bytes each time, so every read lands in a new line. Both loops do the same number of reads, but B moves 16 times as many lines.
+    lesson: memory
+  - id: rf-0933
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      In C++, `load` can throw an exception. What happens to the `Buffer` when it does, if a caller catches the exception and the program continues?
+
+      ```cpp
+      void handle() {
+          Buffer* b = new Buffer;
+          load(*b);
+          delete b;
+      }
+      ```
+    answer: It is never freed, because `delete` is skipped
+    distractors:
+      - It is freed when the stack is unwound past `handle`
+      - It is freed later by the language's garbage collector
+      - It is freed, because `b` is a local variable
+    explanation: Unwinding destroys local objects, and `b` is only a raw pointer, whose destruction frees nothing. A `std::unique_ptr` would delete the buffer on every path, which is the point of RAII.
+    lesson: memory
+  - id: rf-0934
+    format: multiple_choice
+    difficulty: medium
+    prompt: |-
+      What does this C++ code print?
+
+      ```cpp
+      auto a = std::make_shared<int>(1);
+      auto b = a;
+      std::weak_ptr<int> w = a;
+      {
+          auto c = b;
+      }
+      a.reset();
+      std::cout << w.use_count();
+      ```
+    answer: "1"
+    distractors: ["0", "2", "3"]
+    explanation: "`a` and `b` own the integer, and `c` joins and leaves again. Resetting `a` removes one owner, so only `b` is left. A `weak_ptr` observes the object without being counted as an owner."
+    lesson: memory
+  - id: rf-0935
+    format: true_false
+    difficulty: easy
+    prompt: A Java program runs 1,000 tasks that only compute, on a machine with 8 cores. Starting one virtual thread per task makes them finish several times sooner than a pool of 8 platform threads. Give a reason.
+    answer: "false"
+    explanation: Only 8 tasks can compute at once in both designs, and the total computing is the same. Virtual threads help when tasks spend their time waiting, because a waiting virtual thread frees its operating system thread.
+    lesson: processes-and-threads
+  - id: rf-0936
+    format: multiple_choice
+    difficulty: hard
+    prompt: |-
+      A machine has 4 cores and a pool of 6 threads. Every task computes for 10 ms and then blocks for 30 ms, using no core while blocked. There is always a task waiting, and switching costs nothing.
+
+      How many tasks per second can the pool finish at most?
+    answer: "150"
+    distractors: ["100", "400", "600"]
+    explanation: A thread is tied to one task for 40 ms, so it finishes 25 per second, and 6 threads finish 150. The cores could serve 4 / 0.010 = 400 per second, but there are too few threads to keep them busy.
+    lesson: processes-and-threads
+  - id: rf-0937
+    format: multiple_choice
+    difficulty: easy
+    prompt: |-
+      In Node.js, the main thread creates `const order = { items: 1 }` and sends it to a worker with `postMessage`. The worker runs `o.items += 1` on what it received and reports back. What is `order.items` in the main thread then?
+    answer: "1, because the worker changed a copy"
+    distractors:
+      - "2, because both threads share one object"
+      - "2, but only after the main thread next uses `await`"
+      - "`undefined`, because sending moved the object away"
+    explanation: "`postMessage` copies an ordinary object into the worker's separate JavaScript heap. To get the change back, the worker has to send it. Only special cases differ, such as a `SharedArrayBuffer`, which is shared."
+    lesson: processes-and-threads
