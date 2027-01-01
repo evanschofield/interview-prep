@@ -114,7 +114,8 @@ func check(ctx context.Context, client *execution.Client, paths []string, parall
 
 func load(client *execution.Client, file string) ([]job, error) {
 	slash := filepath.ToSlash(file)
-	isProblem := strings.HasSuffix(slash, ".yaml") && strings.Contains(slash, "problems/")
+	isJSON := strings.HasSuffix(slash, ".json") // the community bank
+	isProblem := (isJSON || strings.HasSuffix(slash, ".yaml")) && strings.Contains(slash, "problems/")
 	isLesson := strings.HasSuffix(slash, ".md") && strings.Contains(slash, "lessons/")
 	if !isProblem && !isLesson {
 		return nil, nil
@@ -126,6 +127,11 @@ func load(client *execution.Client, file string) ([]job, error) {
 	if isLesson {
 		return lessonJobs(client, filepath.Base(file), string(data)), nil
 	}
+	if !isJSON {
+		if data, err = yaml.YAMLToJSON(data); err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+	}
 	p, err := parseProblem(data)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
@@ -134,12 +140,8 @@ func load(client *execution.Client, file string) ([]job, error) {
 }
 
 func parseProblem(data []byte) (*problem.Problem, error) {
-	converted, err := yaml.YAMLToJSON(data)
-	if err != nil {
-		return nil, err
-	}
 	var p problem.Problem
-	if err := json.Unmarshal(converted, &p); err != nil {
+	if err := json.Unmarshal(data, &p); err != nil {
 		return nil, err
 	}
 	return &p, problem.Check(&p)
